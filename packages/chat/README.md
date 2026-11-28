@@ -23,8 +23,14 @@ state = chatReducer(state, { type: 'tool-approval-response', approvalId: 'ap1', 
   host on the AI SDK maps them one to one.
 - `status` uses the AI SDK names: `submitted` (sent, nothing back yet), `streaming`, `ready`, `error`.
 - `run-abort` is the user's stop: the reply is marked `stopped`, so a UI can say it may be cut short.
-- After `run-error` or `run-abort`, tool calls of that turn that never finished end as `output-error`, and an
-  approval still requested is expired. After a normal `run-finish` it stays answerable (AG-UI asks at the end of a run).
+- After `run-error` or `run-abort`, tool calls of that turn that never finished end as `output-error` with an
+  `endReason` (`stopped`, `run-failed`). An approval still requested ends with `endReason: 'expired'`, because the
+  step never ran, so a UI says "not run" and never "failed".
+- After a normal `run-finish` an approval stays answerable (AG-UI asks at the end of a run), until the user sends a
+  new message: the user moved on, so the old card expires and a later Approve changes nothing.
+- A stop before anything arrived still leaves an empty reply marked `stopped`, so the turn keeps a record of it.
+- A tool call id seen again in a later turn is a new call; a denied call stays `output-denied` even when the server
+  then sends a result for it.
 - `run-error` keeps `code` and `messageId` when known; approvals keep the server's `requestReason` and the
   tool call its `title`, so an approval card never asks the user to approve blind.
 - Approvals only move forward: an answer counts only while an approval is requested, and a finished tool call never
