@@ -7,3 +7,5 @@ export { readStream, type StreamFraming, type StreamHandlers } from './transport
 export { extractChunkText, readPath } from './transports/chunk-text.js';
 export { createAgUiDecoder, agUiResume } from './protocols/ag-ui.js';
 export type { AgUiEvent, AgUiInterrupt, AgUiResumeEntry } from './protocols/ag-ui-events.js';
+export { createAiSdkDecoder, type AiSdkDecoderOptions } from './protocols/ai-sdk.js';
+export type { AiSdkChunk } from './protocols/ai-sdk-chunks.js';

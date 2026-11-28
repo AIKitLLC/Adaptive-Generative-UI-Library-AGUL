@@ -47,6 +47,17 @@ await readStream(response, 'sse', {
 - Checked against `@ag-ui/core` 1.0.5: every test fixture is validated with its own schemas. It is a dev
   dependency only.
 
+## AI SDK UI message stream
+
+`createAiSdkDecoder({ messageId? })` reads the stream that the AI SDK's `toUIMessageStreamResponse()` sends
+(SSE, header `x-vercel-ai-ui-message-stream: v1`). Feed it the parsed `data:` events the same way as AG-UI.
+
+- Text, reasoning, tool input/output/errors, approval request and the server's record of an answer, `data-*`
+  parts (by id; transient ones are not kept), sources and files are read. Preliminary tool outputs, steps,
+  metadata and custom chunks are skipped.
+- Checked against `ai` 7.0.184: fixtures pass its `uiMessageChunkSchema`, and the tests replay the same chunks
+  through its own `readUIMessageStream` and expect the same text and tool states. `ai` is a dev dependency only.
+
 - The package imports only its own files (checked by `src/boundary.arch.test.ts`).
 
 MIT
