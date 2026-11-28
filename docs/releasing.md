@@ -1,7 +1,7 @@
 # Releasing to npm
 
-The `Publish` workflow (`.github/workflows/publish.yml`) publishes `packages/core`, `packages/react` and `packages/mcp`, in that
-order, with [npm trusted publishing](https://docs.npmjs.com/trusted-publishers) (OIDC). There is no
+The `Publish` workflow (`.github/workflows/publish.yml`) publishes `packages/core`, `packages/chat`, `packages/react` and `packages/mcp`, in
+that order, with [npm trusted publishing](https://docs.npmjs.com/trusted-publishers) (OIDC). There is no
 `NPM_TOKEN` secret. The workflow builds, tests, typechecks and runs `verify-pack` first, and skips any
 version that is already on npm, so a re-run after a partial failure is safe. Package names come from each
 `package.json`, so changing the npm scope needs no workflow change.
@@ -25,21 +25,30 @@ It runs only when asked:
    node scripts/publish-packages.mjs
    ```
 
-2. **Trusted publisher, once per package** (core, react, mcp): on npmjs.com open the package →
+2. **Trusted publisher, once per package** (core, chat, react, mcp): on npmjs.com open the package →
    Settings → Trusted Publisher → GitHub Actions, and enter:
-   - Organization or user: `tuannx`
-   - Repository: `Adaptive-Generative-UI-Library`
+   - Organization or user: `AIKitLLC`
+   - Repository: `Adaptive-Generative-UI-Library-AGUL`
    - Workflow filename: `publish.yml`
    - Environment name: `npm`
    - Allowed actions: allow `npm publish` (newer configurations default to `npm stage publish` only)
 
    Each field is case-sensitive. A new configuration must publish successfully within 2 days, or it expires.
 
+   The repository moved from `tuannx/Adaptive-Generative-UI-Library` to `AIKitLLC/Adaptive-Generative-UI-Library-AGUL`.
+   A trusted publisher set up for the old name no longer matches, so edit it on core, react and mcp too.
+
 3. **Lock it down (optional):** package Settings → Publishing access → "Require two-factor authentication
    and disallow tokens". Trusted publishing keeps working. Revoke any npm tokens you no longer need.
 
 4. **GitHub environment (optional):** the workflow runs in the `npm` environment, which GitHub creates on the
    first run. Add yourself as a required reviewer under Settings → Environments → npm to approve each publish.
+
+### Adding a package
+
+A new package needs the same two steps before CI can publish it: `@aikitstudio/agul-chat` is the latest. Its
+first version goes out by hand (step 1: `node scripts/publish-packages.mjs` skips the versions already on npm),
+then it gets a trusted publisher (step 2). Until it is on npm, do not release an `agul-react` that depends on it.
 
 ## Each release
 

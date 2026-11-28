@@ -39,7 +39,7 @@
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/tuannx/Adaptive-Generative-UI-Library.git",
+    "url": "git+https://github.com/AIKitLLC/Adaptive-Generative-UI-Library-AGUL.git",
     "directory": "packages/mcp"
   },
   "keywords": [
@@ -54,7 +54,7 @@
   },
   "homepage": "https://tuannx.github.io/Adaptive-Generative-UI-Library/",
   "bugs": {
-    "url": "https://github.com/tuannx/Adaptive-Generative-UI-Library/issues"
+    "url": "https://github.com/AIKitLLC/Adaptive-Generative-UI-Library-AGUL/issues"
   },
   "engines": {
     "node": ">=18"
