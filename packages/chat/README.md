@@ -36,6 +36,34 @@ text found by a heuristic, for endpoints with no protocol. Tool, reasoning and e
 error chunk calls `onError`, ends the stream, and `readStream` resolves with `{ error }`. The heuristic itself
 (`extractChunkText`, `extractChunkError`) is in `@aikitstudio/agul-chat/text`, off the root export.
 
+## Client
+
+`createChatClient` does the requests and keeps the state. It has no UI and works with any of the protocols below.
+
+```ts
+import { createChatClient, localStorageHistory } from '@aikitstudio/agul-chat';
+
+const chat = createChatClient({
+  url: '/api/chat',
+  protocol: 'ag-ui', // or 'ai-sdk', 'sse', 'ndjson', 'text', 'json'; unset = read from the response headers
+  init: async () => ({ headers: { Authorization: `Bearer ${await token()}` } }),
+  history: localStorageHistory('support-chat'),
+});
+chat.subscribe(() => render(chat.getState())); // fits useSyncExternalStore
+await chat.send('Delete record 7');
+chat.stop(); // the reply is marked stopped
+await chat.respondApproval(approvalId, true); // AG-UI: resume run; AI SDK: answer inside the tool part
+```
+
+- Each protocol gets its own request body (`RunAgentInput` for AG-UI, `{ id, messages }` with UIMessage parts for
+  the AI SDK, `{ message, messages: [{ role, content }] }` otherwise). Pass `body` for another shape.
+- Every reply ends as finished, failed or stopped. A failed request shows the server's own message and the status
+  code; a protocol stream that stops without its end event is reported as cut short, not as done.
+- Answers go to the server together, once no call of the reply still waits for one. An answer to an approval
+  nobody asked for, or a second answer, sends nothing.
+- Stored history is never trusted for approvals: a tool call that was not finished when saved is loaded as an
+  error, so nothing can be approved or resent from storage. Storage that throws is ignored.
+
 ## AG-UI
 
 `createAgUiDecoder()` turns [AG-UI](https://docs.ag-ui.com) events into the same actions, so an AG-UI agent fills
