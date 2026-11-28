@@ -13,7 +13,7 @@ export type AiSdkChunk =
   | { type: 'tool-input-delta'; toolCallId: string; inputTextDelta: string }
   | { type: 'tool-input-available'; toolCallId: string; toolName: string; input: unknown; title?: string }
   | { type: 'tool-input-error'; toolCallId: string; toolName: string; input: unknown; errorText: string; title?: string }
-  | { type: 'tool-approval-request'; approvalId: string; toolCallId: string; reason?: string }
+  | { type: 'tool-approval-request'; approvalId: string; toolCallId: string; reason?: string; approvalDescriptor?: unknown; inputSchemaInput?: unknown; isAutomatic?: boolean; signature?: string }
   | { type: 'tool-approval-response'; approvalId: string; approved: boolean; reason?: string }
   | { type: 'tool-output-available'; toolCallId: string; output: unknown; preliminary?: boolean }
   | { type: 'tool-output-error'; toolCallId: string; errorText: string }

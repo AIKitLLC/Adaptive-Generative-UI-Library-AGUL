@@ -37,11 +37,16 @@ shapes are understood. `x-agul-stream: sse | ndjson | text | ag-ui | ai-sdk` for
 (AI SDK UI message stream) are read as SSE; an `ai-sdk` stream is also detected from a declared
 `x-vercel-ai-ui-message-stream` response header. AG-UI over plain SSE looks like any other SSE stream, so it
 needs `x-agul-stream: ag-ui`. An unknown `x-agul-stream` value is ignored.
-`ChatView` runs on the `@aikitstudio/agul-chat` client. For `ag-ui` and `ai-sdk` it shows tool calls with their
-arguments and results, folded reasoning, and an approval card (the server's reason, Approve, Deny) when the
-agent asks; the answer goes back as an AG-UI resume run or inside the AI SDK tool part. A stopped reply keeps its
-text and says it may be cut short. `ActionView` still shows only the message text of those streams, and a
-failed run (`RUN_ERROR`, an AI SDK `error` chunk) as an error.
+`ChatView` runs on the `@aikitstudio/agul-chat` client. For `ag-ui` and `ai-sdk` it shows tool calls with a
+readable name, a one-line summary of their arguments and the raw arguments and result folded, folded reasoning,
+and an approval card (the server's reason, Deny and Approve with equal weight) when the agent asks; the answer
+goes back as an AG-UI resume run or inside the AI SDK tool part. An approval the user moved past, or one past its
+`expiresAt`, shows "This request expired, so nothing was done" with no buttons. A stopped reply keeps its text
+and says it may be cut short; Esc in the message box stops too. A failed send offers Retry. Colours come from the
+antd theme, so dark mode and brand themes apply. The list is a `role="log"` that is not read token by token; a
+hidden status line announces each reply once it ends. It follows new text only while the reader is at the
+bottom, and otherwise shows a "New messages" button. `ActionView` still shows only the message text of those
+streams, and a failed run (`RUN_ERROR`, an AI SDK `error` chunk) as an error.
 
 ## Configuring a provider
 

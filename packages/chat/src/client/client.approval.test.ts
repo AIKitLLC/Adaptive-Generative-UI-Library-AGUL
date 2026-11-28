@@ -79,23 +79,42 @@ describe('createChatClient: approvals', () => {
     expect(tools(client)[0]!.approval!.approved).toBe(false);
   });
 
-  it('ends the call as an error when the resumed run fails, and a second answer sends nothing', async () => {
-    const server = fakeFetch([agUiAsks(), Response.json({ error: 'down' }, { status: 503 })]);
+  it('keeps the answer when the resumed run fails before the server got it, and retry sends it again', async () => {
+    const done = sse([{ type: 'RUN_STARTED', ...run('r3') }, { type: 'TOOL_CALL_RESULT', messageId: 'm3', toolCallId: 'c1', content: 'deleted' }, { type: 'RUN_FINISHED', ...run('r3') }]);
+    const server = fakeFetch([agUiAsks(), Response.json({ message: 'Session expired' }, { status: 401 }), done]);
     const client = createChatClient({ url, fetch: server.fetch, protocol: 'ag-ui' });
     await client.send('Delete 7');
     await client.respondApproval('i1', true);
-    expect(client.getState()).toMatchObject({ status: 'error', error: { message: 'down', code: '503' } });
-    expect(tools(client)[0]).toMatchObject({ state: 'output-error' });
+    expect(client.getState()).toMatchObject({ status: 'error', error: { message: 'Session expired', code: '401' } });
+    expect(tools(client)[0]).toMatchObject({ state: 'approval-responded', approval: { approved: true } });
+    expect(tools(client)[0]!.approval!.sent).toBeUndefined();
+
+    await client.retry();
+    expect(server.requests).toHaveLength(3);
+    expect(server.requests[2]!.body).toMatchObject({ resume: [{ interruptId: 'i1', payload: { approved: true } }] });
+    expect(tools(client)[0]).toMatchObject({ state: 'output-available', output: 'deleted', approval: { sent: true } });
+  });
+
+  it('ends an answered call as failed when the run breaks after the server got it', async () => {
+    const broken = sse([{ type: 'RUN_STARTED', ...run('r2') }, { type: 'RUN_ERROR', message: 'agent crashed' }]);
+    const server = fakeFetch([agUiAsks(), broken]);
+    const client = createChatClient({ url, fetch: server.fetch, protocol: 'ag-ui' });
+    await client.send('Delete 7');
+    await client.respondApproval('i1', true);
+    expect(tools(client)[0]).toMatchObject({ state: 'output-error', endReason: 'run-failed' });
     await client.respondApproval('i1', true);
     expect(server.requests).toHaveLength(2);
   });
 
-  it('keeps an earlier turn answerable when the user moved on and that run failed', async () => {
-    const server = fakeFetch([agUiAsks(), Response.json({ error: 'down' }, { status: 503 })]);
+  it('never sends an old card after the user moved on', async () => {
+    const server = fakeFetch([agUiAsks(), sse([{ type: 'RUN_STARTED', ...run('r2') }, { type: 'TEXT_MESSAGE_CHUNK', messageId: 'm2', role: 'assistant', delta: 'OK, not deleting' }, { type: 'RUN_FINISHED', ...run('r2') }])]);
     const client = createChatClient({ url, fetch: server.fetch, protocol: 'ag-ui' });
     await client.send('Delete 7');
-    await client.send('also 8?');
-    expect(tools(client)[0]?.state).toBe('approval-requested');
+    await client.send('never mind');
+    await client.respondApproval('i1', true);
+    expect(server.requests).toHaveLength(2);
+    expect(server.requests[1]!.body).not.toHaveProperty('resume');
+    expect(tools(client)[0]).toMatchObject({ state: 'output-error', endReason: 'expired' });
   });
 });
 
