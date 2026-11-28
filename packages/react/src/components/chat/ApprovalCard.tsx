@@ -30,6 +30,12 @@ export function ApprovalCard({ tool, onAnswer }: { tool: ToolPart; onAnswer: (ap
   return (
     <div data-testid="agul-chat-approval" style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
       <Typography.Text strong>{approval.requestReason ?? 'This action needs your approval'}</Typography.Text>
+      {/* an interrupt can name a call the stream never showed; say so rather than let the user approve blind */}
+      {!tool.toolName && tool.input === undefined && !tool.inputText && (
+        <Typography.Text type="warning" data-testid="agul-chat-approval-unknown">
+          The agent did not say which tool or what it will change
+        </Typography.Text>
+      )}
       <Space wrap>
         <Button icon={<CloseOutlined />} onClick={() => onAnswer(false)} data-testid="agul-chat-deny">
           Deny
