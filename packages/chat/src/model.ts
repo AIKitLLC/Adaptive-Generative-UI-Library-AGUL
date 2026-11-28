@@ -37,8 +37,11 @@ export interface ReasoningPart {
 
 export interface ToolApproval {
   id: string;
+  /** Why the server asks, to show on the approval card. Same name as the AI SDK's `approval.requestReason`. */
+  requestReason?: string;
   /** Unset until the user answers. */
   approved?: boolean;
+  /** The user's reason for the answer. */
   reason?: string;
 }
 
@@ -46,6 +49,8 @@ export interface ToolPart {
   type: 'tool';
   toolCallId: string;
   toolName: string;
+  /** A display name the server gives the call, when it gives one (AI SDK `title`). */
+  title?: string;
   state: ToolState;
   /** Arguments as streamed so far (raw JSON text). */
   inputText: string;
@@ -71,18 +76,37 @@ export interface ChatMessage {
   id: string;
   role: ChatRole;
   parts: ChatPart[];
+  /** The user stopped this reply, so it may be cut short. */
+  stopped?: boolean;
 }
 
-export type ChatStatus = 'idle' | 'streaming' | 'error';
+/**
+ * Same names as the AI SDK `ChatStatus`, so hosts map 1:1: `submitted` = sent, nothing back yet;
+ * `streaming` = the reply is arriving; `ready` = nothing running; `error` = the last run failed.
+ */
+export type ChatStatus = 'submitted' | 'streaming' | 'ready' | 'error';
+
+export interface ChatError {
+  message: string;
+  /** Machine-readable code when the server gives one (AG-UI `RUN_ERROR.code`), to pick copy like "sign in again". */
+  code?: string;
+  /** The message the error belongs to, when known, so a UI can show it there. */
+  messageId?: string;
+}
 
 export interface ChatState {
   messages: ChatMessage[];
   status: ChatStatus;
-  error?: string;
+  error?: ChatError;
   runId?: string;
 }
 
-export const initialChatState: ChatState = { messages: [], status: 'idle' };
+export const initialChatState: ChatState = { messages: [], status: 'ready' };
+
+/** `errorText` on tool calls that were still open when the user stopped the reply. */
+export const TOOL_STOPPED_TEXT = 'Stopped before it finished';
+/** `errorText` on tool calls that were still open when the run failed. */
+export const TOOL_RUN_FAILED_TEXT = 'The run failed before it finished';
 
 /** Plain text of a message, e.g. to send prior turns as `[{ role, content }]` history. */
 export function messageText(message: ChatMessage): string {
