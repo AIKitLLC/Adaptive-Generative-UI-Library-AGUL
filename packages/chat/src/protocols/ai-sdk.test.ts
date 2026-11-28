@@ -39,13 +39,13 @@ type RefTool = {
   input?: unknown;
   output?: unknown;
   errorText?: string;
-  approval?: { id: string; approved?: boolean; requestReason?: string };
+  approval?: Record<string, unknown>;
 };
 const refTools = (message: UIMessage) => message.parts.filter((part) => part.type.startsWith('tool-')) as unknown as RefTool[];
 const refText = (message: UIMessage) => message.parts.flatMap((part) => (part.type === 'text' ? [part.text] : [])).join('');
 const tools = (state: ChatState) => state.messages.flatMap((message) => message.parts).filter((part): part is ToolPart => part.type === 'tool');
 
-/** Our state must match what the AI SDK builds: same text, and per tool call the same state, input, output, approval. */
+/** Our state must match what the AI SDK builds: same text, and per tool call the same state, input, output and whole approval. */
 async function expectSameAsAiSdk(chunks: Record<string, unknown>[]) {
   const checked = await valid(chunks);
   const ours = play(checked);
@@ -59,8 +59,7 @@ async function expectSameAsAiSdk(chunks: Record<string, unknown>[]) {
       input,
       output,
       errorText,
-      approved: approval?.approved,
-      requestReason: approval?.requestReason,
+      approval,
     })),
   ).toEqual(
     refTools(theirs).map(({ toolCallId, state, title, input, output, errorText, approval }) => ({
@@ -70,8 +69,7 @@ async function expectSameAsAiSdk(chunks: Record<string, unknown>[]) {
       input,
       output,
       errorText,
-      approved: approval?.approved,
-      requestReason: approval?.requestReason,
+      approval,
     })),
   );
   return ours;
@@ -122,6 +120,19 @@ describe('AI SDK decoder, checked against the AI SDK itself', () => {
       title: 'Delete record',
       approval: { id: 'ap-1', requestReason: 'Deletes cannot be undone' },
     });
+  });
+
+  it('keeps the signature, descriptor and automatic flag, so the answer goes back as the server sent it', async () => {
+    const state = await expectSameAsAiSdk([
+      { type: 'start', messageId: 'msg-1' },
+      { type: 'tool-input-available', toolCallId: 'c1', toolName: 'delete_record', input: { id: 7 } },
+      { type: 'tool-approval-request', toolCallId: 'c1', approvalId: 'ap-1', reason: 'Hard delete', signature: 'hmac-abc', approvalDescriptor: { kind: 'delete' }, inputSchemaInput: { id: 7 } },
+      { type: 'tool-input-available', toolCallId: 'c2', toolName: 'read_record', input: { id: 7 } },
+      { type: 'tool-approval-request', toolCallId: 'c2', approvalId: 'ap-2', isAutomatic: true },
+      { type: 'finish', finishReason: 'tool-calls' },
+    ]);
+    expect(tools(state)[0]!.approval).toEqual({ id: 'ap-1', requestReason: 'Hard delete', signature: 'hmac-abc', descriptor: { kind: 'delete' }, inputSchemaInput: { id: 7 } });
+    expect(tools(state)[1]!.approval).toEqual({ id: 'ap-2', isAutomatic: true });
   });
 
   it('follows a denied call and a failed call', async () => {
@@ -186,6 +197,11 @@ describe('AI SDK decoder, other chunks', () => {
       ]),
     );
     expect(tools(state)[0]).toMatchObject({ state: 'output-available', output: { progress: 100 } });
+  });
+
+  it('gives a reply with no message id a random one, so it never merges into a stored message', () => {
+    const idOf = () => (createAiSdkDecoder()({ type: 'start' }).find((action) => action.type === 'message-start') as { messageId: string }).messageId;
+    expect(idOf()).not.toBe(idOf());
   });
 
   it('starts one run for several start chunks and drops malformed chunks', () => {

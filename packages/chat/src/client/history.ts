@@ -1,4 +1,4 @@
-import { TERMINAL_TOOL_STATES, type ChatMessage } from '../model.js';
+import { TERMINAL_TOOL_STATES, TOOL_EXPIRED_TEXT, type ChatMessage } from '../model.js';
 
 /** Where a conversation is kept between page loads. */
 export interface HistoryStore {
@@ -47,8 +47,11 @@ export function settleLoadedHistory(messages: ChatMessage[]): ChatMessage[] {
     ...message,
     parts: message.parts.map((part) => {
       if ((part.type === 'text' || part.type === 'reasoning') && !part.done) return { ...part, done: true };
+      if (part.type === 'tool' && part.state === 'approval-requested') {
+        return { ...part, state: 'output-error' as const, errorText: TOOL_EXPIRED_TEXT, endReason: 'expired' as const };
+      }
       if (part.type === 'tool' && !TERMINAL_TOOL_STATES.includes(part.state)) {
-        return { ...part, state: 'output-error' as const, errorText: 'Not finished in an earlier session' };
+        return { ...part, state: 'output-error' as const, errorText: 'Not finished in an earlier session', endReason: 'run-failed' as const };
       }
       return part;
     }),

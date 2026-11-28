@@ -28,8 +28,9 @@ export function upsertPart<P extends ChatPart>(
   return { ...message, parts };
 }
 
+/** The latest call with this id: a reused id refers to the newest call. */
 export function findToolPart(state: ChatState, toolCallId: string): { messageId: string; part: ToolPart } | undefined {
-  for (const message of state.messages) {
+  for (const message of [...state.messages].reverse()) {
     for (const part of message.parts) {
       if (part.type === 'tool' && part.toolCallId === toolCallId) return { messageId: message.id, part };
     }
@@ -38,7 +39,7 @@ export function findToolPart(state: ChatState, toolCallId: string): { messageId:
 }
 
 export function findToolPartByApproval(state: ChatState, approvalId: string): ToolPart | undefined {
-  for (const message of state.messages) {
+  for (const message of [...state.messages].reverse()) {
     for (const part of message.parts) {
       if (part.type === 'tool' && part.approval?.id === approvalId) return part;
     }
