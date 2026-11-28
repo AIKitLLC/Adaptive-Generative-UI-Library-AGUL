@@ -1,6 +1,7 @@
 import { Button, Space, Tag, Typography } from 'antd';
 import { CheckOutlined, CloseOutlined } from '@ant-design/icons';
 import type { ToolPart } from '@aikitstudio/agul-chat';
+import { ErrorLine } from './ErrorLine.js';
 import { Muted } from './Muted.js';
 import { useExpired } from './use-expired.js';
 
@@ -32,9 +33,9 @@ export function ApprovalCard({ tool, onAnswer }: { tool: ToolPart; onAnswer: (ap
       <Typography.Text strong>{approval.requestReason ?? 'This action needs your approval'}</Typography.Text>
       {/* an interrupt can name a call the stream never showed; say so rather than let the user approve blind */}
       {!tool.toolName && tool.input === undefined && !tool.inputText && (
-        <Typography.Text type="warning" data-testid="agul-chat-approval-unknown">
+        <ErrorLine tone="warning" testId="agul-chat-approval-unknown">
           The agent did not say which tool or what it will change
-        </Typography.Text>
+        </ErrorLine>
       )}
       <Space wrap>
         <Button icon={<CloseOutlined />} onClick={() => onAnswer(false)} data-testid="agul-chat-deny">
