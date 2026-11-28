@@ -183,4 +183,15 @@ describe('ChatView after the UX review', () => {
     expect(view.byTestId('agul-chat-tool-output')!.textContent).toBe('Record 7 kept');
     expect(view.byTestId('agul-chat-tool')!.textContent).toContain('Denied');
   });
+
+  it('warns when the agent asks to approve a call it never showed', async () => {
+    const blind = sse([
+      { type: 'RUN_STARTED', ...run('r1') },
+      { type: 'RUN_FINISHED', ...run('r1'), outcome: { type: 'interrupt', interrupts: [{ id: 'i9', reason: 'tool_call', toolCallId: 'ghost' }] } },
+    ]);
+    view = mountChat(chatPage({ stream: 'ag-ui' }), server([blind]).fetch);
+    await view.say('Go');
+    expect(view.byTestId('agul-chat-approval-unknown')!.textContent).toContain('did not say which tool');
+    expect(view.byTestId('agul-chat-tool')!.textContent).toContain('Tool call');
+  });
 });
