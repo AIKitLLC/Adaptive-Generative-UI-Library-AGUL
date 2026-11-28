@@ -37,9 +37,11 @@ shapes are understood. `x-agul-stream: sse | ndjson | text | ag-ui | ai-sdk` for
 (AI SDK UI message stream) are read as SSE; an `ai-sdk` stream is also detected from a declared
 `x-vercel-ai-ui-message-stream` response header. AG-UI over plain SSE looks like any other SSE stream, so it
 needs `x-agul-stream: ag-ui`. An unknown `x-agul-stream` value is ignored.
-For `ag-ui` and `ai-sdk`, `ChatView` and `ActionView` show only the message text, and a failed run
-(`RUN_ERROR`, an AI SDK `error` chunk) as an error. Tool calls, tool results, approvals and reasoning are not
-shown yet: they come with the `@aikitstudio/agul-chat` adapters.
+`ChatView` runs on the `@aikitstudio/agul-chat` client. For `ag-ui` and `ai-sdk` it shows tool calls with their
+arguments and results, folded reasoning, and an approval card (the server's reason, Approve, Deny) when the
+agent asks; the answer goes back as an AG-UI resume run or inside the AI SDK tool part. A stopped reply keeps its
+text and says it may be cut short. `ActionView` still shows only the message text of those streams, and a
+failed run (`RUN_ERROR`, an AI SDK `error` chunk) as an error.
 
 ## Configuring a provider
 
