@@ -5,6 +5,7 @@ import type { ChatRole } from './model.js';
  * their own events into these. Ids come from the caller so the reducer stays pure.
  */
 export type ChatAction =
+  /** A new user message also expires every approval still asked for: the user moved on from it. */
   | { type: 'user-message'; id: string; text: string }
   | { type: 'run-start'; runId?: string }
   | { type: 'run-finish' }
@@ -24,13 +25,18 @@ export type ChatAction =
   | { type: 'tool-input-delta'; toolCallId: string; delta: string }
   /** Arguments are complete: either given parsed, or parsed from the streamed text. */
   | { type: 'tool-input'; toolCallId: string; input?: unknown }
-  /** `reason` is why the server asks; it is shown to the user and never answers anything. */
-  | { type: 'tool-approval-request'; toolCallId: string; approvalId: string; reason?: string }
+  /**
+   * `reason` is why the server asks; it is shown to the user and never answers anything. With `messageId`, an
+   * approval for a call this state has no part for (from a reload, an earlier session, a subagent) still shows,
+   * as a new tool part in that message, so the user is not left with an agent silently waiting on them.
+   */
+  | { type: 'tool-approval-request'; toolCallId: string; approvalId: string; reason?: string; expiresAt?: string; messageId?: string; toolName?: string }
   /**
    * The answer to an approval: the user's, given in this UI, or the server's record of an answer it already
    * has. A transport never makes one up, and it only counts while the approval is requested.
    */
-  | { type: 'tool-approval-response'; approvalId: string; approved: boolean; reason?: string }
+  /** `at` (ms since epoch) is when the user answered; an answer after the approval's `expiresAt` does not count. */
+  | { type: 'tool-approval-response'; approvalId: string; approved: boolean; reason?: string; at?: number }
   | { type: 'tool-output'; toolCallId: string; output: unknown }
   /** The call failed. `input` is set when the arguments themselves were invalid. */
   | { type: 'tool-error'; toolCallId: string; errorText: string; input?: unknown }
