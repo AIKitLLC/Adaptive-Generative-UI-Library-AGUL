@@ -46,9 +46,30 @@ It runs only when asked:
 
 ### Adding a package
 
-A new package needs the same two steps before CI can publish it: `@aikitstudio/agul-chat` is the latest. Its
-first version goes out by hand (step 1: `node scripts/publish-packages.mjs` skips the versions already on npm),
-then it gets a trusted publisher (step 2). Until it is on npm, do not release an `agul-react` that depends on it.
+A new package needs the same two steps before CI can publish it: `@aikitstudio/agul-chat` is the latest. Until
+it is on npm, do not release an `agul-react` that depends on it.
+
+For `agul-chat` the order is:
+
+1. Merge the chat stack, then from the default branch **before** `npm run version-packages`, publish
+   `@aikitstudio/agul-chat@0.1.0` by hand (step 1; `node scripts/publish-packages.mjs` skips core, react and
+   mcp because 0.1.0 of each is already on npm).
+2. Add its trusted publisher (step 2).
+3. Release as usual. The chat changeset is a minor bump in the linked group, so `version-packages` moves core,
+   chat and react to 0.2.0 and CI publishes all three.
+
+Why this order: run `version-packages` first and the hand publish becomes 0.2.0, the same version CI would then
+try to publish. Two people following this page could then publish different first versions.
+
+## Known blockers before the next release
+
+- **Trusted publishers still name the old repository.** Core, react and mcp were set up for
+  `tuannx/Adaptive-Generative-UI-Library`. Until each is edited to `AIKitLLC/Adaptive-Generative-UI-Library-AGUL`
+  (step 2), the OIDC publish of those packages fails. This could not be checked from the repository; look at
+  each package's Settings → Trusted Publisher on npmjs.com.
+- **`homepage` still points to `tuannx.github.io/Adaptive-Generative-UI-Library/`** in core, react and mcp. The
+  Pages workflow is not enabled in this repository (it is only a template in `docs/github-workflows/`), so
+  decide which demo URL to advertise before the release, or point `homepage` at the repository.
 
 ## Each release
 
