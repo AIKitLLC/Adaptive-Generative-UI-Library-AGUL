@@ -88,6 +88,10 @@ The demo ships a sample **Tarot Chat API** (`apps/demo/public/examples/tarot-cha
 the Worker (`/mock/tarot/*`): cards and personas (CRUD), readings (list/detail/delete), "Draw a reading"
 (action), a streaming reader chat, an ops group. Click **Tarot Chat** in the demo toolbar.
 
+**Agent Chat** (`apps/demo/public/examples/agent-chat.json`, mock in `/mock/agent/*`) has two agents, one on
+AG-UI and one on the AI SDK stream. Ask either to "Delete record 7": the tool call shows, and it waits for
+Approve or Deny. The mock stores nothing.
+
 ## Limits
 
 - A chat page sends one request per turn; WebSockets and bidirectional streams are out of scope.

@@ -29,9 +29,13 @@
     "swr": "^2.3.6"
   },
   "devDependencies": {
+    "@ag-ui/core": "^1.0.5",
+    "@aikitstudio/agul-chat": "0.1.0",
     "@types/react": "^19.2.2",
     "@types/react-dom": "^19.2.2",
     "@vitejs/plugin-react": "^6.2.1",
+    "ai": "^7.0.184",
+    "happy-dom": "^21.0.4",
     "typescript": "^7.0.2",
     "vite": "npm:@voidzero-dev/vite-plus-core@1.5.0",
     "vite-plus": "1.5.0",

@@ -6,6 +6,7 @@ import { handleProxy, PROXY_PREFIX, type Env as ProxyEnv } from './proxy.js';
 import { handleDecide, type DecideEnv } from './decide.js';
 import { handleTarotMock, TAROT_PREFIX } from './tarot-mock.js';
 import { handleHelpdeskMock, HELPDESK_PREFIX } from './helpdesk-mock.js';
+import { handleAgentMock, AGENT_PREFIX } from './agent-mock.js';
 
 type Env = ProxyEnv & DecideEnv;
 
@@ -23,6 +24,9 @@ export default {
     }
     if (pathname === HELPDESK_PREFIX || pathname.startsWith(`${HELPDESK_PREFIX}/`)) {
       return handleHelpdeskMock(request);
+    }
+    if (pathname.startsWith(`${AGENT_PREFIX}/`)) {
+      return handleAgentMock(request);
     }
     return env.ASSETS.fetch(request);
   },
