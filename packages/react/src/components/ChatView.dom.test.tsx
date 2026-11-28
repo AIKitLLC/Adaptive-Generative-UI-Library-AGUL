@@ -1,119 +1,29 @@
 // @vitest-environment happy-dom
 import { describe, it, expect, afterEach, beforeAll } from 'vite-plus/test';
 import { act } from 'react';
-import { createRoot, type Root } from 'react-dom/client';
 import type { OperationPage } from '@aikitstudio/agul-core';
-import { AgulRuntimeProvider, type AgulRuntime } from '../runtime.js';
-import { agulHttp } from '../http/client.js';
-import { ChatView } from './ChatView.js';
+import type { AgulRuntime } from '../runtime.js';
+import { chatPage, fakeMatchMedia, mountChat, openStream, server, sse } from './chat-view.test-helpers.js';
 
 // ChatView in a live render: what a user sees and what the endpoint gets, for plain, failing and AG-UI endpoints.
-(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+beforeAll(fakeMatchMedia);
 
-beforeAll(() => {
-  // antd reads these; happy-dom has no layout
-  window.matchMedia ??= ((query: string) => ({ matches: false, media: query, addEventListener() {}, removeEventListener() {}, addListener() {}, removeListener() {}, onchange: null, dispatchEvent: () => false })) as typeof window.matchMedia;
-});
-
-interface Sent {
-  url: string;
-  method?: string;
-  accept: string | null;
-  body: Record<string, unknown>;
-}
-
-type Reply = Response | ((signal: AbortSignal) => Response);
-
-function server(replies: Reply[]) {
-  const sent: Sent[] = [];
-  const fetch: AgulRuntime['fetch'] = async (url, init = {}) => {
-    sent.push({ url, method: init.method, accept: new Headers(init.headers).get('Accept'), body: JSON.parse(typeof init.body === 'string' ? init.body : '{}') as Record<string, unknown> });
-    const reply = replies.shift();
-    if (!reply) throw new TypeError('Failed to fetch');
-    return typeof reply === 'function' ? reply(init.signal!) : reply;
-  };
-  return { fetch, sent };
-}
-
-const sse = (events: unknown[]) => new Response(events.map((event) => `data: ${JSON.stringify(event)}\n\n`).join(''), { headers: { 'content-type': 'text/event-stream' } });
-
-/** Sends `first`, then stays open until the request is stopped. */
-const openStream = (first: unknown[]) => (signal: AbortSignal) =>
-  new Response(
-    new ReadableStream<Uint8Array>({
-      start(controller) {
-        for (const event of first) controller.enqueue(new TextEncoder().encode(`data: ${JSON.stringify(event)}\n\n`));
-        signal.addEventListener('abort', () => controller.error(new DOMException('aborted', 'AbortError')));
-      },
-    }),
-    { headers: { 'content-type': 'text/event-stream' } },
-  );
-
-const chatPage = (over: Partial<OperationPage> = {}): OperationPage => ({
-  operationId: 'chatWithReader',
-  kind: 'chat',
-  label: 'Chat with the reader',
-  group: 'chat',
-  path: '/_/chatWithReader',
-  method: 'post',
-  apiEndpoint: '/chat',
-  parameters: [],
-  stream: 'sse',
-  decidedBy: 'spec',
-  body: { type: 'object', properties: { message: { type: 'string' }, history: { type: 'array' }, session_id: { type: 'string' } }, required: ['message'] },
-  chat: { messageField: 'message', historyField: 'history', sessionField: 'session_id' },
-  ...over,
-});
-
-let root: Root | undefined;
-let host: HTMLElement;
-
+let view: ReturnType<typeof mountChat> | undefined;
 afterEach(() => {
-  act(() => root?.unmount());
-  host?.remove();
-  root = undefined;
+  view?.unmount();
+  view = undefined;
 });
 
 function mount(page: OperationPage, fetch: AgulRuntime['fetch']) {
-  host = document.createElement('div');
-  document.body.append(host);
-  root = createRoot(host);
-  const runtime: AgulRuntime = { baseUrl: 'https://api.test', schemas: {}, http: agulHttp, routeBase: '', fetch };
-  act(() =>
-    root!.render(
-      <AgulRuntimeProvider value={runtime}>
-        <ChatView page={page} />
-      </AgulRuntimeProvider>,
-    ),
-  );
+  view = mountChat(page, fetch);
 }
-
-const byTestId = (id: string) => host.querySelector<HTMLElement>(`[data-testid="${id}"]`);
-const allByTestId = (id: string) => [...host.querySelectorAll<HTMLElement>(`[data-testid="${id}"]`)];
-const button = (label: string) => [...host.querySelectorAll('button')].find((element) => element.textContent?.includes(label));
-
-async function settle() {
-  for (let index = 0; index < 5; index += 1) await act(() => new Promise((resolve) => setTimeout(resolve, 0)));
-}
-
-async function type(text: string) {
-  const input = byTestId('agul-chat-input') as HTMLTextAreaElement;
-  await act(async () => {
-    Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value')!.set!.call(input, text);
-    input.dispatchEvent(new Event('input', { bubbles: true }));
-  });
-}
-
-async function press(element: HTMLElement | null | undefined) {
-  expect(element).toBeTruthy();
-  await act(async () => element!.click());
-  await settle();
-}
-
-async function say(text: string) {
-  await type(text);
-  await press(byTestId('agul-chat-send'));
-}
+const byTestId = (id: string) => view!.byTestId(id);
+const allByTestId = (id: string) => view!.allByTestId(id);
+const button = (label: string) => view!.button(label);
+const settle = () => view!.settle();
+const type = (text: string) => view!.type(text);
+const press = (element: HTMLElement | null | undefined) => view!.press(element);
+const say = (text: string) => view!.say(text);
 
 describe('ChatView', () => {
   it('streams a reply, then sends the earlier turns as history with the session the server gave', async () => {
@@ -156,7 +66,7 @@ describe('ChatView', () => {
       (byTestId('agul-chat-input') as HTMLTextAreaElement).dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
     });
     await settle();
-    expect(host.textContent).toContain('Still replying');
+    expect(view!.host.textContent).toContain('Still replying');
 
     await press(byTestId('agul-chat-stop'));
     expect(allByTestId('agul-chat-message-assistant').at(-1)!.textContent).toContain('The cards say');
@@ -184,7 +94,7 @@ describe('ChatView', () => {
     expect(byTestId('agul-chat-settings')).toBeTruthy();
     await say('Hi');
     await settle();
-    expect(host.textContent).toContain('Fill in the required settings first');
+    expect(view!.host.textContent).toContain('Fill in the required settings first');
     expect(api.sent).toHaveLength(0);
   });
 
@@ -209,7 +119,8 @@ describe('ChatView', () => {
 
     const tool = byTestId('agul-chat-tool')!;
     expect(tool.dataset.state).toBe('approval-requested');
-    expect(tool.textContent).toContain('delete_record');
+    expect(tool.textContent).toContain('Delete record');
+    expect(tool.querySelector('[data-tool-name]')!.getAttribute('data-tool-name')).toBe('delete_record');
     expect(byTestId('agul-chat-tool-input')!.textContent).toContain('"id": 7');
     expect(byTestId('agul-chat-approval')!.textContent).toContain('Delete record 7?');
     expect(api.sent[0]!.body).toMatchObject({ messages: [{ role: 'user', content: 'Delete record 7' }], forwardedProps: {} });
