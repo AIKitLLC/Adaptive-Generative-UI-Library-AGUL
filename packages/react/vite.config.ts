@@ -24,6 +24,7 @@ export default defineConfig({
         'dayjs',
         'js-yaml',
         '@aikitstudio/agul-core',
+        '@aikitstudio/agul-chat',
       ],
     },
   },
