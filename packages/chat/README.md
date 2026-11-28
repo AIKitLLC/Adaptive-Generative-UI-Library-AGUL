@@ -21,6 +21,12 @@ state = chatReducer(state, { type: 'tool-approval-response', approvalId: 'ap1', 
 
 - Parts follow the AI SDK `UIMessage` parts (`text`, `reasoning`, tool states `input-streaming` to `output-*`), so a
   host on the AI SDK maps them one to one.
+- `status` uses the AI SDK names: `submitted` (sent, nothing back yet), `streaming`, `ready`, `error`.
+- `run-abort` is the user's stop: the reply is marked `stopped`, so a UI can say it may be cut short.
+- After `run-error` or `run-abort`, tool calls of that turn that never finished end as `output-error`, and an
+  approval still requested is expired. After a normal `run-finish` it stays answerable (AG-UI asks at the end of a run).
+- `run-error` keeps `code` and `messageId` when known; approvals keep the server's `requestReason` and the
+  tool call its `title`, so an approval card never asks the user to approve blind.
 - Approvals only move forward: an answer counts only while an approval is requested, and a finished tool call never
   reopens. Nothing is ever approved without a `tool-approval-response` from the UI.
 - The package imports only its own files (checked by `src/boundary.arch.test.ts`).

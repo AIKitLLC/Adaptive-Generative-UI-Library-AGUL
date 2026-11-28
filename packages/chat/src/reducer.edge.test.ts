@@ -66,7 +66,7 @@ describe('chatReducer edge cases', () => {
       { type: 'tool-approval-response', approvalId: 'p1', approved: false },
       { type: 'tool-approval-response', approvalId: 'p1', approved: true },
     ]);
-    expect((parts(state)[0] as ToolPart).approval).toEqual({ id: 'p1', approved: false, reason: undefined });
+    expect((parts(state)[0] as ToolPart).approval).toEqual({ id: 'p1', approved: false });
   });
 
   it('lets the server finish a call while its approval is still open', () => {
