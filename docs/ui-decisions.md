@@ -45,7 +45,8 @@ goes back as an AG-UI resume run or inside the AI SDK tool part. An approval the
 and says it may be cut short; Esc in the message box stops too. A failed send offers Retry. Colours come from the
 antd theme, so dark mode and brand themes apply. The list is a `role="log"` that is not read token by token; a
 hidden status line announces each reply once it ends. It follows new text only while the reader is at the
-bottom, and otherwise shows a "New messages" button. `ActionView` still shows only the message text of those
+bottom or has just sent a message, and otherwise shows a "New messages" button. Error text is written in the body
+colour with a red icon, since antd's error text on the error fill is under 4.5:1. `ActionView` still shows only the message text of those
 streams, and a failed run (`RUN_ERROR`, an AI SDK `error` chunk) as an error.
 
 ## Configuring a provider

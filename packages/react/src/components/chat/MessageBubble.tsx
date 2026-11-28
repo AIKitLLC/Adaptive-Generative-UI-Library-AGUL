@@ -1,8 +1,9 @@
 import type { ReactNode } from 'react';
-import { Avatar, Button, Collapse, Typography } from 'antd';
+import { Avatar, Button, Collapse } from 'antd';
 import { ReloadOutlined, RobotOutlined, UserOutlined } from '@ant-design/icons';
 import type { ChatMessage, ChatRole } from '@aikitstudio/agul-chat';
 import { useChatColors } from './chat-colors.js';
+import { ErrorLine } from './ErrorLine.js';
 import { Muted } from './Muted.js';
 import { ToolCallCard } from './ToolCallCard.js';
 
@@ -48,9 +49,7 @@ export function Bubble({ role, children, error, busy }: BubbleProps) {
 export function RunError({ text, onRetry }: { text: string; onRetry?: () => void }) {
   return (
     <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 8 }}>
-      <Typography.Text type="danger" data-testid="agul-chat-error">
-        {text}
-      </Typography.Text>
+      <ErrorLine testId="agul-chat-error">{text}</ErrorLine>
       {onRetry && (
         <Button icon={<ReloadOutlined />} onClick={onRetry} data-testid="agul-chat-retry">
           Retry

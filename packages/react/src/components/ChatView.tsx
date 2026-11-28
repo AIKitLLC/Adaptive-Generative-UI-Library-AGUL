@@ -104,15 +104,22 @@ export function ChatView({ page }: { page: OperationPage }) {
         error={chat.error}
         emptyText={
           // the summary names the agent; the description is usually the hint on what to ask, so show both
-          page.summary || page.description ? (
-            <span data-testid="agul-chat-empty">
-              {page.summary}
-              {page.summary && page.description && <br />}
-              {page.description}
+          <span data-testid="agul-chat-empty">
+            {page.summary || page.description ? (
+              <>
+                {page.summary}
+                {page.summary && page.description && <br />}
+                {page.description}
+              </>
+            ) : (
+              'Start the conversation'
+            )}
+            <br />
+            {/* the keyboard help once, here, where a phone's narrow placeholder would cut it off */}
+            <span data-testid="agul-chat-keys" style={{ fontSize: 12 }}>
+              Enter to send, Shift+Enter for a new line, Esc to stop
             </span>
-          ) : (
-            'Start the conversation'
-          )
+          </span>
         }
         onAnswer={(approvalId, approved) => void chat.respondApproval(approvalId, approved)}
         onRetry={() => void chat.retry()}
@@ -124,7 +131,7 @@ export function ChatView({ page }: { page: OperationPage }) {
         <Input.TextArea
           value={draft}
           data-testid="agul-chat-input"
-          placeholder="Type a message — Enter to send, Shift+Enter for a new line, Esc to stop"
+          placeholder="Type a message"
           aria-label="Message"
           autoSize={{ minRows: 1, maxRows: 6 }}
           onChange={(event) => setDraft(event.target.value)}

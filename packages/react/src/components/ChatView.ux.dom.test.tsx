@@ -167,7 +167,9 @@ describe('ChatView after the UX review', () => {
 
   it('shows the summary and the hint from the description before the first message', () => {
     view = mountChat(chatPage({ summary: 'AG-UI agent', description: 'Try "Delete record 7".' }), server([]).fetch);
-    expect(view.byTestId('agul-chat-empty')!.textContent).toBe('AG-UI agentTry "Delete record 7".');
+    expect(view.byTestId('agul-chat-empty')!.textContent).toContain('AG-UI agentTry "Delete record 7".');
+    expect(view.byTestId('agul-chat-keys')!.textContent).toContain('Esc to stop');
+    expect(view.byTestId('agul-chat-input')!.getAttribute('placeholder')).toBe('Type a message');
   });
 
   it('shows the result text of a denied call', async () => {
@@ -193,5 +195,31 @@ describe('ChatView after the UX review', () => {
     await view.say('Go');
     expect(view.byTestId('agul-chat-approval-unknown')!.textContent).toContain('did not say which tool');
     expect(view.byTestId('agul-chat-tool')!.textContent).toContain('Tool call');
+  });
+
+  it('writes the error in the body colour, which stays readable on the error fill', async () => {
+    view = mountChat(chatPage(), server([new Response(JSON.stringify({ message: 'Quota used up' }), { status: 429 })]).fetch);
+    await view.say('Hi');
+    const error = view.byTestId('agul-chat-error')!;
+    expect(error.style.color).toBe(cssColor(theme.getDesignToken().colorText));
+    expect(error.querySelector('.anticon-exclamation-circle')).toBeTruthy();
+  });
+
+  it("jumps to the newest message on the user's own send, even when scrolled up", async () => {
+    const first = liveStream();
+    view = mountChat(chatPage(), server([first.reply, sse([{ delta: 'Second' }])]).fetch);
+    const box = view.byTestId('agul-chat-messages')!;
+    layout(box, 1000, 200);
+    await view.say('One');
+    await act(async () => {
+      first.push({ delta: 'Reply' });
+      first.end();
+    });
+    await view.settle();
+    box.scrollTop = 0;
+    await act(async () => box.dispatchEvent(new Event('scroll')));
+    await view.say('Two');
+    expect(box.scrollTop).toBe(1000);
+    expect(view.byTestId('agul-chat-new-messages')).toBeNull();
   });
 });
