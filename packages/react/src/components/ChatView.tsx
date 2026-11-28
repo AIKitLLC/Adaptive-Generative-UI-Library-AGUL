@@ -102,8 +102,20 @@ export function ChatView({ page }: { page: OperationPage }) {
         messages={chat.messages}
         status={chat.status}
         error={chat.error}
-        emptyText={page.summary ?? 'Start the conversation'}
+        emptyText={
+          // the summary names the agent; the description is usually the hint on what to ask, so show both
+          page.summary || page.description ? (
+            <span data-testid="agul-chat-empty">
+              {page.summary}
+              {page.summary && page.description && <br />}
+              {page.description}
+            </span>
+          ) : (
+            'Start the conversation'
+          )
+        }
         onAnswer={(approvalId, approved) => void chat.respondApproval(approvalId, approved)}
+        onRetry={() => void chat.retry()}
       />
 
       {warning && <Alert type="warning" showIcon title={warning} closable={{ onClose: () => setWarning(null) }} />}
@@ -112,9 +124,16 @@ export function ChatView({ page }: { page: OperationPage }) {
         <Input.TextArea
           value={draft}
           data-testid="agul-chat-input"
-          placeholder="Type a message — Enter to send, Shift+Enter for a new line"
+          placeholder="Type a message — Enter to send, Shift+Enter for a new line, Esc to stop"
+          aria-label="Message"
           autoSize={{ minRows: 1, maxRows: 6 }}
           onChange={(event) => setDraft(event.target.value)}
+          onKeyDown={(event) => {
+            if (event.key === 'Escape' && busy) {
+              event.preventDefault();
+              chat.stop();
+            }
+          }}
           onPressEnter={(event) => {
             if (!event.shiftKey) {
               event.preventDefault();
@@ -122,15 +141,16 @@ export function ChatView({ page }: { page: OperationPage }) {
             }
           }}
         />
-        {busy ? (
-          <Button icon={<StopOutlined />} onClick={chat.stop} data-testid="agul-chat-stop" style={{ height: 'auto' }}>
-            Stop
-          </Button>
-        ) : (
-          <Button type="primary" icon={<SendOutlined />} onClick={() => void send()} data-testid="agul-chat-send" style={{ height: 'auto' }}>
-            Send
-          </Button>
-        )}
+        {/* one button that changes, so keyboard focus stays on it when a reply starts and ends */}
+        <Button
+          type={busy ? 'default' : 'primary'}
+          icon={busy ? <StopOutlined /> : <SendOutlined />}
+          onClick={busy ? chat.stop : () => void send()}
+          data-testid={busy ? 'agul-chat-stop' : 'agul-chat-send'}
+          style={{ height: 'auto', minHeight: 40 }}
+        >
+          {busy ? 'Stop' : 'Send'}
+        </Button>
       </Space.Compact>
     </Card>
   );

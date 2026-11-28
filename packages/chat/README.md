@@ -23,8 +23,14 @@ state = chatReducer(state, { type: 'tool-approval-response', approvalId: 'ap1', 
   host on the AI SDK maps them one to one.
 - `status` uses the AI SDK names: `submitted` (sent, nothing back yet), `streaming`, `ready`, `error`.
 - `run-abort` is the user's stop: the reply is marked `stopped`, so a UI can say it may be cut short.
-- After `run-error` or `run-abort`, tool calls of that turn that never finished end as `output-error`, and an
-  approval still requested is expired. After a normal `run-finish` it stays answerable (AG-UI asks at the end of a run).
+- After `run-error` or `run-abort`, tool calls of that turn that never finished end as `output-error` with an
+  `endReason` (`stopped`, `run-failed`). An approval still requested ends with `endReason: 'expired'`, because the
+  step never ran, so a UI says "not run" and never "failed".
+- After a normal `run-finish` an approval stays answerable (AG-UI asks at the end of a run), until the user sends a
+  new message: the user moved on, so the old card expires and a later Approve changes nothing.
+- A stop before anything arrived still leaves an empty reply marked `stopped`, so the turn keeps a record of it.
+- A tool call id seen again in a later turn is a new call; a denied call stays `output-denied` even when the server
+  then sends a result for it.
 - `run-error` keeps `code` and `messageId` when known; approvals keep the server's `requestReason` and the
   tool call its `title`, so an approval card never asks the user to approve blind.
 - Approvals only move forward: an answer counts only while an approval is requested, and a finished tool call never
@@ -53,16 +59,25 @@ chat.subscribe(() => render(chat.getState())); // fits useSyncExternalStore
 await chat.send('Delete record 7');
 chat.stop(); // the reply is marked stopped
 await chat.respondApproval(approvalId, true); // AG-UI: resume run; AI SDK: answer inside the tool part
+await chat.retry(); // after status 'error': the same request again
 ```
 
 - Each protocol gets its own request body (`RunAgentInput` for AG-UI, `{ id, messages }` with UIMessage parts for
   the AI SDK, `{ message, messages: [{ role, content }] }` otherwise). Pass `body` for another shape.
 - Every reply ends as finished, failed or stopped. A failed request shows the server's own message and the status
   code; a protocol stream that stops without its end event is reported as cut short, not as done.
-- Answers go to the server together, once no call of the reply still waits for one. An answer to an approval
-  nobody asked for, or a second answer, sends nothing.
+- Set `protocol` for an AG-UI or AI SDK endpoint. Unset, the reply is still read by its headers, but the request
+  is the plain body, which those servers do not take.
+- Answers go to the server together, once no call of the latest reply still waits for one; one given while the
+  reply still streams goes when it ends. Each answer shows `approval.sent` once the server has it, so a UI can
+  say "will be sent when you answer the other request". An answer to an approval nobody asked for, a second
+  answer, an answer after `expiresAt`, or one to an approval the server decided (`isAutomatic`) sends nothing.
+- A new message abandons the old reply's open approvals, so an old card can never send an answer later.
+- When a request fails before the server got it (an HTTP error, no connection), the user's answers stay answered
+  and unsent, and `retry()` sends the same message or answers again.
 - Stored history is never trusted for approvals: a tool call that was not finished when saved is loaded as an
-  error, so nothing can be approved or resent from storage. Storage that throws is ignored.
+  error (an approval as `expired`), so nothing can be approved or resent from storage. Storage that throws is
+  ignored.
 
 ## React
 
@@ -81,7 +96,12 @@ function Chat() {
 - The hook makes its client once. A new `url`, `init`, `body`, `fetch` or callback in a later render is used from the
   next request on; `history`, `threadId` and `createId` count only on the first render.
 - Pass a client made with `createChatClient` to share one conversation between components.
-- `send`, `stop`, `respondApproval` and `reset` keep the same identity across renders.
+- `send`, `stop`, `respondApproval`, `retry` and `reset` keep the same identity across renders.
+- `loaded` is false until stored history has loaded (or failed to), so show a loading state instead of an empty
+  chat. It stays false in a server render.
+- A client the hook made is stopped when the component unmounts; a shared client keeps running.
+- Keep one kind of input for the life of the component. Switching between options and a client throws; give the
+  component a new `key` to start over.
 
 ## AG-UI
 
@@ -104,8 +124,12 @@ await readStream(response, 'sse', {
 - An interrupt with a `toolCallId` (`RUN_FINISHED` with an interrupt outcome) becomes an approval request.
   Answer it on the next run with `agUiResume(approvalId, approved, reason?)` in `RunAgentInput.resume`. AG-UI does
   not fix the payload, so `{ approved, reason }` is a default you can replace.
-- The interrupt's `message` (its human prompt) becomes the approval's `requestReason`. `RUN_FINISHED` with a
-  `cancelled` outcome is read as a stop (`run-abort`); `RUN_ERROR` keeps its `code`.
+- The interrupt's `message` (its human prompt) becomes the approval's `requestReason`, and its `expiresAt` the
+  approval's `expiresAt`: pass `at: Date.now()` with the answer and a late one does not count. An interrupt for a
+  tool call the UI never saw still shows, as a new tool part, so the agent never waits on an invisible question.
+- One run is one reply: its reasoning, tool calls and text go into one assistant message (the first assistant
+  message id seen, else `<runId>:reply`), whatever order they come in.
+- `RUN_FINISHED` with a `cancelled` outcome is read as a stop (`run-abort`); `RUN_ERROR` keeps its `code`.
 - Checked against `@ag-ui/core` 1.0.5: every test fixture is validated with its own schemas. It is a dev
   dependency only.
 
@@ -119,6 +143,10 @@ await readStream(response, 'sse', {
   metadata and custom chunks are skipped.
 - `abort` is read as a stop (`run-abort`), not a finished answer; `error` keeps the message id. A tool call's
   `title` and an approval's `reason` (as `requestReason`) are kept, and the tests check both against `ai` itself.
+- An approval keeps `signature`, `descriptor` and `inputSchemaInput` as the server sent them, so the answer goes
+  back signed and a server that checks signatures accepts it. `isAutomatic: true` means the server already
+  decided: show the outcome, not Approve and Deny buttons.
+- A stream whose `start` chunk has no `messageId` gets a random one, so it never merges into a stored message.
 - Checked against `ai` 7.0.184: fixtures pass its `uiMessageChunkSchema`, and the tests replay the same chunks
   through its own `readUIMessageStream` and expect the same text and tool states. `ai` is a dev dependency only.
 

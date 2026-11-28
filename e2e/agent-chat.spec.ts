@@ -61,8 +61,19 @@ for (const [label, record] of [
       await say(page, `Delete record ${record}`);
       await page.getByTestId('agul-chat-deny').click();
       await expect(page.getByTestId('agul-chat-approval-answer')).toHaveText('You denied this');
+      await expect(page.getByTestId('agul-chat-tool')).toHaveAttribute('data-state', 'output-denied');
       await expect(page.getByTestId('agul-chat-tool-output')).toHaveCount(label === 'AG-UI agent' ? 1 : 0);
       await expect(page.getByTestId('agul-chat-message-assistant').last()).not.toContainText('deleted');
+      await expect(page.getByTestId('agul-chat-message-assistant').last()).toContainText(`OK, record ${record} stays.`);
+    });
+
+    test('asks again when the same delete follows a denial', async ({ page }) => {
+      await say(page, `Delete record ${record}`);
+      await page.getByTestId('agul-chat-deny').click();
+      await expect(page.getByTestId('agul-chat-send')).toBeVisible();
+      await say(page, `Delete record ${record}`);
+      await expect(page.getByTestId('agul-chat-tool')).toHaveCount(2);
+      await expect(page.getByTestId('agul-chat-tool').last()).toHaveAttribute('data-state', 'approval-requested');
     });
   });
 }

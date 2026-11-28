@@ -92,6 +92,7 @@ describe.each([
     await act(async () => byTestId('agul-chat-approve')!.click());
     await waitFor(() => byTestId('agul-chat-tool')?.dataset.state === 'output-available', 'the tool result');
     expect(byTestId('agul-chat-tool-output')!.textContent).toContain(`Record ${record} deleted`);
+    await waitFor(() => (host.textContent ?? '').includes(`Done, record ${record} is deleted.`), 'the confirmation in words');
     expect(requests).toHaveLength(2);
   });
 
@@ -101,8 +102,27 @@ describe.each([
     await waitFor(() => byTestId('agul-chat-deny') !== null, 'the approval card');
     await act(async () => byTestId('agul-chat-deny')!.click());
     await waitFor(() => byTestId('agul-chat-approval-answer') !== null && byTestId('agul-chat-send') !== null, 'the answer to Deny');
-    await waitFor(() => ['output-available', 'output-denied'].includes(byTestId('agul-chat-tool')!.dataset.state ?? ''), 'the denied call to end');
+    await waitFor(() => byTestId('agul-chat-tool')!.dataset.state === 'output-denied', 'the denied call to end');
     expect(byTestId('agul-chat-approval-answer')!.textContent).toBe('You denied this');
+    expect(byTestId('agul-chat-tool')!.textContent).toContain('Denied');
     expect(host.textContent).not.toContain(`Record ${record} deleted`);
+    expect(host.textContent).toContain(`OK, record ${record} stays.`);
+  });
+
+  it('asks again when the same delete is sent after a denial', async () => {
+    await open(operationId);
+    await say(`Delete record ${record}`);
+    await waitFor(() => byTestId('agul-chat-deny') !== null, 'the approval card');
+    await act(async () => byTestId('agul-chat-deny')!.click());
+    await waitFor(() => byTestId('agul-chat-send') !== null && byTestId('agul-chat-tool')!.dataset.state === 'output-denied', 'the denial');
+    await say(`Delete record ${record}`);
+    await waitFor(() => byTestId('agul-chat-approve') !== null, 'a new approval card');
+    const tools = [...host.querySelectorAll<HTMLElement>('[data-testid="agul-chat-tool"]')].map((card) => card.dataset.state);
+    expect(tools).toEqual(['output-denied', 'approval-requested']);
+  });
+
+  it('shows the hint on what to ask before the first message', async () => {
+    await open(operationId);
+    expect(byTestId('agul-chat-empty')!.textContent).toContain(`Try "Delete record ${record}".`);
   });
 });
