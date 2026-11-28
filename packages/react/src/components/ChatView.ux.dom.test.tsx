@@ -193,7 +193,10 @@ describe('ChatView after the UX review', () => {
     ]);
     view = mountChat(chatPage({ stream: 'ag-ui' }), server([blind]).fetch);
     await view.say('Go');
-    expect(view.byTestId('agul-chat-approval-unknown')!.textContent).toContain('did not say which tool');
+    const warning = view.byTestId('agul-chat-approval-unknown')!;
+    expect(warning.textContent).toContain('did not say which tool');
+    expect(warning.style.color).toBe(cssColor(theme.getDesignToken().colorText));
+    expect(warning.querySelector('.anticon-warning')).toBeTruthy();
     expect(view.byTestId('agul-chat-tool')!.textContent).toContain('Tool call');
   });
 
