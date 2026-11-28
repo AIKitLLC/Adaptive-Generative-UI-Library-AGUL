@@ -19,10 +19,14 @@ export type ChatAction =
   /** Arguments are complete: either given parsed, or parsed from the streamed text. */
   | { type: 'tool-input'; toolCallId: string; input?: unknown }
   | { type: 'tool-approval-request'; toolCallId: string; approvalId: string }
-  /** The user's answer, given in this UI; never produced by a transport on its own. */
+  /**
+   * The answer to an approval: the user's, given in this UI, or the server's record of an answer it already
+   * has. A transport never makes one up, and it only counts while the approval is requested.
+   */
   | { type: 'tool-approval-response'; approvalId: string; approved: boolean; reason?: string }
   | { type: 'tool-output'; toolCallId: string; output: unknown }
-  | { type: 'tool-error'; toolCallId: string; errorText: string }
+  /** The call failed. `input` is set when the arguments themselves were invalid. */
+  | { type: 'tool-error'; toolCallId: string; errorText: string; input?: unknown }
   | { type: 'tool-denied'; toolCallId: string }
-  | { type: 'data'; messageId: string; name: string; data: unknown }
+  | { type: 'data'; messageId: string; name: string; id?: string; data: unknown }
   | { type: 'reset' };
