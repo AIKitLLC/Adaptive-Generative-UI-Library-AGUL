@@ -6,6 +6,7 @@ import { buildApiUrl, streamFraming, type OperationPage, type ParameterObject, t
 import { useAgulPlugins } from '../plugins/PluginContext.js';
 import { encodeBody } from '../http/encode.js';
 import { readStream } from '../http/stream.js';
+import { readProtocolReply, replyProtocol } from '../http/protocol-reply.js';
 import { describeApiError, responseError } from '../http/errors.js';
 import { useAgulRuntime } from '../runtime.js';
 import { renderSchemaFields, schemaDefaults } from './FormView.js';
@@ -132,6 +133,13 @@ export function ActionView({ page }: { page: OperationPage }) {
       if (page.method !== 'get') {
         // an action can change any resource: drop cached lists and records so they refetch
         void mutate(() => true);
+      }
+
+      const protocol = replyProtocol(page.stream, response);
+      if (protocol) {
+        setStreamed('');
+        await readProtocolReply(response, protocol, { onText: (text) => setStreamed((current) => (current ?? '') + text) });
+        return;
       }
 
       if (streaming) {

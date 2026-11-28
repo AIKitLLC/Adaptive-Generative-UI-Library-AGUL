@@ -4,6 +4,7 @@ import { RobotOutlined, SendOutlined, StopOutlined, UserOutlined, ClearOutlined 
 import { buildApiUrl, streamFraming, type OperationPage, type SchemaObject } from '@aikitstudio/agul-core';
 import { useAgulPlugins } from '../plugins/PluginContext.js';
 import { readPath, readStream, extractChunkText } from '../http/stream.js';
+import { readProtocolReply, replyProtocol } from '../http/protocol-reply.js';
 import { useAgulRuntime } from '../runtime.js';
 import { describeApiError, responseError } from '../http/errors.js';
 import { renderSchemaFields, schemaDefaults } from './FormView.js';
@@ -119,6 +120,11 @@ export function ChatView({ page }: { page: OperationPage }) {
         signal: controller.signal,
       });
       if (!response.ok) throw await responseError(response);
+      const protocol = replyProtocol(page.stream, response);
+      if (protocol) {
+        await readProtocolReply(response, protocol, { onText: appendToLast, onChunk: rememberSession });
+        return;
+      }
 
       const type = response.headers.get('content-type') ?? '';
       const format = type.includes('event-stream') ? 'sse' : type.includes('ndjson') ? 'ndjson' : type.startsWith('text/') ? 'text' : page.stream;
