@@ -59,16 +59,25 @@ chat.subscribe(() => render(chat.getState())); // fits useSyncExternalStore
 await chat.send('Delete record 7');
 chat.stop(); // the reply is marked stopped
 await chat.respondApproval(approvalId, true); // AG-UI: resume run; AI SDK: answer inside the tool part
+await chat.retry(); // after status 'error': the same request again
 ```
 
 - Each protocol gets its own request body (`RunAgentInput` for AG-UI, `{ id, messages }` with UIMessage parts for
   the AI SDK, `{ message, messages: [{ role, content }] }` otherwise). Pass `body` for another shape.
 - Every reply ends as finished, failed or stopped. A failed request shows the server's own message and the status
   code; a protocol stream that stops without its end event is reported as cut short, not as done.
-- Answers go to the server together, once no call of the reply still waits for one. An answer to an approval
-  nobody asked for, or a second answer, sends nothing.
+- Set `protocol` for an AG-UI or AI SDK endpoint. Unset, the reply is still read by its headers, but the request
+  is the plain body, which those servers do not take.
+- Answers go to the server together, once no call of the latest reply still waits for one; one given while the
+  reply still streams goes when it ends. Each answer shows `approval.sent` once the server has it, so a UI can
+  say "will be sent when you answer the other request". An answer to an approval nobody asked for, a second
+  answer, an answer after `expiresAt`, or one to an approval the server decided (`isAutomatic`) sends nothing.
+- A new message abandons the old reply's open approvals, so an old card can never send an answer later.
+- When a request fails before the server got it (an HTTP error, no connection), the user's answers stay answered
+  and unsent, and `retry()` sends the same message or answers again.
 - Stored history is never trusted for approvals: a tool call that was not finished when saved is loaded as an
-  error, so nothing can be approved or resent from storage. Storage that throws is ignored.
+  error (an approval as `expired`), so nothing can be approved or resent from storage. Storage that throws is
+  ignored.
 
 ## AG-UI
 

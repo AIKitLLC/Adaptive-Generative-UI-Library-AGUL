@@ -27,9 +27,12 @@ describe('chatReducer: a new message abandons open approvals', () => {
     expect(late).toBe(moved);
   });
 
-  it('keeps an answer the user already gave', () => {
-    const state = run([...ask('1', 'c1', 'p1'), { type: 'tool-approval-response', approvalId: 'p1', approved: true }, { type: 'user-message', id: 'u2', text: 'thanks' }]);
-    expect(tools(state)[0]).toMatchObject({ state: 'approval-responded', approval: { approved: true } });
+  it('keeps an answer the server already has, and expires one it never got', () => {
+    const answered = run([...ask('1', 'c1', 'p1'), { type: 'tool-approval-response', approvalId: 'p1', approved: true }]);
+    const sent = run([{ type: 'tool-approval-sent', approvalIds: ['p1'] }, { type: 'user-message', id: 'u2', text: 'thanks' }], answered);
+    expect(tools(sent)[0]).toMatchObject({ state: 'approval-responded', approval: { approved: true, sent: true } });
+    const unsent = chatReducer(answered, { type: 'user-message', id: 'u2', text: 'never mind' });
+    expect(tools(unsent)[0]).toMatchObject({ state: 'output-error', endReason: 'expired' });
   });
 });
 

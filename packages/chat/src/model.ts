@@ -43,6 +43,8 @@ export interface ToolApproval {
   approved?: boolean;
   /** The user's reason for the answer. */
   reason?: string;
+  /** The answer reached the server. An answer that is given but not sent yet is still the user's to resend. */
+  sent?: boolean;
   /** ISO time after which an answer no longer counts (AG-UI `Interrupt.expiresAt`), so a UI can disable the card. */
   expiresAt?: string;
   /**

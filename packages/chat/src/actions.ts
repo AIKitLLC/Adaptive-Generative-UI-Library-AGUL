@@ -13,7 +13,11 @@ export type ChatAction =
    * The run failed. Open text is closed, and tool calls still open in this turn end as `output-error`:
    * an approval still requested is expired, because the run that asked for it is gone.
    */
-  | { type: 'run-error'; message: string; code?: string; messageId?: string }
+  /**
+   * `notSent`: the request never reached the server (an HTTP error or no connection), so answers the user gave
+   * stay answered and unsent, ready to send again, instead of ending as failed calls.
+   */
+  | { type: 'run-error'; message: string; code?: string; messageId?: string; notSent?: boolean }
   /** The user stopped the reply (AI SDK `abort`). Like a failure, but the state goes back to `ready`. */
   | { type: 'run-abort'; reason?: string }
   | { type: 'message-start'; messageId: string; role?: ChatRole }
@@ -47,6 +51,8 @@ export type ChatAction =
    */
   /** `at` (ms since epoch) is when the user answered; an answer after the approval's `expiresAt` does not count. */
   | { type: 'tool-approval-response'; approvalId: string; approved: boolean; reason?: string; at?: number }
+  /** These answers reached the server. */
+  | { type: 'tool-approval-sent'; approvalIds: string[] }
   | { type: 'tool-output'; toolCallId: string; output: unknown }
   /** The call failed. `input` is set when the arguments themselves were invalid. */
   | { type: 'tool-error'; toolCallId: string; errorText: string; input?: unknown }

@@ -48,7 +48,7 @@ function inThisTurn(state: ChatState, toolCallId: string): boolean {
 }
 
 /** Actions that do not put anything of the reply on screen, so they never move `submitted` to `streaming`. */
-const NOT_CONTENT = new Set<ChatAction['type']>(['reset', 'user-message', 'run-start', 'run-finish', 'run-error', 'run-abort', 'message-start', 'tool-approval-response']);
+const NOT_CONTENT = new Set<ChatAction['type']>(['reset', 'user-message', 'run-start', 'run-finish', 'run-error', 'run-abort', 'message-start', 'tool-approval-response', 'tool-approval-sent']);
 
 /** Pure: same state and action in, same state out. Actions that do not fit the current state are ignored. */
 export function chatReducer(state: ChatState, action: ChatAction): ChatState {
@@ -73,9 +73,9 @@ function reduce(state: ChatState, action: ChatAction): ChatState {
     case 'run-finish':
       return { ...closeOpenText(state), status: 'ready' };
     case 'run-error': {
-      const { message, code, messageId } = action;
+      const { message, code, messageId, notSent } = action;
       const error = { message, ...(code !== undefined ? { code } : {}), ...(messageId !== undefined ? { messageId } : {}) };
-      return { ...closeTurn(closeOpenText(state), TOOL_RUN_FAILED_TEXT, 'run-failed'), status: 'error', error };
+      return { ...closeTurn(closeOpenText(state), TOOL_RUN_FAILED_TEXT, 'run-failed', notSent === true), status: 'error', error };
     }
     case 'run-abort':
       return { ...closeTurn(closeOpenText(state), TOOL_STOPPED_TEXT, 'stopped'), status: 'ready' };
@@ -136,6 +136,15 @@ function reduce(state: ChatState, action: ChatAction): ChatState {
         }),
       );
     }
+    case 'tool-approval-sent':
+      return action.approvalIds.reduce(
+        (current, approvalId) => {
+          const part = findToolPartByApproval(current, approvalId);
+          if (!part || part.state !== 'approval-responded' || part.approval!.sent) return current;
+          return changeTool(current, part.toolCallId, (tool) => ({ ...tool, approval: { ...tool.approval!, sent: true } }));
+        },
+        state,
+      );
     case 'tool-output':
       // after the user said no, a result is the server reporting on it (AG-UI has no denied event): still denied
       return changeTool(state, action.toolCallId, (part) =>
