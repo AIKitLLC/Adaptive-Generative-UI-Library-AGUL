@@ -66,9 +66,30 @@ describe.each([
     const client = agent(protocol, path);
     await client.send('please delete 12');
     await client.respondApproval(tool(client)!.approval!.id, false);
-    // AG-UI has no denied state: the agent reports it in the result; the AI SDK sends tool-output-denied
-    if (protocol === 'ag-ui') expect(tool(client)).toMatchObject({ state: 'output-available', output: 'Record 12 kept: you said no' });
-    else expect(tool(client)).toMatchObject({ state: 'output-denied' });
+    // AG-UI has no denied event: the agent's result after a denial still ends the call as denied, with its words
+    expect(tool(client)).toMatchObject({ state: 'output-denied' });
+    if (protocol === 'ag-ui') expect(tool(client)!.output).toBe('Record 12 kept: you said no');
+    expect(messageText(client.getState().messages.at(-1)!)).toContain('OK, record 12 stays.');
+  });
+
+  it('says in words that the delete ran', async () => {
+    const client = agent(protocol, path);
+    await client.send('Delete record 7');
+    await client.respondApproval(tool(client)!.approval!.id, true);
+    expect(messageText(client.getState().messages.at(-1)!)).toContain('Done, record 7 is deleted.');
+  });
+
+  it('asks again when the same delete comes after a denial, with a new tool call', async () => {
+    const client = agent(protocol, path);
+    await client.send('Delete record 7');
+    const first = tool(client)!;
+    await client.respondApproval(first.approval!.id, false);
+    await client.send('Delete record 7');
+    const calls = client.getState().messages.flatMap((message) => message.parts).filter((part): part is ToolPart => part.type === 'tool');
+    expect(calls).toHaveLength(2);
+    expect(calls[1]!.toolCallId).not.toBe(first.toolCallId);
+    expect(calls[1]).toMatchObject({ state: 'approval-requested', input: { id: 7 } });
+    expect(calls[0]!.state).toBe('output-denied');
   });
 });
 
@@ -78,6 +99,9 @@ describe('agent mock requests', () => {
     expect(deleteTarget('can you delete #42 now')).toBe(42);
     expect(deleteTarget('undelete 3')).toBeUndefined();
     expect(deleteTarget('what is record 7')).toBeUndefined();
+    expect(deleteTarget("Never mind, don't delete record 7")).toBeUndefined();
+    expect(deleteTarget('please do not delete 3')).toBeUndefined();
+    expect(deleteTarget('Delete record 7. No rush.')).toBe(7);
   });
 
   it('answers 404 and 400 as JSON, and works under a base path', async () => {

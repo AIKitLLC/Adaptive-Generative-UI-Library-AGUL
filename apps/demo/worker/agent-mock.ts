@@ -17,11 +17,23 @@ function sse(events: unknown[], headers: Record<string, string> = {}): Response 
   });
 }
 
-/** The record number a message asks to delete, or undefined when it asks for something else. */
+/** Words that turn "delete" around, as in "never mind, don't delete record 7". */
+const NEGATED = /\b(?:don'?t|do not|never|not|no|stop|cancel)\b[^.!?]*\bdelete\b/i;
+
+/**
+ * The record number a message asks to delete, or undefined when it asks for something else or says not to.
+ * The approval card stays the real safety net; this only keeps the demo from asking about a "don't".
+ */
 export function deleteTarget(text: string): number | undefined {
+  if (NEGATED.test(text)) return undefined;
   const match = /\bdelete\b\D*(\d+)/i.exec(text);
   return match ? Number(match[1]) : undefined;
 }
+
+/** A tool call id that is new each run, as real agents mint them; the record number stays at the end. */
+const callId = (run: string, target: number) => `call-${run}-${target}`;
+const recordOf = (toolCallId: string) => /-(\d+)$/.exec(toolCallId)?.[1] ?? '?';
+const outcome = (record: string, approved: boolean) => (approved ? `Done, record ${record} is deleted.` : `OK, record ${record} stays.`);
 
 const words = (text: string) => text.match(/\S+\s*/g) ?? [text];
 
@@ -49,26 +61,35 @@ function agUi(input: Json): Response {
 
   if (resume.length > 0) {
     const events: unknown[] = [{ type: 'RUN_STARTED', ...run }];
+    const said: string[] = [];
     for (const entry of resume) {
       const interruptId = String(entry.interruptId ?? '');
       const toolCallId = interruptId.replace(/^ask-/, '');
       const approved = (entry.payload as Json | undefined)?.approved === true && entry.status === 'resolved';
-      const record = /call-(\d+)/.exec(toolCallId)?.[1] ?? '?';
+      const record = recordOf(toolCallId);
       events.push({
         type: 'TOOL_CALL_RESULT',
         messageId: `result-${toolCallId}`,
         toolCallId,
         content: approved ? `Record ${record} deleted` : `Record ${record} kept: you said no`,
       });
+      said.push(outcome(record, approved));
     }
-    events.push({ type: 'RUN_FINISHED', ...run });
+    // a real agent confirms in words, not only inside the tool card
+    const messageId = `msg-${runId}`;
+    events.push(
+      { type: 'TEXT_MESSAGE_START', messageId, role: 'assistant' },
+      { type: 'TEXT_MESSAGE_CONTENT', messageId, delta: said.join(' ') },
+      { type: 'TEXT_MESSAGE_END', messageId },
+      { type: 'RUN_FINISHED', ...run },
+    );
     return sse(events);
   }
 
   const question = messageText(lastUser((input.messages as Json[] | undefined) ?? []));
   const target = deleteTarget(question);
   if (target !== undefined) {
-    const toolCallId = `call-${target}`;
+    const toolCallId = callId(runId, target);
     return sse([
       { type: 'RUN_STARTED', ...run },
       { type: 'TOOL_CALL_START', toolCallId, toolCallName: 'delete_record' },
@@ -104,13 +125,21 @@ function aiSdk(input: Json): Response {
   if (answered.length > 0) {
     const messageId = String(last!.id ?? 'assistant');
     const events: unknown[] = [{ type: 'start', messageId }];
+    const said: string[] = [];
     for (const part of answered) {
       const toolCallId = String(part.toolCallId);
-      const record = (part.input as Json | undefined)?.id ?? '?';
-      if ((part.approval as Json | undefined)?.approved === true) events.push({ type: 'tool-output-available', toolCallId, output: `Record ${String(record)} deleted` });
+      const record = String((part.input as Json | undefined)?.id ?? '?');
+      const approved = (part.approval as Json | undefined)?.approved === true;
+      if (approved) events.push({ type: 'tool-output-available', toolCallId, output: `Record ${record} deleted` });
       else events.push({ type: 'tool-output-denied', toolCallId });
+      said.push(outcome(record, approved));
     }
-    events.push({ type: 'finish' });
+    events.push(
+      { type: 'text-start', id: 'outcome' },
+      { type: 'text-delta', id: 'outcome', delta: said.join(' ') },
+      { type: 'text-end', id: 'outcome' },
+      { type: 'finish' },
+    );
     return sse(events, AI_SDK_HEADERS);
   }
 
@@ -118,7 +147,7 @@ function aiSdk(input: Json): Response {
   const target = deleteTarget(question);
   const messageId = `msg-${messages.length}`;
   if (target !== undefined) {
-    const toolCallId = `call-${target}`;
+    const toolCallId = callId(String(messages.length), target);
     return sse(
       [
         { type: 'start', messageId },
