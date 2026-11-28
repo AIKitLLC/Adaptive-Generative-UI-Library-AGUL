@@ -5,6 +5,7 @@ import type { ChatRole } from './model.js';
  * their own events into these. Ids come from the caller so the reducer stays pure.
  */
 export type ChatAction =
+  /** A new user message also expires every approval still asked for: the user moved on from it. */
   | { type: 'user-message'; id: string; text: string }
   | { type: 'run-start'; runId?: string }
   | { type: 'run-finish' }

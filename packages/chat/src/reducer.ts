@@ -11,7 +11,7 @@ import {
   type ToolPart,
 } from './model.js';
 import { findToolPart, findToolPartByApproval, replaceToolPart, updateMessage, upsertPart } from './messages.js';
-import { closeOpenText, closeTurn } from './run-end.js';
+import { closeOpenText, closeTurn, expireApprovals, turnStart } from './run-end.js';
 import { moveTool, parseToolInput } from './tools.js';
 
 const isText = (id: string) => (part: ChatPart): part is TextPart => part.type === 'text' && part.id === id;
@@ -36,6 +36,12 @@ function changeTool(state: ChatState, toolCallId: string, change: (part: ToolPar
   return next === found.part ? state : replaceToolPart(state, toolCallId, next);
 }
 
+function inThisTurn(state: ChatState, toolCallId: string): boolean {
+  const found = findToolPart(state, toolCallId);
+  if (!found) return false;
+  return state.messages.findIndex((message) => message.id === found.messageId) >= turnStart(state.messages);
+}
+
 /** Actions that do not put anything of the reply on screen, so they never move `submitted` to `streaming`. */
 const NOT_CONTENT = new Set<ChatAction['type']>(['reset', 'user-message', 'run-start', 'run-finish', 'run-error', 'run-abort', 'message-start', 'tool-approval-response']);
 
@@ -55,7 +61,7 @@ function reduce(state: ChatState, action: ChatAction): ChatState {
         ...state,
         status: 'submitted',
         error: undefined,
-        messages: [...state.messages, { id: action.id, role: 'user', parts: [{ type: 'text', id: action.id, text: action.text, done: true }] }],
+        messages: [...expireApprovals(state).messages, { id: action.id, role: 'user', parts: [{ type: 'text', id: action.id, text: action.text, done: true }] }],
       };
     case 'run-start':
       return { ...state, status: state.status === 'streaming' ? 'streaming' : 'submitted', error: undefined, runId: action.runId };
@@ -64,10 +70,10 @@ function reduce(state: ChatState, action: ChatAction): ChatState {
     case 'run-error': {
       const { message, code, messageId } = action;
       const error = { message, ...(code !== undefined ? { code } : {}), ...(messageId !== undefined ? { messageId } : {}) };
-      return { ...closeTurn(closeOpenText(state), TOOL_RUN_FAILED_TEXT, false), status: 'error', error };
+      return { ...closeTurn(closeOpenText(state), TOOL_RUN_FAILED_TEXT, 'run-failed'), status: 'error', error };
     }
     case 'run-abort':
-      return { ...closeTurn(closeOpenText(state), TOOL_STOPPED_TEXT, true), status: 'ready' };
+      return { ...closeTurn(closeOpenText(state), TOOL_STOPPED_TEXT, 'stopped'), status: 'ready' };
     case 'message-start':
       return updateMessage(state, action.messageId, (message) => message, action.role);
     case 'text-delta':
@@ -79,7 +85,8 @@ function reduce(state: ChatState, action: ChatAction): ChatState {
     case 'reasoning-end':
       return endText(state, action.messageId, isReasoning(action.partId), () => ({ type: 'reasoning', id: action.partId, text: '', done: false }));
     case 'tool-start':
-      if (findToolPart(state, action.toolCallId)) return state;
+      // the same id again in this reply is a repeat; in an earlier turn it is a new call (ids may be reused)
+      if (inThisTurn(state, action.toolCallId)) return state;
       return updateMessage(state, action.messageId, (message) => ({
         ...message,
         parts: [
@@ -116,7 +123,12 @@ function reduce(state: ChatState, action: ChatAction): ChatState {
       );
     }
     case 'tool-output':
-      return changeTool(state, action.toolCallId, (part) => moveTool(part, 'output-available', { output: action.output }));
+      // after the user said no, a result is the server reporting on it (AG-UI has no denied event): still denied
+      return changeTool(state, action.toolCallId, (part) =>
+        part.state === 'approval-responded' && part.approval?.approved === false
+          ? moveTool(part, 'output-denied', { output: action.output })
+          : moveTool(part, 'output-available', { output: action.output }),
+      );
     case 'tool-error':
       return changeTool(state, action.toolCallId, (part) =>
         moveTool(part, 'output-error', action.input !== undefined ? { errorText: action.errorText, input: action.input } : { errorText: action.errorText }),
