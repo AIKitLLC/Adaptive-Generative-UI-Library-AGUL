@@ -28,20 +28,21 @@ export interface ChatClientOptions {
   replyText?: (payload: unknown) => string | undefined;
 }
 
+/** Members are plain functions, safe to pass around unbound (`const { send } = client`). */
 export interface ChatClient {
-  getState(): ChatState;
+  getState: () => ChatState;
   /** For `useSyncExternalStore`: called after every state change. */
-  subscribe(listener: () => void): () => void;
+  subscribe: (listener: () => void) => () => void;
   /** Resolves once stored history is loaded. */
   readonly ready: Promise<void>;
   /** Sends a user message. A reply still running is stopped first. */
-  send(text: string): Promise<void>;
+  send: (text: string) => Promise<void>;
   /** Stops the reply that is running, if any; it is marked stopped. */
-  stop(): void;
+  stop: () => void;
   /** Answers an approval the server asked for. Only counts while that approval is requested. */
-  respondApproval(approvalId: string, approved: boolean, reason?: string): Promise<void>;
+  respondApproval: (approvalId: string, approved: boolean, reason?: string) => Promise<void>;
   /** Stops any reply, empties the conversation and starts a new thread. */
-  reset(): void;
+  reset: () => void;
 }
 
 let fallbackIds = 0;
@@ -58,7 +59,8 @@ function pendingAnswers(state: ChatState): { waiting: boolean; answers: Approval
 
 export function createChatClient(options: ChatClientOptions): ChatClient {
   const createId = options.createId ?? defaultId;
-  const doFetch = options.fetch ?? ((...args: Parameters<typeof fetch>) => globalThis.fetch(...args));
+  // read per request, so a host (the React hook) can change url, fetch, init or body after creation
+  const doFetch: typeof fetch = (...args) => (options.fetch ?? globalThis.fetch)(...args);
   let state: ChatState = initialChatState;
   let threadId = options.threadId ?? createId();
   let controller: AbortController | undefined;
@@ -137,12 +139,12 @@ export function createChatClient(options: ChatClientOptions): ChatClient {
 
   return {
     getState: () => state,
-    subscribe(listener) {
+    subscribe: (listener) => {
       listeners.add(listener);
-      return () => listeners.delete(listener);
+      return () => void listeners.delete(listener);
     },
     ready,
-    async send(text) {
+    send: async (text) => {
       await ready;
       if (!text.trim()) return;
       stop();
@@ -150,7 +152,7 @@ export function createChatClient(options: ChatClientOptions): ChatClient {
       await request(text, unsent());
     },
     stop,
-    async respondApproval(approvalId, approved, reason) {
+    respondApproval: async (approvalId, approved, reason) => {
       const before = state;
       dispatch({ type: 'tool-approval-response', approvalId, approved, ...(reason !== undefined ? { reason } : {}) });
       if (state === before || controller) return;
@@ -159,7 +161,7 @@ export function createChatClient(options: ChatClientOptions): ChatClient {
       const answers = unsent();
       if (!pendingAnswers(state).waiting && answers.length > 0) await request(undefined, answers);
     },
-    reset() {
+    reset: () => {
       controller?.abort();
       controller = undefined;
       sent.clear();
