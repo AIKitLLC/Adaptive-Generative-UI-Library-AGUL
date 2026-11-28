@@ -3,6 +3,9 @@ import { getRequestSchema, getResponseSchema } from './parser.js';
 import { buildMenu, buildResources, type Resource } from './resources.js';
 import { dereferenceSchema, findListRows } from './schema.js';
 import { canAccessEndpoint, type AccessGrants } from './security.js';
+import { streamFormatOf, type StreamFormat } from './stream-format.js';
+
+export * from './stream-format.js';
 
 /**
  * How an operation is presented:
@@ -13,8 +16,6 @@ import { canAccessEndpoint, type AccessGrants } from './security.js';
  */
 export type UiKind = 'crud' | 'action' | 'chat' | 'hidden';
 export const UI_KINDS: readonly UiKind[] = ['crud', 'action', 'chat', 'hidden'];
-
-export type StreamFormat = 'sse' | 'ndjson' | 'text' | 'none';
 
 export interface ChatBinding {
   /** Request body field that carries the user's message. */
@@ -126,15 +127,6 @@ function pickField(schema: SchemaObject | undefined, names: string[], test: (fie
     if (key && test(properties[key])) return key;
   }
   return undefined;
-}
-
-export function streamFormatOf(endpoint: ParsedEndpoint): StreamFormat {
-  if (endpoint.extensions?.['x-agul-stream']) return endpoint.extensions['x-agul-stream'] as StreamFormat;
-  const types = Object.values(endpoint.responses ?? {}).flatMap((response) => Object.keys(response?.content ?? {}));
-  if (types.some((type) => type.includes('event-stream'))) return 'sse';
-  if (types.some((type) => /ndjson|jsonl|json-seq/.test(type))) return 'ndjson';
-  if (types.length > 0 && types.every((type) => type.startsWith('text/plain'))) return 'text';
-  return 'none';
 }
 
 function requestContentType(endpoint: ParsedEndpoint): string | undefined {

@@ -33,7 +33,10 @@ fails, the rule-based layout stays and the header shows "Default layout" with th
 
 Streaming responses (`text/event-stream`, `application/x-ndjson`, `text/plain`) are read incrementally;
 chunks in OpenAI (`choices[0].delta.content`), Anthropic (`delta.text`) and plain `{ delta | text | token }`
-shapes are understood. `x-agul-stream: sse | ndjson | text` forces a format.
+shapes are understood. `x-agul-stream: sse | ndjson | text | ag-ui | ai-sdk` forces a format. `ag-ui` (AG-UI events) and `ai-sdk`
+(AI SDK UI message stream) are read as SSE; an `ai-sdk` stream is also detected from a declared
+`x-vercel-ai-ui-message-stream` response header. AG-UI over plain SSE looks like any other SSE stream, so it
+needs `x-agul-stream: ag-ui`. An unknown `x-agul-stream` value is ignored.
 
 ## Configuring a provider
 

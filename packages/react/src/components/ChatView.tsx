@@ -1,7 +1,7 @@
 import React from 'react';
 import { Alert, Avatar, Button, Card, Collapse, Empty, Form, Input, Space, Typography } from 'antd';
 import { RobotOutlined, SendOutlined, StopOutlined, UserOutlined, ClearOutlined } from '@ant-design/icons';
-import { buildApiUrl, type OperationPage, type SchemaObject } from '@aikitstudio/agul-core';
+import { buildApiUrl, streamFraming, type OperationPage, type SchemaObject } from '@aikitstudio/agul-core';
 import { useAgulPlugins } from '../plugins/PluginContext.js';
 import { readPath, readStream, extractChunkText } from '../http/stream.js';
 import { useAgulRuntime } from '../runtime.js';
@@ -113,7 +113,7 @@ export function ChatView({ page }: { page: OperationPage }) {
         method: page.method.toUpperCase(),
         headers: {
           'Content-Type': 'application/json',
-          Accept: page.stream === 'sse' ? 'text/event-stream' : 'application/json, text/plain, */*',
+          Accept: streamFraming(page.stream) === 'sse' ? 'text/event-stream' : 'application/json, text/plain, */*',
         },
         body: JSON.stringify(body),
         signal: controller.signal,

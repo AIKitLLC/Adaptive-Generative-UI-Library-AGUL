@@ -2,7 +2,7 @@ import React from 'react';
 import { Alert, Button, Card, Divider, Form, Input, InputNumber, Select, Space, Switch, Tag, Typography } from 'antd';
 import { CaretRightOutlined, StopOutlined } from '@ant-design/icons';
 import { useSWRConfig } from 'swr';
-import { buildApiUrl, type OperationPage, type ParameterObject, type SchemaObject } from '@aikitstudio/agul-core';
+import { buildApiUrl, streamFraming, type OperationPage, type ParameterObject, type SchemaObject } from '@aikitstudio/agul-core';
 import { useAgulPlugins } from '../plugins/PluginContext.js';
 import { encodeBody } from '../http/encode.js';
 import { readStream } from '../http/stream.js';
@@ -111,7 +111,7 @@ export function ActionView({ page }: { page: OperationPage }) {
 
       const headers: Record<string, string> = { ...headerParams(page, values) };
       if (encoded !== undefined && !contentType.startsWith('multipart/')) headers['Content-Type'] = contentType;
-      if (page.stream === 'sse') headers.Accept = 'text/event-stream';
+      if (streamFraming(page.stream) === 'sse') headers.Accept = 'text/event-stream';
 
       const response = await agulFetch(url, {
         method: page.method.toUpperCase(),
