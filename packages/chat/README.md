@@ -70,6 +70,8 @@ await readStream(response, 'sse', {
 - Text, reasoning, tool input/output/errors, approval request and the server's record of an answer, `data-*`
   parts (by id; transient ones are not kept), sources and files are read. Preliminary tool outputs, steps,
   metadata and custom chunks are skipped.
+- `abort` is read as a stop (`run-abort`), not a finished answer; `error` keeps the message id. A tool call's
+  `title` and an approval's `reason` (as `requestReason`) are kept, and the tests check both against `ai` itself.
 - Checked against `ai` 7.0.184: fixtures pass its `uiMessageChunkSchema`, and the tests replay the same chunks
   through its own `readUIMessageStream` and expect the same text and tool states. `ai` is a dev dependency only.
 

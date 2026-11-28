@@ -9,11 +9,11 @@ export type AiSdkChunk =
   | { type: 'error'; errorText: string }
   | { type: 'text-start' | 'text-end' | 'reasoning-start' | 'reasoning-end'; id: string }
   | { type: 'text-delta' | 'reasoning-delta'; id: string; delta: string }
-  | { type: 'tool-input-start'; toolCallId: string; toolName: string }
+  | { type: 'tool-input-start'; toolCallId: string; toolName: string; title?: string }
   | { type: 'tool-input-delta'; toolCallId: string; inputTextDelta: string }
-  | { type: 'tool-input-available'; toolCallId: string; toolName: string; input: unknown }
-  | { type: 'tool-input-error'; toolCallId: string; toolName: string; input: unknown; errorText: string }
-  | { type: 'tool-approval-request'; approvalId: string; toolCallId: string }
+  | { type: 'tool-input-available'; toolCallId: string; toolName: string; input: unknown; title?: string }
+  | { type: 'tool-input-error'; toolCallId: string; toolName: string; input: unknown; errorText: string; title?: string }
+  | { type: 'tool-approval-request'; approvalId: string; toolCallId: string; reason?: string }
   | { type: 'tool-approval-response'; approvalId: string; approved: boolean; reason?: string }
   | { type: 'tool-output-available'; toolCallId: string; output: unknown; preliminary?: boolean }
   | { type: 'tool-output-error'; toolCallId: string; errorText: string }

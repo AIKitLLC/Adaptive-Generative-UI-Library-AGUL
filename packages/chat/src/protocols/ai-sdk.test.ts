@@ -32,7 +32,15 @@ async function reference(chunks: UIMessageChunk[]): Promise<UIMessage> {
   return last!;
 }
 
-type RefTool = { toolCallId: string; state: string; input?: unknown; output?: unknown; errorText?: string; approval?: { id: string; approved?: boolean } };
+type RefTool = {
+  toolCallId: string;
+  state: string;
+  title?: string;
+  input?: unknown;
+  output?: unknown;
+  errorText?: string;
+  approval?: { id: string; approved?: boolean; requestReason?: string };
+};
 const refTools = (message: UIMessage) => message.parts.filter((part) => part.type.startsWith('tool-')) as unknown as RefTool[];
 const refText = (message: UIMessage) => message.parts.flatMap((part) => (part.type === 'text' ? [part.text] : [])).join('');
 const tools = (state: ChatState) => state.messages.flatMap((message) => message.parts).filter((part): part is ToolPart => part.type === 'tool');
@@ -44,9 +52,27 @@ async function expectSameAsAiSdk(chunks: Record<string, unknown>[]) {
   const theirs = await reference(checked);
   expect(messageText(ours.messages.at(-1)!)).toBe(refText(theirs));
   expect(
-    tools(ours).map(({ toolCallId, state, input, output, errorText, approval }) => ({ toolCallId, state, input, output, errorText, approved: approval?.approved })),
+    tools(ours).map(({ toolCallId, state, title, input, output, errorText, approval }) => ({
+      toolCallId,
+      state,
+      title,
+      input,
+      output,
+      errorText,
+      approved: approval?.approved,
+      requestReason: approval?.requestReason,
+    })),
   ).toEqual(
-    refTools(theirs).map(({ toolCallId, state, input, output, errorText, approval }) => ({ toolCallId, state, input, output, errorText, approved: approval?.approved })),
+    refTools(theirs).map(({ toolCallId, state, title, input, output, errorText, approval }) => ({
+      toolCallId,
+      state,
+      title,
+      input,
+      output,
+      errorText,
+      approved: approval?.approved,
+      requestReason: approval?.requestReason,
+    })),
   );
   return ours;
 }
@@ -66,7 +92,7 @@ describe('AI SDK decoder, checked against the AI SDK itself', () => {
     ]);
     expect(state.messages[0]).toMatchObject({ id: 'msg-1', role: 'assistant' });
     expect(state.messages[0]!.parts.map((part) => part.type)).toEqual(['reasoning', 'text']);
-    expect(state.status).toBe('idle');
+    expect(state.status).toBe('ready');
   });
 
   it('builds a tool call with streamed input and output', async () => {
@@ -86,11 +112,16 @@ describe('AI SDK decoder, checked against the AI SDK itself', () => {
   it('asks for approval and waits', async () => {
     const state = await expectSameAsAiSdk([
       { type: 'start', messageId: 'msg-1' },
+      { type: 'tool-input-start', toolCallId: 'c1', toolName: 'delete_record', title: 'Delete record' },
       { type: 'tool-input-available', toolCallId: 'c1', toolName: 'delete_record', input: { id: 7 } },
-      { type: 'tool-approval-request', toolCallId: 'c1', approvalId: 'ap-1' },
+      { type: 'tool-approval-request', toolCallId: 'c1', approvalId: 'ap-1', reason: 'Deletes cannot be undone' },
       { type: 'finish', finishReason: 'tool-calls' },
     ]);
-    expect(tools(state)[0]).toMatchObject({ state: 'approval-requested', approval: { id: 'ap-1' } });
+    expect(tools(state)[0]).toMatchObject({
+      state: 'approval-requested',
+      title: 'Delete record',
+      approval: { id: 'ap-1', requestReason: 'Deletes cannot be undone' },
+    });
   });
 
   it('follows a denied call and a failed call', async () => {
@@ -135,8 +166,13 @@ describe('AI SDK decoder, other chunks', () => {
   });
 
   it('reports a stream error and an abort', async () => {
-    expect(play(await valid([{ type: 'start' }, { type: 'error', errorText: 'rate limited' }]))).toMatchObject({ status: 'error', error: 'rate limited' });
-    expect(play(await valid([{ type: 'start' }, { type: 'text-delta', id: 't', delta: 'par' }, { type: 'abort' }])).messages[0]!.parts[0]).toMatchObject({ done: true });
+    expect(play(await valid([{ type: 'start', messageId: 'm1' }, { type: 'error', errorText: 'rate limited' }]))).toMatchObject({
+      status: 'error',
+      error: { message: 'rate limited', messageId: 'm1' },
+    });
+    const stopped = play(await valid([{ type: 'start' }, { type: 'text-delta', id: 't', delta: 'par' }, { type: 'abort', reason: 'user' }]));
+    expect(stopped.status).toBe('ready');
+    expect(stopped.messages[0]).toMatchObject({ stopped: true, parts: [{ done: true }] });
   });
 
   it('skips preliminary output until the final one', async () => {

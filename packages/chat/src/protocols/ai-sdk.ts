@@ -20,10 +20,10 @@ export function createAiSdkDecoder(options: AiSdkDecoderOptions = {}): (chunk: u
   let started = false;
   const tools = new Set<string>();
 
-  const startTool = (toolCallId: string, toolName: string): ChatAction[] => {
+  const startTool = (toolCallId: string, toolName: string, title?: unknown): ChatAction[] => {
     if (tools.has(toolCallId)) return [];
     tools.add(toolCallId);
-    return [{ type: 'tool-start', messageId, toolCallId, toolName }];
+    return [{ type: 'tool-start', messageId, toolCallId, toolName, ...(str(title) ? { title } : {}) }];
   };
 
   function decode(chunk: AiSdkChunk): ChatAction[] {
@@ -35,10 +35,12 @@ export function createAiSdkDecoder(options: AiSdkDecoderOptions = {}): (chunk: u
         return [...out, { type: 'message-start', messageId, role: 'assistant' }];
       }
       case 'finish':
-      case 'abort':
         return [{ type: 'run-finish' }];
+      case 'abort':
+        // the stream was stopped: the reply is cut short, never a finished answer
+        return [{ type: 'run-abort', ...(str(chunk.reason) ? { reason: chunk.reason } : {}) }];
       case 'error':
-        return [{ type: 'run-error', message: chunk.errorText }];
+        return [{ type: 'run-error', message: chunk.errorText, messageId }];
       case 'text-start':
       case 'reasoning-start':
         return [];
@@ -51,15 +53,17 @@ export function createAiSdkDecoder(options: AiSdkDecoderOptions = {}): (chunk: u
       case 'reasoning-end':
         return [{ type: 'reasoning-end', messageId, partId: chunk.id }];
       case 'tool-input-start':
-        return startTool(chunk.toolCallId, chunk.toolName);
+        return startTool(chunk.toolCallId, chunk.toolName, chunk.title);
       case 'tool-input-delta':
         return [{ type: 'tool-input-delta', toolCallId: chunk.toolCallId, delta: chunk.inputTextDelta }];
       case 'tool-input-available':
-        return [...startTool(chunk.toolCallId, chunk.toolName), { type: 'tool-input', toolCallId: chunk.toolCallId, input: chunk.input }];
+        return [...startTool(chunk.toolCallId, chunk.toolName, chunk.title), { type: 'tool-input', toolCallId: chunk.toolCallId, input: chunk.input }];
       case 'tool-input-error':
-        return [...startTool(chunk.toolCallId, chunk.toolName), { type: 'tool-error', toolCallId: chunk.toolCallId, errorText: chunk.errorText, input: chunk.input }];
+        return [...startTool(chunk.toolCallId, chunk.toolName, chunk.title), { type: 'tool-error', toolCallId: chunk.toolCallId, errorText: chunk.errorText, input: chunk.input }];
       case 'tool-approval-request':
-        return [{ type: 'tool-approval-request', toolCallId: chunk.toolCallId, approvalId: chunk.approvalId }];
+        return [
+          { type: 'tool-approval-request', toolCallId: chunk.toolCallId, approvalId: chunk.approvalId, ...(str(chunk.reason) ? { reason: chunk.reason } : {}) },
+        ];
       case 'tool-approval-response':
         return [{ type: 'tool-approval-response', approvalId: chunk.approvalId, approved: chunk.approved, reason: chunk.reason }];
       case 'tool-output-available':
