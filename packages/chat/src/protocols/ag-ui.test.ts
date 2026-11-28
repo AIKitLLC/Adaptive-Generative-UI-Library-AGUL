@@ -32,7 +32,7 @@ describe('AG-UI decoder', () => {
       { type: 'TEXT_MESSAGE_END', messageId: 'm1' },
       { type: 'RUN_FINISHED', ...run },
     ]);
-    expect(state).toMatchObject({ status: 'idle', runId: 'r1' });
+    expect(state).toMatchObject({ status: 'ready', runId: 'r1' });
     expect(state.messages).toHaveLength(1);
     expect(messageText(state.messages[0]!)).toBe('Hello Tony');
   });
@@ -61,9 +61,34 @@ describe('AG-UI decoder', () => {
       { type: 'TOOL_CALL_END', toolCallId: 'c1' },
       { type: 'RUN_FINISHED', ...run, outcome: { type: 'interrupt', interrupts: [{ id: 'i1', reason: 'tool_call', toolCallId: 'c1', message: 'Delete 7?' }] } },
     ]);
-    expect(tools(state)[0]).toMatchObject({ state: 'approval-requested', approval: { id: 'i1' } });
+    expect(tools(state)[0]).toMatchObject({ state: 'approval-requested', approval: { id: 'i1', requestReason: 'Delete 7?' } });
     expect(tools(state)[0]!.approval!.approved).toBeUndefined();
-    expect(state.status).toBe('idle');
+    expect(state.status).toBe('ready');
+  });
+
+  it('expires an approval when the resumed run fails, so Approve no longer counts', () => {
+    const state = play([
+      { type: 'RUN_STARTED', ...run },
+      { type: 'TOOL_CALL_START', toolCallId: 'c1', toolCallName: 'delete_record' },
+      { type: 'TOOL_CALL_END', toolCallId: 'c1' },
+      { type: 'RUN_FINISHED', ...run, outcome: { type: 'interrupt', interrupts: [{ id: 'i1', reason: 'tool_call', toolCallId: 'c1' }] } },
+      { type: 'RUN_STARTED', threadId: 't1', runId: 'r2' },
+      { type: 'RUN_ERROR', message: 'offline' },
+    ]);
+    const after = chatReducer(state, { type: 'tool-approval-response', approvalId: 'i1', approved: true });
+    expect(tools(after)[0]).toMatchObject({ state: 'output-error' });
+    expect(tools(after)[0]!.approval!.approved).toBeUndefined();
+  });
+
+  it('reads a cancelled run as a stop, not a finished answer', () => {
+    const state = play([
+      { type: 'RUN_STARTED', ...run },
+      { type: 'TEXT_MESSAGE_START', messageId: 'm1', role: 'assistant' },
+      { type: 'TEXT_MESSAGE_CONTENT', messageId: 'm1', delta: 'Half' },
+      { type: 'RUN_FINISHED', ...run, outcome: { type: 'cancelled' } },
+    ]);
+    expect(state.status).toBe('ready');
+    expect(state.messages[0]).toMatchObject({ id: 'm1', stopped: true });
   });
 
   it('keeps an interrupt with no tool call as a data part', () => {
@@ -111,7 +136,7 @@ describe('AG-UI decoder', () => {
       { type: 'CUSTOM', name: 'citation', value: { url: 'https://example.com' } },
       { type: 'RUN_ERROR', message: 'model overloaded', code: '529' },
     ]);
-    expect(state).toMatchObject({ status: 'error', error: 'model overloaded' });
+    expect(state).toMatchObject({ status: 'error', error: { message: 'model overloaded', code: '529', messageId: 'm1' } });
     expect(state.messages[0]!.parts[0]).toMatchObject({ type: 'data', name: 'citation' });
   });
 

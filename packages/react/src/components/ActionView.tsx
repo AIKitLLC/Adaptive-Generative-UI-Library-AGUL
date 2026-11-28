@@ -137,9 +137,10 @@ export function ActionView({ page }: { page: OperationPage }) {
       if (streaming) {
         setStreamed('');
         const format = responseType.includes('event-stream') ? 'sse' : responseType.includes('ndjson') ? 'ndjson' : page.stream;
-        await readStream(response, format === 'none' ? 'text' : format, {
+        const end = await readStream(response, format === 'none' ? 'text' : format, {
           onText: (text) => setStreamed((current) => (current ?? '') + text),
         });
+        if (end.error) throw new Error(end.error);
       } else {
         const text = await response.text();
         let value: unknown = text;

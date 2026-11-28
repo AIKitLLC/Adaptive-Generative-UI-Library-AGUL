@@ -25,6 +25,7 @@ export default defineConfig({
         'js-yaml',
         '@aikitstudio/agul-core',
         '@aikitstudio/agul-chat',
+        '@aikitstudio/agul-chat/text',
       ],
     },
   },

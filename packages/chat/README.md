@@ -21,8 +21,21 @@ state = chatReducer(state, { type: 'tool-approval-response', approvalId: 'ap1', 
 
 - Parts follow the AI SDK `UIMessage` parts (`text`, `reasoning`, tool states `input-streaming` to `output-*`), so a
   host on the AI SDK maps them one to one.
+- `status` uses the AI SDK names: `submitted` (sent, nothing back yet), `streaming`, `ready`, `error`.
+- `run-abort` is the user's stop: the reply is marked `stopped`, so a UI can say it may be cut short.
+- After `run-error` or `run-abort`, tool calls of that turn that never finished end as `output-error`, and an
+  approval still requested is expired. After a normal `run-finish` it stays answerable (AG-UI asks at the end of a run).
+- `run-error` keeps `code` and `messageId` when known; approvals keep the server's `requestReason` and the
+  tool call its `title`, so an approval card never asks the user to approve blind.
 - Approvals only move forward: an answer counts only while an approval is requested, and a finished tool call never
   reopens. Nothing is ever approved without a `tool-approval-response` from the UI.
+## Plain endpoints
+
+`readStream(response, framing, { onText, onChunk?, onError? })` reads SSE, NDJSON or text. `onText` gets answer
+text found by a heuristic, for endpoints with no protocol. Tool, reasoning and error events never reach it; an
+error chunk calls `onError`, ends the stream, and `readStream` resolves with `{ error }`. The heuristic itself
+(`extractChunkText`, `extractChunkError`) is in `@aikitstudio/agul-chat/text`, off the root export.
+
 ## AG-UI
 
 `createAgUiDecoder()` turns [AG-UI](https://docs.ag-ui.com) events into the same actions, so an AG-UI agent fills
@@ -44,6 +57,8 @@ await readStream(response, 'sse', {
 - An interrupt with a `toolCallId` (`RUN_FINISHED` with an interrupt outcome) becomes an approval request.
   Answer it on the next run with `agUiResume(approvalId, approved, reason?)` in `RunAgentInput.resume`. AG-UI does
   not fix the payload, so `{ approved, reason }` is a default you can replace.
+- The interrupt's `message` (its human prompt) becomes the approval's `requestReason`. `RUN_FINISHED` with a
+  `cancelled` outcome is read as a stop (`run-abort`); `RUN_ERROR` keeps its `code`.
 - Checked against `@ag-ui/core` 1.0.5: every test fixture is validated with its own schemas. It is a dev
   dependency only.
 

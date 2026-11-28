@@ -40,7 +40,10 @@ export function createAgUiDecoder(): (event: unknown) => ChatAction[] {
   }
 
   function interrupt(item: AgUiInterrupt): ChatAction {
-    if (str(item.toolCallId)) return { type: 'tool-approval-request', toolCallId: item.toolCallId, approvalId: item.id };
+    // `message` is the human-readable prompt; `reason` is the agent's own open label, not meant for people.
+    if (str(item.toolCallId)) {
+      return { type: 'tool-approval-request', toolCallId: item.toolCallId, approvalId: item.id, ...(str(item.message) ? { reason: item.message } : {}) };
+    }
     return { type: 'data', messageId: hostId(runId ?? 'ag-ui'), name: 'interrupt', id: item.id, data: item };
   }
 
@@ -53,10 +56,19 @@ export function createAgUiDecoder(): (event: unknown) => ChatAction[] {
       case 'RUN_FINISHED': {
         const outcome = event.outcome;
         const interrupts = outcome?.type === 'interrupt' && Array.isArray(outcome.interrupts) ? outcome.interrupts.filter((item) => str(item?.id)) : [];
+        // a cancelled run was stopped by whoever ran it: the reply is cut short, like a user stop
+        if (outcome?.type === 'cancelled') return [{ type: 'run-abort' }];
         return [...interrupts.map(interrupt), { type: 'run-finish' }];
       }
       case 'RUN_ERROR':
-        return [{ type: 'run-error', message: str(event.message) ? event.message : 'Run failed' }];
+        return [
+          {
+            type: 'run-error',
+            message: str(event.message) ? event.message : 'Run failed',
+            ...(str(event.code) ? { code: event.code } : {}),
+            ...(assistantId ? { messageId: assistantId } : {}),
+          },
+        ];
       case 'TEXT_MESSAGE_START':
         if (role(event.role) === 'assistant') assistantId = event.messageId;
         return [{ type: 'message-start', messageId: event.messageId, role: role(event.role) }];
