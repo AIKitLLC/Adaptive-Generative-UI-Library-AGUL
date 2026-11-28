@@ -17,10 +17,24 @@ export function chatAccept(stream: StreamFormat): string {
   return streamFraming(stream) === 'sse' ? 'text/event-stream' : 'application/json, text/plain, */*';
 }
 
-/** Body fields that are not the message, history or session: they are filled in the Settings form. */
+/** Request fields each protocol fills itself (AG-UI `RunAgentInput`, the AI SDK chat request). */
+const PROTOCOL_FIELDS: Record<ChatProtocol, string[]> = {
+  'ag-ui': ['threadId', 'runId', 'parentRunId', 'state', 'messages', 'tools', 'context', 'forwardedProps', 'resume'],
+  'ai-sdk': ['id', 'messages', 'trigger', 'messageId'],
+  text: [],
+  sse: [],
+  ndjson: [],
+  json: [],
+};
+
+/**
+ * Body fields the user fills in the Settings form: all but the message, history and session, and for AG-UI and
+ * the AI SDK all but the fields their protocol fills.
+ */
 export function settingsSchema(page: OperationPage): SchemaObject | undefined {
   const chat = page.chat!;
-  const reserved = new Set([chat.messageField, chat.historyField, chat.sessionField].filter(Boolean));
+  const protocol = chatProtocol(page.stream);
+  const reserved = new Set([chat.messageField, chat.historyField, chat.sessionField, ...(protocol ? PROTOCOL_FIELDS[protocol] : [])].filter(Boolean));
   const entries = Object.entries(page.body?.properties ?? {}).filter(([key]) => !reserved.has(key));
   if (entries.length === 0) return undefined;
   return {

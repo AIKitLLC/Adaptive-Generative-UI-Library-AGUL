@@ -47,6 +47,17 @@ describe('chat page protocol', () => {
     expect(settingsSchema(page())).toEqual({ type: 'object', properties: { persona: { type: 'string' } }, required: ['persona'] });
     expect(settingsSchema(page({ body: { type: 'object', properties: { message: { type: 'string' } } } }))).toBeUndefined();
   });
+
+  it('keeps the fields AG-UI and the AI SDK fill themselves out of Settings', () => {
+    const agUi = page({
+      stream: 'ag-ui',
+      chat: { messageField: 'messages' },
+      body: { type: 'object', properties: { threadId: { type: 'string' }, runId: { type: 'string' }, messages: { type: 'array' }, tools: { type: 'array' }, context: { type: 'array' }, forwardedProps: { type: 'object' }, resume: { type: 'array' }, tone: { type: 'string' } }, required: ['threadId', 'runId', 'messages'] },
+    });
+    expect(settingsSchema(agUi)).toEqual({ type: 'object', properties: { tone: { type: 'string' } }, required: [] });
+    const aiSdk = page({ stream: 'ai-sdk', chat: { messageField: 'messages' }, body: { type: 'object', properties: { id: { type: 'string' }, messages: { type: 'array' }, trigger: { type: 'string' } } } });
+    expect(settingsSchema(aiSdk)).toBeUndefined();
+  });
 });
 
 describe('chatBody', () => {
