@@ -43,7 +43,20 @@ export interface ToolApproval {
   approved?: boolean;
   /** The user's reason for the answer. */
   reason?: string;
+  /** ISO time after which an answer no longer counts (AG-UI `Interrupt.expiresAt`), so a UI can disable the card. */
+  expiresAt?: string;
+  /**
+   * The server already decided (AI SDK `isAutomatic`): show the outcome, never Approve and Deny buttons.
+   */
+  isAutomatic?: boolean;
+  /** Server data that must go back unchanged with the answer (AI SDK `signature`, `descriptor`, `inputSchemaInput`). */
+  signature?: string;
+  descriptor?: unknown;
+  inputSchemaInput?: unknown;
 }
+
+/** The approval fields a server sets and expects back as they came. */
+export type ServerApprovalFields = Pick<ToolApproval, 'isAutomatic' | 'signature' | 'descriptor' | 'inputSchemaInput'>;
 
 export interface ToolPart {
   type: 'tool';
@@ -58,8 +71,15 @@ export interface ToolPart {
   input?: unknown;
   output?: unknown;
   errorText?: string;
+  /**
+   * Why a call that never finished was closed, so a UI picks its own words instead of showing `errorText`:
+   * `stopped` by the user, `run-failed`, or `expired`: an approval nobody answered, so the step never ran.
+   */
+  endReason?: ToolEndReason;
   approval?: ToolApproval;
 }
+
+export type ToolEndReason = 'stopped' | 'run-failed' | 'expired';
 
 /** Anything else a backend streams for the UI, by name (AI SDK `data-*` parts, AG-UI custom events). */
 export interface DataPart {
@@ -107,6 +127,8 @@ export const initialChatState: ChatState = { messages: [], status: 'ready' };
 export const TOOL_STOPPED_TEXT = 'Stopped before it finished';
 /** `errorText` on tool calls that were still open when the run failed. */
 export const TOOL_RUN_FAILED_TEXT = 'The run failed before it finished';
+/** `errorText` on an approval that was never answered: the step did not run, so it never reads as failed. */
+export const TOOL_EXPIRED_TEXT = 'Not run: the approval was not answered';
 
 /** Plain text of a message, e.g. to send prior turns as `[{ role, content }]` history. */
 export function messageText(message: ChatMessage): string {

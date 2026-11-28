@@ -11,27 +11,44 @@ function role(value: unknown): ChatRole {
 }
 
 /**
- * Turns AG-UI events into chat actions. Stateful only to follow the `*_CHUNK` events, which may leave out the
- * ids of the message or tool call they continue. Events it does not use (state, steps, activity, raw) give [].
- * An interrupt that names a tool call becomes an approval request; nothing is ever approved here.
+ * Turns AG-UI events into chat actions. Stateful to follow the `*_CHUNK` events, which may leave out the ids of
+ * the message or tool call they continue, and to keep one run's reply in one message: reasoning, tool calls and
+ * text of a run go into the run's assistant message (the first assistant message id seen, else one made from the
+ * run id), so a UI shows one bubble per reply whatever order they come in. Events it does not use (state, steps,
+ * activity, raw) give []. An interrupt that names a tool call becomes an approval request; nothing is approved here.
  */
 export function createAgUiDecoder(): (event: unknown) => ChatAction[] {
-  let assistantId: string | undefined;
+  let reply: string | undefined;
   let runId: string | undefined;
   let chunkText: string | undefined;
   let chunkTool: string | undefined;
   let chunkReasoning: string | undefined;
+  /** Text message id -> the chat message it is shown in (the run's reply, or its own for user and system). */
+  const textHost = new Map<string, string>();
 
-  /** Where parts without a message of their own go. */
-  const hostId = (fallback: string) => assistantId ?? fallback;
+  /** The run's one assistant message. */
+  const replyId = () => (reply ??= `${runId ?? 'ag-ui'}:reply`);
+  /** The chat message a text message's parts go into. */
+  const hostOf = (messageId: string) => textHost.get(messageId) ?? replyId();
+
+  function startText(messageId: string, value: unknown): ChatAction {
+    const who = role(value);
+    if (who === 'assistant') {
+      reply ??= messageId;
+      textHost.set(messageId, reply);
+      return { type: 'message-start', messageId: reply, role: 'assistant' };
+    }
+    textHost.set(messageId, messageId);
+    return { type: 'message-start', messageId, role: who };
+  }
 
   /** A chunk run ends when any other kind of event arrives. */
   function closeChunks(keep?: 'text' | 'tool' | 'reasoning'): ChatAction[] {
     const out: ChatAction[] = [];
-    if (keep !== 'text' && chunkText) out.push({ type: 'text-end', messageId: chunkText, partId: chunkText });
+    if (keep !== 'text' && chunkText) out.push({ type: 'text-end', messageId: hostOf(chunkText), partId: chunkText });
     if (keep !== 'tool' && chunkTool) out.push({ type: 'tool-input', toolCallId: chunkTool });
     if (keep !== 'reasoning' && chunkReasoning) {
-      out.push({ type: 'reasoning-end', messageId: hostId(chunkReasoning), partId: chunkReasoning });
+      out.push({ type: 'reasoning-end', messageId: replyId(), partId: chunkReasoning });
     }
     if (keep !== 'text') chunkText = undefined;
     if (keep !== 'tool') chunkTool = undefined;
@@ -41,17 +58,25 @@ export function createAgUiDecoder(): (event: unknown) => ChatAction[] {
 
   function interrupt(item: AgUiInterrupt): ChatAction {
     // `message` is the human-readable prompt; `reason` is the agent's own open label, not meant for people.
+    // `messageId` lets the reducer show an approval for a call this UI never saw (from a reload or a subagent)
     if (str(item.toolCallId)) {
-      return { type: 'tool-approval-request', toolCallId: item.toolCallId, approvalId: item.id, ...(str(item.message) ? { reason: item.message } : {}) };
+      return {
+        type: 'tool-approval-request',
+        toolCallId: item.toolCallId,
+        approvalId: item.id,
+        messageId: replyId(),
+        ...(str(item.message) ? { reason: item.message } : {}),
+        ...(str(item.expiresAt) ? { expiresAt: item.expiresAt } : {}),
+      };
     }
-    return { type: 'data', messageId: hostId(runId ?? 'ag-ui'), name: 'interrupt', id: item.id, data: item };
+    return { type: 'data', messageId: replyId(), name: 'interrupt', id: item.id, data: item };
   }
 
   function decode(event: AgUiEvent): ChatAction[] {
     switch (event.type) {
       case 'RUN_STARTED':
         runId = event.runId;
-        assistantId = undefined;
+        reply = undefined;
         return [{ type: 'run-start', runId: event.runId }];
       case 'RUN_FINISHED': {
         const outcome = event.outcome;
@@ -66,31 +91,29 @@ export function createAgUiDecoder(): (event: unknown) => ChatAction[] {
             type: 'run-error',
             message: str(event.message) ? event.message : 'Run failed',
             ...(str(event.code) ? { code: event.code } : {}),
-            ...(assistantId ? { messageId: assistantId } : {}),
+            ...(reply ? { messageId: reply } : {}),
           },
         ];
       case 'TEXT_MESSAGE_START':
-        if (role(event.role) === 'assistant') assistantId = event.messageId;
-        return [{ type: 'message-start', messageId: event.messageId, role: role(event.role) }];
+        return [startText(event.messageId, event.role)];
       case 'TEXT_MESSAGE_CONTENT':
-        return event.delta ? [{ type: 'text-delta', messageId: event.messageId, partId: event.messageId, delta: event.delta }] : [];
+        return event.delta ? [{ type: 'text-delta', messageId: hostOf(event.messageId), partId: event.messageId, delta: event.delta }] : [];
       case 'TEXT_MESSAGE_END':
-        return [{ type: 'text-end', messageId: event.messageId, partId: event.messageId }];
+        return [{ type: 'text-end', messageId: hostOf(event.messageId), partId: event.messageId }];
       case 'TEXT_MESSAGE_CHUNK': {
         const id = event.messageId ?? chunkText;
         if (!id) return [];
         const out: ChatAction[] = [];
         if (id !== chunkText) {
-          if (chunkText) out.push({ type: 'text-end', messageId: chunkText, partId: chunkText });
+          if (chunkText) out.push({ type: 'text-end', messageId: hostOf(chunkText), partId: chunkText });
           chunkText = id;
-          if (role(event.role) === 'assistant') assistantId = id;
-          out.push({ type: 'message-start', messageId: id, role: role(event.role) });
+          out.push(startText(id, event.role));
         }
-        if (event.delta) out.push({ type: 'text-delta', messageId: id, partId: id, delta: event.delta });
+        if (event.delta) out.push({ type: 'text-delta', messageId: hostOf(id), partId: id, delta: event.delta });
         return out;
       }
       case 'TOOL_CALL_START':
-        return [{ type: 'tool-start', messageId: event.parentMessageId ?? hostId(event.toolCallId), toolCallId: event.toolCallId, toolName: event.toolCallName }];
+        return [{ type: 'tool-start', messageId: replyId(), toolCallId: event.toolCallId, toolName: event.toolCallName }];
       case 'TOOL_CALL_ARGS':
         return [{ type: 'tool-input-delta', toolCallId: event.toolCallId, delta: event.delta }];
       case 'TOOL_CALL_END':
@@ -103,7 +126,7 @@ export function createAgUiDecoder(): (event: unknown) => ChatAction[] {
           if (chunkTool) out.push({ type: 'tool-input', toolCallId: chunkTool });
           chunkTool = id;
           if (!str(event.toolCallName)) return out;
-          out.push({ type: 'tool-start', messageId: event.parentMessageId ?? hostId(id), toolCallId: id, toolName: event.toolCallName });
+          out.push({ type: 'tool-start', messageId: replyId(), toolCallId: id, toolName: event.toolCallName });
         }
         if (event.delta) out.push({ type: 'tool-input-delta', toolCallId: id, delta: event.delta });
         return out;
@@ -113,20 +136,20 @@ export function createAgUiDecoder(): (event: unknown) => ChatAction[] {
       case 'REASONING_MESSAGE_START':
         return [];
       case 'REASONING_MESSAGE_CONTENT':
-        return event.delta ? [{ type: 'reasoning-delta', messageId: hostId(event.messageId), partId: event.messageId, delta: event.delta }] : [];
+        return event.delta ? [{ type: 'reasoning-delta', messageId: replyId(), partId: event.messageId, delta: event.delta }] : [];
       case 'REASONING_MESSAGE_END':
-        return [{ type: 'reasoning-end', messageId: hostId(event.messageId), partId: event.messageId }];
+        return [{ type: 'reasoning-end', messageId: replyId(), partId: event.messageId }];
       case 'REASONING_MESSAGE_CHUNK': {
         const id = event.messageId ?? chunkReasoning;
         if (!id) return [];
         const out: ChatAction[] = [];
-        if (chunkReasoning && id !== chunkReasoning) out.push({ type: 'reasoning-end', messageId: hostId(chunkReasoning), partId: chunkReasoning });
+        if (chunkReasoning && id !== chunkReasoning) out.push({ type: 'reasoning-end', messageId: replyId(), partId: chunkReasoning });
         chunkReasoning = id;
-        if (event.delta) out.push({ type: 'reasoning-delta', messageId: hostId(id), partId: id, delta: event.delta });
+        if (event.delta) out.push({ type: 'reasoning-delta', messageId: replyId(), partId: id, delta: event.delta });
         return out;
       }
       case 'CUSTOM':
-        return [{ type: 'data', messageId: hostId(runId ?? 'ag-ui'), name: event.name, data: event.value }];
+        return [{ type: 'data', messageId: replyId(), name: event.name, data: event.value }];
     }
   }
 

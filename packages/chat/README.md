@@ -23,8 +23,14 @@ state = chatReducer(state, { type: 'tool-approval-response', approvalId: 'ap1', 
   host on the AI SDK maps them one to one.
 - `status` uses the AI SDK names: `submitted` (sent, nothing back yet), `streaming`, `ready`, `error`.
 - `run-abort` is the user's stop: the reply is marked `stopped`, so a UI can say it may be cut short.
-- After `run-error` or `run-abort`, tool calls of that turn that never finished end as `output-error`, and an
-  approval still requested is expired. After a normal `run-finish` it stays answerable (AG-UI asks at the end of a run).
+- After `run-error` or `run-abort`, tool calls of that turn that never finished end as `output-error` with an
+  `endReason` (`stopped`, `run-failed`). An approval still requested ends with `endReason: 'expired'`, because the
+  step never ran, so a UI says "not run" and never "failed".
+- After a normal `run-finish` an approval stays answerable (AG-UI asks at the end of a run), until the user sends a
+  new message: the user moved on, so the old card expires and a later Approve changes nothing.
+- A stop before anything arrived still leaves an empty reply marked `stopped`, so the turn keeps a record of it.
+- A tool call id seen again in a later turn is a new call; a denied call stays `output-denied` even when the server
+  then sends a result for it.
 - `run-error` keeps `code` and `messageId` when known; approvals keep the server's `requestReason` and the
   tool call its `title`, so an approval card never asks the user to approve blind.
 - Approvals only move forward: an answer counts only while an approval is requested, and a finished tool call never
@@ -85,8 +91,12 @@ await readStream(response, 'sse', {
 - An interrupt with a `toolCallId` (`RUN_FINISHED` with an interrupt outcome) becomes an approval request.
   Answer it on the next run with `agUiResume(approvalId, approved, reason?)` in `RunAgentInput.resume`. AG-UI does
   not fix the payload, so `{ approved, reason }` is a default you can replace.
-- The interrupt's `message` (its human prompt) becomes the approval's `requestReason`. `RUN_FINISHED` with a
-  `cancelled` outcome is read as a stop (`run-abort`); `RUN_ERROR` keeps its `code`.
+- The interrupt's `message` (its human prompt) becomes the approval's `requestReason`, and its `expiresAt` the
+  approval's `expiresAt`: pass `at: Date.now()` with the answer and a late one does not count. An interrupt for a
+  tool call the UI never saw still shows, as a new tool part, so the agent never waits on an invisible question.
+- One run is one reply: its reasoning, tool calls and text go into one assistant message (the first assistant
+  message id seen, else `<runId>:reply`), whatever order they come in.
+- `RUN_FINISHED` with a `cancelled` outcome is read as a stop (`run-abort`); `RUN_ERROR` keeps its `code`.
 - Checked against `@ag-ui/core` 1.0.5: every test fixture is validated with its own schemas. It is a dev
   dependency only.
 
@@ -100,6 +110,10 @@ await readStream(response, 'sse', {
   metadata and custom chunks are skipped.
 - `abort` is read as a stop (`run-abort`), not a finished answer; `error` keeps the message id. A tool call's
   `title` and an approval's `reason` (as `requestReason`) are kept, and the tests check both against `ai` itself.
+- An approval keeps `signature`, `descriptor` and `inputSchemaInput` as the server sent them, so the answer goes
+  back signed and a server that checks signatures accepts it. `isAutomatic: true` means the server already
+  decided: show the outcome, not Approve and Deny buttons.
+- A stream whose `start` chunk has no `messageId` gets a random one, so it never merges into a stored message.
 - Checked against `ai` 7.0.184: fixtures pass its `uiMessageChunkSchema`, and the tests replay the same chunks
   through its own `readUIMessageStream` and expect the same text and tool states. `ai` is a dev dependency only.
 

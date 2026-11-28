@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vite-plus/test';
 import type { ChatAction } from './actions.js';
-import { initialChatState, TOOL_RUN_FAILED_TEXT, TOOL_STOPPED_TEXT, type ChatState, type ToolPart } from './model.js';
+import { initialChatState, TOOL_EXPIRED_TEXT, TOOL_STOPPED_TEXT, type ChatState, type ToolPart } from './model.js';
 import { chatReducer } from './reducer.js';
 
 const run = (actions: ChatAction[], from: ChatState = initialChatState) => actions.reduce(chatReducer, from);
@@ -51,9 +51,9 @@ describe('chatReducer: approvals carry what the card needs', () => {
     expect(tools(state)[0]?.state).toBe('approval-responded');
   });
 
-  it('expires after a failed run: the call ends as an error and an answer no longer counts', () => {
+  it('expires after a failed run: marked expired, never as a failed step, and an answer no longer counts', () => {
     const state = run([...waitingApproval, { type: 'run-error', message: 'offline' }, { type: 'tool-approval-response', approvalId: 'p1', approved: true }]);
-    expect(tools(state)[0]).toMatchObject({ state: 'output-error', errorText: TOOL_RUN_FAILED_TEXT });
+    expect(tools(state)[0]).toMatchObject({ state: 'output-error', errorText: TOOL_EXPIRED_TEXT, endReason: 'expired' });
     expect(tools(state)[0]?.approval?.approved).toBeUndefined();
   });
 });
@@ -72,16 +72,19 @@ describe('chatReducer: run-error', () => {
     ]);
     expect(state).toMatchObject({ status: 'error', error: { message: 'Token expired', code: 'unauthorized', messageId: 'a1' } });
     expect(tools(state).map((part) => part.state)).toEqual(['output-error', 'output-error', 'output-available']);
+    expect(tools(state).map((part) => part.endReason)).toEqual(['run-failed', 'run-failed', undefined]);
   });
 
   it('leaves calls of earlier turns alone', () => {
     const state = run([
-      ...waitingApproval,
+      { type: 'user-message', id: 'u1', text: 'go' },
+      { type: 'tool-start', messageId: 'a1', toolCallId: 'c1', toolName: 'search' },
+      { type: 'tool-input', toolCallId: 'c1', input: {} },
       { type: 'run-finish' },
-      { type: 'user-message', id: 'u2', text: 'never mind, show 8' },
+      { type: 'user-message', id: 'u2', text: 'show 8' },
       { type: 'run-error', message: 'offline' },
     ]);
-    expect(tools(state)[0]?.state).toBe('approval-requested');
+    expect(tools(state)[0]?.state).toBe('input-available');
   });
 });
 
@@ -99,10 +102,10 @@ describe('chatReducer: run-abort', () => {
     expect(state.messages[0]?.stopped).toBeUndefined();
   });
 
-  it('changes nothing but status when stopped before any reply', () => {
+  it('keeps a record when stopped before any reply: an empty reply marked stopped', () => {
     const sent = run([{ type: 'user-message', id: 'u1', text: 'go' }]);
     const state = chatReducer(sent, { type: 'run-abort' });
     expect(state.status).toBe('ready');
-    expect(state.messages).toBe(sent.messages);
+    expect(state.messages).toEqual([sent.messages[0], { id: 'u1:stopped', role: 'assistant', parts: [], stopped: true }]);
   });
 });
