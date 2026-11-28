@@ -5,3 +5,5 @@ export { chatReducer } from './reducer.js';
 export { canMoveTo, parseToolInput } from './tools.js';
 export { readStream, type StreamFraming, type StreamHandlers } from './transports/read-stream.js';
 export { extractChunkText, readPath } from './transports/chunk-text.js';
+export { createAgUiDecoder, agUiResume } from './protocols/ag-ui.js';
+export type { AgUiEvent, AgUiInterrupt, AgUiResumeEntry } from './protocols/ag-ui-events.js';
