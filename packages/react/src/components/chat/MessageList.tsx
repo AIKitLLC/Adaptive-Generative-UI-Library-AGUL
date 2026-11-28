@@ -37,7 +37,8 @@ function useAnnouncement(messages: ChatMessage[], status: ChatStatus, error?: Ch
  */
 export function MessageList({ messages, status, error, emptyText, onAnswer, onRetry }: MessageListProps) {
   const busy = status === 'submitted' || status === 'streaming';
-  const { ref: listRef, onScroll, unseen, jump } = useStickToBottom<HTMLDivElement>(messages, status);
+  const userTurn = [...messages].reverse().find((message) => message.role === 'user')?.id;
+  const { ref: listRef, onScroll, unseen, jump } = useStickToBottom<HTMLDivElement>(messages, status, userTurn);
   const announcement = useAnnouncement(messages, status, error);
   const last = messages.at(-1);
   const failed = status === 'error' ? error : undefined;
