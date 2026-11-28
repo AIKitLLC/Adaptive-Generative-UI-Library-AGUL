@@ -10,9 +10,10 @@ const nearBottom = (box: HTMLElement) => box.scrollHeight - box.scrollTop - box.
  * scrolled up to reread: `unseen` then turns true until they come back down or press `jump`. Only the list
  * scrolls, never the page around it (which `scrollIntoView` did on every token).
  */
-export function useStickToBottom<T extends HTMLElement>(messages: unknown, status: unknown) {
+export function useStickToBottom<T extends HTMLElement>(messages: unknown, status: unknown, userTurn?: string) {
   const ref = React.useRef<T>(null);
   const following = React.useRef(true);
+  const seen = React.useRef({ messages, userTurn });
   const [unseen, setUnseen] = React.useState(false);
 
   const jump = React.useCallback(() => {
@@ -32,10 +33,19 @@ export function useStickToBottom<T extends HTMLElement>(messages: unknown, statu
 
   React.useLayoutEffect(() => {
     const box = ref.current;
+    const before = seen.current;
+    seen.current = { messages, userTurn };
     if (!box) return;
-    if (following.current) box.scrollTop = box.scrollHeight;
-    else setUnseen(true);
-  }, [messages, status]);
+    // sending is the clearest "show me the latest", wherever the reader was
+    if (userTurn !== before.userTurn) following.current = true;
+    if (following.current) {
+      box.scrollTop = box.scrollHeight;
+      setUnseen(false);
+    } else if (messages !== before.messages) {
+      // a status change alone (ready after a stop) brings nothing new to read
+      setUnseen(true);
+    }
+  }, [messages, status, userTurn]);
 
   return { ref, onScroll, unseen, jump };
 }

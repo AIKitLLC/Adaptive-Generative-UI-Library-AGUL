@@ -1,7 +1,8 @@
-import { Card, Collapse, Tag, Typography } from 'antd';
+import { Card, Collapse, Tag } from 'antd';
 import { ToolOutlined } from '@ant-design/icons';
 import type { ToolPart } from '@aikitstudio/agul-chat';
 import { ApprovalCard } from './ApprovalCard.js';
+import { ErrorLine } from './ErrorLine.js';
 import { Muted } from './Muted.js';
 import { argumentSummary, humanizeToolName, toolStatus } from './tool-label.js';
 
@@ -46,7 +47,7 @@ export function ToolCallCard({ tool, onAnswer }: { tool: ToolPart; onAnswer: (ap
       {summary && <Muted small testId="agul-chat-tool-summary">{summary}</Muted>}
       {details.length > 0 && <Collapse size="small" ghost items={details} />}
       {tool.approval && <ApprovalCard tool={tool} onAnswer={(approved) => onAnswer(tool.approval!.id, approved)} />}
-      {tool.state === 'output-error' && !quietEnd && <Typography.Text type="danger">{tool.errorText ?? 'The tool failed'}</Typography.Text>}
+      {tool.state === 'output-error' && !quietEnd && <ErrorLine testId="agul-chat-tool-error">{tool.errorText ?? 'The tool failed'}</ErrorLine>}
       {tool.state === 'output-error' && tool.endReason === 'stopped' && <Muted>{tool.errorText ?? 'Stopped before it finished'}</Muted>}
     </Card>
   );
