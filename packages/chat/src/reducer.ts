@@ -119,6 +119,7 @@ function reduce(state: ChatState, action: ChatAction): ChatState {
         id: action.approvalId,
         ...(action.reason !== undefined ? { requestReason: action.reason } : {}),
         ...(action.expiresAt !== undefined ? { expiresAt: action.expiresAt } : {}),
+        ...action.server,
       };
       if (!findToolPart(state, action.toolCallId) && action.messageId !== undefined) {
         const part: ToolPart = { type: 'tool', toolCallId: action.toolCallId, toolName: action.toolName ?? '', state: 'approval-requested', inputText: '', approval };

@@ -82,6 +82,10 @@ await readStream(response, 'sse', {
   metadata and custom chunks are skipped.
 - `abort` is read as a stop (`run-abort`), not a finished answer; `error` keeps the message id. A tool call's
   `title` and an approval's `reason` (as `requestReason`) are kept, and the tests check both against `ai` itself.
+- An approval keeps `signature`, `descriptor` and `inputSchemaInput` as the server sent them, so the answer goes
+  back signed and a server that checks signatures accepts it. `isAutomatic: true` means the server already
+  decided: show the outcome, not Approve and Deny buttons.
+- A stream whose `start` chunk has no `messageId` gets a random one, so it never merges into a stored message.
 - Checked against `ai` 7.0.184: fixtures pass its `uiMessageChunkSchema`, and the tests replay the same chunks
   through its own `readUIMessageStream` and expect the same text and tool states. `ai` is a dev dependency only.
 
