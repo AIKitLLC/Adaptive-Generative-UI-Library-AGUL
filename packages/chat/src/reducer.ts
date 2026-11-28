@@ -1,5 +1,5 @@
 import type { ChatAction } from './actions.js';
-import { initialChatState, type ChatPart, type ChatState, type ReasoningPart, type TextPart, type ToolPart } from './model.js';
+import { initialChatState, type ChatPart, type DataPart, type ChatState, type ReasoningPart, type TextPart, type ToolPart } from './model.js';
 import { findToolPart, findToolPartByApproval, replaceToolPart, updateMessage, upsertPart } from './messages.js';
 import { moveTool, parseToolInput } from './tools.js';
 
@@ -15,6 +15,22 @@ function appendText<P extends TextPart | ReasoningPart>(state: ChatState, messag
 function endText<P extends TextPart | ReasoningPart>(state: ChatState, messageId: string, find: (part: ChatPart) => part is P, create: () => P): ChatState {
   return updateMessage(state, messageId, (message) => upsertPart(message, find, (part) => ({ ...part, done: true }), create));
 }
+
+/** A finished or failed run leaves no text still streaming, so a UI never shows a caret forever. */
+function closeOpenText(state: ChatState): ChatState {
+  const open = (part: ChatPart) => (part.type === 'text' || part.type === 'reasoning') && !part.done;
+  if (!state.messages.some((message) => message.parts.some(open))) return state;
+  return {
+    ...state,
+    messages: state.messages.map((message) =>
+      message.parts.some(open)
+        ? { ...message, parts: message.parts.map((part) => (open(part) ? { ...(part as TextPart | ReasoningPart), done: true } : part)) }
+        : message,
+    ),
+  };
+}
+
+const isData = (name: string, id: string) => (part: ChatPart): part is DataPart => part.type === 'data' && part.name === name && part.id === id;
 
 function changeTool(state: ChatState, toolCallId: string, change: (part: ToolPart) => ToolPart): ChatState {
   const found = findToolPart(state, toolCallId);
@@ -37,9 +53,9 @@ export function chatReducer(state: ChatState, action: ChatAction): ChatState {
     case 'run-start':
       return { ...state, status: 'streaming', error: undefined, runId: action.runId };
     case 'run-finish':
-      return { ...state, status: 'idle' };
+      return { ...closeOpenText(state), status: 'idle' };
     case 'run-error':
-      return { ...state, status: 'error', error: action.message };
+      return { ...closeOpenText(state), status: 'error', error: action.message };
     case 'message-start':
       return updateMessage(state, action.messageId, (message) => message, action.role);
     case 'text-delta':
@@ -76,13 +92,19 @@ export function chatReducer(state: ChatState, action: ChatAction): ChatState {
     case 'tool-output':
       return changeTool(state, action.toolCallId, (part) => moveTool(part, 'output-available', { output: action.output }));
     case 'tool-error':
-      return changeTool(state, action.toolCallId, (part) => moveTool(part, 'output-error', { errorText: action.errorText }));
+      return changeTool(state, action.toolCallId, (part) =>
+        moveTool(part, 'output-error', action.input !== undefined ? { errorText: action.errorText, input: action.input } : { errorText: action.errorText }),
+      );
     case 'tool-denied':
       return changeTool(state, action.toolCallId, (part) => moveTool(part, 'output-denied'));
-    case 'data':
-      return updateMessage(state, action.messageId, (message) => ({
-        ...message,
-        parts: [...message.parts, { type: 'data', name: action.name, data: action.data }],
-      }));
+    case 'data': {
+      const { name, id, data } = action;
+      if (id === undefined) {
+        return updateMessage(state, action.messageId, (message) => ({ ...message, parts: [...message.parts, { type: 'data', name, data }] }));
+      }
+      return updateMessage(state, action.messageId, (message) =>
+        upsertPart(message, isData(name, id), (part) => ({ ...part, data }), () => ({ type: 'data', name, id, data })),
+      );
+    }
   }
 }

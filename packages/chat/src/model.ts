@@ -60,6 +60,8 @@ export interface ToolPart {
 export interface DataPart {
   type: 'data';
   name: string;
+  /** With an id, a later part of the same name and id replaces this one (AI SDK `data-*` parts work this way). */
+  id?: string;
   data: unknown;
 }
 
