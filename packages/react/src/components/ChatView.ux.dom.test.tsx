@@ -164,4 +164,23 @@ describe('ChatView after the UX review', () => {
     await view.say('Hi');
     expect(view.byTestId('agul-chat-empty-reply')).toBeTruthy();
   });
+
+  it('shows the summary and the hint from the description before the first message', () => {
+    view = mountChat(chatPage({ summary: 'AG-UI agent', description: 'Try "Delete record 7".' }), server([]).fetch);
+    expect(view.byTestId('agul-chat-empty')!.textContent).toBe('AG-UI agentTry "Delete record 7".');
+  });
+
+  it('shows the result text of a denied call', async () => {
+    const denied = sse([
+      { type: 'RUN_STARTED', ...run('r2') },
+      { type: 'TOOL_CALL_RESULT', messageId: 'res', toolCallId: 'c1', content: 'Record 7 kept' },
+      { type: 'RUN_FINISHED', ...run('r2') },
+    ]);
+    view = mountChat(chatPage({ stream: 'ag-ui' }), server([askToDelete(), denied]).fetch);
+    await view.say('Delete record 7');
+    await view.press(view.byTestId('agul-chat-deny'));
+    expect(view.byTestId('agul-chat-tool')!.dataset.state).toBe('output-denied');
+    expect(view.byTestId('agul-chat-tool-output')!.textContent).toBe('Record 7 kept');
+    expect(view.byTestId('agul-chat-tool')!.textContent).toContain('Denied');
+  });
 });

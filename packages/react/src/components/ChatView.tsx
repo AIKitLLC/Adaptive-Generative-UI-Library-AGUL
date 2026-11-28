@@ -102,7 +102,18 @@ export function ChatView({ page }: { page: OperationPage }) {
         messages={chat.messages}
         status={chat.status}
         error={chat.error}
-        emptyText={page.summary ?? page.description ?? 'Start the conversation'}
+        emptyText={
+          // the summary names the agent; the description is usually the hint on what to ask, so show both
+          page.summary || page.description ? (
+            <span data-testid="agul-chat-empty">
+              {page.summary}
+              {page.summary && page.description && <br />}
+              {page.description}
+            </span>
+          ) : (
+            'Start the conversation'
+          )
+        }
         onAnswer={(approvalId, approved) => void chat.respondApproval(approvalId, approved)}
         onRetry={() => void chat.retry()}
       />

@@ -23,7 +23,8 @@ export function ToolCallCard({ tool, onAnswer }: { tool: ToolPart; onAnswer: (ap
   const summary = argumentSummary(tool.input);
   const details = [
     ...(args ? [{ key: 'input', label: <Muted small>Arguments</Muted>, forceRender: true, children: pre(args, 'agul-chat-tool-input') }] : []),
-    ...(tool.state === 'output-available' && tool.output !== undefined
+    // a denied call can still carry the agent's own words about it (AG-UI sends them as a result)
+    ...((tool.state === 'output-available' || tool.state === 'output-denied') && tool.output !== undefined
       ? [{ key: 'output', label: <Muted small>Result</Muted>, forceRender: true, children: pre(json(tool.output), 'agul-chat-tool-output') }]
       : []),
   ];
