@@ -43,6 +43,8 @@ export interface ToolApproval {
   approved?: boolean;
   /** The user's reason for the answer. */
   reason?: string;
+  /** ISO time after which an answer no longer counts (AG-UI `Interrupt.expiresAt`), so a UI can disable the card. */
+  expiresAt?: string;
 }
 
 export interface ToolPart {

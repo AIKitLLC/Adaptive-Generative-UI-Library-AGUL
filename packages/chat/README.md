@@ -63,8 +63,12 @@ await readStream(response, 'sse', {
 - An interrupt with a `toolCallId` (`RUN_FINISHED` with an interrupt outcome) becomes an approval request.
   Answer it on the next run with `agUiResume(approvalId, approved, reason?)` in `RunAgentInput.resume`. AG-UI does
   not fix the payload, so `{ approved, reason }` is a default you can replace.
-- The interrupt's `message` (its human prompt) becomes the approval's `requestReason`. `RUN_FINISHED` with a
-  `cancelled` outcome is read as a stop (`run-abort`); `RUN_ERROR` keeps its `code`.
+- The interrupt's `message` (its human prompt) becomes the approval's `requestReason`, and its `expiresAt` the
+  approval's `expiresAt`: pass `at: Date.now()` with the answer and a late one does not count. An interrupt for a
+  tool call the UI never saw still shows, as a new tool part, so the agent never waits on an invisible question.
+- One run is one reply: its reasoning, tool calls and text go into one assistant message (the first assistant
+  message id seen, else `<runId>:reply`), whatever order they come in.
+- `RUN_FINISHED` with a `cancelled` outcome is read as a stop (`run-abort`); `RUN_ERROR` keeps its `code`.
 - Checked against `@ag-ui/core` 1.0.5: every test fixture is validated with its own schemas. It is a dev
   dependency only.
 

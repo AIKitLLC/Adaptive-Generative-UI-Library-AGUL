@@ -7,6 +7,8 @@ export interface AgUiInterrupt {
   message?: string;
   /** Set when the interrupt asks to approve this tool call. */
   toolCallId?: string;
+  /** ISO time after which the interrupt can no longer be answered. */
+  expiresAt?: string;
 }
 
 export type AgUiEvent =
