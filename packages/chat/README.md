@@ -96,7 +96,12 @@ function Chat() {
 - The hook makes its client once. A new `url`, `init`, `body`, `fetch` or callback in a later render is used from the
   next request on; `history`, `threadId` and `createId` count only on the first render.
 - Pass a client made with `createChatClient` to share one conversation between components.
-- `send`, `stop`, `respondApproval` and `reset` keep the same identity across renders.
+- `send`, `stop`, `respondApproval`, `retry` and `reset` keep the same identity across renders.
+- `loaded` is false until stored history has loaded (or failed to), so show a loading state instead of an empty
+  chat. It stays false in a server render.
+- A client the hook made is stopped when the component unmounts; a shared client keeps running.
+- Keep one kind of input for the life of the component. Switching between options and a client throws; give the
+  component a new `key` to start over.
 
 ## AG-UI
 
