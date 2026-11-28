@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { type ReactNode } from 'react';
 import { Button, Empty } from 'antd';
 import { ArrowDownOutlined } from '@ant-design/icons';
 import type { ChatError, ChatMessage, ChatStatus } from '@aikitstudio/agul-chat';
@@ -12,7 +12,7 @@ export interface MessageListProps {
   messages: ChatMessage[];
   status: ChatStatus;
   error?: ChatError;
-  emptyText: string;
+  emptyText: ReactNode;
   onAnswer: (approvalId: string, approved: boolean) => void;
   onRetry?: () => void;
 }
