@@ -1,16 +1,17 @@
 import type { ReactNode } from 'react';
 import { theme } from 'antd';
-import { ExclamationCircleOutlined } from '@ant-design/icons';
+import { ExclamationCircleOutlined, WarningOutlined } from '@ant-design/icons';
 
 /**
- * A failure the user must read to decide what to do. The words are in the body colour, because antd's error
- * text on the error fill is about 3.0:1 (light) and 4.0:1 (dark); the red icon and the fill carry "error".
+ * A line the user must read before they decide (an error before Retry, a warning before Approve). The words are
+ * in the body colour, because antd's error and warning text on a fill are 1.7:1 to 4.0:1; the icon carries the tone.
  */
-export function ErrorLine({ children, testId }: { children: ReactNode; testId?: string }) {
+export function ErrorLine({ children, testId, tone = 'error' }: { children: ReactNode; testId?: string; tone?: 'error' | 'warning' }) {
   const { token } = theme.useToken();
+  const Icon = tone === 'warning' ? WarningOutlined : ExclamationCircleOutlined;
   return (
     <span data-testid={testId} style={{ color: token.colorText, display: 'inline-flex', gap: 6, alignItems: 'baseline' }}>
-      <ExclamationCircleOutlined style={{ color: token.colorError }} aria-hidden />
+      <Icon style={{ color: tone === 'warning' ? token.colorWarning : token.colorError }} aria-hidden />
       <span>{children}</span>
     </span>
   );
