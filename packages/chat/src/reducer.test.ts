@@ -17,7 +17,7 @@ describe('chatReducer: text', () => {
       { type: 'text-end', messageId: 'a1', partId: 't1' },
       { type: 'run-finish' },
     ]);
-    expect(state.status).toBe('idle');
+    expect(state.status).toBe('ready');
     expect(state.runId).toBe('r1');
     expect(state.messages.map((message) => [message.role, messageText(message)])).toEqual([
       ['user', 'Hi'],
@@ -124,7 +124,7 @@ describe('chatReducer: tools and approvals', () => {
 describe('chatReducer: run state', () => {
   it('keeps the error and clears it on the next turn', () => {
     const failed = run([{ type: 'run-start' }, { type: 'run-error', message: 'offline' }]);
-    expect(failed).toMatchObject({ status: 'error', error: 'offline' });
+    expect(failed).toMatchObject({ status: 'error', error: { message: 'offline' } });
     expect(chatReducer(failed, { type: 'user-message', id: 'u2', text: 'again' }).error).toBeUndefined();
   });
 
