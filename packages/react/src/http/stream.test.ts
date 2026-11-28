@@ -11,4 +11,13 @@ describe('agul-react readStream wrapper', () => {
     await readStream(new Response('data: {"delta":"hi"}\n\n'), 'sse', { onText: (t) => (text += t) });
     expect(text).toBe('hi');
   });
+
+  it('ends with the error instead of passing it on as text', async () => {
+    let text = '';
+    const end = await readStream(new Response('data: {"delta":"Hal"}\n\ndata: {"type":"RUN_ERROR","message":"Token expired"}\n\n'), 'sse', {
+      onText: (t) => (text += t),
+    });
+    expect(text).toBe('Hal');
+    expect(end.error).toBe('Token expired');
+  });
 });
