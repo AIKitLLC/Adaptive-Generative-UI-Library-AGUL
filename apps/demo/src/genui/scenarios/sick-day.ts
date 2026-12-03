@@ -91,7 +91,7 @@ Which of these should I do? Reply with the numbers, and tell me any changes.`,
   respond: (input) =>
     stepResults(input, {
       visit: (step) => `Video visit booked for ${s(step.slot)}`,
-      meetings: (step) => `${list(step.which)} meeting${list(step.which) === 1 ? "" : "s"}: ${s(step.to).toLowerCase()}`,
+      meetings: (step) => `${list(step.which)} meeting${list(step.which) === 1 ? '' : 's'}: ${s(step.to).toLowerCase()}`,
       team: (step) => `Posted in ${s(step.channel)}`,
       outOfOffice: (step) => `Out-of-office on until ${s(step.until)}`,
       pickup: () => 'Asked Alex about the 3:15 pickup',

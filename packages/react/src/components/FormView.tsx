@@ -280,7 +280,8 @@ function renderField(
   options: RenderOptions,
 ): React.ReactNode {
   const name = String(namePath[namePath.length - 1]);
-  const label = formatLabel(name);
+  // the spec author's wording wins: an agent writes "First day off", not "from"
+  const label = schema.title?.trim() || formatLabel(name);
   const key = namePath.join('.');
   const parent = namePath[namePath.length - 2];
 

@@ -81,10 +81,12 @@ export interface ActionViewProps {
   appearance?: ActionAppearance;
   /** Draws the success value instead of the generic table / record view. */
   renderResult?: (value: unknown) => React.ReactNode;
+  /** Called once a run succeeds, so a host (a chat thread) can react, e.g. post a follow-up message. */
+  onResult?: (outcome: ActionOutcome) => void;
 }
 
 /** A form for any operation: parameters + request body in, result (or a live stream) out. */
-export function ActionView({ page, appearance = 'tool', renderResult }: ActionViewProps) {
+export function ActionView({ page, appearance = 'tool', renderResult, onResult }: ActionViewProps) {
   const chat = appearance === 'chat';
   const { baseUrl, schemas, fetch: agulFetch } = useAgulRuntime();
   const plugins = useAgulPlugins();
@@ -157,7 +159,9 @@ export function ActionView({ page, appearance = 'tool', renderResult }: ActionVi
         } catch {
           // plain-text response
         }
-        setResult({ status: response.status, value });
+        const outcome = { status: response.status, value };
+        setResult(outcome);
+        onResult?.(outcome);
       }
     } catch (err) {
       if (!controller.signal.aborted) setError(describeApiError(err).message);
