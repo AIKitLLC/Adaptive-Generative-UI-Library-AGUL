@@ -19,11 +19,18 @@ interface ThreadViewProps {
  * Why: a form half filled in one thread must still be there after a look at another thread.
  */
 export function ThreadView({ thread, hidden, onDraft, onSend, onConfirmed }: ThreadViewProps) {
-  const bottom = useRef<HTMLDivElement>(null);
+  const list = useRef<HTMLDivElement>(null);
   const count = thread.messages.length;
   useEffect(() => {
-    // a statement, not an arrow return: newer Chromium returns a Promise from scrollIntoView
-    if (!hidden) bottom.current?.scrollIntoView?.({ block: 'end' });
+    const box = list.current;
+    if (hidden || !box) return;
+    const messages = box.querySelectorAll<HTMLElement>('.chat-msg');
+    const last = messages[messages.length - 1];
+    // Why: a form taller than the screen should open at its top, with the question that asked for it.
+    // Pinning to the bottom showed only the last fields and the button, out of context.
+    const asked = messages[messages.length - 2] ?? last;
+    if (!thread.typing && last && last.offsetHeight > box.clientHeight) box.scrollTop = asked.offsetTop - 16;
+    else box.scrollTop = box.scrollHeight;
   }, [count, thread.typing, hidden]);
 
   return (
@@ -31,7 +38,7 @@ export function ThreadView({ thread, hidden, onDraft, onSend, onConfirmed }: Thr
       <header className="chat-thread-view__head">
         <Typography.Text strong>{thread.title}</Typography.Text>
       </header>
-      <div className="chat-messages" data-testid="chat-messages">
+      <div className="chat-messages" data-testid="chat-messages" ref={list}>
         {count === 0 ? (
           <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description={HELP} />
         ) : (
@@ -42,7 +49,6 @@ export function ThreadView({ thread, hidden, onDraft, onSend, onConfirmed }: Thr
             Thinking…
           </div>
         )}
-        <div ref={bottom} />
       </div>
       <Composer draft={thread.draft} busy={thread.typing} showSuggestions={count === 0} onDraft={onDraft} onSend={onSend} />
     </section>

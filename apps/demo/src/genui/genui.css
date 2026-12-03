@@ -1,4 +1,4 @@
-.genui { max-width: 1180px; margin: 0 auto; padding: 24px 16px 48px; }
+.genui { max-width: 1180px; margin: 0 auto; padding: 24px 16px 48px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; }
 .genui-header { margin-bottom: 16px; }
 .genui-header .ant-segmented { max-width: 100%; overflow-x: auto; }
 .genui-user {

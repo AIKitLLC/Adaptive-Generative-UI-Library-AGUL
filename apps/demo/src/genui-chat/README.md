@@ -4,6 +4,8 @@ Why: real agent apps are chats with many conversations going at once, not one sc
 shows that AGUL fits there: the agent answers in a thread with either text or a form, AGUL draws the form
 inside the message, and the confirmed result comes back as the agent's next message in the same thread.
 
+![Chat threads demo](../../../../docs/media/genui-chat-threads.png)
+
 What you can try in `chat.html`:
 
 - **Several threads:** three conversations are already going (sick day, dinner with Priya, time off). Switch
