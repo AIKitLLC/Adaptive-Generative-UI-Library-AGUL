@@ -36,7 +36,8 @@ One request, answered as text and as one AGUL view the user can edit and confirm
 
 ![Dinner: free times, tables and rides as choice cards](docs/media/genui-dinner.png)
 
-Code and details: [`apps/demo/src/genui`](apps/demo/src/genui/README.md). Refresh the pictures with
+Code and details: [`apps/demo/src/genui`](apps/demo/src/genui/README.md). The same forms inside a chat app with
+several threads: [`apps/demo/src/genui-chat`](apps/demo/src/genui-chat/README.md). Refresh the pictures with
 `npm run media:genui` (needs a Playwright Chromium and ffmpeg).
 
 ## Library Usage (Agent-friendly)

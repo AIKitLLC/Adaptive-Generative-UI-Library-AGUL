@@ -9,10 +9,11 @@ export default defineConfig({
   },
   build: {
     rollupOptions: {
-      // genui.html: generative UI demo (agent answers with a screen), next to the main demo
+      // genui.html: generative UI demo (agent answers with a screen); chat.html: the same in a multi-thread chat
       input: {
         main: resolve(import.meta.dirname, 'index.html'),
         genui: resolve(import.meta.dirname, 'genui.html'),
+        chat: resolve(import.meta.dirname, 'chat.html'),
       },
     },
   },
