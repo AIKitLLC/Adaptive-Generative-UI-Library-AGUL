@@ -1,6 +1,6 @@
 # @aikitstudio/agul-core
 
-The framework-free half of [AGUL](https://tuannx.github.io/Adaptive-Generative-UI-Library/): parses OpenAPI 3.x /
+The framework-free half of [AGUL](https://github.com/AIKitLLC/Adaptive-Generative-UI-Library-AGUL): parses OpenAPI 3.x /
 Swagger 2.0, groups endpoints into resources (list / detail / create / update / delete), decides how every
 operation is shown (CRUD, action, chat, hidden), and filters it by what the user may do. No React dependency.
 
