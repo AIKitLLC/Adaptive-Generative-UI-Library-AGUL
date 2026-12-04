@@ -5,7 +5,7 @@
  */
 import { execSync } from 'node:child_process';
 
-const REPO = 'tuannx/Adaptive-Generative-UI-Library';
+const REPO = 'AIKitLLC/Adaptive-Generative-UI-Library-AGUL';
 const PHASE_ORDER = [
   'phase:0-infra',
   'phase:1-library',
