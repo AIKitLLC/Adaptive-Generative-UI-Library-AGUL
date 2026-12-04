@@ -1,6 +1,7 @@
 {
   "name": "@aikitstudio/agul-mcp",
-  "version": "0.1.0",
+  "version": "0.1.1",
+  "mcpName": "io.github.AIKitLLC/agul",
   "description": "MCP server exposing AGUL OpenAPI-to-UI tools for AI agents",
   "type": "module",
   "main": "./dist/index.js",
@@ -27,7 +28,7 @@
     "start": "node dist/cli.js"
   },
   "dependencies": {
-    "@aikitstudio/agul-core": "0.1.0",
+    "@aikitstudio/agul-core": "0.1.1",
     "@modelcontextprotocol/ext-apps": "1.7.5",
     "@modelcontextprotocol/sdk": "^1.29.0",
     "zod": "^4.6.7"
