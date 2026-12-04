@@ -9,7 +9,7 @@ import { settleLoadedHistory, type HistoryStore } from './history.js';
 import { acceptHeader, protocolOf, type ChatProtocol } from './protocol.js';
 
 export interface ChatClientOptions {
-  /** The chat endpoint. Every request is a POST with a JSON body. */
+  /** The chat endpoint. Requests send a JSON body, with POST unless `init` sets another method. */
   url: string | URL;
   /** Fixes the reply protocol. When unset it is read from each response's headers. */
   protocol?: ChatProtocol;
@@ -119,7 +119,7 @@ export function createChatClient(options: ChatClientOptions): ChatClient {
       if (!headers.has('Accept')) headers.set('Accept', acceptHeader(options.protocol));
       const response = await doFetch(options.url, {
         ...extra,
-        method: 'POST',
+        method: extra.method ?? 'POST',
         headers,
         body: JSON.stringify(options.body ? options.body(turn) : defaultBody(options.protocol, turn)),
         signal: current.signal,

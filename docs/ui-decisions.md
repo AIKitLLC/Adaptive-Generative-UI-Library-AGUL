@@ -34,7 +34,21 @@ fails, the rule-based layout stays and the header shows "Default layout" with th
 
 Streaming responses (`text/event-stream`, `application/x-ndjson`, `text/plain`) are read incrementally;
 chunks in OpenAI (`choices[0].delta.content`), Anthropic (`delta.text`) and plain `{ delta | text | token }`
-shapes are understood. `x-agul-stream: sse | ndjson | text` forces a format.
+shapes are understood. `x-agul-stream: sse | ndjson | text | ag-ui | ai-sdk` forces a format. `ag-ui` (AG-UI events) and `ai-sdk`
+(AI SDK UI message stream) are read as SSE; an `ai-sdk` stream is also detected from a declared
+`x-vercel-ai-ui-message-stream` response header. AG-UI over plain SSE looks like any other SSE stream, so it
+needs `x-agul-stream: ag-ui`. An unknown `x-agul-stream` value is ignored.
+`ChatView` runs on the `@aikitstudio/agul-chat` client. For `ag-ui` and `ai-sdk` it shows tool calls with a
+readable name, a one-line summary of their arguments and the raw arguments and result folded, folded reasoning,
+and an approval card (the server's reason, Deny and Approve with equal weight) when the agent asks; the answer
+goes back as an AG-UI resume run or inside the AI SDK tool part. An approval the user moved past, or one past its
+`expiresAt`, shows "This request expired, so nothing was done" with no buttons. A stopped reply keeps its text
+and says it may be cut short; Esc in the message box stops too. A failed send offers Retry. Colours come from the
+antd theme, so dark mode and brand themes apply. The list is a `role="log"` that is not read token by token; a
+hidden status line announces each reply once it ends. It follows new text only while the reader is at the
+bottom or has just sent a message, and otherwise shows a "New messages" button. Error text is written in the body
+colour with a red icon, since antd's error text on the error fill is under 4.5:1. `ActionView` still shows only the message text of those
+streams, and a failed run (`RUN_ERROR`, an AI SDK `error` chunk) as an error.
 
 ## Configuring a provider
 
