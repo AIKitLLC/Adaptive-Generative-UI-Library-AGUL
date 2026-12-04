@@ -1,0 +1,52 @@
+name: Bug Report
+description: Report a problem with AGUL
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: dropdown
+    id: package
+    attributes:
+      label: Package
+      description: Which part of AGUL is affected?
+      options:
+        - core
+        - react
+        - mcp
+        - demo
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Package version
+      placeholder: "0.1.0"
+    validations:
+      required: true
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened?
+      description: Include the actual result and any error messages.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What did you expect?
+    validations:
+      required: true
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Minimal reproduction
+      description: Steps, a repository, or the OpenAPI/JSON Schema snippet that triggers the problem.
+      render: markdown
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Browser or Node version
+      placeholder: "Chrome 131, Node 22.18, etc."
+    validations:
+      required: false
