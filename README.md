@@ -26,6 +26,31 @@ npm run verify-pack  # npm pack + validate-consumer build
 npm run swarm:next   # pick next GitHub swarm task
 ```
 
+## Demo: an agent that answers with a screen
+
+One request, answered as text and as one AGUL view the user can edit and confirm. Everything is mocked.
+
+![Sick day: six app actions in one view](docs/media/genui-sick-day.png)
+
+![Dinner: free times, tables and rides as choice cards](docs/media/genui-dinner.png)
+
+Code and details: [`apps/demo/src/genui`](apps/demo/src/genui/README.md).
+
+### The same forms inside a chat with several threads
+
+Why: agent apps are chats with many conversations at once. The form sits inside the agent's message, and the
+confirmed result comes back as the next message in the same thread.
+
+![Several threads; a long form opens at the question that asked for it](docs/media/genui-chat-threads.png)
+
+![Once confirmed, the form folds to one line and the result is the next message](docs/media/genui-chat-form-done.png)
+
+![A reply that lands in another thread shows an unread badge](docs/media/genui-chat-unread.png)
+
+Code and details: [`apps/demo/src/genui-chat`](apps/demo/src/genui-chat/README.md). Refresh the sick day and
+dinner pictures with `npm run media:genui` (needs a Playwright Chromium and ffmpeg). The chat pictures were taken
+by hand from `node scripts/build-genui-preview.mjs '' chat` in a 1280 x 900 window.
+
 ## Library Usage (Agent-friendly)
 
 ```tsx
@@ -195,4 +220,4 @@ Phases: `phase:0-infra` → `phase:1-library` → `phase:2-agent-api` → `phase
 
 ## License
 
-MIT
+[MIT](./LICENSE) © 2026 AI Kit LLC

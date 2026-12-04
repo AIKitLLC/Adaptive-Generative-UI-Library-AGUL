@@ -5,7 +5,7 @@
  */
 import { execSync } from 'node:child_process';
 
-const REPO = 'tuannx/Adaptive-Generative-UI-Library';
+const REPO = 'AIKitLLC/Adaptive-Generative-UI-Library-AGUL';
 
 function gh(cmd) {
   return execSync(`gh ${cmd}`, { encoding: 'utf8' }).trim();
