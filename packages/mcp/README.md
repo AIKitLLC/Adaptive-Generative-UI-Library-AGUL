@@ -1,7 +1,7 @@
 # @aikitstudio/agul-mcp
 
 MCP server that lets coding agents turn an OpenAPI spec into an admin UI with
-[AGUL](https://tuannx.github.io/Adaptive-Generative-UI-Library/).
+[AGUL](https://github.com/AIKitLLC/Adaptive-Generative-UI-Library-AGUL).
 
 ```json
 { "mcpServers": { "agul": { "command": "npx", "args": ["-y", "@aikitstudio/agul-mcp"] } } }
@@ -34,4 +34,4 @@ import { generateUIFromOpenAPI } from '@aikitstudio/agul-mcp';
 const ui = await generateUIFromOpenAPI(spec);
 ```
 
-MIT
+[MIT](../../LICENSE) © 2026 AI Kit LLC
