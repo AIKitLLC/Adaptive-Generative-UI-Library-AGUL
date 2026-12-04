@@ -8,3 +8,8 @@ export { createAgUiDecoder, agUiResume } from './protocols/ag-ui.js';
 export type { AgUiEvent, AgUiInterrupt, AgUiResumeEntry } from './protocols/ag-ui-events.js';
 export { createAiSdkDecoder, type AiSdkDecoderOptions } from './protocols/ai-sdk.js';
 export type { AiSdkChunk } from './protocols/ai-sdk-chunks.js';
+export { createChatClient, type ChatClient, type ChatClientOptions } from './client/client.js';
+export { ChatHttpError } from './client/errors.js';
+export { localStorageHistory, memoryHistory, settleLoadedHistory, type HistoryStore } from './client/history.js';
+export { defaultBody, plainHistory, type ApprovalAnswer, type ChatTurn } from './client/bodies.js';
+export { protocolOf, type ChatProtocol } from './client/protocol.js';
