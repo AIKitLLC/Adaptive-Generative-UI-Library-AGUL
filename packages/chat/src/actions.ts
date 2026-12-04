@@ -1,4 +1,4 @@
-import type { ChatRole } from './model.js';
+import type { ChatRole, ServerApprovalFields } from './model.js';
 
 /**
  * What a transport tells the reducer. Protocol-neutral: an AG-UI, AI SDK or plain-text adapter each turn
@@ -30,7 +30,17 @@ export type ChatAction =
    * approval for a call this state has no part for (from a reload, an earlier session, a subagent) still shows,
    * as a new tool part in that message, so the user is not left with an agent silently waiting on them.
    */
-  | { type: 'tool-approval-request'; toolCallId: string; approvalId: string; reason?: string; expiresAt?: string; messageId?: string; toolName?: string }
+  | {
+      type: 'tool-approval-request';
+      toolCallId: string;
+      approvalId: string;
+      reason?: string;
+      expiresAt?: string;
+      messageId?: string;
+      toolName?: string;
+      /** Kept on the approval and sent back with the answer, so a server that signs its requests accepts it. */
+      server?: ServerApprovalFields;
+    }
   /**
    * The answer to an approval: the user's, given in this UI, or the server's record of an answer it already
    * has. A transport never makes one up, and it only counts while the approval is requested.
