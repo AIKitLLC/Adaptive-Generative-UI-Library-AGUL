@@ -122,6 +122,12 @@ function App() {
         }}>
           Tarot Chat
         </Button>
+        <Button data-testid="demo-load-agents" onClick={() => {
+          setSpec(undefined);
+          setSpecUrl(example('agent-chat.json'));
+        }}>
+          Agent Chat
+        </Button>
         <Button data-testid="demo-load-helpdesk" onClick={() => {
           setSpec(undefined);
           setSpecUrl(example('helpdesk-secured.json'));
