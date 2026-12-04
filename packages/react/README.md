@@ -3,7 +3,7 @@
 OpenAPI / Swagger spec in, React admin UI out: CRUD pages for every resource, forms for actions, streaming chat
 for AI endpoints, and sign-in plus role-based access from the spec's `securitySchemes`.
 
-**[Live demo](https://tuannx.github.io/Adaptive-Generative-UI-Library/demo/)** · [Docs](https://github.com/tuannx/Adaptive-Generative-UI-Library#readme)
+[Docs](https://github.com/AIKitLLC/Adaptive-Generative-UI-Library-AGUL#readme)
 
 ```bash
 npm install @aikitstudio/agul-react react react-dom antd @ant-design/icons axios dayjs swr react-router-dom
@@ -46,7 +46,7 @@ import { useAgulFlow } from '@aikitstudio/agul-react/headless';
 const flow = useAgulFlow({ startUrl: '/consult/sessions', answerUrl: (id) => `/consult/sessions/${id}/answers`, stepPath: 'flow' });
 ```
 
-Guides: [sign-in and access control](https://github.com/tuannx/Adaptive-Generative-UI-Library/blob/main/docs/auth.md),
-[UI decisions](https://github.com/tuannx/Adaptive-Generative-UI-Library/blob/main/docs/ui-decisions.md).
+Guides: [sign-in and access control](https://github.com/AIKitLLC/Adaptive-Generative-UI-Library-AGUL/blob/main/docs/auth.md),
+[UI decisions](https://github.com/AIKitLLC/Adaptive-Generative-UI-Library-AGUL/blob/main/docs/ui-decisions.md).
 
 MIT

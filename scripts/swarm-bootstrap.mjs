@@ -8,7 +8,7 @@ import { writeFileSync, unlinkSync } from 'node:fs';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 
-const REPO = 'tuannx/Adaptive-Generative-UI-Library';
+const REPO = 'AIKitLLC/Adaptive-Generative-UI-Library-AGUL';
 
 const TASKS = [
   {
