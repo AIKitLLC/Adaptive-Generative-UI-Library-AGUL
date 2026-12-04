@@ -67,9 +67,6 @@ try to publish. Two people following this page could then publish different firs
   `tuannx/Adaptive-Generative-UI-Library`. Until each is edited to `AIKitLLC/Adaptive-Generative-UI-Library-AGUL`
   (step 2), the OIDC publish of those packages fails. This could not be checked from the repository; look at
   each package's Settings → Trusted Publisher on npmjs.com.
-- **`homepage` still points to `tuannx.github.io/Adaptive-Generative-UI-Library/`** in core, react and mcp. The
-  Pages workflow is not enabled in this repository (it is only a template in `docs/github-workflows/`), so
-  decide which demo URL to advertise before the release, or point `homepage` at the repository.
 
 ## Each release
 
