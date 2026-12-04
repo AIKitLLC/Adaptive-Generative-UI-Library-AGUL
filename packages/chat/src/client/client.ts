@@ -29,29 +29,30 @@ export interface ChatClientOptions {
   replyText?: (payload: unknown) => string | undefined;
 }
 
+/** Members are plain functions, safe to pass around unbound (`const { send } = client`). */
 export interface ChatClient {
-  getState(): ChatState;
+  getState: () => ChatState;
   /** For `useSyncExternalStore`: called after every state change. */
-  subscribe(listener: () => void): () => void;
+  subscribe: (listener: () => void) => () => void;
   /** Resolves once stored history is loaded. */
   readonly ready: Promise<void>;
   /** Sends a user message. A reply still running is stopped first. */
-  send(text: string): Promise<void>;
+  send: (text: string) => Promise<void>;
   /** Stops the reply that is running, if any; it is marked stopped. */
-  stop(): void;
+  stop: () => void;
   /**
    * Answers an approval the server asked for. Only counts while that approval is requested, before its
    * `expiresAt`, and never for one the server decided itself (`isAutomatic`). Answers go to the server together,
    * once no call of the reply still waits; one given while the reply is still streaming goes when it ends.
    */
-  respondApproval(approvalId: string, approved: boolean, reason?: string): Promise<void>;
+  respondApproval: (approvalId: string, approved: boolean, reason?: string) => Promise<void>;
   /**
    * After a failed request (`status: 'error'`), sends it again: the same message, and any answers that never
    * reached the server. Does nothing otherwise.
    */
-  retry(): Promise<void>;
+  retry: () => Promise<void>;
   /** Stops any reply, empties the conversation and starts a new thread. */
-  reset(): void;
+  reset: () => void;
 }
 
 let fallbackIds = 0;
@@ -74,7 +75,8 @@ function pendingAnswers(state: ChatState): { waiting: boolean; answers: Approval
 
 export function createChatClient(options: ChatClientOptions): ChatClient {
   const createId = options.createId ?? defaultId;
-  const doFetch = options.fetch ?? ((...args: Parameters<typeof fetch>) => globalThis.fetch(...args));
+  // read per request, so a host (the React hook) can change url, fetch, init or body after creation
+  const doFetch: typeof fetch = (...args) => (options.fetch ?? globalThis.fetch)(...args);
   let state: ChatState = initialChatState;
   let threadId = options.threadId ?? createId();
   let controller: AbortController | undefined;
@@ -165,12 +167,12 @@ export function createChatClient(options: ChatClientOptions): ChatClient {
 
   return {
     getState: () => state,
-    subscribe(listener) {
+    subscribe: (listener) => {
       listeners.add(listener);
-      return () => listeners.delete(listener);
+      return () => void listeners.delete(listener);
     },
     ready,
-    async send(text) {
+    send: async (text) => {
       await ready;
       if (!text.trim()) return;
       stop();
@@ -178,7 +180,7 @@ export function createChatClient(options: ChatClientOptions): ChatClient {
       await request(text, unsent());
     },
     stop,
-    async respondApproval(approvalId, approved, reason) {
+    respondApproval: async (approvalId, approved, reason) => {
       const asked = state.messages.flatMap((message) => message.parts).find((part): part is ToolPart => part.type === 'tool' && part.approval?.id === approvalId);
       if (asked?.approval?.isAutomatic) return;
       const before = state;
@@ -186,13 +188,13 @@ export function createChatClient(options: ChatClientOptions): ChatClient {
       if (state === before) return;
       await flush();
     },
-    async retry() {
+    retry: async () => {
       if (state.status !== 'error' || controller) return;
       const answers = unsent();
       if (lastText === undefined && answers.length === 0) return;
       await request(lastText, answers);
     },
-    reset() {
+    reset: () => {
       controller?.abort();
       controller = undefined;
       lastText = undefined;
