@@ -217,4 +217,4 @@ Phases: `phase:0-infra` → `phase:1-library` → `phase:2-agent-api` → `phase
 
 ## License
 
-MIT
+[MIT](./LICENSE) © 2026 AI Kit LLC
