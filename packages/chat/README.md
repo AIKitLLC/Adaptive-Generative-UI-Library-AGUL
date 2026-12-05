@@ -35,6 +35,13 @@ state = chatReducer(state, { type: 'tool-approval-response', approvalId: 'ap1', 
   tool call its `title`, so an approval card never asks the user to approve blind.
 - Approvals only move forward: an answer counts only while an approval is requested, and a finished tool call never
   reopens. Nothing is ever approved without a `tool-approval-response` from the UI.
+## Plain endpoints
+
+`readStream(response, framing, { onText, onChunk?, onError? })` reads SSE, NDJSON or text. `onText` gets answer
+text found by a heuristic, for endpoints with no protocol. Tool, reasoning and error events never reach it; an
+error chunk calls `onError`, ends the stream, and `readStream` resolves with `{ error }`. The heuristic itself
+(`extractChunkText`, `extractChunkError`) is in `@aikitstudio/agul-chat/text`, off the root export.
+
 - The package imports only its own files (checked by `src/boundary.arch.test.ts`).
 
 MIT
