@@ -1,10 +1,12 @@
 /**
  * Service worker for the static (GitHub Pages) demo: answers the sample APIs' /mock/* requests in the browser
- * with the same handlers the Cloudflare Worker uses, so sign-in, CRUD and the streamed chat work without a server.
+ * with the same handlers the Cloudflare Worker uses, so sign-in, CRUD, the streamed chat and the
+ * agent approvals work without a server.
  * State lives in this worker and resets when the browser stops it.
  */
 import { handleTarotMock, TAROT_PREFIX } from '../worker/tarot-mock.js';
 import { handleHelpdeskMock, HELPDESK_PREFIX } from '../worker/helpdesk-mock.js';
+import { handleAgentMock, AGENT_PREFIX } from '../worker/agent-mock.js';
 
 interface FetchEventLike extends Event {
   request: Request;
@@ -29,6 +31,7 @@ worker.addEventListener('fetch', (event) => {
   const url = new URL(event.request.url);
   if (url.origin !== worker.location.origin) return;
   if (url.pathname.includes(`${HELPDESK_PREFIX}/`)) event.respondWith(handleHelpdeskMock(event.request));
+  else if (url.pathname.includes(`${AGENT_PREFIX}/`)) event.respondWith(handleAgentMock(event.request));
   else if (url.pathname.includes(`${TAROT_PREFIX}/`) || url.pathname.endsWith(TAROT_PREFIX)) event.respondWith(handleTarotMock(event.request));
   else if (event.request.mode === 'navigate') event.respondWith(withAppFallback(event.request));
 });
