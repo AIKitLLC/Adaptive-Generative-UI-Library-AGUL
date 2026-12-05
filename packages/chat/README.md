@@ -42,6 +42,36 @@ text found by a heuristic, for endpoints with no protocol. Tool, reasoning and e
 error chunk calls `onError`, ends the stream, and `readStream` resolves with `{ error }`. The heuristic itself
 (`extractChunkText`, `extractChunkError`) is in `@aikitstudio/agul-chat/text`, off the root export.
 
+## AG-UI
+
+`createAgUiDecoder()` turns [AG-UI](https://docs.ag-ui.com) events into the same actions, so an AG-UI agent fills
+the same state:
+
+```ts
+import { chatReducer, createAgUiDecoder, initialChatState, readStream } from '@aikitstudio/agul-chat';
+
+const decode = createAgUiDecoder();
+let state = initialChatState;
+await readStream(response, 'sse', {
+  onText: () => {},
+  onChunk: (event) => { for (const action of decode(event)) state = chatReducer(state, action); },
+});
+```
+
+- Text, tool calls (with `*_CHUNK` events), tool results, reasoning, `RUN_*` and `CUSTOM` are read. State,
+  steps, activity and raw events are ignored for now.
+- An interrupt with a `toolCallId` (`RUN_FINISHED` with an interrupt outcome) becomes an approval request.
+  Answer it on the next run with `agUiResume(approvalId, approved, reason?)` in `RunAgentInput.resume`. AG-UI does
+  not fix the payload, so `{ approved, reason }` is a default you can replace.
+- The interrupt's `message` (its human prompt) becomes the approval's `requestReason`, and its `expiresAt` the
+  approval's `expiresAt`: pass `at: Date.now()` with the answer and a late one does not count. An interrupt for a
+  tool call the UI never saw still shows, as a new tool part, so the agent never waits on an invisible question.
+- One run is one reply: its reasoning, tool calls and text go into one assistant message (the first assistant
+  message id seen, else `<runId>:reply`), whatever order they come in.
+- `RUN_FINISHED` with a `cancelled` outcome is read as a stop (`run-abort`); `RUN_ERROR` keeps its `code`.
+- Checked against `@ag-ui/core` 1.0.5: every test fixture is validated with its own schemas. It is a dev
+  dependency only.
+
 - The package imports only its own files (checked by `src/boundary.arch.test.ts`).
 
 MIT

@@ -36,6 +36,11 @@ function changeTool(state: ChatState, toolCallId: string, change: (part: ToolPar
   return next === found.part ? state : replaceToolPart(state, toolCallId, next);
 }
 
+function expired(part: ToolPart, at: number | undefined): boolean {
+  const until = part.approval?.expiresAt === undefined ? Number.NaN : Date.parse(part.approval.expiresAt);
+  return at !== undefined && !Number.isNaN(until) && at >= until;
+}
+
 function inThisTurn(state: ChatState, toolCallId: string): boolean {
   const found = findToolPart(state, toolCallId);
   if (!found) return false;
@@ -109,13 +114,21 @@ function reduce(state: ChatState, action: ChatAction): ChatState {
       return changeTool(state, action.toolCallId, (part) =>
         moveTool(part, 'input-available', { input: action.input !== undefined ? action.input : parseToolInput(part.inputText) }),
       );
-    case 'tool-approval-request':
-      return changeTool(state, action.toolCallId, (part) => moveTool(part, 'approval-requested', {
-          approval: { id: action.approvalId, ...(action.reason !== undefined ? { requestReason: action.reason } : {}) },
-        }));
+    case 'tool-approval-request': {
+      const approval = {
+        id: action.approvalId,
+        ...(action.reason !== undefined ? { requestReason: action.reason } : {}),
+        ...(action.expiresAt !== undefined ? { expiresAt: action.expiresAt } : {}),
+      };
+      if (!findToolPart(state, action.toolCallId) && action.messageId !== undefined) {
+        const part: ToolPart = { type: 'tool', toolCallId: action.toolCallId, toolName: action.toolName ?? '', state: 'approval-requested', inputText: '', approval };
+        return updateMessage(state, action.messageId, (message) => ({ ...message, parts: [...message.parts, part] }));
+      }
+      return changeTool(state, action.toolCallId, (part) => moveTool(part, 'approval-requested', { approval }));
+    }
     case 'tool-approval-response': {
       const part = findToolPartByApproval(state, action.approvalId);
-      if (!part) return state;
+      if (!part || expired(part, action.at)) return state;
       return changeTool(state, part.toolCallId, (current) =>
         moveTool(current, 'approval-responded', {
           approval: { ...current.approval!, approved: action.approved, ...(action.reason !== undefined ? { reason: action.reason } : {}) },
