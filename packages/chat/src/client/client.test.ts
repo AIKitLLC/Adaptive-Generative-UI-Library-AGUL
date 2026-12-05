@@ -86,6 +86,13 @@ describe('createChatClient: plain endpoints', () => {
     expect(server.requests[0]!.headers.get('Accept')).toBe('text/event-stream');
   });
 
+  it('uses the method that init sets, and POST otherwise', async () => {
+    const server = fakeFetch([sse([{ delta: 'ok' }])]);
+    const client = createChatClient({ url, fetch: server.fetch, init: { method: 'PUT' } });
+    await client.send('hi');
+    expect(server.requests[0]!.init.method).toBe('PUT');
+  });
+
   it('ignores an empty message and resets to a new thread', async () => {
     const server = fakeFetch([sse([{ delta: 'a' }]), sse([{ delta: 'b' }])]);
     const client = createChatClient({ url, fetch: server.fetch, protocol: 'ag-ui', createId: ids() });
