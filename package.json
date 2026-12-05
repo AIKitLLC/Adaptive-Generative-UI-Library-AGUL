@@ -1,7 +1,7 @@
 {
   "name": "adaptive-generative-ui-library",
   "private": true,
-  "version": "0.1.0",
+  "version": "0.1.1",
   "type": "module",
   "description": "Adaptive Generative UI Library - OpenAPI to React UI for AI Agents",
   "workspaces": [
@@ -28,7 +28,7 @@
     "media:genui": "node scripts/capture-genui-media.mjs"
   },
   "devDependencies": {
-    "@aikitstudio/agul-mcp": "0.1.0",
+    "@aikitstudio/agul-mcp": "0.1.1",
     "@changesets/cli": "^2.29.8",
     "@playwright/test": "^1.56.1",
     "esbuild": "^0.28.2",

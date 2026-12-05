@@ -56,3 +56,31 @@ jobs:
 
       - name: Publish core, react, mcp
         run: node scripts/publish-packages.mjs ${{ (github.event_name == 'workflow_dispatch' && inputs.dry_run) && '--dry-run' || '' }}
+
+      # MCP Registry: list @aikitstudio/agul-mcp as io.github.AIKitLLC/agul.
+      # Real tag runs only (never workflow_dispatch / dry run). Auth is GitHub OIDC via the
+      # existing id-token: write permission, so there is no registry token or secret.
+      - name: Check server.json matches the mcp package
+        if: github.event_name == 'push' && github.ref_type == 'tag'
+        run: |
+          node -e "
+            const p = require('./packages/mcp/package.json');
+            const s = require('./packages/mcp/server.json');
+            const ok = s.name === p.mcpName && s.version === p.version && s.packages[0].version === p.version && s.packages[0].identifier === p.name;
+            if (!ok) { console.error('packages/mcp/server.json does not match packages/mcp/package.json'); process.exit(1); }
+          "
+
+      - name: Install mcp-publisher
+        if: github.event_name == 'push' && github.ref_type == 'tag'
+        env:
+          MCP_PUBLISHER_VERSION: v1.8.21
+        run: |
+          curl -fsSL "https://github.com/modelcontextprotocol/registry/releases/download/${MCP_PUBLISHER_VERSION}/mcp-publisher_linux_amd64.tar.gz" | tar xz mcp-publisher
+          ./mcp-publisher --help > /dev/null
+
+      - name: Publish to MCP Registry
+        if: github.event_name == 'push' && github.ref_type == 'tag'
+        working-directory: packages/mcp
+        run: |
+          ../../mcp-publisher login github-oidc
+          ../../mcp-publisher publish
