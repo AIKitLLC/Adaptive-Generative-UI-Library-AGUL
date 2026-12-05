@@ -42,6 +42,43 @@ text found by a heuristic, for endpoints with no protocol. Tool, reasoning and e
 error chunk calls `onError`, ends the stream, and `readStream` resolves with `{ error }`. The heuristic itself
 (`extractChunkText`, `extractChunkError`) is in `@aikitstudio/agul-chat/text`, off the root export.
 
+## Client
+
+`createChatClient` does the requests and keeps the state. It has no UI and works with any of the protocols below.
+
+```ts
+import { createChatClient, localStorageHistory } from '@aikitstudio/agul-chat';
+
+const chat = createChatClient({
+  url: '/api/chat',
+  protocol: 'ag-ui', // or 'ai-sdk', 'sse', 'ndjson', 'text', 'json'; unset = read from the response headers
+  init: async () => ({ headers: { Authorization: `Bearer ${await token()}` } }),
+  history: localStorageHistory('support-chat'),
+});
+chat.subscribe(() => render(chat.getState())); // fits useSyncExternalStore
+await chat.send('Delete record 7');
+chat.stop(); // the reply is marked stopped
+await chat.respondApproval(approvalId, true); // AG-UI: resume run; AI SDK: answer inside the tool part
+await chat.retry(); // after status 'error': the same request again
+```
+
+- Each protocol gets its own request body (`RunAgentInput` for AG-UI, `{ id, messages }` with UIMessage parts for
+  the AI SDK, `{ message, messages: [{ role, content }] }` otherwise). Pass `body` for another shape.
+- Every reply ends as finished, failed or stopped. A failed request shows the server's own message and the status
+  code; a protocol stream that stops without its end event is reported as cut short, not as done.
+- Set `protocol` for an AG-UI or AI SDK endpoint. Unset, the reply is still read by its headers, but the request
+  is the plain body, which those servers do not take.
+- Answers go to the server together, once no call of the latest reply still waits for one; one given while the
+  reply still streams goes when it ends. Each answer shows `approval.sent` once the server has it, so a UI can
+  say "will be sent when you answer the other request". An answer to an approval nobody asked for, a second
+  answer, an answer after `expiresAt`, or one to an approval the server decided (`isAutomatic`) sends nothing.
+- A new message abandons the old reply's open approvals, so an old card can never send an answer later.
+- When a request fails before the server got it (an HTTP error, no connection), the user's answers stay answered
+  and unsent, and `retry()` sends the same message or answers again.
+- Stored history is never trusted for approvals: a tool call that was not finished when saved is loaded as an
+  error (an approval as `expired`), so nothing can be approved or resent from storage. Storage that throws is
+  ignored.
+
 ## AG-UI
 
 `createAgUiDecoder()` turns [AG-UI](https://docs.ag-ui.com) events into the same actions, so an AG-UI agent fills
