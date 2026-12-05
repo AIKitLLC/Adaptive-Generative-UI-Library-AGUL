@@ -4,8 +4,8 @@ Why: products that embed an AI agent (AI Kit Studio agents in Nexus CRM, a custo
 from OpenAPI) need the same chat state, whatever the backend streams: plain text, SSE, NDJSON, AG-UI events or the
 AI SDK UI message stream. This package is that state, with no UI library, no React and no runtime dependency.
 
-Status: in progress, not published to npm yet. This first part is the message model and a pure reducer. Stream
-readers, protocol adapters, a client and a React hook come in later changes.
+Status: in progress, not published to npm yet. It has the message model, a pure reducer, stream readers, AG-UI and
+AI SDK adapters, a client and a React hook. A UI on top of it is in `@aikitstudio/agul-react`.
 
 ```ts
 import { chatReducer, initialChatState, messageText } from '@aikitstudio/agul-chat';
@@ -78,6 +78,30 @@ await chat.retry(); // after status 'error': the same request again
 - Stored history is never trusted for approvals: a tool call that was not finished when saved is loaded as an
   error (an approval as `expired`), so nothing can be approved or resent from storage. Storage that throws is
   ignored.
+
+## React
+
+`useAgulChat` from `@aikitstudio/agul-chat/react` is the client in a hook, still with no UI. React is an optional
+peer: the root and `/text` entries never import it.
+
+```tsx
+import { useAgulChat } from '@aikitstudio/agul-chat/react';
+
+function Chat() {
+  const chat = useAgulChat({ url: '/api/chat', protocol: 'ai-sdk' });
+  return <Messages messages={chat.messages} busy={chat.status !== 'ready' && chat.status !== 'error'} onSend={chat.send} onStop={chat.stop} />;
+}
+```
+
+- The hook makes its client once. A new `url`, `init`, `body`, `fetch` or callback in a later render is used from the
+  next request on; `history`, `threadId` and `createId` count only on the first render.
+- Pass a client made with `createChatClient` to share one conversation between components.
+- `send`, `stop`, `respondApproval`, `retry` and `reset` keep the same identity across renders.
+- `loaded` is false until stored history has loaded (or failed to), so show a loading state instead of an empty
+  chat. It stays false in a server render.
+- A client the hook made is stopped when the component unmounts; a shared client keeps running.
+- Keep one kind of input for the life of the component. Switching between options and a client throws; give the
+  component a new `key` to start over.
 
 ## AG-UI
 

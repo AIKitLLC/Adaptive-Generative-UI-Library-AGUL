@@ -15,18 +15,27 @@ function sourceFiles(dir: string): string[] {
 }
 
 describe('agul-chat boundary', () => {
-  it('has no runtime dependencies', () => {
+  it('has no runtime dependencies; React is an optional peer for the /react subpath only', () => {
     expect(Object.keys(pkg.dependencies ?? {})).toEqual([]);
-    expect(Object.keys(pkg.peerDependencies ?? {})).toEqual([]);
+    expect(Object.keys(pkg.peerDependencies ?? {})).toEqual(['react']);
+    expect(pkg.peerDependenciesMeta).toEqual({ react: { optional: true } });
   });
 
-  it('imports only its own files', () => {
-    const outside = sourceFiles(srcDir).flatMap((file) =>
-      [...readFileSync(file, 'utf8').matchAll(/(?:import|export)[^'"]*from\s+['"]([^'"]+)['"]/g)]
+  it('imports only its own files, and React only under src/react', () => {
+    const outside = sourceFiles(srcDir).flatMap((file) => {
+      const name = file.slice(srcDir.length + 1);
+      const reactAllowed = name.startsWith('react/') || name === 'react.ts';
+      return [...readFileSync(file, 'utf8').matchAll(/(?:import|export)[^'"]*from\s+['"]([^'"]+)['"]/g)]
         .map((match) => match[1]!)
         .filter((specifier) => !specifier.startsWith('./') && !specifier.startsWith('../'))
-        .map((specifier) => `${file.slice(srcDir.length + 1)} -> ${specifier}`),
-    );
+        .filter((specifier) => !(reactAllowed && specifier === 'react'))
+        .map((specifier) => `${name} -> ${specifier}`);
+    });
     expect(outside).toEqual([]);
+  });
+
+  it('keeps the root and /text entries free of React', () => {
+    const root = ['index.ts', 'text.ts'].map((entry) => readFileSync(join(srcDir, entry), 'utf8')).join('\n');
+    expect(root).not.toMatch(/['"]\.\/react/);
   });
 });
