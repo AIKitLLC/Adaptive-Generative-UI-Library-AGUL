@@ -6,3 +6,5 @@ export { canMoveTo, parseToolInput } from './tools.js';
 export { readStream, type StreamEnd, type StreamFraming, type StreamHandlers } from './transports/read-stream.js';
 export { createAgUiDecoder, agUiResume } from './protocols/ag-ui.js';
 export type { AgUiEvent, AgUiInterrupt, AgUiResumeEntry } from './protocols/ag-ui-events.js';
+export { createAiSdkDecoder, type AiSdkDecoderOptions } from './protocols/ai-sdk.js';
+export type { AiSdkChunk } from './protocols/ai-sdk-chunks.js';
