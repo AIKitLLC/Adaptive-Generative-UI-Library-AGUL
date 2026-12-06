@@ -44,13 +44,13 @@ npm run test --workspace=@aikitstudio/agul-core
 
 ## Changesets
 
-Changes that affect a published package need a changeset. Run `npm run changeset`, pick the packages and bump type, and commit the generated file. Publishing is handled by the `Publish` workflow from a `v*` tag — see [docs/releasing.md](docs/releasing.md) before merging.
+Changes that affect a published package need a changeset. Run `npm run changeset`, pick the packages and bump type, and commit the generated file. Maintainers publish through the `Publish` workflow, either manually or by pushing a `vX.Y.Z` tag from the default branch that matches a package version. See [docs/releasing.md](docs/releasing.md).
 
 ## Picking an issue
 
 - `good first issue` — small, well-scoped tasks for first-time contributors.
 - `help wanted` — tasks the maintainers would like help with.
-- The `swarm` label marks issues picked up by the agent workflow described in [AGENTS.md](AGENTS.md) — use `npm run swarm:next` to see the next unassigned task.
+- The `swarm` label marks issues picked up by the agent workflow described in [AGENTS.md](AGENTS.md).
 
 ## Pull requests
 

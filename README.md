@@ -215,11 +215,9 @@ Phases: `phase:0-infra` → `phase:1-library` → `phase:2-agent-api` → `phase
 - React 19, Ant Design 6
 - OpenAPI 3.0 / Swagger 2.0
 
-
 ## Contributing
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) for setup, everyday commands, and what a pull request needs.
-
 
 ## License
 
