@@ -44,11 +44,10 @@ body:
       description: Ideally the OpenAPI or JSON Schema snippet that was rendered, plus any relevant code. A CodeSandbox/StackBlitz link also works.
       placeholder: |
         Spec:
-        \`\`\`yaml
+        ```yaml
         openapi: 3.0.0
         ...
-        \`\`\`
-      render: markdown
+        ```
     validations:
       required: true
   - type: input
