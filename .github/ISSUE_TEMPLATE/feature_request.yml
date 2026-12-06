@@ -1,0 +1,29 @@
+name: Feature Request
+description: Suggest a feature or improvement
+title: "[feature] "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem
+      description: What problem does this solve? Who is it for?
+      placeholder: What is hard or impossible today, and for whom?
+    validations:
+      required: true
+  - type: textarea
+    id: solution
+    attributes:
+      label: Proposed solution
+      description: What should happen? Concrete API, UI or behavior sketch welcome.
+      placeholder: Describe the feature you would like to see
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives
+      description: What workarounds or alternative approaches have you considered?
+      placeholder: What else did you consider?
+    validations:
+      required: false
