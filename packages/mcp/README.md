@@ -22,6 +22,26 @@ Tool **`generate_ui_from_openapi`** — `spec` (OpenAPI 3 / Swagger 2 JSON), opt
 React embed snippet. The calling agent can act as the layout decider: request the summaries, then call again with
 `decisions: [{ operationId, kind: 'crud' | 'action' | 'chat' | 'hidden', label?, group? }]`.
 
+Tool **`generate_ui_from_json_schema`** — `schema` (JSON Schema object describing a resource) and `baseUrl` (API
+base URL for generated REST endpoints), plus optional `resourcePath` (e.g. `/pets`), `title`, `idParam` (default:
+`id`), and `previewBaseUrl` (e.g. `http://localhost:5173`). Returns the same `GeneratedUIConfig` shape as
+`generate_ui_from_openapi` (routes, menu, resources, pages, decisions, React embed snippet, and optional `previewUrl`).
+
+```json
+{
+  "schema": {
+    "type": "object",
+    "properties": {
+      "id": { "type": "integer" },
+      "name": { "type": "string" }
+    }
+  },
+  "baseUrl": "https://api.example.com",
+  "resourcePath": "/pets",
+  "title": "Pets"
+}
+```
+
 Both tools return the config as `structuredContent` (described by the tool's `outputSchema`) and, for older
 clients, as the same JSON in a text block.
 
