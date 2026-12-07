@@ -74,8 +74,13 @@ jobs:
         if: github.event_name == 'push' && github.ref_type == 'tag'
         env:
           MCP_PUBLISHER_VERSION: v1.8.21
+          # sha256 of mcp-publisher_linux_amd64.tar.gz from the official release checksums file:
+          # https://github.com/modelcontextprotocol/registry/releases/download/v1.8.21/registry_1.8.21_checksums.txt
+          MCP_PUBLISHER_SHA256: ca2e5b24e8fc2718be4bb58ab086b39b7d60c79840c24b2057bc3f36d6ab2a59
         run: |
-          curl -fsSL "https://github.com/modelcontextprotocol/registry/releases/download/${MCP_PUBLISHER_VERSION}/mcp-publisher_linux_amd64.tar.gz" | tar xz mcp-publisher
+          curl -fsSL -o mcp-publisher_linux_amd64.tar.gz "https://github.com/modelcontextprotocol/registry/releases/download/${MCP_PUBLISHER_VERSION}/mcp-publisher_linux_amd64.tar.gz"
+          echo "${MCP_PUBLISHER_SHA256}  mcp-publisher_linux_amd64.tar.gz" | sha256sum -c -
+          tar xz mcp-publisher < mcp-publisher_linux_amd64.tar.gz
           ./mcp-publisher --help > /dev/null
 
       - name: Publish to MCP Registry
