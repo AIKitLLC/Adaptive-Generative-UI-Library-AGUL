@@ -6,6 +6,7 @@ import { tmpdir } from 'node:os';
 const root = resolve(import.meta.dirname, '..');
 const packages = [
   { dir: 'packages/core', name: '@aikitstudio/agul-core' },
+  { dir: 'packages/chat', name: '@aikitstudio/agul-chat' },
   { dir: 'packages/react', name: '@aikitstudio/agul-react' },
   { dir: 'packages/mcp', name: '@aikitstudio/agul-mcp' },
 ];
@@ -15,7 +16,7 @@ function run(cmd, cwd = root) {
 }
 
 console.log('Building publishable packages...');
-run('npm run build --workspace=@aikitstudio/agul-core --workspace=@aikitstudio/agul-react --workspace=@aikitstudio/agul-mcp');
+run('npm run build --workspace=@aikitstudio/agul-core --workspace=@aikitstudio/agul-chat --workspace=@aikitstudio/agul-react --workspace=@aikitstudio/agul-mcp');
 
 const packDir = mkdtempSync(join(tmpdir(), 'agul-pack-verify-'));
 

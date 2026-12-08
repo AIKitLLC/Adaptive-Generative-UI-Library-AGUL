@@ -1,0 +1,58 @@
+{
+  "name": "@aikitstudio/agul-chat",
+  "version": "0.1.0",
+  "description": "Headless chat state for AGUL: messages, tool calls and approvals from any streaming backend",
+  "license": "MIT",
+  "type": "module",
+  "main": "./dist/index.js",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./text": {
+      "types": "./dist/text.d.ts",
+      "import": "./dist/text.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "keywords": [
+    "chat",
+    "agent",
+    "ag-ui",
+    "streaming",
+    "headless",
+    "agul"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/AIKitLLC/Adaptive-Generative-UI-Library-AGUL.git",
+    "directory": "packages/chat"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "build": "vp pack && tsc -p tsconfig.build.json",
+    "dev": "vp pack --watch",
+    "typecheck": "tsc --noEmit",
+    "test": "vp test run",
+    "test:watch": "vp test",
+    "lint": "vp lint src"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.6",
+    "typescript": "^7.0.2",
+    "vite-plus": "1.5.0"
+  },
+  "bugs": {
+    "url": "https://github.com/AIKitLLC/Adaptive-Generative-UI-Library-AGUL/issues"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}

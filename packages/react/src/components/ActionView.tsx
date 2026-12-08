@@ -2,10 +2,11 @@ import React from 'react';
 import { Button, Card, Form, Input, InputNumber, Select, Space, Switch, Tag, Typography } from 'antd';
 import { CaretRightOutlined, CheckOutlined, StopOutlined } from '@ant-design/icons';
 import { useSWRConfig } from 'swr';
-import { buildApiUrl, type OperationPage, type ParameterObject, type SchemaObject } from '@aikitstudio/agul-core';
+import { buildApiUrl, streamFraming, type OperationPage, type ParameterObject, type SchemaObject } from '@aikitstudio/agul-core';
 import { useAgulPlugins } from '../plugins/PluginContext.js';
 import { encodeBody } from '../http/encode.js';
 import { readStream } from '../http/stream.js';
+import { readProtocolReply, replyProtocol } from '../http/protocol-reply.js';
 import { describeApiError, responseError } from '../http/errors.js';
 import { useAgulRuntime } from '../runtime.js';
 import { renderSchemaFields, schemaDefaults } from './FormView.js';
@@ -122,7 +123,7 @@ export function ActionView({ page, appearance = 'tool', renderResult, onResult }
 
       const headers: Record<string, string> = { ...headerParams(page, values) };
       if (encoded !== undefined && !contentType.startsWith('multipart/')) headers['Content-Type'] = contentType;
-      if (page.stream === 'sse') headers.Accept = 'text/event-stream';
+      if (streamFraming(page.stream) === 'sse') headers.Accept = 'text/event-stream';
 
       const response = await agulFetch(url, {
         method: page.method.toUpperCase(),
@@ -145,12 +146,20 @@ export function ActionView({ page, appearance = 'tool', renderResult, onResult }
         void mutate(() => true);
       }
 
+      const protocol = replyProtocol(page.stream, response);
+      if (protocol) {
+        setStreamed('');
+        await readProtocolReply(response, protocol, { onText: (text) => setStreamed((current) => (current ?? '') + text) });
+        return;
+      }
+
       if (streaming) {
         setStreamed('');
         const format = responseType.includes('event-stream') ? 'sse' : responseType.includes('ndjson') ? 'ndjson' : page.stream;
-        await readStream(response, format === 'none' ? 'text' : format, {
+        const end = await readStream(response, format === 'none' ? 'text' : format, {
           onText: (text) => setStreamed((current) => (current ?? '') + text),
         });
+        if (end.error) throw new Error(end.error);
       } else {
         const text = await response.text();
         let value: unknown = text;

@@ -1,0 +1,47 @@
+# @aikitstudio/agul-chat
+
+Why: products that embed an AI agent (AI Kit Studio agents in Nexus CRM, a customer site, a page AGUL generates
+from OpenAPI) need the same chat state, whatever the backend streams: plain text, SSE, NDJSON, AG-UI events or the
+AI SDK UI message stream. This package is that state, with no UI library, no React and no runtime dependency.
+
+Status: in progress, not published to npm yet. This first part is the message model and a pure reducer. Stream
+readers, protocol adapters, a client and a React hook come in later changes.
+
+```ts
+import { chatReducer, initialChatState, messageText } from '@aikitstudio/agul-chat';
+
+let state = initialChatState;
+state = chatReducer(state, { type: 'user-message', id: 'u1', text: 'Delete record 7' });
+state = chatReducer(state, { type: 'tool-start', messageId: 'a1', toolCallId: 'c1', toolName: 'delete_record' });
+state = chatReducer(state, { type: 'tool-input', toolCallId: 'c1', input: { id: 7 } });
+state = chatReducer(state, { type: 'tool-approval-request', toolCallId: 'c1', approvalId: 'ap1' });
+// the user presses Approve:
+state = chatReducer(state, { type: 'tool-approval-response', approvalId: 'ap1', approved: true });
+```
+
+- Parts follow the AI SDK `UIMessage` parts (`text`, `reasoning`, tool states `input-streaming` to `output-*`), so a
+  host on the AI SDK maps them one to one.
+- `status` uses the AI SDK names: `submitted` (sent, nothing back yet), `streaming`, `ready`, `error`.
+- `run-abort` is the user's stop: the reply is marked `stopped`, so a UI can say it may be cut short.
+- After `run-error` or `run-abort`, tool calls of that turn that never finished end as `output-error` with an
+  `endReason` (`stopped`, `run-failed`). An approval still requested ends with `endReason: 'expired'`, because the
+  step never ran, so a UI says "not run" and never "failed".
+- After a normal `run-finish` an approval stays answerable (AG-UI asks at the end of a run), until the user sends a
+  new message: the user moved on, so the old card expires and a later Approve changes nothing.
+- A stop before anything arrived still leaves an empty reply marked `stopped`, so the turn keeps a record of it.
+- A tool call id seen again in a later turn is a new call; a denied call stays `output-denied` even when the server
+  then sends a result for it.
+- `run-error` keeps `code` and `messageId` when known; approvals keep the server's `requestReason` and the
+  tool call its `title`, so an approval card never asks the user to approve blind.
+- Approvals only move forward: an answer counts only while an approval is requested, and a finished tool call never
+  reopens. Nothing is ever approved without a `tool-approval-response` from the UI.
+## Plain endpoints
+
+`readStream(response, framing, { onText, onChunk?, onError? })` reads SSE, NDJSON or text. `onText` gets answer
+text found by a heuristic, for endpoints with no protocol. Tool, reasoning and error events never reach it; an
+error chunk calls `onError`, ends the stream, and `readStream` resolves with `{ error }`. The heuristic itself
+(`extractChunkText`, `extractChunkError`) is in `@aikitstudio/agul-chat/text`, off the root export.
+
+- The package imports only its own files (checked by `src/boundary.arch.test.ts`).
+
+MIT
