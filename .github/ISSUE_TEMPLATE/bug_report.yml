@@ -1,0 +1,60 @@
+name: Bug Report
+description: Report a bug in AGUL (core, react, mcp or demo)
+title: "[bug] "
+labels: ["bug"]
+body:
+  - type: dropdown
+    id: package
+    attributes:
+      label: Package
+      options:
+        - core
+        - react
+        - mcp
+        - demo
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Package version
+      description: The version of the package affected, e.g. 0.1.0
+      placeholder: 0.1.0
+    validations:
+      required: true
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened?
+      description: A clear description of the bug
+      placeholder: What went wrong?
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What did you expect?
+      placeholder: What should have happened instead?
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: Minimal reproduction
+      description: Ideally the OpenAPI or JSON Schema snippet that was rendered, plus any relevant code. A CodeSandbox/StackBlitz link also works.
+      placeholder: |
+        Spec:
+        ```yaml
+        openapi: 3.0.0
+        ...
+        ```
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Browser / Node version
+      description: e.g. Chrome 131, Node 22.18.0
+      placeholder: Chrome 131, Node 22.18.0
+    validations:
+      required: true
