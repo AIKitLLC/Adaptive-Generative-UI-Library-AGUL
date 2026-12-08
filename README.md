@@ -179,6 +179,8 @@ npm install @aikitstudio/agul-mcp
 
 Tool `generate_ui_from_openapi` — pass OpenAPI JSON, get routes, menu, React embed snippet.
 
+Tool `generate_ui_from_json_schema` — pass a JSON Schema object and `baseUrl`, get the same generated routes, menu, and React embed snippet.
+
 ## Publishing
 
 Packages `@aikitstudio/agul-core`, `@aikitstudio/agul-chat`, `@aikitstudio/agul-react`, and `@aikitstudio/agul-mcp` are versioned with [Changesets](https://github.com/changesets/changesets) and published by the `Publish` workflow with npm trusted publishing (no `NPM_TOKEN`). It runs only on a `v*` tag or a manual run. Steps, including the one-time setup, are in [docs/releasing.md](docs/releasing.md).
@@ -217,6 +219,10 @@ Phases: `phase:0-infra` → `phase:1-library` → `phase:2-agent-api` → `phase
 - TypeScript 7, Turbo, Vite+ (Vite 8, Vitest 5, Oxlint), Playwright
 - React 19, Ant Design 6
 - OpenAPI 3.0 / Swagger 2.0
+
+## Contributing
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) for setup, everyday commands, and what a pull request needs.
 
 ## License
 
