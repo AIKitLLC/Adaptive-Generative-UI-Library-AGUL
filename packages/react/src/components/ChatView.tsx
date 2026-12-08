@@ -129,7 +129,9 @@ export function ChatView({ page }: { page: OperationPage }) {
       const type = response.headers.get('content-type') ?? '';
       const format = type.includes('event-stream') ? 'sse' : type.includes('ndjson') ? 'ndjson' : type.startsWith('text/') ? 'text' : page.stream;
       if (format !== 'none') {
-        await readStream(response, format, { onText: appendToLast, onChunk: rememberSession });
+        const end = await readStream(response, format, { onText: appendToLast, onChunk: rememberSession });
+        // a reply that failed half way shows the failure, not a short answer
+        if (end.error) throw new Error(end.error);
       } else {
         const payload = await response.json().catch(() => undefined);
         rememberSession(payload);
