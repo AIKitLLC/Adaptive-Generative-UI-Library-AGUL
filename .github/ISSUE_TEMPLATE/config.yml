@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: AGUL docs — UI decisions
+    url: https://github.com/AIKitLLC/Adaptive-Generative-UI-Library-AGUL/blob/main/docs/ui-decisions.md
+    about: How AGUL decides between table, cards, timeline and more.
+  - name: AGUL docs — Auth
+    url: https://github.com/AIKitLLC/Adaptive-Generative-UI-Library-AGUL/blob/main/docs/auth.md
+    about: How AGUL handles sign-in, tokens and OAuth scopes.
