@@ -75,6 +75,8 @@ export interface MediaTypeObject {
 export interface ResponseObject {
   description: string;
   content?: Record<string, MediaTypeObject>;
+  /** Declared response headers (OpenAPI 3), e.g. the AI SDK's stream marker. */
+  headers?: Record<string, unknown>;
 }
 
 export interface SchemaObject {
