@@ -5,14 +5,23 @@
  *
  *   PAGES_BASE=/<repo>/ node scripts/build-pages.mjs
  */
-import { cpSync, existsSync, mkdirSync, rmSync, writeFileSync, copyFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync, copyFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import path from 'node:path';
 
 const root = path.resolve(import.meta.dirname, '..');
 const out = path.join(root, 'pages-dist');
-const base = process.env.PAGES_BASE ?? '/Adaptive-Generative-UI-Library/';
-const demoBase = `${base.replace(/\/?$/, '/')}demo/`;
+// The repo moved to AIKitLLC/Adaptive-Generative-UI-Library-AGUL; the Pages workflow passes the current name.
+const base = (process.env.PAGES_BASE ?? '/Adaptive-Generative-UI-Library-AGUL/').replace(/\/?$/, '/');
+const demoBase = `${base}demo/`;
+// site/index.html links to sample specs by absolute path under the repo's first name. Rewrite that prefix to the
+// real base, so the cards keep working after a rename without editing the landing page by hand.
+const SITE_SPEC_BASE = '/Adaptive-Generative-UI-Library/';
+// Link previews (Slack, X, iMessage) only show a picture for an absolute og:image, and visitors should land on the
+// repo that serves the page, not on the old personal path that only works while GitHub keeps the redirect.
+const repo = process.env.GITHUB_REPOSITORY ?? 'AIKitLLC/Adaptive-Generative-UI-Library-AGUL';
+const siteUrl = `https://${repo.split('/')[0].toLowerCase()}.github.io${base}`;
+const OLD_REPO_URL = /https:\/\/github\.com\/tuannx\/Adaptive-Generative-UI-Library(?=[/#"])/g;
 const demoDir = path.join(root, 'apps/demo');
 const vite = path.join(root, 'node_modules/.bin/vp');
 
@@ -24,9 +33,26 @@ run(['build', '--mode', 'pages', '--base', demoBase, '--outDir', path.join(out, 
 run(['build', '-c', 'vite.sw.config.ts'], { AGUL_SW_OUT_DIR: path.join(out, 'demo') });
 
 cpSync(path.join(root, 'site'), out, { recursive: true });
+const landing = path.join(out, 'index.html');
+let html = readFileSync(landing, 'utf8')
+  .replaceAll(encodeURIComponent(SITE_SPEC_BASE), encodeURIComponent(base))
+  .replace(OLD_REPO_URL, `https://github.com/${repo}`)
+  .replace(/(<meta property="og:image" content=")(?!https?:)/, `$1${siteUrl}`);
+if (!html.includes('property="og:url"')) {
+  html = html.replace(
+    /(<meta property="og:image"[^>]*>)/,
+    `$1\n  <meta property="og:url" content="${siteUrl}" />\n  <meta name="twitter:card" content="summary_large_image" />`,
+  );
+}
+writeFileSync(landing, html);
 // GitHub Pages serves 404.html for unknown paths: hand deep links like /demo/tickets/T-1001 to the demo app
 copyFileSync(path.join(out, 'demo/index.html'), path.join(out, '404.html'));
 writeFileSync(path.join(out, '.nojekyll'), '');
 
 if (!existsSync(path.join(out, 'demo/mock-sw.js'))) throw new Error('mock-sw.js missing');
+if (base !== SITE_SPEC_BASE && readFileSync(landing, 'utf8').includes(encodeURIComponent(SITE_SPEC_BASE))) {
+  throw new Error(`index.html still links specs under ${SITE_SPEC_BASE}`);
+}
+if (html.includes('github.com/tuannx/')) throw new Error('index.html still links to the old repo');
+if (!/property="og:image" content="https:/.test(html)) throw new Error('og:image is not an absolute URL');
 console.log(`\nPages site ready in ${path.relative(root, out)}/ (demo at ${demoBase})`);
