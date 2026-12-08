@@ -52,4 +52,4 @@ Since the decision layer (`docs/ui-decisions.md`), operations outside CRUD get p
   spec (Authentik, NetBox, Immich, Keycloak — relative `servers[].url`) work as-is.
 - Keycloak lists: only 15 % get columns (schemas are deeper than the 3-hop inlining budget).
 - Vault and Spotify are mostly action/read-only APIs; low CRUD counts there are expected.
-- Arrays of objects are not editable in forms yet; nested objects are.
+- Arrays of objects with defined `items.properties` are editable in forms (`Form.List`), as are nested objects with `properties`; arrays of free-form/schemaless objects (missing `items.properties`, such as `additionalProperties`-only schemas or items truncated by the inlining budget) are omitted from forms.
