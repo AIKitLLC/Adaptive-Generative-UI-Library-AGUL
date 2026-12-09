@@ -14,6 +14,7 @@ Closes #
 - [ ] `npm run build` passes locally
 - [ ] `npm run test` passes locally
 - [ ] `npm run typecheck` passes locally
+- [ ] `npm run lint` passes locally
 - [ ] Updated AGENTS.md or README if public API changed
 
 ## Ship-Validate
