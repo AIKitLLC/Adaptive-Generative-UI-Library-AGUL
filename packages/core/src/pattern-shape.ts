@@ -5,7 +5,7 @@
 // be counted: no backreferences, no lookarounds, no `\b` or `\B` (V8 takes exponential time to
 // compile a run of grouped word boundaries, before any value is tested), and a group repeated more
 // than once must match one fixed shape of at least one character (no `|`, no `*`, `+`, `?` or `{m,n}`
-// inside). Anything else returns undefined.
+// inside) and must not capture. Anything else returns undefined.
 
 /** Longest pattern read. Real API patterns are short; a long one is left to the server. */
 export const PATTERN_MAX_LENGTH = 256;
@@ -87,9 +87,11 @@ class Reader {
       if (quantifier) {
         // A group that repeats must be one fixed shape, or its repeats can split the input many ways,
         // and must take a character each time, so every repeat moves forward in the value. It may not
-        // hold capturing groups either: V8 saves each one on every repeat, far more than a step.
+        // capture, or hold a capturing group: V8 saves each capture on every repeat, far more than a step.
+        // `(?:…)` works the same for a pattern check.
         const fixed =
           atom.part.variable === 0 && atom.part.branches === 1 && atom.part.consumes && atom.part.captures === 0;
+        if (quantifier.max > 1 && atom.capturing) throw new Reject();
         if (quantifier.max > 1 && atom.group && !fixed) throw new Reject();
         if (quantifier.min !== quantifier.max) variable += 1;
       }

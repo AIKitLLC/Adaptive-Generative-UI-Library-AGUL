@@ -12,7 +12,7 @@ describe('readPatternShape', () => {
     ['^a|b', 0, 2, false],
     ['^(?:\\d{3}-){2}\\d{4}$', 0, 1, true],
     ['^(?<year>\\d{4})$', 0, 1, true],
-    ['^(ab)+$', 1, 1, true],
+    ['^(?:ab)+$', 1, 1, true],
     ['[]a]', 0, 1, false],
     ['a{,5}', 0, 1, false],
   ])('reads %s', (pattern, variable, branches, anchored) => {
@@ -42,6 +42,8 @@ describe('readPatternShape', () => {
     // V8 saves every capture on every repeat
     '(?:' + '()'.repeat(20) + '[^]){99999}x',
     '(?:(a)b)+',
+    '(?:|)(.){99999}',
+    '(ab)+',
     '(?:$|^){2}',
     '(?<=a)b',
     '(?<!a)b',
@@ -63,7 +65,7 @@ describe('readPatternShape', () => {
 describe('compileSafePattern', () => {
   it('keeps what the browser can check and the value limit', () => {
     const slug = compileSafePattern('^[a-z0-9-]+$');
-    expect(slug?.maxValueLength).toBeGreaterThan(1000);
+    expect(slug?.maxValueLength).toBeGreaterThan(500);
     expect(passesSafePattern(slug!, 'my-slug')).toBe(true);
     expect(passesSafePattern(slug!, 'My Slug')).toBe(false);
   });
@@ -80,7 +82,7 @@ describe('compileSafePattern', () => {
   });
 
   // the worst inputs for shapes the grammar allows, at the longest length it allows; each must stay fast,
-  // compile included (they take under 10 ms here)
+  // compile included (they take a few ms here)
   it.each([
     ['\\d*\\d*\\d*x', '1'],
     ['\\d*\\d*x', '1'],
@@ -94,6 +96,8 @@ describe('compileSafePattern', () => {
     ['(?:[^]{100}){100}x', 'a'],
     ['(?:^^^^^^^^[^]){2000000000}x', 'a'],
     ['(?:' + '[^]'.repeat(60) + '){2000000}x', 'a'],
+    ['(?:|)(?:.){99999}', 'a'],
+    ['(?:(?:(?:(?:(?:(?:(?:(?:(?:(?:.){2}){2}){2}){2}){2}){2}){2}){2}){2}){2}x', 'a'],
   ])('%s stays fast at its value limit', (pattern, unit) => {
     const started = performance.now();
     const safe = compileSafePattern(pattern);

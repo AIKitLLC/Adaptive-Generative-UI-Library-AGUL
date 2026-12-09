@@ -5,10 +5,11 @@
 import { readPatternShape, type PatternShape } from './pattern-shape.js';
 
 /**
- * Counted steps a check may take in the worst case. The worst shapes found in review take under 10 ms
- * in Node on a first run (see safe-pattern.test.ts), which leaves room for slower phones.
+ * Counted steps a check may take in the worst case. The worst shapes found in review take a few ms in
+ * Node on a desktop, first run included (V8 interprets a regex on values under 1000 characters), which
+ * leaves room for slower phones.
  */
-export const PATTERN_STEP_BUDGET = 30_000_000;
+export const PATTERN_STEP_BUDGET = 10_000_000;
 /** Longest value ever checked in the browser. */
 export const PATTERN_MAX_VALUE = 10_000;
 
@@ -38,7 +39,8 @@ export function compileSafePattern(pattern: string): SafePattern | undefined {
   const known = cache.get(pattern);
   if (known !== undefined) return known ?? undefined;
   if (cache.size >= CACHE_SIZE) cache.clear();
-  const safe = compile(pattern);
+  const compiled = compile(pattern);
+  const safe = compiled && Object.freeze(compiled);
   cache.set(pattern, safe ?? null);
   return safe;
 }
