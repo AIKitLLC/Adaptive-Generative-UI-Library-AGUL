@@ -198,7 +198,7 @@ const toolkit = agulFormToolkit(); // once, outside the component
 if you build the toolkit yourself. The call shows a loader while the arguments stream in, the form while it waits for
 the user, and the form read-only with the sent values once answered. A second submit while the first is in flight is
 dropped; a send that failed can be tried again. The pending call pauses the run by itself, so no extra runtime option is
-needed. assistant-ui keeps an older call that was never answered waiting, so its form stays answerable in the history.
+needed (going by assistant-ui's runtime code; not yet tried in a real app).
 
 The model's schema is untrusted: it is cleaned with `cleanFormSchema`. When nothing drawable is left, the call answers
 once with an error result, so the model can try again; a render error is caught the same way.

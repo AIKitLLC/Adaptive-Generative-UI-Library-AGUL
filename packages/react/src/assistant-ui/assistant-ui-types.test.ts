@@ -38,6 +38,7 @@ type ToolCallMessagePart<TArgs = Record<string, unknown>, TResult = unknown> = {
   readonly args: TArgs;
   readonly result?: TResult | undefined;
   readonly isError?: boolean | undefined;
+  readonly isPreliminary?: boolean | undefined;
   readonly argsText: string;
 };
 interface ToolResponseLike<TResult> {

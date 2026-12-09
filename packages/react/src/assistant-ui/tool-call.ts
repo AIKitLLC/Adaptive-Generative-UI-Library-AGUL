@@ -17,7 +17,7 @@ export interface AssistantUiToolCallProps {
   /** The tool result, once someone answered. */
   result?: unknown;
   /** Whether `result` is a partial result that the tool may still replace. */
-  isPreliminary?: boolean;
+  isPreliminary?: boolean | undefined;
   /** Whether `result` is an error. */
   isError?: boolean | undefined;
   /**
