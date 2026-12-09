@@ -16,6 +16,8 @@ export interface AssistantUiToolCallProps {
   args: unknown;
   /** The tool result, once someone answered. */
   result?: unknown;
+  /** Whether `result` is a partial result that the tool may still replace. */
+  isPreliminary?: boolean;
   /** Whether `result` is an error. */
   isError?: boolean | undefined;
   /**
@@ -61,7 +63,7 @@ const errorText = (result: unknown): string =>
 export function readAgulAssistantToolCall(props: AssistantUiToolCallProps): AgulAssistantView {
   const status = props.status?.type;
   if (props.isError) return { kind: 'error', message: errorText(props.result) };
-  if (props.result !== undefined) {
+  if (props.result !== undefined && !props.isPreliminary) {
     const input = readFormToolInput(props.args);
     if (!input) return { kind: 'error', message: CANNOT_DRAW };
     return { kind: 'answered', toolCallId: props.toolCallId, input, values: isRecord(props.result) ? props.result : {} };

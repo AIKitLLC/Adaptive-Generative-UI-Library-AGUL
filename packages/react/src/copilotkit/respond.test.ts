@@ -62,8 +62,8 @@ describe('respond', () => {
       tries += 1;
       throw new Error('gone');
     };
-    expect(reportOnce('bad-2', 'x', respond)).toBe(true);
-    expect(reportOnce('bad-2', 'x', respond)).toBe(true);
+    expect(reportOnce('bad-2', 'x', respond)).toBe(false);
+    expect(reportOnce('bad-2', 'x', respond)).toBe(false);
     expect(tries).toBe(2);
     expect(reportOnce('bad-3', 'x', undefined)).toBe(false);
   });

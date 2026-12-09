@@ -15,7 +15,7 @@ import { formFitsBudget } from '@aikitstudio/agul-core';
 import { renderSchemaFields, schemaDefaults } from '../components/FormView.js';
 import { useAgulPlugins } from '../plugins/PluginContext.js';
 import { ToolPartBoundary } from '../ai-sdk/ToolPartBoundary.js';
-import { oncePerFlight } from '../copilotkit/respond.js';
+import { oncePerFlight } from '../shared/once-per-flight.js';
 import { readAgulAssistantToolCall, type AssistantUiToolCallProps } from './tool-call.js';
 import { answerWithValues, reportOnce } from './respond.js';
 
@@ -79,10 +79,12 @@ function AssistantFormView(props: AssistantUiToolCallProps): React.ReactElement 
         answerWithValues(addResult, values);
       } catch (error) {
         setFailure(error instanceof Error && error.message ? error.message : 'Sending the answer failed. Try again.');
+        // rethrown so oncePerFlight lets the user send again
+        throw error;
       } finally {
         setSending(false);
       }
-    });
+    }).catch(() => undefined);
 
   return (
     <Card data-testid={TEST_ID} data-state={view.kind} title={input.title}>

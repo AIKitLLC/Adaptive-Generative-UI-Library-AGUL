@@ -21,7 +21,9 @@ export function reportOnce(toolCallId: string, message: string, addResult: AddRe
   try {
     addResult(agulAssistantError(message) as never);
   } catch {
+    // not reported: the next mount of this call tries again
     reported.delete(toolCallId);
+    return false;
   }
   return true;
 }

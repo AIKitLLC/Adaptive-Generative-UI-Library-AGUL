@@ -55,7 +55,13 @@ describe('answers', () => {
   it('lets a failed report be tried again', () => {
     expect(reportOnce('r2', 'Bad', () => {
       throw new Error('closed');
-    })).toBe(true);
+    })).toBe(false);
     expect(reportOnce('r2', 'Bad', () => undefined)).toBe(true);
+  });
+});
+
+describe('preliminary results', () => {
+  it('keeps the form open while the result is only preliminary', () => {
+    expect(readAgulAssistantToolCall(call({ result: { day: 'Mon' }, isPreliminary: true })).kind).toBe('form');
   });
 });

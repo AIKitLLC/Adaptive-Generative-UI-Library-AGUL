@@ -186,8 +186,9 @@ npm install @aikitstudio/agul-react @assistant-ui/react antd @ant-design/icons a
 import { AssistantRuntimeProvider, AuiConfig, Tools } from '@assistant-ui/react';
 import { agulFormToolkit } from '@aikitstudio/agul-react/assistant-ui';
 
-const toolkit = agulFormToolkit();
+const toolkit = agulFormToolkit(); // once, outside the component
 
+// `runtime` from useLocalRuntime (or another runtime hook), `Thread` from your assistant-ui setup
 <AssistantRuntimeProvider runtime={runtime} config={AuiConfig({ tools: Tools({ toolkit }) })}>
   <Thread />
 </AssistantRuntimeProvider>;
@@ -196,13 +197,15 @@ const toolkit = agulFormToolkit();
 `agulFormToolkit({ name, description, disabled })` overrides the defaults; `agulFormHumanTool()` returns the single tool
 if you build the toolkit yourself. The call shows a loader while the arguments stream in, the form while it waits for
 the user, and the form read-only with the sent values once answered. A second submit while the first is in flight is
-dropped.
+dropped; a send that failed can be tried again. The pending call pauses the run by itself, so no extra runtime option is
+needed. assistant-ui keeps an older call that was never answered waiting, so its form stays answerable in the history.
 
 The model's schema is untrusted: it is cleaned with `cleanFormSchema`. When nothing drawable is left, the call answers
 once with an error result, so the model can try again; a render error is caught the same way.
 
 AGUL does not import assistant-ui: the tool object only has the fields a toolkit human tool reads. It was written and
-type-checked against `@assistant-ui/react` 0.15.38 types, but not yet run in a real assistant-ui app.
+type-checked against a hand-copied subset of the `@assistant-ui/react` 0.15.38 types (and its runtime code was read),
+but not yet run in a real assistant-ui app.
 
 Guides: [sign-in and access control](https://github.com/AIKitLLC/Adaptive-Generative-UI-Library-AGUL/blob/main/docs/auth.md),
 [UI decisions](https://github.com/AIKitLLC/Adaptive-Generative-UI-Library-AGUL/blob/main/docs/ui-decisions.md).
