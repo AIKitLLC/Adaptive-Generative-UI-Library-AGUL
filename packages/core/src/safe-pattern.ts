@@ -4,8 +4,8 @@
 // user types. The server still validates the value, so skipping the check in the browser is safe.
 import { readPatternShape, type PatternShape } from './pattern-shape.js';
 
-/** Steps a check may take in the worst case; well under 100 ms in V8 (see safe-pattern.test.ts). */
-export const PATTERN_STEP_BUDGET = 200_000_000;
+/** Counted steps a check may take in the worst case; the worst shapes take under 20 ms in V8 (see safe-pattern.test.ts). */
+export const PATTERN_STEP_BUDGET = 100_000_000;
 /** Longest value ever checked in the browser. */
 export const PATTERN_MAX_VALUE = 10_000;
 
@@ -15,11 +15,15 @@ export interface SafePattern {
   maxValueLength: number;
 }
 
-/** Worst-case steps for one `test` on a value of length `n`: paths × path length × start positions. */
+/**
+ * Worst-case steps for one `test` on a value of length `n`: start positions × paths × path length.
+ * A path reads at most `n` characters, and between two of them it can walk the pattern at most once,
+ * because every repeated group takes a character each time (see pattern-shape.ts).
+ */
 function worstSteps(shape: PatternShape, patternLength: number, n: number): number {
   const paths = shape.branches * (n + 1) ** shape.variable;
   const starts = shape.anchored ? 1 : n + 1;
-  return starts * paths * (n + patternLength) + n;
+  return starts * paths * (n + 1) * (patternLength + 1);
 }
 
 /**

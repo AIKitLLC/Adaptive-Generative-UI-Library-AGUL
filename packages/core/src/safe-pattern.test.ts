@@ -32,6 +32,13 @@ describe('readPatternShape', () => {
     '(?<x>a)\\k<x>',
     '(?=a)b',
     '(?!a)b',
+    // V8 takes exponential time to compile runs of grouped word boundaries
+    '\\bword\\b',
+    '(?:\\B)'.repeat(16) + '[^]x',
+    // a repeated group must take a character each time
+    '(a{0}){99999999}',
+    '(^){3}',
+    '(?:$|^){2}',
     '(?<=a)b',
     '(?<!a)b',
     '[abc',
@@ -68,7 +75,8 @@ describe('compileSafePattern', () => {
     expect(compileSafePattern('^*')).toBeUndefined();
   });
 
-  // the worst inputs for shapes the grammar allows, at the longest length it allows; each must stay fast
+  // the worst inputs for shapes the grammar allows, at the longest length it allows; each must stay fast,
+  // compile included (they take under 30 ms here)
   it.each([
     ['\\d*\\d*\\d*x', '1'],
     ['\\d*\\d*x', '1'],
@@ -77,12 +85,17 @@ describe('compileSafePattern', () => {
     ['^(a|aa|aaa|aaaa)(a|aa|aaa|aaaa)(a|aa|aaa|aaaa)(a|aa|aaa|aaaa)a*a*x', 'a'],
     ['[\\s\\S]*?[\\s\\S]*?[\\s\\S]*?$x', ' '],
     ['(?:ab)*(?:ab)*(?:ab)*c', 'ab'],
+    ['(?:a|a)(?:a|a)(?:a|a)[^]{2000000000}x', 'a'],
+    ['[^]{9999}x', 'a'],
+    ['(?:[^]{100}){100}x', 'a'],
+    ['(?:^^^^^^^^[^]){2000000000}x', 'a'],
+    ['(?:' + '[^]'.repeat(60) + '){2000000}x', 'a'],
   ])('%s stays fast at its value limit', (pattern, unit) => {
-    const safe = compileSafePattern(pattern);
-    if (!safe) return;
-    const value = unit.repeat(Math.ceil(safe.maxValueLength / unit.length)).slice(0, safe.maxValueLength);
     const started = performance.now();
-    passesSafePattern(safe, value);
-    expect(performance.now() - started).toBeLessThan(100);
+    const safe = compileSafePattern(pattern);
+    expect(safe).toBeDefined();
+    const value = unit.repeat(Math.ceil(safe!.maxValueLength / unit.length)).slice(0, safe!.maxValueLength);
+    passesSafePattern(safe!, value);
+    expect(performance.now() - started).toBeLessThan(150);
   });
 });

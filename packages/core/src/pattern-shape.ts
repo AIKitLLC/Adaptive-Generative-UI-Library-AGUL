@@ -2,8 +2,10 @@
 // work the backtracking engine can do on it.
 // Why an allow-list and not a list of bad shapes: earlier reviews kept finding new slow shapes that a
 // deny-list missed. Here a pattern is accepted only when it fits a small grammar whose worst case can
-// be counted: no backreferences, no lookarounds, and a group repeated more than once must match one
-// fixed shape (no `|`, no `*`, `+`, `?` or `{m,n}` inside). Anything else returns undefined.
+// be counted: no backreferences, no lookarounds, no `\b` or `\B` (V8 takes exponential time to
+// compile a run of grouped word boundaries, before any value is tested), and a group repeated more
+// than once must match one fixed shape of at least one character (no `|`, no `*`, `+`, `?` or `{m,n}`
+// inside). Anything else returns undefined.
 
 /** Longest pattern read. Real API patterns are short; a long one is left to the server. */
 export const PATTERN_MAX_LENGTH = 256;
@@ -25,6 +27,8 @@ export interface PatternShape {
 interface Part {
   variable: number;
   branches: number;
+  /** Whether some way through it matches at least one character. */
+  consumes: boolean;
 }
 
 class Reject extends Error {}
@@ -38,7 +42,7 @@ export function readPatternShape(pattern: string): PatternShape | undefined {
     const reader = new Reader(pattern);
     const { part, alternatives } = reader.disjunction(0);
     if (reader.at !== pattern.length) return undefined;
-    return { ...part, anchored: pattern[0] === '^' && alternatives === 1 };
+    return { variable: part.variable, branches: part.branches, anchored: pattern[0] === '^' && alternatives === 1 };
   } catch (error) {
     if (error instanceof Reject) return undefined;
     throw error;
@@ -55,12 +59,14 @@ class Reader {
     let variable = 0;
     let branches = 0;
     let alternatives = 0;
+    let consumes = false;
     for (;;) {
       const alt = this.sequence(depth);
       variable = Math.max(variable, alt.variable);
       branches += alt.branches;
+      consumes ||= alt.consumes;
       alternatives += 1;
-      if (this.text[this.at] !== '|') return { part: { variable, branches }, alternatives };
+      if (this.text[this.at] !== '|') return { part: { variable, branches, consumes }, alternatives };
       this.at += 1;
     }
   }
@@ -69,23 +75,29 @@ class Reader {
   private sequence(depth: number): Part {
     let variable = 0;
     let branches = 1;
+    let consumes = false;
     while (this.at < this.text.length && this.text[this.at] !== '|' && this.text[this.at] !== ')') {
       const atom = this.atom(depth);
       const quantifier = this.quantifier();
       if (quantifier) {
-        // A group that repeats must be one fixed shape, or its repeats can split the input many ways.
-        if (quantifier.max > 1 && atom.group && (atom.part.variable > 0 || atom.part.branches > 1)) throw new Reject();
+        // A group that repeats must be one fixed shape, or its repeats can split the input many ways,
+        // and must take a character each time, so every repeat moves forward in the value.
+        const fixed = atom.part.variable === 0 && atom.part.branches === 1 && atom.part.consumes;
+        if (quantifier.max > 1 && atom.group && !fixed) throw new Reject();
         if (quantifier.min !== quantifier.max) variable += 1;
       }
       variable += atom.part.variable;
       branches *= atom.part.branches;
+      // `x{0}` matches nothing, so a group made only of it would repeat without moving forward
+      consumes ||= atom.part.consumes && (quantifier === undefined || quantifier.max > 0);
     }
-    return { variable, branches };
+    return { variable, branches, consumes };
   }
 
   private atom(depth: number): { part: Part; group: boolean } {
     const char = this.text[this.at];
-    const plain = { part: { variable: 0, branches: 1 }, group: false };
+    const plain = { part: { variable: 0, branches: 1, consumes: true }, group: false };
+    const zeroWidth = { part: { variable: 0, branches: 1, consumes: false }, group: false };
     if (char === '(') {
       this.groupOpening();
       const { part } = this.disjunction(depth + 1);
@@ -96,7 +108,8 @@ class Reader {
     if (char === '\\') {
       const next = this.text[this.at + 1];
       // `\1`…`\9` and `\k<name>` are backreferences, which no budget can bound.
-      if (next === undefined || (next >= '1' && next <= '9') || next === 'k') throw new Reject();
+      // `\b` and `\B` are rejected: see the note at the top.
+      if (next === undefined || (next >= '1' && next <= '9') || next === 'k' || next === 'b' || next === 'B') throw new Reject();
       this.at += 2;
       return plain;
     }
@@ -108,7 +121,7 @@ class Reader {
     if (char === '*' || char === '+' || char === '?') throw new Reject();
     if (char === '{' && this.readBraces(this.at)) throw new Reject();
     this.at += 1;
-    return plain;
+    return char === '^' || char === '$' ? zeroWidth : plain;
   }
 
   /** Steps past `(`, `(?:` or `(?<name>`; lookarounds are rejected. */
