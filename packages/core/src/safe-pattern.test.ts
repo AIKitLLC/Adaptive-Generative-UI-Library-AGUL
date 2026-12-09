@@ -76,6 +76,11 @@ describe('compileSafePattern', () => {
     expect(passesSafePattern(safe, '1'.repeat(safe.maxValueLength + 1))).toBe(true);
   });
 
+  it('gives each caller its own RegExp', () => {
+    compileSafePattern('^a$')!.regex.compile('^b$');
+    expect(passesSafePattern(compileSafePattern('^a$')!, 'a')).toBe(true);
+  });
+
   it('drops patterns JavaScript cannot compile', () => {
     expect(compileSafePattern('a{2}{3}')).toBeUndefined();
     expect(compileSafePattern('^*')).toBeUndefined();
@@ -98,6 +103,7 @@ describe('compileSafePattern', () => {
     ['(?:' + '[^]'.repeat(60) + '){2000000}x', 'a'],
     ['(?:|)(?:.){99999}', 'a'],
     ['(?:(?:(?:(?:(?:(?:(?:(?:(?:(?:.){2}){2}){2}){2}){2}){2}){2}){2}){2}){2}x', 'a'],
+    ['\\w{9999}x', 'Z'],
   ])('%s stays fast at its value limit', (pattern, unit) => {
     const started = performance.now();
     const safe = compileSafePattern(pattern);

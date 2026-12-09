@@ -5,11 +5,11 @@
 import { readPatternShape, type PatternShape } from './pattern-shape.js';
 
 /**
- * Counted steps a check may take in the worst case. The worst shapes found in review take a few ms in
- * Node on a desktop, first run included (V8 interprets a regex on values under 1000 characters), which
- * leaves room for slower phones.
+ * Counted steps a check may take in the worst case. V8 interprets a regex's first runs on values under
+ * 1000 characters; at this budget the worst shapes found in review (one long counted loop, unanchored)
+ * take under 10 ms on a desktop on that first run, and about 1 ms after V8 compiles the regex.
  */
-export const PATTERN_STEP_BUDGET = 10_000_000;
+export const PATTERN_STEP_BUDGET = 5_000_000;
 /** Longest value ever checked in the browser. */
 export const PATTERN_MAX_VALUE = 10_000;
 
@@ -35,18 +35,20 @@ function worstSteps(shape: PatternShape, patternLength: number, n: number): numb
  * outside the safe grammar, does not compile, or cannot check even a short value within the budget.
  */
 export function compileSafePattern(pattern: string): SafePattern | undefined {
-  // a form compiles its patterns on every render, so keep recent results
-  const known = cache.get(pattern);
-  if (known !== undefined) return known ?? undefined;
-  if (cache.size >= CACHE_SIZE) cache.clear();
-  const compiled = compile(pattern);
-  const safe = compiled && Object.freeze(compiled);
-  cache.set(pattern, safe ?? null);
-  return safe;
+  // a form builds its rules on every render, so the shape check is cached; each caller gets its own
+  // RegExp (cheap, V8 caches compiled regexes by source) so no caller can change another's
+  let limit = cache.get(pattern);
+  if (limit === undefined) {
+    if (cache.size >= CACHE_SIZE) cache.clear();
+    limit = compile(pattern)?.maxValueLength ?? 0;
+    cache.set(pattern, limit);
+  }
+  return limit > 0 ? { regex: new RegExp(pattern), maxValueLength: limit } : undefined;
 }
 
 const CACHE_SIZE = 256;
-const cache = new Map<string, SafePattern | null>();
+/** Longest value each pattern may be run on, or 0 when it is not checked in the browser. */
+const cache = new Map<string, number>();
 
 function compile(pattern: string): SafePattern | undefined {
   const shape = readPatternShape(pattern);
