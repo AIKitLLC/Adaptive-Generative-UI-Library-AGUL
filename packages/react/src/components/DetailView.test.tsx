@@ -5,11 +5,6 @@ import { App } from 'antd';
 import type { Resource, SchemaObject } from '@aikitstudio/agul-core';
 import { DetailView } from './DetailView.js';
 
-/**
- * The view reads through SWR. Static rendering cannot wait for a fetch, so the
- * hook is replaced with a fixed result: no browser, no network, no timers.
- * `useSWRConfig` (used by `useRevalidateList`) stays real.
- */
 const state: { data: unknown; error: unknown; isLoading: boolean } = {
   data: undefined,
   error: undefined,
@@ -55,9 +50,10 @@ const petResource: Resource = {
 
 const fluffy = { id: 7, name: 'Fluffy', status: 'available', price: 1234.5, notes: '' };
 
-function renderDetail(resource: Resource, result: { data?: unknown; error?: unknown }): string {
+function renderDetail(resource: Resource, result: { data?: unknown; error?: unknown; isLoading?: boolean }): string {
   state.data = result.data;
   state.error = result.error;
+  state.isLoading = result.isLoading ?? false;
   return renderToStaticMarkup(
     <MemoryRouter initialEntries={['/pets/7']}>
       <App>
@@ -72,20 +68,24 @@ function renderDetail(resource: Resource, result: { data?: unknown; error?: unkn
 describe('DetailView', () => {
   it('renders the title, the field labels and the formatted values', () => {
     const html = renderDetail(petResource, { data: fluffy });
+    const price = new Intl.NumberFormat(undefined, {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2,
+    }).format(1234.5);
     expect(html).toContain('data-testid="agul-detail-view"');
     expect(html).toContain('Pet detail');
     expect(html).toContain('Name');
     expect(html).toContain('Fluffy');
     expect(html).toContain('Status');
+    expect(html).toContain('ant-tag');
     expect(html).toContain('available');
-    // 1234.5 is formatted by the number display, not printed raw.
-    expect(html).toContain('1,234.50');
+    expect(html).toContain(price);
     expect(html).not.toContain('No data found');
   });
 
-  it('offers Edit and Delete only when the resource declares them', () => {
+  it('offers Edit, Delete and Back only when the resource declares them', () => {
     const html = renderDetail(petResource, { data: fluffy });
-    expect(html).toContain('Edit');
+    expect(html).toContain('Edit</span>');
     expect(html).toContain('data-testid="agul-detail-delete"');
     expect(html).toContain('data-testid="agul-detail-back"');
 
@@ -98,9 +98,39 @@ describe('DetailView', () => {
       paths: { detail: '/pets/:id' },
     };
     const bare = renderDetail(readOnly, { data: fluffy });
+    expect(bare).not.toContain('Edit</span>');
     expect(bare).not.toContain('agul-detail-delete');
-    // No list path and no idParam: there is nowhere to go back to.
     expect(bare).not.toContain('agul-detail-back');
+  });
+
+  it('keeps Back when only the list path, or only the id parameter, is declared', () => {
+    const listOnly: Resource = {
+      key: 'pets',
+      tag: 'pets',
+      label: 'Pet',
+      list: petResource.list,
+      detail: petResource.detail,
+      recordSchema: schema,
+      paths: { list: '/pets', detail: '/pets/:id' },
+    };
+    expect(renderDetail(listOnly, { data: fluffy })).toContain('agul-detail-back');
+
+    const idOnly: Resource = {
+      key: 'pets',
+      tag: 'pets',
+      label: 'Pet',
+      idParam: 'id',
+      detail: petResource.detail,
+      recordSchema: schema,
+      paths: { detail: '/pets/:id' },
+    };
+    expect(renderDetail(idOnly, { data: fluffy })).toContain('agul-detail-back');
+  });
+
+  it('shows the loading skeleton while the record is on its way', () => {
+    const html = renderDetail(petResource, { isLoading: true });
+    expect(html).toContain('ant-skeleton');
+    expect(html).not.toContain('No data found');
   });
 
   it('shows the empty state instead of an empty card when the response has no record', () => {
