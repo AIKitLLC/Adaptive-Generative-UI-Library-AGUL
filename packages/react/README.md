@@ -85,6 +85,59 @@ When nothing drawable is left, the part sends an `output-error` once, so with `s
 try again. With `needsApproval`, nothing shows while approval is pending or after a denial; the form appears once the
 call is approved.
 
+### A2UI: a whole form in one component
+
+Why: [A2UI](https://a2ui.org) 1.0 is the declarative agent-to-UI standard that CopilotKit and other hosts render. Its
+basic catalog has single inputs (`TextField`, `CheckBox`...), but no "form from a schema", so an agent that needs a
+CRUD form has to lay out, bind and wire every field. `@aikitstudio/agul-react/a2ui` adds `AgulForm`: the agent sends
+one JSON Schema, AGUL draws the form, and the submitted object comes back as an A2UI action.
+
+```bash
+npm install @aikitstudio/agul-react @a2ui/react@^0.17 @a2ui/web_core@^0.17 zod antd @ant-design/icons dayjs
+```
+
+Host: put `AgulForm` in the catalog the processor uses. `base` keeps the basic catalog's components, functions and
+theme; give the combined catalog your own id.
+
+```tsx
+import { MessageProcessor } from '@a2ui/web_core';
+import { basicCatalog } from '@a2ui/web_core/catalogs/basic/v1';
+import { A2uiSurface } from '@a2ui/react';
+import { createAgulCatalog } from '@aikitstudio/agul-react/a2ui';
+
+const catalog = createAgulCatalog({ id: 'https://my.app/a2ui/catalog.json', base: basicCatalog });
+const processor = new MessageProcessor([catalog], (action) => sendToAgent(action));
+processor.processMessages(agentMessages);
+// <A2uiSurface surface={processor.model.surfacesMap.get('order')!} />
+```
+
+Agent: write the values to a path with `value`, and bind the action context to the same path.
+
+```json
+[
+  { "version": "1.0", "createSurface": { "surfaceId": "order", "catalogId": "https://my.app/a2ui/catalog.json" } },
+  { "version": "1.0", "updateComponents": { "surfaceId": "order", "components": [
+    { "id": "root", "component": "AgulForm", "title": "New order", "submitLabel": "Place order",
+      "schema": { "type": "object", "required": ["name"], "properties": {
+        "name": { "type": "string", "title": "Customer" },
+        "size": { "type": "string", "enum": ["S", "M", "L"] } } },
+      "value": { "@path": "/order" },
+      "action": { "event": { "name": "save_order", "context": { "values": { "@path": "/order" } } } } }
+  ] } },
+  { "version": "1.0", "updateDataModel": { "surfaceId": "order", "path": "/order", "value": { "name": "Ann" } } }
+]
+```
+
+The form starts from the object at `value`, writes the values back on every change and on submit, then fires
+`action`, whose context carries the submitted object: `{ "values": { "name": "Ann", "size": "M" } }`. A second
+submit while the first is in flight is dropped. Without other components, `createAgulCatalog()` uses `AGUL_CATALOG_ID`;
+`agulFormDefinition()` returns the component's JSON Schema definition for the agent's prompt.
+
+The agent's schema is untrusted: it is cleaned with `cleanFormSchema` (wrong-typed keywords dropped, depth and field
+count capped). A form with nothing drawable, or no `value` path, shows an alert and is reported once on the surface's
+`onError` as `VALIDATION_FAILED`; a render error is caught. A non-object `schema` or a missing `action` is rejected by
+the processor like any invalid component. The A2UI packages are optional peers, needed only for this entry point.
+
 Guides: [sign-in and access control](https://github.com/AIKitLLC/Adaptive-Generative-UI-Library-AGUL/blob/main/docs/auth.md),
 [UI decisions](https://github.com/AIKitLLC/Adaptive-Generative-UI-Library-AGUL/blob/main/docs/ui-decisions.md).
 

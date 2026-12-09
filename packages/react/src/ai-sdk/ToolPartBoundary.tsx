@@ -16,6 +16,8 @@ interface Props {
   children: React.ReactNode;
   /** Called once when a render error is caught, to tell the model its form failed. */
   onError?: (error: unknown) => void;
+  /** `data-testid` of the fallback alert. Default `agul-tool-part`. */
+  testId?: string;
 }
 
 export class ToolPartBoundary extends React.Component<Props, State> {
@@ -31,7 +33,7 @@ export class ToolPartBoundary extends React.Component<Props, State> {
 
   override render(): React.ReactNode {
     if (this.state.failed) {
-      return <Alert data-testid="agul-tool-part" data-state="error" type="error" showIcon title="This form could not be drawn." />;
+      return <Alert data-testid={this.props.testId ?? 'agul-tool-part'} data-state="error" type="error" showIcon title="This form could not be drawn." />;
     }
     return this.props.children;
   }
