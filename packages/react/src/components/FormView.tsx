@@ -363,7 +363,16 @@ function constraintRules(schema: SchemaObject, label: string): NonNullable<FormI
   }
   if (schema.pattern) {
     try {
-      rules.push({ pattern: new RegExp(schema.pattern), message: `${label} has the wrong format` });
+      const pattern = new RegExp(schema.pattern);
+      const max = schema.maxLength;
+      // why the length check: a value over maxLength already fails the rule above, and a pattern can
+      // backtrack for a long time on a long value (a default or stored value is not cut by the input)
+      rules.push({
+        validator: (_rule, value: unknown) =>
+          typeof value !== 'string' || value === '' || (max !== undefined && value.length > max) || pattern.test(value)
+            ? Promise.resolve()
+            : Promise.reject(new Error(`${label} has the wrong format`)),
+      });
     } catch {
       // a pattern JavaScript can't compile is left to the server
     }

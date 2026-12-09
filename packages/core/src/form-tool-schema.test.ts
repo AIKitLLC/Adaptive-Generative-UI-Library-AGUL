@@ -62,6 +62,6 @@ describe('cleanFormSchema', () => {
       properties: { slow: { type: 'string', pattern: '^(a+)+$' }, ok: { type: 'string', pattern: '^[A-Z]{3}$' } },
     });
     expect(cleaned?.properties?.slow).toEqual({ type: 'string' });
-    expect(cleaned?.properties?.ok).toEqual({ type: 'string', pattern: '^[A-Z]{3}$' });
+    expect(cleaned?.properties?.ok).toEqual({ type: 'string', pattern: '^[A-Z]{3}$', maxLength: 128 });
   });
 });

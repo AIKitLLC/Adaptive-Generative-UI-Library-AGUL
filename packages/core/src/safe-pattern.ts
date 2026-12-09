@@ -13,33 +13,66 @@
 
 /** Longest pattern a model form may use. */
 export const FORM_PATTERN_MAX_LENGTH = 256;
+/**
+ * Most variable-length quantifiers (`*`, `+`, `{n,}`, `{n,m}` with m > n) a pattern may hold. Why:
+ * adjacent ones over the same characters, such as `\d*\d*\d*\d*`, backtrack polynomially, and
+ * enough of them act exponentially even without nesting. Three still allows `\S+@\S+\.\S+`.
+ */
+export const FORM_PATTERN_MAX_QUANTIFIERS = 3;
+/**
+ * Longest value a model form checks against its pattern. `cleanFormSchema` caps the field's
+ * `maxLength` at this when it keeps a pattern, so the worst allowed pattern stays fast per keystroke.
+ */
+export const FORM_PATTERN_MAX_INPUT = 128;
 
 interface Group {
   risky: boolean;
 }
 
-/** Index just past a quantifier starting at `i`, and whether it can repeat more than once. */
-function readQuantifier(pattern: string, i: number): { end: number; repeats: boolean } | undefined {
+interface Quantifier {
+  /** Index just past the quantifier. */
+  end: number;
+  /** Whether it can repeat its atom more than once. */
+  repeats: boolean;
+  /** Whether the repeat count varies (`*`, `+`, `{n,}`, `{n,m}` with m > n). */
+  variable: boolean;
+}
+
+/** The quantifier starting at `i`, if any. */
+function readQuantifier(pattern: string, i: number): Quantifier | undefined {
   const c = pattern[i];
-  if (c === '*' || c === '+') return { end: skipLazy(pattern, i + 1), repeats: true };
-  if (c === '?') return { end: skipLazy(pattern, i + 1), repeats: false };
+  if (c === '*' || c === '+') return { end: skipLazy(pattern, i + 1), repeats: true, variable: true };
+  if (c === '?') return { end: skipLazy(pattern, i + 1), repeats: false, variable: false };
   if (c !== '{') return undefined;
   const match = /^\{(\d+)(,(\d*))?\}/.exec(pattern.slice(i));
   if (!match) return undefined;
-  const max = match[2] === undefined ? Number(match[1]) : match[3] === '' ? Infinity : Number(match[3]);
-  return { end: skipLazy(pattern, i + match[0].length), repeats: max > 1 };
+  const min = Number(match[1]);
+  const max = match[2] === undefined ? min : match[3] === '' ? Infinity : Number(match[3]);
+  return { end: skipLazy(pattern, i + match[0].length), repeats: max > 1, variable: max > min };
 }
 
 const skipLazy = (pattern: string, i: number) => (pattern[i] === '?' ? i + 1 : i);
 
-/** Whether `pattern` compiles, is short, has no backreference and no nested repetition. */
+/**
+ * Whether `pattern` compiles, is short, has no backreference, no nested repetition and at most
+ * `FORM_PATTERN_MAX_QUANTIFIERS` variable quantifiers. Never throws.
+ */
 export function isSafePattern(pattern: string): boolean {
-  if (pattern.length === 0 || pattern.length > FORM_PATTERN_MAX_LENGTH) return false;
+  if (typeof pattern !== 'string' || pattern.length === 0 || pattern.length > FORM_PATTERN_MAX_LENGTH) return false;
   try {
     new RegExp(pattern);
+    return scan(pattern);
   } catch {
     return false;
   }
+}
+
+function scan(pattern: string): boolean {
+  let variable = 0;
+  const count = (quantifier: Quantifier) => {
+    if (quantifier.variable) variable += 1;
+    return variable <= FORM_PATTERN_MAX_QUANTIFIERS;
+  };
   const stack: Group[] = [{ risky: false }];
   let i = 0;
   while (i < pattern.length) {
@@ -56,10 +89,13 @@ export function isSafePattern(pattern: string): boolean {
       i = skipGroupPrefix(pattern, i + 1);
       continue;
     } else if (c === ')') {
-      const group = stack.pop() ?? { risky: false };
+      // a `)` with no open group means the scan lost track of the syntax: refuse rather than guess
+      if (stack.length === 1) return false;
+      const group = stack.pop() as Group;
       const quantifier = readQuantifier(pattern, i + 1);
+      if (quantifier && !count(quantifier)) return false;
       if (quantifier?.repeats && group.risky) return false;
-      const parent = stack[stack.length - 1] ?? stack[0];
+      const parent = stack[stack.length - 1];
       if (quantifier || group.risky) parent.risky = true;
       i = quantifier ? quantifier.end : i + 1;
       continue;
@@ -72,18 +108,21 @@ export function isSafePattern(pattern: string): boolean {
     }
     const quantifier = readQuantifier(pattern, i);
     if (quantifier) {
+      if (!count(quantifier)) return false;
       stack[stack.length - 1].risky = true;
       i = quantifier.end;
     }
   }
-  return true;
+  return stack.length === 1;
 }
 
-/** Index just past the character class that opens at `i`. */
+/**
+ * Index just past the character class that opens at `i`. Without the `u` flag JavaScript reads `[]`
+ * as an empty class and `[^]` as any character, so a `]` right after `[` or `[^` closes the class.
+ */
 function skipClass(pattern: string, i: number): number {
   let j = i + 1;
   if (pattern[j] === '^') j += 1;
-  if (pattern[j] === ']') j += 1;
   while (j < pattern.length && pattern[j] !== ']') j += pattern[j] === '\\' ? 2 : 1;
   return j + 1;
 }

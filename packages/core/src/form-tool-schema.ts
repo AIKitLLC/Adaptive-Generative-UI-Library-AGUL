@@ -8,7 +8,7 @@
  * rest is dropped.
  */
 import type { SchemaObject } from './types.js';
-import { isSafePattern } from './safe-pattern.js';
+import { FORM_PATTERN_MAX_INPUT, isSafePattern } from './safe-pattern.js';
 
 /** Deepest nesting of objects and arrays a model form may use. */
 export const FORM_SCHEMA_MAX_DEPTH = 6;
@@ -38,7 +38,11 @@ function cleanSchema(value: unknown, depth: number, budget: Budget): SchemaObjec
   if (typeof value.type === 'string' && TYPES.has(value.type)) out.type = value.type;
   for (const key of TEXT_KEYS) if (typeof value[key] === 'string') out[key] = value[key];
   // a pattern runs on every keystroke, so one that can backtrack forever is dropped (see safe-pattern)
-  if (typeof value.pattern === 'string' && isSafePattern(value.pattern)) out.pattern = value.pattern;
+  // and its field is capped at FORM_PATTERN_MAX_INPUT characters, so even an allowed pattern stays fast
+  if (typeof value.pattern === 'string' && isSafePattern(value.pattern)) {
+    out.pattern = value.pattern;
+    out.maxLength = Math.min(out.maxLength ?? FORM_PATTERN_MAX_INPUT, FORM_PATTERN_MAX_INPUT);
+  }
   for (const key of NUMBER_KEYS) {
     const n = value[key];
     if (typeof n === 'number' && Number.isFinite(n)) out[key] = n;

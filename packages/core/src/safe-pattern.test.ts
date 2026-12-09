@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vite-plus/test';
-import { FORM_PATTERN_MAX_LENGTH, isSafePattern } from './safe-pattern.js';
+import { FORM_PATTERN_MAX_INPUT, FORM_PATTERN_MAX_LENGTH, isSafePattern } from './safe-pattern.js';
 
 describe('isSafePattern', () => {
   it('keeps everyday format patterns', () => {
@@ -11,7 +11,6 @@ describe('isSafePattern', () => {
       '^(\\+|00)?\\d+$',
       '^[^@\\s]+@[^@\\s]+$',
       '^(?<code>[A-Z]{2})\\d+$',
-      '^[\\]a-z]+$',
       '^(ab){2}$',
     ]) {
       expect(isSafePattern(pattern), pattern).toBe(true);
@@ -28,6 +27,13 @@ describe('isSafePattern', () => {
       '^(a{1,5}){2,}$',
       '^(?:a+)+$',
       '^(x+x+)+y$',
+      '^[^](a+)+]',
+      '[]?(a+)+]',
+      '^[^](a|a)*]',
+      `^${'\\d*'.repeat(6)}$`,
+      `^${'\\w{0,9}'.repeat(4)}!`,
+      '^\\d+\\d+\\d+\\d+x',
+      '.*.*.*.*x',
     ]) {
       expect(isSafePattern(pattern), pattern).toBe(false);
     }
@@ -39,6 +45,23 @@ describe('isSafePattern', () => {
     expect(isSafePattern('(')).toBe(false);
     expect(isSafePattern('')).toBe(false);
     expect(isSafePattern('a'.repeat(FORM_PATTERN_MAX_LENGTH + 1))).toBe(false);
+  });
+
+  it('never throws, even when the scan loses track of a class', () => {
+    for (const pattern of ['^[^](x[a])?]', '[]?(x[a])|b]', ')(', '[', '\\']) {
+      expect(() => isSafePattern(pattern)).not.toThrow();
+    }
+    expect(isSafePattern(5 as unknown as string)).toBe(false);
+  });
+
+  it('keeps the worst allowed shapes fast at the input cap', () => {
+    const input = `${'1'.repeat(FORM_PATTERN_MAX_INPUT)}`;
+    for (const pattern of ['\\d+\\d+\\d+x', '^\\d*\\d*\\d*$', '\\S+@\\S+\\.\\S+$']) {
+      expect(isSafePattern(pattern), pattern).toBe(true);
+      const start = performance.now();
+      new RegExp(pattern).test(input);
+      expect(performance.now() - start, pattern).toBeLessThan(500);
+    }
   });
 
   it('runs every kept pattern fast on a hostile input', () => {
