@@ -5,6 +5,7 @@
  * same in the Vercel AI SDK, CopilotKit, assistant-ui or a plain chat. Each adapter only maps its own
  * tool-call shape to this input and sends the answers back. So the contract is defined once, with no React.
  */
+import { cleanFormSchema } from './form-tool-schema.js';
 import type { SchemaObject } from './types.js';
 
 /** Default tool name. Hosts may register the tool under another name and pass it to the adapter. */
@@ -55,8 +56,9 @@ const optionalText = (value: unknown): string | undefined =>
 
 /**
  * Reads a form-tool input coming from a model. Returns `undefined` when it cannot be drawn as a form:
- * no `schema`, or a schema that is not an object with at least one property. Models sometimes send the
- * schema as a JSON string, so a string that parses to an object is accepted too.
+ * no `schema`, or a schema that is not an object with at least one well-formed field. Keywords with the
+ * wrong type are dropped (see `cleanFormSchema`). Models sometimes send the schema as a JSON string, so a
+ * string that parses to an object is accepted too.
  */
 export function readFormToolInput(input: unknown): AgulFormToolInput | undefined {
   if (!isRecord(input)) return undefined;
@@ -68,12 +70,10 @@ export function readFormToolInput(input: unknown): AgulFormToolInput | undefined
       return undefined;
     }
   }
-  if (!isRecord(schema) || !isRecord(schema.properties) || Object.keys(schema.properties).length === 0) {
-    return undefined;
-  }
-  if (schema.type !== undefined && schema.type !== 'object') return undefined;
+  const cleaned = cleanFormSchema(schema);
+  if (!cleaned || !isRecord(schema)) return undefined;
   return {
-    schema: { ...(schema as SchemaObject), type: 'object' },
+    schema: cleaned,
     title: optionalText(input.title) ?? optionalText(schema.title),
     description: optionalText(input.description) ?? optionalText(schema.description),
     submitLabel: optionalText(input.submitLabel),

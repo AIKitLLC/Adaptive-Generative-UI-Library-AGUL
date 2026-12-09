@@ -19,6 +19,8 @@ export interface AiSdkToolPart {
   input?: unknown;
   output?: unknown;
   errorText?: string;
+  /** Set on approval states, when the host's tool has `needsApproval`. */
+  approval?: { approved?: boolean };
 }
 
 /** What to draw for a form-tool part. */
@@ -29,9 +31,12 @@ export type AgulToolPartView =
   | { kind: 'form'; toolName: string; toolCallId: string; input: AgulFormToolInput }
   /** The user answered: show the form read-only with their values. */
   | { kind: 'answered'; toolName: string; toolCallId: string; input: AgulFormToolInput; values: Record<string, unknown> }
-  /** The tool failed, or the input was not a form AGUL can draw. */
-  | { kind: 'error'; message: string }
-  /** Approval states or a denied call: nothing for AGUL to draw. */
+  /**
+   * The tool failed, or the input was not a form AGUL can draw. `report` is set when nobody told the
+   * model yet: send it back as an `output-error` so the model can try again.
+   */
+  | { kind: 'error'; message: string; report?: { toolName: string; toolCallId: string } }
+  /** Waiting for approval, or the call was denied: nothing for AGUL to draw. */
   | { kind: 'none' };
 
 /** Tool name of a part: `tool-<name>` → `<name>`, `dynamic-tool` → its `toolName`. */
@@ -54,21 +59,20 @@ export function readAgulToolPart(
   const toolName = toolNameOf(part);
   if (!toolName || !toolNames.includes(toolName)) return undefined;
 
-  switch (part.state) {
-    case 'input-streaming':
-      return { kind: 'streaming' };
-    case 'output-error':
-      return { kind: 'error', message: part.errorText || 'The form tool failed.' };
-    case 'input-available':
-    case 'output-available': {
-      const input = readFormToolInput(part.input);
-      if (!input) return { kind: 'error', message: 'The model sent a form AGUL cannot draw: `schema` needs an object with properties.' };
-      if (part.state === 'input-available') return { kind: 'form', toolName, toolCallId: part.toolCallId, input };
-      return { kind: 'answered', toolName, toolCallId: part.toolCallId, input, values: isRecord(part.output) ? part.output : {} };
-    }
-    default:
-      return { kind: 'none' };
+  if (part.state === 'input-streaming') return { kind: 'streaming' };
+  if (part.state === 'output-error') return { kind: 'error', message: part.errorText || 'The form tool failed.' };
+
+  // An approved call still needs the user's answer: the AI SDK keeps the approval when output is added.
+  const waiting = part.state === 'input-available' || (part.state === 'approval-responded' && part.approval?.approved === true);
+  if (!waiting && part.state !== 'output-available') return { kind: 'none' };
+
+  const input = readFormToolInput(part.input);
+  if (!input) {
+    const message = 'The model sent a form AGUL cannot draw: `schema` needs an object with well-formed properties.';
+    return waiting ? { kind: 'error', message, report: { toolName, toolCallId: part.toolCallId } } : { kind: 'error', message };
   }
+  if (waiting) return { kind: 'form', toolName, toolCallId: part.toolCallId, input };
+  return { kind: 'answered', toolName, toolCallId: part.toolCallId, input, values: isRecord(part.output) ? part.output : {} };
 }
 
 /** The argument `useChat().addToolOutput` takes for a successful output. */
@@ -77,6 +81,19 @@ export interface AgulToolOutput {
   tool: any;
   toolCallId: string;
   output: Record<string, unknown>;
+}
+
+/** The argument `useChat().addToolOutput` takes to report a failed call back to the model. */
+export interface AgulToolError {
+  tool: any;
+  toolCallId: string;
+  state: 'output-error';
+  errorText: string;
+}
+
+/** The `addToolOutput` argument that tells the model its form could not be drawn. */
+export function agulToolError(report: { toolName: string; toolCallId: string }, errorText: string): AgulToolError {
+  return { tool: report.toolName, toolCallId: report.toolCallId, state: 'output-error', errorText };
 }
 
 /** The `addToolOutput` argument for a submitted form: same tool name and call id, the values as output. */

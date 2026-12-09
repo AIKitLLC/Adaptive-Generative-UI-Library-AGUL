@@ -80,6 +80,11 @@ message.parts.map((part, i) =>
 The part shows a loader while the input streams, the form when it is ready, the sent answers after `addToolOutput`,
 and an alert on `output-error`. A schema with `$ref` is not resolved yet.
 
+The model's schema is untrusted, so keywords with the wrong type are dropped and nesting is capped (`cleanFormSchema`).
+When nothing drawable is left, the part sends an `output-error` once, so with `sendAutomaticallyWhen` the model can
+try again. With `needsApproval`, nothing shows while approval is pending or after a denial; the form appears once the
+call is approved.
+
 Guides: [sign-in and access control](https://github.com/AIKitLLC/Adaptive-Generative-UI-Library-AGUL/blob/main/docs/auth.md),
 [UI decisions](https://github.com/AIKitLLC/Adaptive-Generative-UI-Library-AGUL/blob/main/docs/ui-decisions.md).
 

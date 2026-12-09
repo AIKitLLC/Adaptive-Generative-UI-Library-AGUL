@@ -56,4 +56,10 @@ describe('AgulToolPart', () => {
     );
     expect(render({ type: 'tool-weather', toolCallId: 'c2', state: 'input-available', input: {} })).not.toContain('agul-tool-part');
   });
+  it('draws a form with badly typed keywords instead of crashing', () => {
+    const bad = { schema: { required: 5, properties: { day: { title: 5, enum: 'abc' }, gone: null, note: { type: 'string', title: 'Note' } } } };
+    const html = render({ type: 'tool-agul_form', toolCallId: 'c4', state: 'input-available', input: bad });
+    expect(html).toContain('data-state="form"');
+    expect(html).toContain('Note');
+  });
 });
