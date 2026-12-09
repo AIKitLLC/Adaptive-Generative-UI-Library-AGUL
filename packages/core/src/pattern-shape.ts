@@ -29,6 +29,8 @@ interface Part {
   branches: number;
   /** Whether some way through it matches at least one character. */
   consumes: boolean;
+  /** Capturing groups inside it. */
+  captures: number;
 }
 
 class Reject extends Error {}
@@ -60,13 +62,15 @@ class Reader {
     let branches = 0;
     let alternatives = 0;
     let consumes = false;
+    let captures = 0;
     for (;;) {
       const alt = this.sequence(depth);
       variable = Math.max(variable, alt.variable);
       branches += alt.branches;
       consumes ||= alt.consumes;
+      captures += alt.captures;
       alternatives += 1;
-      if (this.text[this.at] !== '|') return { part: { variable, branches, consumes }, alternatives };
+      if (this.text[this.at] !== '|') return { part: { variable, branches, consumes, captures }, alternatives };
       this.at += 1;
     }
   }
@@ -76,13 +80,16 @@ class Reader {
     let variable = 0;
     let branches = 1;
     let consumes = false;
+    let captures = 0;
     while (this.at < this.text.length && this.text[this.at] !== '|' && this.text[this.at] !== ')') {
       const atom = this.atom(depth);
       const quantifier = this.quantifier();
       if (quantifier) {
         // A group that repeats must be one fixed shape, or its repeats can split the input many ways,
-        // and must take a character each time, so every repeat moves forward in the value.
-        const fixed = atom.part.variable === 0 && atom.part.branches === 1 && atom.part.consumes;
+        // and must take a character each time, so every repeat moves forward in the value. It may not
+        // hold capturing groups either: V8 saves each one on every repeat, far more than a step.
+        const fixed =
+          atom.part.variable === 0 && atom.part.branches === 1 && atom.part.consumes && atom.part.captures === 0;
         if (quantifier.max > 1 && atom.group && !fixed) throw new Reject();
         if (quantifier.min !== quantifier.max) variable += 1;
       }
@@ -90,20 +97,21 @@ class Reader {
       branches *= atom.part.branches;
       // `x{0}` matches nothing, so a group made only of it would repeat without moving forward
       consumes ||= atom.part.consumes && (quantifier === undefined || quantifier.max > 0);
+      captures += atom.part.captures + (atom.capturing ? 1 : 0);
     }
-    return { variable, branches, consumes };
+    return { variable, branches, consumes, captures };
   }
 
-  private atom(depth: number): { part: Part; group: boolean } {
+  private atom(depth: number): { part: Part; group: boolean; capturing: boolean } {
     const char = this.text[this.at];
-    const plain = { part: { variable: 0, branches: 1, consumes: true }, group: false };
-    const zeroWidth = { part: { variable: 0, branches: 1, consumes: false }, group: false };
+    const plain = { part: { variable: 0, branches: 1, consumes: true, captures: 0 }, group: false, capturing: false };
+    const zeroWidth = { ...plain, part: { ...plain.part, consumes: false } };
     if (char === '(') {
-      this.groupOpening();
+      const capturing = this.groupOpening();
       const { part } = this.disjunction(depth + 1);
       if (this.text[this.at] !== ')') throw new Reject();
       this.at += 1;
-      return { part, group: true };
+      return { part, group: true, capturing };
     }
     if (char === '\\') {
       const next = this.text[this.at + 1];
@@ -124,20 +132,20 @@ class Reader {
     return char === '^' || char === '$' ? zeroWidth : plain;
   }
 
-  /** Steps past `(`, `(?:` or `(?<name>`; lookarounds are rejected. */
-  private groupOpening(): void {
+  /** Steps past `(`, `(?:` or `(?<name>` and says whether the group captures; lookarounds are rejected. */
+  private groupOpening(): boolean {
     this.at += 1;
-    if (this.text[this.at] !== '?') return;
+    if (this.text[this.at] !== '?') return true;
     const kind = this.text[this.at + 1];
     if (kind === ':') {
       this.at += 2;
-      return;
+      return false;
     }
     if (kind === '<' && this.text[this.at + 2] !== '=' && this.text[this.at + 2] !== '!') {
       const close = this.text.indexOf('>', this.at + 2);
       if (close < 0) throw new Reject();
       this.at = close + 1;
-      return;
+      return true;
     }
     throw new Reject();
   }

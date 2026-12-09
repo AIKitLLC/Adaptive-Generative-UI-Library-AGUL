@@ -4,8 +4,11 @@
 // user types. The server still validates the value, so skipping the check in the browser is safe.
 import { readPatternShape, type PatternShape } from './pattern-shape.js';
 
-/** Counted steps a check may take in the worst case; the worst shapes take under 20 ms in V8 (see safe-pattern.test.ts). */
-export const PATTERN_STEP_BUDGET = 100_000_000;
+/**
+ * Counted steps a check may take in the worst case. The worst shapes found in review take under 10 ms
+ * in Node on a first run (see safe-pattern.test.ts), which leaves room for slower phones.
+ */
+export const PATTERN_STEP_BUDGET = 30_000_000;
 /** Longest value ever checked in the browser. */
 export const PATTERN_MAX_VALUE = 10_000;
 
@@ -31,6 +34,19 @@ function worstSteps(shape: PatternShape, patternLength: number, n: number): numb
  * outside the safe grammar, does not compile, or cannot check even a short value within the budget.
  */
 export function compileSafePattern(pattern: string): SafePattern | undefined {
+  // a form compiles its patterns on every render, so keep recent results
+  const known = cache.get(pattern);
+  if (known !== undefined) return known ?? undefined;
+  if (cache.size >= CACHE_SIZE) cache.clear();
+  const safe = compile(pattern);
+  cache.set(pattern, safe ?? null);
+  return safe;
+}
+
+const CACHE_SIZE = 256;
+const cache = new Map<string, SafePattern | null>();
+
+function compile(pattern: string): SafePattern | undefined {
   const shape = readPatternShape(pattern);
   if (!shape) return undefined;
   let regex: RegExp;

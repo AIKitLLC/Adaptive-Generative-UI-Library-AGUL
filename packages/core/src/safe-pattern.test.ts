@@ -12,6 +12,7 @@ describe('readPatternShape', () => {
     ['^a|b', 0, 2, false],
     ['^(?:\\d{3}-){2}\\d{4}$', 0, 1, true],
     ['^(?<year>\\d{4})$', 0, 1, true],
+    ['^(ab)+$', 1, 1, true],
     ['[]a]', 0, 1, false],
     ['a{,5}', 0, 1, false],
   ])('reads %s', (pattern, variable, branches, anchored) => {
@@ -38,6 +39,9 @@ describe('readPatternShape', () => {
     // a repeated group must take a character each time
     '(a{0}){99999999}',
     '(^){3}',
+    // V8 saves every capture on every repeat
+    '(?:' + '()'.repeat(20) + '[^]){99999}x',
+    '(?:(a)b)+',
     '(?:$|^){2}',
     '(?<=a)b',
     '(?<!a)b',
@@ -76,7 +80,7 @@ describe('compileSafePattern', () => {
   });
 
   // the worst inputs for shapes the grammar allows, at the longest length it allows; each must stay fast,
-  // compile included (they take under 30 ms here)
+  // compile included (they take under 10 ms here)
   it.each([
     ['\\d*\\d*\\d*x', '1'],
     ['\\d*\\d*x', '1'],
