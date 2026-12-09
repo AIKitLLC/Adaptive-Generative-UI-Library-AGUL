@@ -25,10 +25,11 @@ It runs only when asked:
    node scripts/publish-packages.mjs
    ```
 
-2. **Trusted publisher, once per package** (core, react, mcp): on npmjs.com open the package →
+2. **Trusted publisher, once per package** (core, chat, react, mcp): on npmjs.com open the package →
    Settings → Trusted Publisher → GitHub Actions, and enter:
-   - Organization or user: `tuannx`
-   - Repository: `Adaptive-Generative-UI-Library`
+   - Organization or user: `AIKitLLC` (the repo moved from `tuannx`; a publisher still set to the old owner
+     or repo name fails to publish)
+   - Repository: `Adaptive-Generative-UI-Library-AGUL`
    - Workflow filename: `publish.yml`
    - Environment name: `npm`
    - Allowed actions: allow `npm publish` (newer configurations default to `npm stage publish` only)
