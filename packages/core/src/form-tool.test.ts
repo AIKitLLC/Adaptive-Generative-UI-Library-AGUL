@@ -58,4 +58,11 @@ describe('agulFormToolInputSchema', () => {
     expect(agulFormToolInputSchema.required).toEqual(['schema']);
     expect(AGUL_FORM_TOOL_NAME).toBe('agul_form');
   });
+
+  it('refuses a schema that alone would draw too much, such as many choice-card fields', () => {
+    const cards = { type: 'string', 'x-agul-widget': 'choice-cards', enum: Array.from({ length: 200 }, (_, i) => `c${i}`) };
+    const properties = Object.fromEntries(Array.from({ length: 100 }, (_, i) => [`f${i}`, cards]));
+    expect(readFormToolInput({ schema: { type: 'object', properties } })).toBeUndefined();
+    expect(readFormToolInput({ schema: { type: 'object', properties: { f: cards } } })).toBeDefined();
+  });
 });

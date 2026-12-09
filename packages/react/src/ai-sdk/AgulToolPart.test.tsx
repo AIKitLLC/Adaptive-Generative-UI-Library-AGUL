@@ -62,4 +62,23 @@ describe('AgulToolPart', () => {
     expect(html).toContain('data-state="form"');
     expect(html).toContain('Note');
   });
+
+  it('does not draw thousands of list rows from a stored answer or a model default', () => {
+    const schema = {
+    type: 'object',
+    properties: {
+      rows: { type: 'array', title: 'Rows', items: { type: 'object', properties: { a: { type: 'string', title: 'Cell A' }, b: { type: 'string' } } } },
+    },
+  };
+    const answered = render({ type: 'tool-agul_form', toolCallId: 'c9', state: 'output-available', input: { schema }, output: { rows: Array.from({ length: 5000 }, () => ({})) } });
+    expect(answered).toContain('data-state="too-large"');
+    expect(answered).not.toContain('Cell A');
+    // three tag lists of 500 defaults each pass the cleaner but not the budget: the form starts empty
+    const tags = (title: string) => ({ type: 'array', title, items: { type: 'string' }, default: Array.from({ length: 500 }, (_, i) => `t${i}`) });
+    const pending = render({ type: 'tool-agul_form', toolCallId: 'c9', state: 'input-available', input: { schema: { type: 'object', properties: { a: tags('A'), b: tags('B'), c: tags('C') } } } });
+    expect(pending).toContain('data-state="form"');
+    expect(pending).not.toContain('t499');
+    const one = render({ type: 'tool-agul_form', toolCallId: 'c9', state: 'input-available', input: { schema: { type: 'object', properties: { a: tags('A') } } } });
+    expect(one).toContain('t499');
+  });
 });

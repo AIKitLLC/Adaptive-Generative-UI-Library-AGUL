@@ -63,4 +63,31 @@ describe('cleanFormSchema', () => {
     });
     expect(cleaned?.properties?.code).toEqual({ type: 'string', format: 'email', maxLength: 40 });
   });
+
+  it('drops a list default under a list of objects, which would draw one row per element', () => {
+    const cleaned = cleanFormSchema({
+      properties: {
+        rows: { type: 'array', items: { type: 'object', properties: { a: { type: 'string' } } }, default: Array.from({ length: 5000 }, () => 0) },
+      },
+    });
+    expect(cleaned?.properties?.rows?.default).toBeUndefined();
+  });
+
+  it('cuts a list default of plain values to maxItems and the enum limit', () => {
+    const cleaned = cleanFormSchema({
+      properties: {
+        few: { type: 'array', items: { type: 'string' }, maxItems: 2, default: ['a', 'b', 'c'] },
+        many: { type: 'array', items: { type: 'number' }, default: Array.from({ length: 5000 }, () => 1) },
+      },
+    });
+    expect(cleaned?.properties?.few?.default).toEqual(['a', 'b']);
+    expect(cleaned?.properties?.many?.default).toHaveLength(500);
+  });
+
+  it('cuts an x-agul list such as x-agul-choices to the enum limit', () => {
+    const choices = Array.from({ length: 5000 }, (_, i) => ({ value: `c${i}`, label: `Choice ${i}` }));
+    const cleaned = cleanFormSchema({ properties: { pick: { type: 'string', 'x-agul-choices': choices, 'x-agul-widget': 'cards' } } });
+    expect(cleaned?.properties?.pick?.['x-agul-choices']).toHaveLength(500);
+    expect(cleaned?.properties?.pick?.['x-agul-widget']).toBe('cards');
+  });
 });

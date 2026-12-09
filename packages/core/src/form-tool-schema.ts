@@ -30,6 +30,19 @@ const isRecord = (value: unknown): value is Record<string, unknown> =>
 const isPrimitive = (value: unknown): value is string | number | boolean =>
   typeof value === 'string' || typeof value === 'boolean' || (typeof value === 'number' && Number.isFinite(value));
 
+/**
+ * A list default the form can draw. Why: a list of objects draws one row of inputs per element, so a
+ * model's `[0,0,0,...]` there drew thousands of rows and froze the page; primitives cannot fill an
+ * object row anyway, so that default is dropped. A list of plain values is cut to `maxItems` and to
+ * the enum limit.
+ */
+function cleanListDefault(value: unknown, schema: SchemaObject): Array<string | number | boolean> | undefined {
+  if (!Array.isArray(value) || !value.every(isPrimitive)) return undefined;
+  if (schema.items && (schema.items.type === 'object' || schema.items.properties)) return undefined;
+  const max = typeof schema.maxItems === 'number' && schema.maxItems >= 0 ? Math.min(schema.maxItems, MAX_ENUM) : MAX_ENUM;
+  return value.slice(0, max);
+}
+
 interface Budget {
   fields: number;
 }
@@ -49,11 +62,10 @@ function cleanSchema(value: unknown, depth: number, budget: Budget): SchemaObjec
     const values = value.enum.filter(isPrimitive).slice(0, MAX_ENUM);
     if (values.length > 0) out.enum = values;
   }
-  if (isPrimitive(value.default) || (Array.isArray(value.default) && value.default.every(isPrimitive))) {
-    out.default = value.default;
-  }
+  if (isPrimitive(value.default)) out.default = value.default;
   for (const [key, extension] of Object.entries(value)) {
-    if (key.startsWith('x-agul-')) out[key as `x-${string}`] = extension;
+    // a list such as `x-agul-choices` draws one card per entry, so it gets the enum limit
+    if (key.startsWith('x-agul-')) out[key as `x-${string}`] = Array.isArray(extension) ? extension.slice(0, MAX_ENUM) : extension;
   }
 
   if (isRecord(value.properties)) {
@@ -74,6 +86,8 @@ function cleanSchema(value: unknown, depth: number, budget: Budget): SchemaObjec
     const items = cleanSchema(value.items, depth + 1, budget);
     if (items) out.items = items;
   }
+  const listDefault = cleanListDefault(value.default, out);
+  if (listDefault) out.default = listDefault;
   return out;
 }
 

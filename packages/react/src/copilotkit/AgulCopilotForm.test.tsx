@@ -81,4 +81,16 @@ describe('AgulCopilotForm', () => {
     expect(html).toContain('data-state="form"');
     expect(html).toContain('Note');
   });
+
+  it('does not draw thousands of list rows from a stored answer', () => {
+    const schema = {
+    type: 'object',
+    properties: {
+      rows: { type: 'array', title: 'Rows', items: { type: 'object', properties: { a: { type: 'string', title: 'Cell A' }, b: { type: 'string' } } } },
+    },
+  };
+    const html = render({ status: 'complete', args: { schema }, result: JSON.stringify({ rows: Array.from({ length: 5000 }, () => ({})) }) });
+    expect(html).toContain('data-state="too-large"');
+    expect(html).not.toContain('Cell A');
+  });
 });

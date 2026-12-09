@@ -5,7 +5,7 @@
  * The shape below was checked against `ai` 7.1.3 (`ToolUIPart` / `DynamicToolUIPart`); only the
  * fields AGUL reads are listed, so newer optional fields don't break it.
  */
-import { AGUL_FORM_TOOL_NAME, readFormToolInput, type AgulFormToolInput } from '@aikitstudio/agul-core';
+import { AGUL_FORM_TOOL_NAME, FORM_MAX_DRAWN_FIELDS, readFormToolInput, type AgulFormToolInput } from '@aikitstudio/agul-core';
 
 /** The fields of an AI SDK tool part that AGUL reads. A real `ToolUIPart` or `DynamicToolUIPart` fits. */
 export interface AiSdkToolPart {
@@ -68,7 +68,7 @@ export function readAgulToolPart(
 
   const input = readFormToolInput(part.input);
   if (!input) {
-    const message = 'The model sent a form AGUL cannot draw: `schema` needs an object with well-formed properties.';
+    const message = `The model sent a form AGUL cannot draw: \`schema\` needs an object with well-formed properties, and at most ${FORM_MAX_DRAWN_FIELDS} fields, list rows and options.`;
     return waiting ? { kind: 'error', message, report: { toolName, toolCallId: part.toolCallId } } : { kind: 'error', message };
   }
   if (waiting) return { kind: 'form', toolName, toolCallId: part.toolCallId, input };

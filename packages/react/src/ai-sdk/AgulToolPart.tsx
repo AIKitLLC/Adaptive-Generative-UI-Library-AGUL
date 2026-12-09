@@ -8,6 +8,7 @@
 import React from 'react';
 import { Alert, Button, Card, Form, Skeleton, Space, Typography } from 'antd';
 import { CheckOutlined } from '@ant-design/icons';
+import { formFitsBudget } from '@aikitstudio/agul-core';
 import { renderSchemaFields, schemaDefaults } from '../components/FormView.js';
 import { useAgulPlugins } from '../plugins/PluginContext.js';
 import { ToolPartBoundary } from './ToolPartBoundary.js';
@@ -98,6 +99,12 @@ function ToolPartView({ part, addToolOutput, onSubmit, toolNames }: AgulToolPart
 
   const answered = view.kind === 'answered';
   const { input } = view;
+  // a list draws one row of inputs per value: too many would freeze the page (see formFitsBudget)
+  const shown = answered ? view.values : schemaDefaults(input.schema);
+  const fits = formFitsBudget(input.schema, shown);
+  if (answered && !fits) {
+    return <Alert data-testid="agul-tool-part" data-state="too-large" type="warning" showIcon title="This answer is too large to show here." />;
+  }
   const submit = async (values: Record<string, unknown>) => {
     if (inFlight.current) return;
     inFlight.current = true;
@@ -122,7 +129,7 @@ function ToolPartView({ part, addToolOutput, onSubmit, toolNames }: AgulToolPart
         form={form}
         layout="vertical"
         onFinish={submit}
-        initialValues={answered ? view.values : schemaDefaults(input.schema)}
+        initialValues={fits ? shown : {}}
         disabled={answered || sending}
       >
         {renderSchemaFields(input.schema, { schemas: {}, plugins })}

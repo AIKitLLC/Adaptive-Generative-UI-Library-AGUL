@@ -6,7 +6,7 @@
  * `ReactHumanInTheLoop` type of `@copilotkit/react-core` 1.92.0 (`/v2` entry). Only the fields AGUL
  * reads are listed, and they are typed wide enough that CopilotKit's own props fit.
  */
-import { readFormToolInput, type AgulFormToolInput } from '@aikitstudio/agul-core';
+import { FORM_MAX_DRAWN_FIELDS, readFormToolInput, type AgulFormToolInput } from '@aikitstudio/agul-core';
 
 /** CopilotKit's tool call status values (`ToolCallStatus` in `@copilotkit/core`). */
 export const COPILOTKIT_STATUS = { inProgress: 'inProgress', executing: 'executing', complete: 'complete' } as const;
@@ -65,7 +65,7 @@ function readResult(result: unknown): { values: Record<string, unknown> } | { er
   }
 }
 
-const CANNOT_DRAW = 'The model sent a form AGUL cannot draw: `schema` needs an object with well-formed properties.';
+const CANNOT_DRAW = `The model sent a form AGUL cannot draw: \`schema\` needs an object with well-formed properties, and at most ${FORM_MAX_DRAWN_FIELDS} fields, list rows and options.`;
 
 /** The view for one CopilotKit render of the form tool. Never throws on bad input. */
 export function readAgulCopilotToolCall(props: CopilotKitToolRenderProps): AgulCopilotView {
