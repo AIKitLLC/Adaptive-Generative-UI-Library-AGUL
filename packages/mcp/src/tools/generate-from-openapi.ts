@@ -1,4 +1,4 @@
-import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
+import type { McpServer } from '@modelcontextprotocol/server';
 import { z } from 'zod';
 import { generateUIFromOpenAPI } from '../generate-ui.js';
 import { registerAppTool } from '@modelcontextprotocol/ext-apps/server';
@@ -31,7 +31,7 @@ export function registerGenerateFromOpenApi(server: McpServer): void {
       title: 'Generate UI from OpenAPI',
       description:
         'Generate AGUL React admin UI configuration from an OpenAPI/Swagger specification. Every operation becomes a CRUD page, an action form, a chat UI or is hidden. Call once with includeOperationSummaries to see what AGUL decided and why, then again with your own `decisions` to change it.',
-      inputSchema: {
+      inputSchema: z.object({
         spec: specSchema.describe('OpenAPI 3.0 or Swagger 2.0 specification object'),
         baseUrl: z.string().optional().describe('Override API base URL'),
         previewBaseUrl: z.string().optional().describe('Demo app URL for preview (e.g. http://localhost:5173)'),
@@ -43,8 +43,8 @@ export function registerGenerateFromOpenApi(server: McpServer): void {
           .array(decisionSchema)
           .optional()
           .describe('Your layout decisions; x-agul-view in the spec still wins, invalid entries are ignored'),
-      },
-      outputSchema: generatedUIOutputShape,
+      }),
+      outputSchema: z.object(generatedUIOutputShape),
       _meta: { ui: { resourceUri: AGUL_VIEW_URI } },
     },
     async ({ spec, baseUrl, previewBaseUrl, includeOperationSummaries, decisions }) =>

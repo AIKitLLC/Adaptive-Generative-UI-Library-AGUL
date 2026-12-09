@@ -1,5 +1,5 @@
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
-import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/streamableHttp.js';
+import { NodeStreamableHTTPServerTransport } from '@modelcontextprotocol/node';
 import { createAGULMcpServer } from '../server.js';
 import { isAllowedHost, LOOPBACK_HOSTNAMES } from './host-check.js';
 
@@ -40,7 +40,7 @@ export async function startAGULHttpServer(options: AGULHttpOptions = {}): Promis
     }
 
     const server = createAGULMcpServer();
-    const transport = new StreamableHTTPServerTransport({ sessionIdGenerator: undefined });
+    const transport = new NodeStreamableHTTPServerTransport({ sessionIdGenerator: undefined });
     res.on('close', () => {
       void transport.close();
       void server.close();
