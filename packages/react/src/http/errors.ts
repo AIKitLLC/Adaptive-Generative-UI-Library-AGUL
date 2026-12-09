@@ -33,9 +33,25 @@ function text(value: unknown): string | undefined {
   return undefined;
 }
 
+/**
+ * Replaces each `<…>` tag with a space, like `.replace(/<[^>]*>/g, ' ')` but in linear time: that regex
+ * re-scans to the end from every `<` when no `>` follows, and the body is whatever the server sent.
+ */
+function stripTags(body: string): string {
+  let out = '';
+  let from = 0;
+  for (let open = body.indexOf('<'); open >= 0; open = body.indexOf('<', from)) {
+    const close = body.indexOf('>', open);
+    if (close < 0) break;
+    out += `${body.slice(from, open)} `;
+    from = close + 1;
+  }
+  return out + body.slice(from);
+}
+
 function messageOf(body: unknown): string | undefined {
   if (typeof body === 'string') {
-    const stripped = body.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();
+    const stripped = stripTags(body).replace(/\s+/g, ' ').trim();
     return stripped ? stripped.slice(0, 300) : undefined;
   }
   if (!body || typeof body !== 'object') return undefined;

@@ -245,6 +245,15 @@ describe('decision providers', () => {
   it('rejects responses without decisions', () => {
     expect(() => parseDecisionResponse({ nope: true })).toThrow(/decisions/);
   });
+
+  it('reads a fenced reply, and fails fast on an open fence with a long run of spaces', () => {
+    const reply = 'Here:\n```json\n{"decisions":[{"operationId":"a","kind":"hidden"}]}\n```\nDone.';
+    expect(parseDecisionResponse(reply)[0]).toMatchObject({ operationId: 'a', kind: 'hidden' });
+    const started = performance.now();
+    expect(() => parseDecisionResponse(`\`\`\`${' '.repeat(200_000)}`)).toThrow(SyntaxError);
+    // the old fence regex took over a second on 100k
+    expect(performance.now() - started).toBeLessThan(1000);
+  });
 });
 
 describe('detectChatBinding edge cases (seen in real specs)', () => {
