@@ -8,7 +8,7 @@ root**. The table gives the short form; each section below has a YAML example.
 
 | Extension | Where | Accepted values | What it changes | When absent | Source |
 |---|---|---|---|---|---|
-| `x-agul-view` | operation | `crud`, `action`, `chat`, `hidden`; `flow` for the flow planner | The kind of page the operation gets | Built-in rules: CRUD wiring, then chat detection, then an action page | [`decisions.ts`](../packages/core/src/decisions.ts) |
+| `x-agul-view` | operation | `crud`, `action`, `chat`, `hidden`; `flow` for the flow planner | The kind of page the operation gets | Built-in rules: chat detection for a streaming or chat-named operation, then CRUD wiring, then an action page | [`decisions.ts`](../packages/core/src/decisions.ts) |
 | `x-agul-chat` | operation | object: `messageField` (required), `historyField`, `sessionField`, `replyPath` | Which body fields carry the message, the history, the conversation id, and where the reply text is | Chat is detected from the operation; no field mapping is assumed | [`decisions.ts`](../packages/core/src/decisions.ts) |
 | `x-agul-stream` | operation | `sse`, `ndjson`, `text`, `none`, `ag-ui`, `ai-sdk` | How a streaming reply is read | AI SDK header, then the response content type | [`stream-format.ts`](../packages/core/src/stream-format.ts) |
 | `x-agul-display` | schema, property | `text`, `number`, `currency`, `percent`, `date`, `datetime`, `status`, `boolean`, `email`, `url`, `image`, `tags`, `json`; or `{ kind, currency, scale }` | How a value is formatted | `format`, then the field name, then the value | [`display.ts`](../packages/core/src/display.ts) |
@@ -55,7 +55,8 @@ paths:
 
 `x-agul-chat.messageField` must be a string. Omit it to keep the field detected from the request body: the
 override is merged over the detected binding, and an empty string replaces that field. If the merged binding has
-no message field, an operation pinned to `chat` becomes an action page. `x-agul-stream` accepts only the listed values; an unknown value is ignored, then the AI SDK response
+no message field, an operation pinned to `chat` becomes an action page. The override is not validated: a
+non-string value such as `messageField: 3` is kept and used as the request key. `x-agul-stream` accepts only the listed values; an unknown value is ignored, then the AI SDK response
 header and the response content type decide.
 
 ## Display and presentation
@@ -82,6 +83,9 @@ components:
 
 `x-agul-display` on a property wins over `format` and over the field name. `currency` is uppercased; `scale` is
 `fraction` or `percent`, and any other value is ignored.
+
+The planner keeps `stats` and `record` apart, but the React `DetailView` only reads the metrics, so the two pins
+draw the same detail page today. Headless hosts still receive the distinction.
 
 ## Field widgets
 
@@ -153,9 +157,10 @@ components:
         avatar: { type: string }
 ```
 
-`x-agul-layout: wizard` is used when `x-agul-steps` has at least one step with a non-empty `fields` array. The
-field names are not checked against the schema, so check them yourself: a step that lists only unknown names is
-kept and draws an empty wizard, which hides the real fields.
+`x-agul-layout: wizard` is used when at least one step survives: each step needs a string `title` and a `fields`
+array with at least one string. A step with `fields: [email]` but no title is dropped; if no step survives, the
+form stays flat. The field names are not checked against the schema, so check them yourself: a step that lists
+only unknown names is kept and draws an empty wizard, which hides the real fields.
 
 ## Flows
 
