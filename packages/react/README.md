@@ -138,6 +138,40 @@ count capped). A form with nothing drawable, or no `value` path, shows an alert 
 `onError` as `VALIDATION_FAILED`; a render error is caught. A non-object `schema` or a missing `action` is rejected by
 the processor like any invalid component. The A2UI packages are optional peers, needed only for this entry point.
 
+### CopilotKit: forms the agent asks for
+
+Why: CopilotKit's v2 `useHumanInTheLoop` lets the page draw a tool call and send the user's answer back to the agent,
+but the page still has to build that form. `@aikitstudio/agul-react/copilotkit` gives CopilotKit the same `agul_form`
+tool as the AI SDK adapter: the agent sends a JSON Schema, AGUL draws the whole form, and the submitted values go back
+as the tool result. One hook call, no form code per tool.
+
+```bash
+npm install @aikitstudio/agul-react @copilotkit/react-core antd @ant-design/icons axios dayjs swr react-router-dom
+```
+
+```tsx
+import { useHumanInTheLoop } from '@copilotkit/react-core/v2';
+import { agulFormTool } from '@aikitstudio/agul-react/copilotkit';
+
+function AgulForms() {
+  useHumanInTheLoop(agulFormTool());
+  return null;
+}
+// render <AgulForms /> inside <CopilotKitProvider>, next to your <CopilotChat />
+```
+
+`agulFormTool({ name, description, agentId, followUp, available })` overrides the defaults. The tool tells the model
+to put the form's JSON Schema in `schema` (`agulFormToolInputSchema`, handed to CopilotKit as a Standard JSON Schema,
+so no zod is needed). The call shows a loader while the arguments stream in, the form while it waits for the user,
+and the form read-only with the sent values when it is complete. A second submit while the first is in flight is
+dropped.
+
+The model's schema is untrusted: it is cleaned with `cleanFormSchema`. When nothing drawable is left, the call shows an
+alert and responds once with `Error: ...`, so the agent can try again; a render error is caught the same way.
+
+AGUL does not import CopilotKit: the tool object only has the fields `useHumanInTheLoop` reads. It was written and
+type-checked against `@copilotkit/react-core` 1.92 types, but not yet run in a real CopilotKit app.
+
 Guides: [sign-in and access control](https://github.com/AIKitLLC/Adaptive-Generative-UI-Library-AGUL/blob/main/docs/auth.md),
 [UI decisions](https://github.com/AIKitLLC/Adaptive-Generative-UI-Library-AGUL/blob/main/docs/ui-decisions.md).
 

@@ -5,7 +5,7 @@ export default defineConfig({
     environment: 'node',
   },
   pack: {
-    entry: { index: 'src/index.ts', 'headless/index': 'src/headless/index.ts', 'ai-sdk/index': 'src/ai-sdk/index.ts', 'a2ui/index': 'src/a2ui/index.ts' },
+    entry: { index: 'src/index.ts', 'headless/index': 'src/headless/index.ts', 'ai-sdk/index': 'src/ai-sdk/index.ts', 'a2ui/index': 'src/a2ui/index.ts', 'copilotkit/index': 'src/copilotkit/index.ts' },
     format: ['esm'],
     fixedExtension: false,
     dts: false,
