@@ -1,0 +1,105 @@
+/**
+ * `<AgulCopilotForm>`: the `render` of the CopilotKit form tool. Draws an `agul_form` call as an AGUL form.
+ *
+ * Why: CopilotKit's `useHumanInTheLoop` gives the render the tool call and a `respond` function, and the
+ * page must draw the question and send the answer. Writing that form by hand for each tool is the glue
+ * AGUL removes: the model writes a JSON Schema and AGUL draws the whole form, as in the AI SDK adapter.
+ *
+ * Untrusted input never throws out of here: a bad form shows an alert and is reported to the model once,
+ * and a render error is caught by the boundary.
+ */
+import React from 'react';
+import { Alert, Button, Card, Form, Skeleton, Space, Typography } from 'antd';
+import { CheckOutlined } from '@ant-design/icons';
+import { renderSchemaFields, schemaDefaults } from '../components/FormView.js';
+import { useAgulPlugins } from '../plugins/PluginContext.js';
+import { ToolPartBoundary } from '../ai-sdk/ToolPartBoundary.js';
+import { readAgulCopilotToolCall, COPILOTKIT_STATUS, type CopilotKitToolRenderProps } from './tool-call.js';
+import { oncePerFlight, reportOnce, respondWithValues } from './respond.js';
+
+const TEST_ID = 'agul-copilotkit-form';
+
+/** Draws one CopilotKit form-tool call: a loader, the form, the sent answer, or an alert. */
+export function AgulCopilotForm(props: CopilotKitToolRenderProps): React.ReactElement {
+  const { status, toolCallId, respond } = props;
+  const onError = (error: unknown) => {
+    // a form that throws while drawing would leave the call waiting forever, so tell the model once
+    if (status !== COPILOTKIT_STATUS.executing) return;
+    reportOnce(toolCallId, `The form could not be drawn: ${error instanceof Error ? error.message : String(error)}`, respond);
+  };
+  return (
+    <ToolPartBoundary onError={onError} testId={TEST_ID}>
+      <CopilotFormView {...props} />
+    </ToolPartBoundary>
+  );
+}
+
+function CopilotFormView(props: CopilotKitToolRenderProps): React.ReactElement {
+  const { respond } = props;
+  const view = readAgulCopilotToolCall(props);
+  const plugins = useAgulPlugins();
+  const [form] = Form.useForm();
+  const [sending, setSending] = React.useState(false);
+  const [failure, setFailure] = React.useState<string>();
+  // one guard per mount, so a double click or a second Enter sends the answer once
+  const [send] = React.useState(() => oncePerFlight((run: () => Promise<void>) => run()));
+  const reportCall = view.kind === 'error' ? view.report?.toolCallId : undefined;
+  const errorText = view.kind === 'error' ? view.message : '';
+
+  React.useEffect(() => {
+    if (reportCall) reportOnce(reportCall, errorText, respond);
+  }, [reportCall, errorText, respond]);
+
+  if (view.kind === 'streaming') {
+    return (
+      <Card data-testid={TEST_ID} data-state="streaming">
+        <Skeleton active title={false} paragraph={{ rows: 2 }} />
+      </Card>
+    );
+  }
+  if (view.kind === 'error') {
+    return <Alert data-testid={TEST_ID} data-state="error" type="error" showIcon title={view.message} />;
+  }
+
+  const answered = view.kind === 'answered';
+  const { input } = view;
+  const submit = (values: Record<string, unknown>) =>
+    void send(async () => {
+      setSending(true);
+      setFailure(undefined);
+      try {
+        await respondWithValues(respond, values);
+      } catch (error) {
+        setFailure(error instanceof Error && error.message ? error.message : 'Sending the answer failed. Try again.');
+      } finally {
+        setSending(false);
+      }
+    });
+
+  return (
+    <Card data-testid={TEST_ID} data-state={view.kind} title={input.title}>
+      {input.description && <Typography.Paragraph type="secondary">{input.description}</Typography.Paragraph>}
+      <Form
+        form={form}
+        layout="vertical"
+        onFinish={submit}
+        initialValues={answered ? view.values : schemaDefaults(input.schema)}
+        disabled={answered || sending}
+      >
+        {renderSchemaFields(input.schema, { schemas: {}, plugins })}
+        <Space>
+          <Button
+            type="primary"
+            htmlType="submit"
+            loading={sending}
+            icon={answered ? <CheckOutlined /> : undefined}
+            data-testid={`${TEST_ID}-submit`}
+          >
+            {answered ? 'Sent' : (input.submitLabel ?? 'Submit')}
+          </Button>
+        </Space>
+        {failure && <Alert style={{ marginTop: 12 }} type="error" showIcon title={failure} data-testid={`${TEST_ID}-failure`} />}
+      </Form>
+    </Card>
+  );
+}

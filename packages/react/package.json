@@ -23,6 +23,10 @@
     "./a2ui": {
       "types": "./dist/a2ui/index.d.ts",
       "import": "./dist/a2ui/index.js"
+    },
+    "./copilotkit": {
+      "types": "./dist/copilotkit/index.d.ts",
+      "import": "./dist/copilotkit/index.js"
     }
   },
   "files": [
