@@ -74,9 +74,19 @@ export function parseDecisionResponse(payload: unknown): ProposedDecision[] {
     });
 }
 
+/**
+ * The first fenced block's text, like `text.match(/```(?:json)?\s*([\s\S]*?)```/)` but in linear time:
+ * that regex's `\s*` and lazy body overlap, so an open fence with a long run of spaces and no close is
+ * quadratic, and the text is model output.
+ */
 function extractJson(text: string): string {
-  const fenced = text.match(/```(?:json)?\s*([\s\S]*?)```/);
-  return (fenced ? fenced[1] : text).trim();
+  const open = text.indexOf('```');
+  if (open < 0) return text.trim();
+  let start = open + 3;
+  if (text.startsWith('json', start)) start += 4;
+  while (start < text.length && /\s/.test(text[start] ?? '')) start += 1;
+  const close = text.indexOf('```', start);
+  return (close < 0 ? text : text.slice(start, close)).trim();
 }
 
 export interface HttpDecisionProviderOptions {

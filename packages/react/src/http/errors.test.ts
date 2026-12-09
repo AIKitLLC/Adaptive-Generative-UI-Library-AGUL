@@ -34,3 +34,13 @@ describe('describeApiError', () => {
     expect(describeApiError(Object.assign(new Error('Network Error'), { code: 'ERR_NETWORK' })).message).toMatch(/CORS/);
   });
 });
+
+describe('describeResponseError on a hostile body', () => {
+  it('strips tags as before and stays fast on a body full of `<`', () => {
+    expect(describeResponseError(500, '<h1>Down</h1><p>try <b>later</b></p>').message).toContain('Down try later');
+    const started = performance.now();
+    describeResponseError(500, '<'.repeat(200_000));
+    // the old tag regex took about 4 s on 100k
+    expect(performance.now() - started).toBeLessThan(1000);
+  });
+});
