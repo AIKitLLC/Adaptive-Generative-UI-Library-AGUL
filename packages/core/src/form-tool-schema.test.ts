@@ -56,4 +56,11 @@ describe('cleanFormSchema', () => {
     expect(Object.keys(cleaned?.properties ?? {})).toEqual(['__proto__']);
     expect(({} as Record<string, unknown>).title).toBeUndefined();
   });
+
+  it('drops pattern, which could freeze the tab, and keeps format', () => {
+    const cleaned = cleanFormSchema({
+      properties: { code: { type: 'string', pattern: '^(a+)+$', format: 'email', maxLength: 40 } },
+    });
+    expect(cleaned?.properties?.code).toEqual({ type: 'string', format: 'email', maxLength: 40 });
+  });
 });

@@ -5,7 +5,7 @@
  * `title`, iterates `required`, maps `enum`). One wrong type would throw during render, and because the
  * part stays in the chat history, the page would crash again on every reload. So every keyword the
  * renderer reads is copied only when its type is right, nesting and field count are capped, and the
- * rest is dropped.
+ * rest is dropped, `pattern` included.
  */
 import type { SchemaObject } from './types.js';
 
@@ -15,7 +15,11 @@ export const FORM_SCHEMA_MAX_DEPTH = 6;
 export const FORM_SCHEMA_MAX_FIELDS = 200;
 
 const TYPES = new Set(['string', 'number', 'integer', 'boolean', 'object', 'array']);
-const TEXT_KEYS = ['title', 'description', 'format', 'pattern'] as const;
+// `pattern` is left out on purpose. The form tests it on every keystroke with JavaScript's
+// backtracking regex engine, and a model-written pattern such as `^(a+)+$` can freeze the tab; four
+// rounds of review kept finding new shapes that slip past a static safety check. `format` (email,
+// uri, date...) is checked by safe built-in validators, and the server still validates the values.
+const TEXT_KEYS = ['title', 'description', 'format'] as const;
 const NUMBER_KEYS = ['minLength', 'maxLength', 'minimum', 'maximum', 'minItems', 'maxItems'] as const;
 const FLAG_KEYS = ['readOnly', 'writeOnly'] as const;
 const MAX_ENUM = 500;
