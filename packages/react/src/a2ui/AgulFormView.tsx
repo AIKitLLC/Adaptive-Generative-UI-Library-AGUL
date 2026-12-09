@@ -7,6 +7,7 @@
 import React from 'react';
 import { Alert, Button, Card, Form, Typography } from 'antd';
 import type { ComponentContext } from '@a2ui/web_core/v1_0';
+import { formFitsBudget } from '@aikitstudio/agul-core';
 import { renderSchemaFields, schemaDefaults } from '../components/FormView.js';
 import { useAgulPlugins } from '../plugins/PluginContext.js';
 import { ToolPartBoundary } from '../ai-sdk/ToolPartBoundary.js';
@@ -15,6 +16,7 @@ import { oncePerFlight, submitAgulForm } from './submit.js';
 import { useDynamicText, useDynamicValue } from './use-dynamic.js';
 
 const reported = new WeakSet<object>();
+const TOO_LARGE = 'The form values have too many list rows to draw. Send fewer rows.';
 
 /** Tells the agent once per props version that its form could not be drawn, so it can send a new one. */
 function reportOnce(context: ComponentContext, message: string): void {
@@ -56,7 +58,9 @@ function AgulFormView({ context }: { context: ComponentContext }): React.ReactEl
   const written = React.useRef<string>(undefined);
   // one guard per mount, so a double click or a second Enter sends the form once
   const [send] = React.useState(() => oncePerFlight((run: () => Promise<void>) => run()));
-  const errorText = props.ok ? undefined : props.message;
+  const drawn = props.ok ? { ...schemaDefaults(props.schema), ...initialValues(stored) } : undefined;
+  // a list draws one row of inputs per stored value: too many would freeze the page (see formFitsBudget)
+  const errorText = props.ok ? (formFitsBudget(props.schema, drawn) ? undefined : TOO_LARGE) : props.message;
 
   React.useEffect(() => {
     if (errorText) reportOnce(context, errorText);
@@ -65,13 +69,13 @@ function AgulFormView({ context }: { context: ComponentContext }): React.ReactEl
   // the agent may fill the data model after the form is drawn: show what it wrote, not our own echo
   const storedJson = JSON.stringify(stored ?? null);
   React.useEffect(() => {
-    if (storedJson === written.current || stored === undefined) return;
+    if (errorText || storedJson === written.current || stored === undefined) return;
     form.setFieldsValue(initialValues(stored));
     // `storedJson` stands for `stored`
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [form, storedJson]);
+  }, [form, storedJson, errorText]);
 
-  if (!props.ok) return <FormError message={props.message} />;
+  if (!props.ok || errorText) return <FormError message={errorText ?? 'The form cannot be drawn.'} />;
 
   const { valuePath: path, action } = props;
   const submit = (values: unknown) =>
@@ -107,7 +111,7 @@ function AgulFormView({ context }: { context: ComponentContext }): React.ReactEl
         layout="vertical"
         onFinish={submit}
         onValuesChange={onValuesChange}
-        initialValues={{ ...schemaDefaults(props.schema), ...initialValues(stored) }}
+        initialValues={drawn}
         disabled={sending}
       >
         {renderSchemaFields(props.schema, { schemas: {}, plugins })}

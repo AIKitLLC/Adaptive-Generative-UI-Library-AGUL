@@ -143,3 +143,26 @@ describe('AgulForm submit', () => {
     expect(actions).toHaveLength(2);
   });
 });
+
+describe('AgulForm list rows', () => {
+  const schema = {
+    type: 'object',
+    properties: {
+      rows: { type: 'array', title: 'Rows', items: { type: 'object', properties: { a: { type: 'string', title: 'Cell A' }, b: { type: 'string' } } } },
+    },
+  };
+  const listForm = form({ schema, value: { '@path': '/order' }, action: { event: { name: 'x' } } });
+
+  it('draws a few stored rows', () => {
+    const { html } = setup(listForm, { rows: [{ a: 'one' }, { a: 'two' }] });
+    expect(html).toContain('value="two"');
+  });
+
+  it('shows an alert and tells the agent instead of drawing thousands of stored rows', () => {
+    const { html, errors } = setup(listForm, { rows: Array.from({ length: 5000 }, () => ({ a: 'x' })) });
+    expect(html).toContain('data-state="error"');
+    expect(html).toContain('too many list rows');
+    expect(html).not.toContain('Cell A');
+    expect(errors).toEqual([]);
+  });
+});

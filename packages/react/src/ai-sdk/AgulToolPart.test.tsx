@@ -62,4 +62,19 @@ describe('AgulToolPart', () => {
     expect(html).toContain('data-state="form"');
     expect(html).toContain('Note');
   });
+
+  it('does not draw thousands of list rows from a stored answer or a model default', () => {
+    const schema = {
+    type: 'object',
+    properties: {
+      rows: { type: 'array', title: 'Rows', items: { type: 'object', properties: { a: { type: 'string', title: 'Cell A' }, b: { type: 'string' } } } },
+    },
+  };
+    const answered = render({ type: 'tool-agul_form', toolCallId: 'c9', state: 'output-available', input: { schema }, output: { rows: Array.from({ length: 5000 }, () => ({})) } });
+    expect(answered).toContain('data-state="too-large"');
+    expect(answered).not.toContain('Cell A');
+    const pending = render({ type: 'tool-agul_form', toolCallId: 'c9', state: 'input-available', input: { schema: { ...schema, properties: { rows: { ...schema.properties.rows, default: Array.from({ length: 5000 }, () => 0) } } } } });
+    expect(pending).toContain('data-state="form"');
+    expect(pending).not.toContain('Cell A');
+  });
 });

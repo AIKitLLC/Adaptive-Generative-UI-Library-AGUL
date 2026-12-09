@@ -1,0 +1,43 @@
+import { describe, it, expect } from 'vite-plus/test';
+import { FORM_MAX_DRAWN_FIELDS, formFitsBudget } from './form-values-budget.js';
+import type { SchemaObject } from './types.js';
+
+const row: SchemaObject = { type: 'object', properties: { a: { type: 'string' }, b: { type: 'string' } } };
+const schema: SchemaObject = {
+  type: 'object',
+  properties: { name: { type: 'string' }, rows: { type: 'array', items: row }, tags: { type: 'array', items: { type: 'string' } } },
+};
+
+describe('formFitsBudget', () => {
+  it('accepts an ordinary form', () => {
+    expect(formFitsBudget(schema, { rows: [{ a: 'x' }, {}], tags: ['a', 'b'] })).toBe(true);
+    expect(formFitsBudget(schema, undefined)).toBe(true);
+  });
+
+  it('counts list rows of objects, primitives included, and refuses too many', () => {
+    // each row: itself + 2 inputs
+    expect(formFitsBudget(schema, { rows: Array.from({ length: 300 }, () => 0) })).toBe(true);
+    expect(formFitsBudget(schema, { rows: Array.from({ length: 400 }, () => 0) })).toBe(false);
+  });
+
+  it('counts nested lists', () => {
+    const nested: SchemaObject = {
+      type: 'object',
+      properties: { outer: { type: 'array', items: { type: 'object', properties: { inner: { type: 'array', items: row } } } } },
+    };
+    const rows = Array.from({ length: 40 }, () => ({ inner: Array.from({ length: 40 }, () => ({})) }));
+    expect(formFitsBudget(nested, { outer: rows })).toBe(false);
+  });
+
+  it('does not walk a huge array past the limit', () => {
+    const huge = Array.from({ length: 1_000_000 }, () => 0);
+    const started = Date.now();
+    expect(formFitsBudget(schema, { rows: huge })).toBe(false);
+    expect(Date.now() - started).toBeLessThan(200);
+  });
+
+  it('counts a list of plain values as one tag per value', () => {
+    expect(formFitsBudget(schema, { tags: Array.from({ length: 500 }, () => 'a') })).toBe(true);
+    expect(formFitsBudget(schema, { tags: Array.from({ length: FORM_MAX_DRAWN_FIELDS }, () => 'a') })).toBe(false);
+  });
+});
