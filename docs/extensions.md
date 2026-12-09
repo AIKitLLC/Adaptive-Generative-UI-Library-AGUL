@@ -23,7 +23,7 @@ root**. The table gives the short form; each section below has a YAML example.
 | `x-agul-bands` | numeric schema, with `x-agul-widget: score-meter` | array of `{ min: number, label: string, tone?: positive\|neutral\|attention }` | The band label and tone for a score | No band label | [`widgets.ts`](../packages/core/src/widgets.ts) |
 | `x-agul-roles` | operation | string or array of strings | Roles that may use the operation (any one is enough) | No role requirement | [`security.ts`](../packages/core/src/security.ts) |
 | `x-agul-authorities` | operation | string or array of strings | Alias of `x-agul-roles`; roles win when both are set | No role requirement | [`security.ts`](../packages/core/src/security.ts) |
-| `x-agul-app` | schema, demo only | object: `{ name, icon }` | The app tile in the demo scenario | No app tile | [`apps/demo/src/genui/AppStep.tsx`](../apps/demo/src/genui/AppStep.tsx) |
+| `x-agul-app` | schema, demo only | object: `{ name, icon }` | The app tile in the demo scenario | Demo tile named `App` with a `•` icon | [`apps/demo/src/genui/AppStep.tsx`](../apps/demo/src/genui/AppStep.tsx) |
 
 `x-agul-app` is the one name that is not read by the library: only the demo reads it. It is listed here so a
 spec author does not have to guess.
@@ -53,10 +53,11 @@ paths:
         replyPath: reply.text
 ```
 
-`x-agul-chat.messageField` must be a string. Omit it to keep the field detected from the request body: the
-override is merged over the detected binding, and an empty string replaces that field. If the merged binding has
-no message field, an operation pinned to `chat` becomes an action page. The override is not validated: a
-non-string value such as `messageField: 3` is kept and used as the request key. `x-agul-stream` accepts only the listed values; an unknown value is ignored, then the AI SDK response
+`x-agul-chat` is merged over the binding detected from the operation (`{ ...detected, ...x-agul-chat }`), so
+`historyField`, `sessionField` and `replyPath` apply even when `messageField` is omitted. A missing key keeps the
+detected `messageField`; an empty string replaces it. The result is used when `messageField` is truthy; otherwise
+an operation pinned to `chat` becomes an action page. The override is not validated, so a non-string value such
+as `messageField: 3` is kept. `x-agul-stream` accepts only the listed values; an unknown value is ignored, then the AI SDK response
 header and the response content type decide.
 
 ## Display and presentation
@@ -157,9 +158,9 @@ components:
         avatar: { type: string }
 ```
 
-`x-agul-layout: wizard` is used when at least one step survives: each step needs a string `title` and a `fields`
-array with at least one string. A step with `fields: [email]` but no title is dropped; if no step survives, the
-form stays flat. The field names are not checked against the schema, so check them yourself: a step that lists
+`x-agul-layout: wizard` is used when at least one step survives: each step needs a string `title` and at least
+one field name in `fields`. A step with `fields: [email]` but no title is dropped; if no step survives, the form
+stays flat. The field names are not checked against the schema, so check them yourself: a step that lists
 only unknown names is kept and draws an empty wizard, which hides the real fields.
 
 ## Flows
