@@ -68,7 +68,7 @@ export function readAgulToolPart(
 
   const input = readFormToolInput(part.input);
   if (!input) {
-    const message = `The model sent a form AGUL cannot draw: \`schema\` needs an object with well-formed properties, drawing at most ${FORM_MAX_DRAWN_FIELDS} fields, list rows and options.`;
+    const message = `The model sent a form AGUL cannot draw: \`schema\` needs an object with well-formed properties, and at most ${FORM_MAX_DRAWN_FIELDS} fields, list rows and options.`;
     return waiting ? { kind: 'error', message, report: { toolName, toolCallId: part.toolCallId } } : { kind: 'error', message };
   }
   if (waiting) return { kind: 'form', toolName, toolCallId: part.toolCallId, input };

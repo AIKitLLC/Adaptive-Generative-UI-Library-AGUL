@@ -106,6 +106,8 @@ function AgulFormView({ context }: { context: ComponentContext }): React.ReactEl
 
   // the agent may store new values after the form is drawn: count those, not our own echo
   React.useEffect(() => {
+    // bad props bind no value: keep the last agent value for when they are fixed
+    if (!props.ok) return;
     // under the alert the user cannot type, so a value equal to their last write is the agent's too
     if (storedJson !== written.current || !fits) setAgentValues(stored);
     // `storedJson` stands for `stored`

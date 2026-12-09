@@ -65,7 +65,7 @@ function readResult(result: unknown): { values: Record<string, unknown> } | { er
   }
 }
 
-const CANNOT_DRAW = `The model sent a form AGUL cannot draw: \`schema\` needs an object with well-formed properties, drawing at most ${FORM_MAX_DRAWN_FIELDS} fields, list rows and options.`;
+const CANNOT_DRAW = `The model sent a form AGUL cannot draw: \`schema\` needs an object with well-formed properties, and at most ${FORM_MAX_DRAWN_FIELDS} fields, list rows and options.`;
 
 /** The view for one CopilotKit render of the form tool. Never throws on bad input. */
 export function readAgulCopilotToolCall(props: CopilotKitToolRenderProps): AgulCopilotView {
