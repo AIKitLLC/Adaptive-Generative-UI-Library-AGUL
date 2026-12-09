@@ -3,7 +3,8 @@ import { AgulAssistantForm, type AssistantUiToolCallProps } from '@aikitstudio/a
 import { callId, sampleAnswer, sampleFormCall, startAnswered } from './sample.js';
 
 /**
- * assistant-ui: the props `makeAssistantToolUI` passes for an `agul_form` call. Here they are held in
+ * assistant-ui: the props assistant-ui passes to the tool's render for an `agul_form` call
+ * (registered with `Tools({ toolkit: agulFormToolkit() })`). Here they are held in
  * state; in an app assistant-ui sets the result after `addResult`.
  */
 export function AssistantUiCard() {

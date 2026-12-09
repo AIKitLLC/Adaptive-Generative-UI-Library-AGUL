@@ -14,7 +14,8 @@ export function CopilotKitCard() {
     toolCallId: callId('copilotkit'),
     status: done ? 'complete' : 'executing',
     args: sampleFormCall,
-    result: done ? JSON.stringify(result) : undefined,
+    // CopilotKit passes a string result (an error report) through as it is
+    result: done ? (typeof result === 'string' ? result : JSON.stringify(result)) : undefined,
     respond: done ? undefined : async (answer) => setResult(answer),
   };
   return <AgulCopilotForm {...props} />;
