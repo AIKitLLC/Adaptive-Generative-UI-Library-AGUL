@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vite-plus/test';
-import { PATH_PARAM, trimTrailingSlashes } from './text.js';
+import { cutAtFirstParam, hasFileExtension, PATH_PARAM, trimTrailingSlashes } from './text.js';
 import { parseOpenAPISync } from './parser.js';
 import { planUi } from './decisions.js';
 import { fillPathParams, generateRoutes, joinUrl } from './generator.js';
@@ -28,7 +28,46 @@ describe('trimTrailingSlashes', () => {
   });
 });
 
+describe('cutAtFirstParam', () => {
+  it('matches the old regex, line terminators included', () => {
+    for (let index = 0; index < 20_000; index += 1) {
+      const text = pick('/:a\n\r\u2028\u2029', Math.floor(Math.random() * 9));
+      expect(cutAtFirstParam(text)).toBe(text.replace(/\/:.+$/, ''));
+    }
+  });
+
+  it('is linear', () => {
+    fast(() => cutAtFirstParam(`${'/:'.repeat(100_000)}\r`));
+  });
+});
+
+describe('hasFileExtension', () => {
+  const OLD = /\.(jpe?g|png|gif|bmp|svg|webp|avif)(\?.*)?$/i;
+  const EXT = /\.(jpe?g|png|gif|bmp|svg|webp|avif)$/i;
+
+  it('matches the old regex', () => {
+    const words = ['.png', '.JPEG', '.jpg', '.avif', '.webp', '?', 'a', '.', 'p', 'ng', '\n', '\r', '\u2028', '/'];
+    for (let index = 0; index < 20_000; index += 1) {
+      const text = Array.from({ length: Math.floor(Math.random() * 7) }, () => words[Math.floor(Math.random() * words.length)]).join('');
+      expect(hasFileExtension(text, EXT)).toBe(OLD.test(text));
+    }
+  });
+
+  it('keeps long signed image URLs and is linear', () => {
+    expect(hasFileExtension(`https://cdn.example.com/a.png?X-Amz-Security-Token=${'t'.repeat(4000)}`, EXT)).toBe(true);
+    fast(() => hasFileExtension(`${'.png?'.repeat(100_000)}\n`, EXT));
+  });
+});
+
 describe('PATH_PARAM', () => {
+  it('matches the old pattern whenever no parameter name holds a brace', () => {
+    for (let index = 0; index < 20_000; index += 1) {
+      const text = pick('{}a/', Math.floor(Math.random() * 9));
+      const old = text.replace(/\{([^}]+)\}/g, ':$1');
+      if (!/\{[^}]*\{/.test(text)) expect(text.replace(PATH_PARAM, ':$1')).toBe(old);
+    }
+  });
+
   it('matches what the old pattern matched for well-formed paths', () => {
     expect('/pet/{petId}/toys/{toyId}'.replace(PATH_PARAM, ':$1')).toBe('/pet/:petId/toys/:toyId');
     expect(toRouterPath('/a/{b}')).toBe('/a/:b');
@@ -56,7 +95,7 @@ describe('untrusted specs stay fast', () => {
 
   it('plans and routes path keys full of slashes, braces or /:', () => {
     const api = parseOpenAPISync(
-      spec({ [`/a${'/'.repeat(60_000)}x`]: get, [`${'/{'.repeat(30_000)}x`]: get, [`/b${'/:'.repeat(50_000)}`]: get }),
+      spec({ [`/a${'/'.repeat(60_000)}x`]: get, [`${'/{'.repeat(30_000)}x`]: get, [`/b${'/:'.repeat(50_000)}\n`]: get }),
     );
     fast(() => generateRoutes(api, planUi(api)));
   });

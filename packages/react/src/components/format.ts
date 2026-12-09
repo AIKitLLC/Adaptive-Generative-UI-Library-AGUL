@@ -1,3 +1,5 @@
+import { hasFileExtension } from '@aikitstudio/agul-core';
+
 export function formatLabel(key: string): string {
   return key
     .replace(/([a-z0-9])([A-Z])/g, '$1 $2')
@@ -17,11 +19,10 @@ export function isHttpUrl(value: string): boolean {
   return /^https?:\/\//i.test(value);
 }
 
-/** Longest URL still checked for an image extension. Why: the extension regex backtracks on a huge value. */
-const MAX_GUESSED_URL = 2048;
+const IMAGE_EXT = /\.(jpe?g|png|gif|bmp|svg|webp)$/i;
 
 export function isImageUrl(value: string): boolean {
-  return isHttpUrl(value) && value.length <= MAX_GUESSED_URL && /\.(jpe?g|png|gif|bmp|svg|webp)(\?.*)?$/i.test(value);
+  return isHttpUrl(value) && hasFileExtension(value, IMAGE_EXT);
 }
 
 const LIST_ENVELOPE_KEYS = ['data', 'items', 'results', 'content'];

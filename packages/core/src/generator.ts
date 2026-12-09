@@ -11,7 +11,7 @@ import type {
 } from './types.js';
 import type { ResourceOperation } from './resources.js';
 import { planUi, type UiPlan } from './decisions.js';
-import { PATH_PARAM, trimTrailingSlashes } from './text.js';
+import { cutAtFirstParam, PATH_PARAM, trimTrailingSlashes } from './text.js';
 
 /**
  * Generate React Router routes from parsed API (one per generated page, plus delete operations).
@@ -118,20 +118,11 @@ function formatTagName(tag: string): string {
 }
 
 /**
- * Cuts the path at its first `/:param`, like `.replace(/\/:.+$/, '')` but in linear time (that regex re-scans
- * to the end from every `/:`). The cut needs one character after `/:` and no line break after it.
- */
-function dropFromParam(path: string): string {
-  const at = path.indexOf('/:', path.lastIndexOf('\n') + 1);
-  return at >= 0 && at + 2 < path.length ? path.slice(0, at) : path;
-}
-
-/**
  * Format path name for display
  */
 function formatPathName(path: string): string {
   // Remove leading slash and parameters
-  const cleaned = dropFromParam(path.replace(/^\//, '')).replace(/\//g, ' > ');
+  const cleaned = cutAtFirstParam(path.replace(/^\//, '')).replace(/\//g, ' > ');
 
   return cleaned
     .split(/[-_\s]/)
