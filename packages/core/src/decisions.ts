@@ -436,8 +436,17 @@ export interface UiPlan {
   menu: MenuItem[];
 }
 
+/** Longest slug kept for a page path. Why: an operationId comes from the spec, which can be untrusted. */
+const SLUG_MAX = 200;
+
 function slug(text: string): string {
-  return text.replace(/[^a-zA-Z0-9_-]+/g, '-').replace(/^-+|-+$/g, '') || 'op';
+  // cut first, and trim the dashes by hand: `/-+$/` backtracks on each dash run, which is quadratic
+  const dashed = text.slice(0, SLUG_MAX).replace(/[^a-zA-Z0-9_-]+/g, '-');
+  let start = 0;
+  let end = dashed.length;
+  while (start < end && dashed[start] === '-') start += 1;
+  while (end > start && dashed[end - 1] === '-') end -= 1;
+  return dashed.slice(start, end) || 'op';
 }
 
 function humanizeOperation(endpoint: ParsedEndpoint): string {

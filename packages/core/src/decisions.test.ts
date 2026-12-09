@@ -83,6 +83,35 @@ describe('planUi submit label', () => {
   });
 });
 
+describe('planUi page paths', () => {
+  const api = (ids: string[]) =>
+    parseOpenAPISync({
+      openapi: '3.0.3',
+      info: { title: 'Paths', version: '1' },
+      paths: Object.fromEntries(
+        ids.map((operationId, index) => [
+          `/op${index}`,
+          { post: { operationId, 'x-agul-view': 'action', responses: { '200': { description: 'ok' } } } },
+        ]),
+      ),
+    });
+  const paths = (ids: string[]) => planUi(api(ids)).pages.map((page) => page.path);
+
+  it('keeps short ids as they were, trims dashes, and keeps colliding paths apart', () => {
+    expect(paths(['drawReading', '--a b.c--', '***', 'a b', 'a.b'])).toEqual(['/_/drawReading', '/_/a-b-c', '/_/op', '/_/a-b', '/_/a-b-']);
+  });
+
+  it('caps a very long id quickly, even when it is mostly dashes', () => {
+    // the old trim regex took about 5 s on this
+    const long = `a${'-'.repeat(100_000)}b`;
+    const started = performance.now();
+    const [path] = paths([long]);
+    expect(performance.now() - started).toBeLessThan(1000);
+    expect(path).toBe('/_/a');
+    expect(paths(['x'.repeat(5000)])[0]).toBe(`/_/${'x'.repeat(200)}`);
+  });
+});
+
 describe('heuristicDecisions (Petstore)', () => {
   const decisions = heuristicDecisions(parseOpenAPISync(structuredClone(petstore)));
 
