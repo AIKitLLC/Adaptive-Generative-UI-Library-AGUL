@@ -117,7 +117,20 @@ const config = await generateUIFromOpenAPI(spec);
 - One issue per PR when possible
 - Link issue: `Closes #123`
 - No force-push to main
-- CI must be green before merge
+- No automatic CI: AI Kit LLC repos run CI by hand only. Commits and merge titles carry `[skip ci]`; the gate below uses local checks.
+
+## Merge gate (agents merge)
+
+Why: the owner reviews at the high level only (Dec 9 2026). PRs that wait on a person stall, so agents review and merge, and the gate keeps the quality.
+
+An agent may squash-merge its PR into `main` when all of these hold:
+
+1. An independent sub-agent reviewed the diff (correctness, security against untrusted input, tests). Every `block` finding is fixed and re-reviewed.
+2. Local `npm run build`, `test`, `typecheck`, `lint` and `verify-pack` pass at the PR head (e2e too when the PR touches UI flows and a browser is available).
+3. A review comment on the PR gives the verdict, the evidence for each claim, what was not run, and the WHY. It tags the review agents: `@tony-aikit` for security, `@tuannx` for UX on UI changes.
+4. The PR follows the plan and priority, and has no merge conflict.
+
+Still the owner's call, never merged or done by an agent: npm publish or release config, secrets, repository permissions or branch protection, anything that costs money, and work off the plan.
 
 ## Agent Spawn Hints
 
@@ -136,4 +149,4 @@ Avoid two agents editing the same package in one PR.
 
 Pull-request review follows the public ArcadeAttest review loop (https://github.com/arcade-red-team/arcade-attest, MIT License, Copyright (c) 2026 Tony Nguyen), pinned at commit `1ee3049faa6b3b6dfc5f5cf1cab5ad0d32006964`. The analyzer is arcade-agent (https://github.com/arcade-agent/arcade-agent, MIT License, Copyright (c) 2026 Duc Le), run as the Action pinned at release v0.4.1 (`2fde72bcf6cd1f861b8f25b09c0a1d7bc83b820d`) in `.github/workflows/architecture.yml`.
 
-The verdict is `pass`, `warn`, or `block`. Every claim must map to evidence: a test name, an artifact field, or a commit SHA. No LLM judge. Agents may open pull requests; they never merge. The owner merges. This repository does not run a blocking doctrine workflow and does not use ArcadeAttest's on-chain or EAS features.
+The verdict is `pass`, `warn`, or `block`. Every claim must map to evidence: a test name, an artifact field, or a commit SHA. No LLM judge: an agent's review is input, and the verdict stands only on the evidence it cites. Agents merge only at the merge gate above; release and publish stay with the owner. This repository does not run a blocking doctrine workflow and does not use ArcadeAttest's on-chain or EAS features.
