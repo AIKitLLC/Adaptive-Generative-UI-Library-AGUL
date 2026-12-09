@@ -10,6 +10,8 @@ describe('isSafePattern', () => {
       '^(\\+|00)?\\d+$',
       '^[^@\\s]+@[^@\\s]+$',
       '^(?<code>[A-Z]{2})\\d+$',
+      '^.+\\.(jpg|jpeg|png|gif|webp)$',
+      '^(red|green|blue)-(s|m|l|xl)$',
       '^(ab){2}$',
     ]) {
       expect(isSafePattern(pattern), pattern).toBe(true);
@@ -37,6 +39,9 @@ describe('isSafePattern', () => {
       `${'(?:ab)?'.repeat(30)}x`,
       '\\d{0,100}\\d{0,100}\\d{0,100}x',
       '\\S+@\\S+\\.\\S+$',
+      `^${'(a|a)'.repeat(22)}$`,
+      `^${'(?:a|a|a)'.repeat(14)}$`,
+      `^(?:${'(a|a)'.repeat(5)})$`,
     ]) {
       expect(isSafePattern(pattern), pattern).toBe(false);
     }

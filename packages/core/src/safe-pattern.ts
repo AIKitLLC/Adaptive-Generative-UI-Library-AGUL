@@ -23,6 +23,12 @@ export const FORM_PATTERN_MAX_LENGTH = 256;
  */
 export const FORM_PATTERN_MAX_QUANTIFIERS = 2;
 /**
+ * Most paths the alternations of a pattern may open together: the product of the branch counts of
+ * every group. Why: `(a|a)(a|a)(a|a)...` has no quantifier at all, yet each group doubles the work
+ * when the match fails (22 groups take 150 ms). A single choice list such as `(jpg|png|gif|webp)` fits.
+ */
+export const FORM_PATTERN_MAX_PATHS = 16;
+/**
  * Longest value a model form checks against its pattern. `cleanFormSchema` caps the field's
  * `maxLength` at this when it keeps a pattern, so the worst allowed pattern stays fast per keystroke.
  */
@@ -30,6 +36,8 @@ export const FORM_PATTERN_MAX_INPUT = 128;
 
 interface Group {
   risky: boolean;
+  /** How many `|`-separated branches the group has at its own level. */
+  branches: number;
 }
 
 interface Quantifier {
@@ -77,7 +85,12 @@ function scan(pattern: string): boolean {
     if (quantifier.variable) variable += 1;
     return variable <= FORM_PATTERN_MAX_QUANTIFIERS;
   };
-  const stack: Group[] = [{ risky: false }];
+  const stack: Group[] = [{ risky: false, branches: 1 }];
+  let paths = 1;
+  const branch = (group: Group) => {
+    paths *= group.branches;
+    return paths <= FORM_PATTERN_MAX_PATHS;
+  };
   let i = 0;
   while (i < pattern.length) {
     const c = pattern[i];
@@ -89,13 +102,14 @@ function scan(pattern: string): boolean {
     } else if (c === '[') {
       i = skipClass(pattern, i);
     } else if (c === '(') {
-      stack.push({ risky: false });
+      stack.push({ risky: false, branches: 1 });
       i = skipGroupPrefix(pattern, i + 1);
       continue;
     } else if (c === ')') {
       // a `)` with no open group means the scan lost track of the syntax: refuse rather than guess
       if (stack.length === 1) return false;
       const group = stack.pop() as Group;
+      if (!branch(group)) return false;
       const quantifier = readQuantifier(pattern, i + 1);
       if (quantifier && !count(quantifier)) return false;
       if (quantifier?.repeats && group.risky) return false;
@@ -105,6 +119,7 @@ function scan(pattern: string): boolean {
       continue;
     } else if (c === '|') {
       top.risky = true;
+      top.branches += 1;
       i += 1;
       continue;
     } else {
@@ -117,7 +132,7 @@ function scan(pattern: string): boolean {
       i = quantifier.end;
     }
   }
-  return stack.length === 1;
+  return stack.length === 1 && branch(stack[0]);
 }
 
 /**

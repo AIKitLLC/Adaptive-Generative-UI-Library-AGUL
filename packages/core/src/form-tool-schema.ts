@@ -47,7 +47,10 @@ function cleanSchema(value: unknown, depth: number, budget: Budget): SchemaObjec
   // pattern stays fast. This runs after the number keys so the model's own maxLength can't undo it.
   if (typeof value.pattern === 'string' && isSafePattern(value.pattern)) {
     out.pattern = value.pattern;
-    out.maxLength = Math.min(out.maxLength ?? FORM_PATTERN_MAX_INPUT, FORM_PATTERN_MAX_INPUT);
+    // the form tests patterns on text only, so only a text field needs the cap
+    if (out.type === undefined || out.type === 'string') {
+      out.maxLength = Math.min(out.maxLength ?? FORM_PATTERN_MAX_INPUT, FORM_PATTERN_MAX_INPUT);
+    }
   }
   if (Array.isArray(value.enum)) {
     const values = value.enum.filter(isPrimitive).slice(0, MAX_ENUM);
