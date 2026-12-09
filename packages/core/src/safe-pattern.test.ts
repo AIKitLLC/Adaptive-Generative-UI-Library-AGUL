@@ -1,0 +1,88 @@
+import { describe, it, expect } from 'vite-plus/test';
+import { readPatternShape } from './pattern-shape.js';
+import { compileSafePattern, passesSafePattern } from './safe-pattern.js';
+
+describe('readPatternShape', () => {
+  it.each([
+    ['^[a-z0-9-]+$', 1, 1, true],
+    ['^\\d{4}-\\d{2}-\\d{2}$', 0, 1, true],
+    ['^\\+?[1-9]\\d{1,14}$', 2, 1, true],
+    ['^(GET|POST|PUT)$', 0, 3, true],
+    ['(a|b)(c|d|e)', 0, 6, false],
+    ['^a|b', 0, 2, false],
+    ['^(?:\\d{3}-){2}\\d{4}$', 0, 1, true],
+    ['^(?<year>\\d{4})$', 0, 1, true],
+    ['[]a]', 0, 1, false],
+    ['a{,5}', 0, 1, false],
+  ])('reads %s', (pattern, variable, branches, anchored) => {
+    expect(readPatternShape(pattern)).toEqual({ variable, branches, anchored });
+  });
+
+  it.each([
+    '^(a+)+$',
+    // safe in practice, but a repeated group must be one fixed shape, so the server checks it
+    '^[a-z]+(\\.[a-z]+)*$',
+    '^([a-z0-9]+-?)*$',
+    '(a|a)*',
+    '(a|ab){2,}',
+    '(a?){5}',
+    '((ab)*c)+',
+    '(\\w+\\s?)+$',
+    '(a)\\1',
+    '(?<x>a)\\k<x>',
+    '(?=a)b',
+    '(?!a)b',
+    '(?<=a)b',
+    '(?<!a)b',
+    '[abc',
+    '(a',
+    'a)',
+    '*a',
+    'a**',
+    'a{3,1}',
+    '\\',
+    '',
+    'a'.repeat(257),
+    '('.repeat(20) + 'a' + ')'.repeat(20),
+  ])('rejects %s', (pattern) => {
+    expect(readPatternShape(pattern)).toBeUndefined();
+  });
+});
+
+describe('compileSafePattern', () => {
+  it('keeps what the browser can check and the value limit', () => {
+    const slug = compileSafePattern('^[a-z0-9-]+$');
+    expect(slug?.maxValueLength).toBeGreaterThan(1000);
+    expect(passesSafePattern(slug!, 'my-slug')).toBe(true);
+    expect(passesSafePattern(slug!, 'My Slug')).toBe(false);
+  });
+
+  it('skips the check on a value past the limit instead of running it', () => {
+    const safe = compileSafePattern('\\d*\\d*\\d*x')!;
+    expect(safe.maxValueLength).toBeLessThan(100);
+    expect(passesSafePattern(safe, '1'.repeat(safe.maxValueLength + 1))).toBe(true);
+  });
+
+  it('drops patterns JavaScript cannot compile', () => {
+    expect(compileSafePattern('a{2}{3}')).toBeUndefined();
+    expect(compileSafePattern('^*')).toBeUndefined();
+  });
+
+  // the worst inputs for shapes the grammar allows, at the longest length it allows; each must stay fast
+  it.each([
+    ['\\d*\\d*\\d*x', '1'],
+    ['\\d*\\d*x', '1'],
+    ['^\\d*\\d*\\d*\\d*x', '1'],
+    ['(?:a|a)(?:a|a)(?:a|a)(?:a|a)(?:a|a)(?:a|a)(?:a|a)(?:a|a)(?:a|a)(?:a|a)a*x', 'a'],
+    ['^(a|aa|aaa|aaaa)(a|aa|aaa|aaaa)(a|aa|aaa|aaaa)(a|aa|aaa|aaaa)a*a*x', 'a'],
+    ['[\\s\\S]*?[\\s\\S]*?[\\s\\S]*?$x', ' '],
+    ['(?:ab)*(?:ab)*(?:ab)*c', 'ab'],
+  ])('%s stays fast at its value limit', (pattern, unit) => {
+    const safe = compileSafePattern(pattern);
+    if (!safe) return;
+    const value = unit.repeat(Math.ceil(safe.maxValueLength / unit.length)).slice(0, safe.maxValueLength);
+    const started = performance.now();
+    passesSafePattern(safe, value);
+    expect(performance.now() - started).toBeLessThan(100);
+  });
+});

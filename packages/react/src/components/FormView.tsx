@@ -21,6 +21,8 @@ import dayjs, { type Dayjs } from 'dayjs';
 import {
   buildApiUrl,
   buildRouterPath,
+  compileSafePattern,
+  passesSafePattern,
   type Resource,
   type SchemaObject,
 } from '@aikitstudio/agul-core';
@@ -361,12 +363,17 @@ function constraintRules(schema: SchemaObject, label: string): NonNullable<FormI
     if (schema.minLength !== undefined) rules.push({ min: schema.minLength, message: `${label} needs at least ${schema.minLength} characters` });
     if (schema.maxLength !== undefined) rules.push({ max: schema.maxLength, message: `${label} can have at most ${schema.maxLength} characters` });
   }
-  if (schema.pattern) {
-    try {
-      rules.push({ pattern: new RegExp(schema.pattern), message: `${label} has the wrong format` });
-    } catch {
-      // a pattern JavaScript can't compile is left to the server
-    }
+  // A spec's pattern runs on every keystroke, so only a shape with a bounded worst case is checked here,
+  // and only on values short enough to stay fast; the server checks the rest.
+  const safePattern = schema.pattern ? compileSafePattern(schema.pattern) : undefined;
+  if (safePattern) {
+    const message = `${label} has the wrong format`;
+    rules.push({
+      validator: (_rule, value: unknown) =>
+        typeof value !== 'string' || value === '' || passesSafePattern(safePattern, value)
+          ? Promise.resolve()
+          : Promise.reject(new Error(message)),
+    });
   }
   if (schema.type === 'integer' || schema.type === 'number') {
     if (schema.minimum !== undefined) rules.push({ type: 'number', min: schema.minimum, message: `${label} must be at least ${schema.minimum}` });
