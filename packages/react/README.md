@@ -46,6 +46,45 @@ import { useAgulFlow } from '@aikitstudio/agul-react/headless';
 const flow = useAgulFlow({ startUrl: '/consult/sessions', answerUrl: (id) => `/consult/sessions/${id}/answers`, stepPath: 'flow' });
 ```
 
+### Vercel AI SDK: forms the model asks for
+
+Why: with `useChat`, a tool that needs the user's answer has no `execute` on the server, so the page must show a form
+and send the answer back. `@aikitstudio/agul-react/ai-sdk` draws that form from a JSON Schema the model writes, so you
+don't hand-write one per tool. It does not depend on the `ai` package; its types were checked against `ai` 7.1.3.
+
+Server (route handler): register the tool with no `execute`.
+
+```ts
+import { jsonSchema, tool } from 'ai';
+import { AGUL_FORM_TOOL_DESCRIPTION, agulFormToolInputSchema } from '@aikitstudio/agul-core';
+
+const tools = {
+  agul_form: tool({ description: AGUL_FORM_TOOL_DESCRIPTION, inputSchema: jsonSchema(agulFormToolInputSchema) }),
+};
+```
+
+Client: draw the tool part. Submitting calls `addToolOutput` with the values.
+
+```tsx
+import { useChat } from '@ai-sdk/react';
+import { lastAssistantMessageIsCompleteWithToolCalls } from 'ai';
+import { AgulToolPart } from '@aikitstudio/agul-react/ai-sdk';
+
+const { messages, addToolOutput } = useChat({ sendAutomaticallyWhen: lastAssistantMessageIsCompleteWithToolCalls });
+
+message.parts.map((part, i) =>
+  part.type === 'tool-agul_form' ? <AgulToolPart key={i} part={part} addToolOutput={addToolOutput} /> : null,
+);
+```
+
+The part shows a loader while the input streams, the form when it is ready, the sent answers after `addToolOutput`,
+and an alert on `output-error`. A schema with `$ref` is not resolved yet.
+
+The model's schema is untrusted, so keywords with the wrong type are dropped and nesting is capped (`cleanFormSchema`).
+When nothing drawable is left, the part sends an `output-error` once, so with `sendAutomaticallyWhen` the model can
+try again. With `needsApproval`, nothing shows while approval is pending or after a denial; the form appears once the
+call is approved.
+
 Guides: [sign-in and access control](https://github.com/AIKitLLC/Adaptive-Generative-UI-Library-AGUL/blob/main/docs/auth.md),
 [UI decisions](https://github.com/AIKitLLC/Adaptive-Generative-UI-Library-AGUL/blob/main/docs/ui-decisions.md).
 

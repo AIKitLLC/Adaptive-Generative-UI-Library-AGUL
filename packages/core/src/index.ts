@@ -12,3 +12,5 @@ export * from './display.js';
 export * from './present.js';
 export * from './flow.js';
 export * from './widgets.js';
+export * from './form-tool.js';
+export * from './form-tool-schema.js';
