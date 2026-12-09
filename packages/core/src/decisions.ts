@@ -436,8 +436,17 @@ export interface UiPlan {
   menu: MenuItem[];
 }
 
+/** Longest slug kept for a page path. Why: an operationId comes from the spec, which can be untrusted. */
+const SLUG_MAX = 200;
+
 function slug(text: string): string {
-  return text.replace(/[^a-zA-Z0-9_-]+/g, '-').replace(/^-+|-+$/g, '') || 'op';
+  // cut first, and trim the dashes by hand: `/-+$/` backtracks on each dash run, which is quadratic
+  const dashed = text.slice(0, SLUG_MAX).replace(/[^a-zA-Z0-9_-]+/g, '-');
+  let start = 0;
+  let end = dashed.length;
+  while (start < end && dashed[start] === '-') start += 1;
+  while (end > start && dashed[end - 1] === '-') end -= 1;
+  return dashed.slice(start, end) || 'op';
 }
 
 function humanizeOperation(endpoint: ParsedEndpoint): string {
@@ -476,14 +485,23 @@ export function planUi(
     .map((resource) => (options.grants ? restrictResource(resource, allowed) : resource))
     .filter((resource): resource is Resource => !!resource);
   const used = new Set<string>();
+  // dashes already tried per base path, so k ids with the same slug cost O(k), not O(k²); a base never
+  // ends in '-' (slug trims it), so one base's suffixed path can't be another base
+  const nextDash = new Map<string, number>();
 
   const pages: OperationPage[] = [];
   for (const endpoint of api.endpoints) {
     const decision = decisions.get(endpoint.operationId);
     if (!decision || (decision.kind !== 'action' && decision.kind !== 'chat')) continue;
     if (!allowed(endpoint.operationId)) continue;
-    let path = `/_/${slug(endpoint.operationId)}`;
-    while (used.has(path)) path += '-';
+    const base = `/_/${slug(endpoint.operationId)}`;
+    let dashes = nextDash.get(base) ?? 0;
+    let path = base + '-'.repeat(dashes);
+    while (used.has(path)) {
+      path += '-';
+      dashes += 1;
+    }
+    nextDash.set(base, dashes + 1);
     used.add(path);
 
     pages.push({
