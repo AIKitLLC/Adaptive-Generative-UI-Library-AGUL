@@ -250,7 +250,7 @@ describe('decision providers', () => {
     const reply = 'Here:\n```json\n{"decisions":[{"operationId":"a","kind":"hidden"}]}\n```\nDone.';
     expect(parseDecisionResponse(reply)[0]).toMatchObject({ operationId: 'a', kind: 'hidden' });
     const started = performance.now();
-    expect(() => parseDecisionResponse(`\`\`\`${' '.repeat(200_000)}`)).toThrow();
+    expect(() => parseDecisionResponse(`\`\`\`${' '.repeat(200_000)}`)).toThrow(SyntaxError);
     // the old fence regex took over a second on 100k
     expect(performance.now() - started).toBeLessThan(1000);
   });

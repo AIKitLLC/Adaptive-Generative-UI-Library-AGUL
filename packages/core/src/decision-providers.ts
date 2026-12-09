@@ -84,7 +84,7 @@ function extractJson(text: string): string {
   if (open < 0) return text.trim();
   let start = open + 3;
   if (text.startsWith('json', start)) start += 4;
-  while (start < text.length && /\s/.test(text[start] ?? '')) start += 1;
+  while (start < text.length && /\s/.test(text.charAt(start))) start += 1;
   const close = text.indexOf('```', start);
   return (close < 0 ? text : text.slice(start, close)).trim();
 }
