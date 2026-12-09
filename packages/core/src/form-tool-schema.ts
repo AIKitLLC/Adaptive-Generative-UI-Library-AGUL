@@ -5,10 +5,9 @@
  * `title`, iterates `required`, maps `enum`). One wrong type would throw during render, and because the
  * part stays in the chat history, the page would crash again on every reload. So every keyword the
  * renderer reads is copied only when its type is right, nesting and field count are capped, and the
- * rest is dropped.
+ * rest is dropped, `pattern` included.
  */
 import type { SchemaObject } from './types.js';
-import { FORM_PATTERN_MAX_INPUT, isSafePattern } from './safe-pattern.js';
 
 /** Deepest nesting of objects and arrays a model form may use. */
 export const FORM_SCHEMA_MAX_DEPTH = 6;
@@ -16,6 +15,10 @@ export const FORM_SCHEMA_MAX_DEPTH = 6;
 export const FORM_SCHEMA_MAX_FIELDS = 200;
 
 const TYPES = new Set(['string', 'number', 'integer', 'boolean', 'object', 'array']);
+// `pattern` is left out on purpose. The form tests it on every keystroke with JavaScript's
+// backtracking regex engine, and a model-written pattern such as `^(a+)+$` can freeze the tab; four
+// rounds of review kept finding new shapes that slip past a static safety check. `format` (email,
+// uri, date...) is checked by safe built-in validators, and the server still validates the values.
 const TEXT_KEYS = ['title', 'description', 'format'] as const;
 const NUMBER_KEYS = ['minLength', 'maxLength', 'minimum', 'maximum', 'minItems', 'maxItems'] as const;
 const FLAG_KEYS = ['readOnly', 'writeOnly'] as const;
@@ -42,16 +45,6 @@ function cleanSchema(value: unknown, depth: number, budget: Budget): SchemaObjec
     if (typeof n === 'number' && Number.isFinite(n)) out[key] = n;
   }
   for (const key of FLAG_KEYS) if (typeof value[key] === 'boolean') out[key] = value[key];
-  // a pattern runs on every keystroke, so one that can backtrack forever is dropped (see safe-pattern),
-  // and a field that keeps one is capped at FORM_PATTERN_MAX_INPUT characters, so even an allowed
-  // pattern stays fast. This runs after the number keys so the model's own maxLength can't undo it.
-  if (typeof value.pattern === 'string' && isSafePattern(value.pattern)) {
-    out.pattern = value.pattern;
-    // the form tests patterns on text only, so only a text field needs the cap
-    if (out.type === undefined || out.type === 'string') {
-      out.maxLength = Math.min(out.maxLength ?? FORM_PATTERN_MAX_INPUT, FORM_PATTERN_MAX_INPUT);
-    }
-  }
   if (Array.isArray(value.enum)) {
     const values = value.enum.filter(isPrimitive).slice(0, MAX_ENUM);
     if (values.length > 0) out.enum = values;

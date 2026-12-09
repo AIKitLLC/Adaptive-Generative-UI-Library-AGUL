@@ -57,17 +57,10 @@ describe('cleanFormSchema', () => {
     expect(({} as Record<string, unknown>).title).toBeUndefined();
   });
 
-  it('drops a pattern that could freeze the tab, and keeps a safe one', () => {
+  it('drops pattern, which could freeze the tab, and keeps format', () => {
     const cleaned = cleanFormSchema({
-      properties: { slow: { type: 'string', pattern: '^(a+)+$' }, ok: { type: 'string', pattern: '^[A-Z]{3}$' } },
+      properties: { code: { type: 'string', pattern: '^(a+)+$', format: 'email', maxLength: 40 } },
     });
-    expect(cleaned?.properties?.slow).toEqual({ type: 'string' });
-    expect(cleaned?.properties?.ok).toEqual({ type: 'string', pattern: '^[A-Z]{3}$', maxLength: 128 });
-  });
-
-  it("caps a patterned field at 128 characters even when the model asks for more", () => {
-    const cleaned = cleanFormSchema({ properties: { a: { type: 'string', pattern: '^\\d+$', maxLength: 100000 }, b: { type: 'string', pattern: '^\\d+$', maxLength: 10 } } });
-    expect(cleaned?.properties?.a?.maxLength).toBe(128);
-    expect(cleaned?.properties?.b?.maxLength).toBe(10);
+    expect(cleaned?.properties?.code).toEqual({ type: 'string', format: 'email', maxLength: 40 });
   });
 });
