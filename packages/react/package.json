@@ -1,6 +1,6 @@
 {
   "name": "@aikitstudio/agul-react",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "React components and AGULRenderer for OpenAPI-driven dynamic UI",
   "license": "MIT",
   "type": "module",
@@ -77,7 +77,7 @@
   },
   "dependencies": {
     "@aikitstudio/agul-chat": "0.1.0",
-    "@aikitstudio/agul-core": "0.1.0",
+    "@aikitstudio/agul-core": "0.1.1",
     "js-yaml": "^5.5.0"
   },
   "devDependencies": {
