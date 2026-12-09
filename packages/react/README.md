@@ -172,6 +172,38 @@ alert and responds once with `Error: ...`, so the agent can try again; a render 
 AGUL does not import CopilotKit: the tool object only has the fields `useHumanInTheLoop` reads. It was written and
 type-checked against `@copilotkit/react-core` 1.92 types, but not yet run in a real CopilotKit app.
 
+### assistant-ui: forms the agent asks for
+
+Why: assistant-ui's human tools pause the run until the page calls `addResult`, but the page still has to build that
+form. `@aikitstudio/agul-react/assistant-ui` gives assistant-ui the same `agul_form` tool as the AI SDK and CopilotKit
+adapters: the model sends a JSON Schema, AGUL draws the whole form, and the submitted values go back as the tool result.
+
+```bash
+npm install @aikitstudio/agul-react @assistant-ui/react antd @ant-design/icons axios dayjs swr react-router-dom
+```
+
+```tsx
+import { AssistantRuntimeProvider, AuiConfig, Tools } from '@assistant-ui/react';
+import { agulFormToolkit } from '@aikitstudio/agul-react/assistant-ui';
+
+const toolkit = agulFormToolkit();
+
+<AssistantRuntimeProvider runtime={runtime} config={AuiConfig({ tools: Tools({ toolkit }) })}>
+  <Thread />
+</AssistantRuntimeProvider>;
+```
+
+`agulFormToolkit({ name, description, disabled })` overrides the defaults; `agulFormHumanTool()` returns the single tool
+if you build the toolkit yourself. The call shows a loader while the arguments stream in, the form while it waits for
+the user, and the form read-only with the sent values once answered. A second submit while the first is in flight is
+dropped.
+
+The model's schema is untrusted: it is cleaned with `cleanFormSchema`. When nothing drawable is left, the call answers
+once with an error result, so the model can try again; a render error is caught the same way.
+
+AGUL does not import assistant-ui: the tool object only has the fields a toolkit human tool reads. It was written and
+type-checked against `@assistant-ui/react` 0.15.38 types, but not yet run in a real assistant-ui app.
+
 Guides: [sign-in and access control](https://github.com/AIKitLLC/Adaptive-Generative-UI-Library-AGUL/blob/main/docs/auth.md),
 [UI decisions](https://github.com/AIKitLLC/Adaptive-Generative-UI-Library-AGUL/blob/main/docs/ui-decisions.md).
 
