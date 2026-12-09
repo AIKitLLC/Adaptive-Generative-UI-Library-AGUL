@@ -56,4 +56,6 @@ Changes that affect a published package need a changeset. Run `npm run changeset
 
 Follow the checklist in [.github/PULL_REQUEST_TEMPLATE.md](.github/PULL_REQUEST_TEMPLATE.md): the build must pass, tests must pass, typecheck must pass, and the summary must say what changed and why. Link the issue your PR closes.
 
+Every pull request needs a **Before / After** section. AGUL is a UI library, so reviewers and users need to see what changed, and green tests do not prove the UI is right. Add a screenshot or short GIF of the same screen before and after your change. For a new screen, write "Before: n/a (new screen)". If the PR changes no UI, write "No UI change" and give the reason in one line instead of leaving the section empty; reviewers check that claim against the diff. Dragging images into the PR description or a comment is the easiest way to attach them.
+
 For larger changes, open an issue first so the approach can be discussed before you build it.
