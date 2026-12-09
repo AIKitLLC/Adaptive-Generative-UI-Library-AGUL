@@ -18,6 +18,7 @@ import {
   withDecisionCache,
   parseOpenAPI,
   parseOpenAPISync,
+  trimTrailingSlashes,
   parseJsonSchema,
   wrapJsonSchemaAsOpenAPI,
   type AccessGrants,
@@ -430,7 +431,7 @@ function useMountPath(embedded: boolean): string {
   const { pathname } = useLocation();
   const splat = useParams()['*'];
   if (!embedded || splat === undefined) return '';
-  return pathname.slice(0, pathname.length - splat.length).replace(/\/+$/, '');
+  return trimTrailingSlashes(pathname.slice(0, pathname.length - splat.length));
 }
 
 function relative(path: string): string {
@@ -439,7 +440,7 @@ function relative(path: string): string {
 
 function resolveAgainst(url: string, specUrl: string): string {
   if (/^[a-z][a-z\d+.-]*:\/\//i.test(url) || typeof window === 'undefined') return url;
-  return new URL(url || '.', new URL(specUrl, window.location.href)).toString().replace(/\/+$/, '');
+  return trimTrailingSlashes(new URL(url || '.', new URL(specUrl, window.location.href)).toString());
 }
 
 /** Relative sign-in URLs in `securitySchemes` are relative to the spec document, like `servers`. */

@@ -8,6 +8,7 @@ import type {
 } from './types.js';
 import { getRequestSchema, getResponseSchema } from './parser.js';
 import { dereferenceSchema, findListRows, isPrimitiveSchema } from './schema.js';
+import { PATH_PARAM, trimTrailingSlashes } from './text.js';
 
 export interface ResourceOperation {
   method: HttpMethod;
@@ -57,16 +58,16 @@ interface EndpointGroup {
   idParam?: string;
 }
 
-const ITEM_SUFFIX = /\/\{([^}]+)\}$/;
+const ITEM_SUFFIX = /\/\{([^{}]+)\}$/;
 const STATIC_LAST_SEGMENT = /\/[^/{}]+$/;
 
 /** Grouping key for an API path: no trailing slash (Django REST) or format suffix (`/calls.json`). */
 function normalizePath(apiPath: string): string {
-  return apiPath.replace(/\/+$/, '').replace(/\.(json|xml)$/i, '') || '/';
+  return trimTrailingSlashes(apiPath).replace(/\.(json|xml)$/i, '') || '/';
 }
 
 export function toRouterPath(apiPath: string): string {
-  return apiPath.replace(/\{([^}]+)\}/g, ':$1');
+  return apiPath.replace(PATH_PARAM, ':$1');
 }
 
 function groupEndpoints(endpoints: ParsedEndpoint[]): Map<string, EndpointGroup> {

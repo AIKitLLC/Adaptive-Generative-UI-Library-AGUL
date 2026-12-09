@@ -15,3 +15,4 @@ export * from './widgets.js';
 export * from './form-tool.js';
 export * from './form-tool-schema.js';
 export * from './form-values-budget.js';
+export { trimTrailingSlashes } from './text.js';

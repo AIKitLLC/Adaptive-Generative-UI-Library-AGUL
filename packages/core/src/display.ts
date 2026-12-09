@@ -50,6 +50,9 @@ const ISO_DATETIME = /^\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}/;
 const HTTP_URL = /^https?:\/\//i;
 const IMAGE_EXT = /\.(jpe?g|png|gif|bmp|svg|webp|avif)(\?.*)?$/i;
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+/** Longest URL still checked for an image extension, and longest email address (RFC 5321 allows 254). */
+const MAX_GUESSED_URL = 2048;
+const MAX_EMAIL = 320;
 
 const isDateName = (name: string): boolean => DATE_NAME.test(name) || AT_NAME.test(name);
 const isPrimitiveType = (type: unknown): boolean => type === 'string' || type === 'number' || type === 'integer' || type === 'boolean';
@@ -98,8 +101,9 @@ function fromValue(value: unknown): DisplayKind {
   if (Array.isArray(value)) return value.every((item) => typeof item !== 'object' || item === null) ? 'tags' : 'json';
   if (typeof value === 'object') return 'json';
   const text = String(value);
-  if (HTTP_URL.test(text)) return IMAGE_EXT.test(text) ? 'image' : 'url';
-  if (EMAIL.test(text)) return 'email';
+  // length caps first: IMAGE_EXT and EMAIL backtrack, and an API value can be huge
+  if (HTTP_URL.test(text)) return text.length <= MAX_GUESSED_URL && IMAGE_EXT.test(text) ? 'image' : 'url';
+  if (text.length <= MAX_EMAIL && EMAIL.test(text)) return 'email';
   return 'text';
 }
 
