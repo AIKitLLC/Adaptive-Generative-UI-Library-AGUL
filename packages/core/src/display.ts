@@ -6,6 +6,7 @@
  * the field name, then the value itself.
  */
 import type { SchemaObject } from './types.js';
+import { hasFileExtension } from './text.js';
 
 export type DisplayKind =
   | 'text'
@@ -48,8 +49,10 @@ const AT_NAME = /[a-z]At$/;
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
 const ISO_DATETIME = /^\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}/;
 const HTTP_URL = /^https?:\/\//i;
-const IMAGE_EXT = /\.(jpe?g|png|gif|bmp|svg|webp|avif)(\?.*)?$/i;
+const IMAGE_EXT = /\.(jpe?g|png|gif|bmp|svg|webp|avif)$/i;
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+/** Longest email address still checked (RFC 5321 allows 254). Why: EMAIL backtracks on a huge value. */
+const MAX_EMAIL = 320;
 
 const isDateName = (name: string): boolean => DATE_NAME.test(name) || AT_NAME.test(name);
 const isPrimitiveType = (type: unknown): boolean => type === 'string' || type === 'number' || type === 'integer' || type === 'boolean';
@@ -98,8 +101,8 @@ function fromValue(value: unknown): DisplayKind {
   if (Array.isArray(value)) return value.every((item) => typeof item !== 'object' || item === null) ? 'tags' : 'json';
   if (typeof value === 'object') return 'json';
   const text = String(value);
-  if (HTTP_URL.test(text)) return IMAGE_EXT.test(text) ? 'image' : 'url';
-  if (EMAIL.test(text)) return 'email';
+  if (HTTP_URL.test(text)) return hasFileExtension(text, IMAGE_EXT) ? 'image' : 'url';
+  if (text.length <= MAX_EMAIL && EMAIL.test(text)) return 'email';
   return 'text';
 }
 
