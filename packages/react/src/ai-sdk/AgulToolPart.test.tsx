@@ -1,0 +1,59 @@
+import { describe, it, expect } from 'vite-plus/test';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { App } from 'antd';
+import { AgulToolPart } from './AgulToolPart.js';
+import type { AiSdkToolPart } from './tool-part.js';
+
+const input = {
+  title: 'Request a day off',
+  description: 'Pick the day.',
+  submitLabel: 'Send request',
+  schema: {
+    type: 'object',
+    properties: {
+      date: { type: 'string', format: 'date', title: 'Day' },
+      reason: { type: 'string', enum: ['sick', 'family'], title: 'Reason' },
+    },
+    required: ['date'],
+  },
+};
+
+const render = (part: AiSdkToolPart) =>
+  renderToStaticMarkup(
+    <App>
+      <AgulToolPart part={part} addToolOutput={() => undefined} />
+    </App>,
+  );
+
+describe('AgulToolPart', () => {
+  it('draws the form with title, fields and submit label', () => {
+    const html = render({ type: 'tool-agul_form', toolCallId: 'c1', state: 'input-available', input });
+    expect(html).toContain('data-state="form"');
+    expect(html).toContain('Request a day off');
+    expect(html).toContain('Pick the day.');
+    expect(html).toContain('Day');
+    expect(html).toContain('Reason');
+    expect(html).toContain('Send request');
+  });
+
+  it('shows the answered form as sent', () => {
+    const html = render({ type: 'tool-agul_form', toolCallId: 'c1', state: 'output-available', input, output: { date: '2026-12-10' } });
+    expect(html).toContain('data-state="answered"');
+    expect(html).toContain('Sent');
+    expect(html).not.toContain('Send request');
+  });
+
+  it('shows a loader while streaming and an alert on error', () => {
+    expect(render({ type: 'tool-agul_form', toolCallId: 'c1', state: 'input-streaming' })).toContain('data-state="streaming"');
+    const error = render({ type: 'tool-agul_form', toolCallId: 'c1', state: 'output-error', errorText: 'Tool failed' });
+    expect(error).toContain('data-state="error"');
+    expect(error).toContain('Tool failed');
+  });
+
+  it('draws nothing for other tools', () => {
+    expect(render({ type: 'tool-weather', toolCallId: 'c2', state: 'input-available', input: {} })).toBe(
+      render({ type: 'tool-weather', toolCallId: 'c3', state: 'output-available' }),
+    );
+    expect(render({ type: 'tool-weather', toolCallId: 'c2', state: 'input-available', input: {} })).not.toContain('agul-tool-part');
+  });
+});
