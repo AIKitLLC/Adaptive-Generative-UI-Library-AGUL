@@ -1,4 +1,4 @@
-import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
+import { McpServer } from '@modelcontextprotocol/server';
 import { registerGenerateFromJsonSchema } from './tools/generate-from-json-schema.js';
 import { registerGenerateFromOpenApi } from './tools/generate-from-openapi.js';
 import { registerAgulView } from './view/resource.js';

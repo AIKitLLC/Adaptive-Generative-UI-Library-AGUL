@@ -1,6 +1,5 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vite-plus/test';
-import { Client } from '@modelcontextprotocol/sdk/client/index.js';
-import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
+import { Client, InMemoryTransport } from '@modelcontextprotocol/client';
 import { createAGULMcpServer } from './server.js';
 
 const ok = (schema: object) => ({ '200': { description: 'OK', content: { 'application/json': { schema } } } });

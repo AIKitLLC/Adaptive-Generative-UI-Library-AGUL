@@ -1,4 +1,4 @@
-import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
+import { StdioServerTransport } from '@modelcontextprotocol/server/stdio';
 import { createAGULMcpServer } from '../server.js';
 
 /** Runs AGUL over stdio: how Claude Desktop, Cursor and VS Code start a local MCP server. */
