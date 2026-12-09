@@ -23,6 +23,7 @@
     "build": "vp pack && node scripts/build-view.mjs && tsc -p tsconfig.build.json",
     "dev": "vp pack --watch",
     "typecheck": "tsc --noEmit",
+    "lint": "vp lint src",
     "test": "vp test run",
     "test:watch": "vp test",
     "start": "node dist/cli.js"

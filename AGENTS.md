@@ -35,7 +35,7 @@ npm run swarm:next   # pick next unassigned swarm task
 1. **Pick task**: `npm run swarm:next` or `gh issue list --label swarm`
 2. **Branch**: `feat/issue-<number>-<short-slug>`
 3. **Implement**: smallest safe diff, match existing conventions
-4. **Verify**: `npm run build && npm run test && npm run test:e2e && npm run typecheck`
+4. **Verify**: `npm run build && npm run test && npm run test:e2e && npm run typecheck && npm run lint`
 5. **PR**: `gh pr create` with `Closes #<number>` in body
 6. **Autopilot**: fix CI + review comments before merge
 
