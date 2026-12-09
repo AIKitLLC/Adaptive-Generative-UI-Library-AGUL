@@ -16,6 +16,8 @@
     "cf:types": "wrangler types worker/worker-configuration.d.ts"
   },
   "dependencies": {
+    "@a2ui/react": "0.17.0",
+    "@a2ui/web_core": "0.17.0",
     "@aikitstudio/agul-core": "0.1.1",
     "@aikitstudio/agul-react": "0.1.1",
     "@ant-design/icons": "^6.3.4",
