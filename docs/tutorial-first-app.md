@@ -74,10 +74,15 @@ npm run dev
 ```
 
 Open <http://localhost:5173/admin>. The Petstore document has three tags, and the sidebar shows
-one group for each: **pet**, **store** and **user**.
+one group for each: **Pet**, **Store** and **User**.
+
+The hosted Petstore is a shared public demo: pets you create or delete are visible to everyone,
+and its data can be reset at any time. Do not enter real data.
 
 - **pet** opens a table of pets from `GET /pet/findByStatus`. **Create New** opens a form built
-  from the `Pet` schema. A row opens the detail page, with **Edit** and **Delete** actions.
+  from the `Pet` schema. A row opens the detail page, with **Edit** and **Delete** actions. A few Petstore operations use
+  `formData`/multipart bodies (`POST /pet/{petId}` and `POST /pet/{petId}/uploadImage`). AGUL sends
+  JSON today, so those action forms fail; that is a known gap, not a broken setup.
 - **store** shows `GET /store/inventory` as a key/value page, plus the order operations as
   action forms.
 - **user** has the login, logout and user operations as action forms.
