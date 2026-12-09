@@ -58,9 +58,12 @@ function AgulFormView({ context }: { context: ComponentContext }): React.ReactEl
   const written = React.useRef<string>(undefined);
   // one guard per mount, so a double click or a second Enter sends the form once
   const [send] = React.useState(() => oncePerFlight((run: () => Promise<void>) => run()));
+  // the values the agent last stored, not the rows the user added while editing
+  const [agentValues, setAgentValues] = React.useState<unknown>(stored);
   const drawn = props.ok ? { ...schemaDefaults(props.schema), ...initialValues(stored) } : undefined;
   // a list draws one row of inputs per stored value: too many would freeze the page (see formFitsBudget)
-  const errorText = props.ok ? (formFitsBudget(props.schema, drawn) ? undefined : TOO_LARGE) : props.message;
+  const fits = !props.ok || formFitsBudget(props.schema, { ...schemaDefaults(props.schema), ...initialValues(agentValues) });
+  const errorText = props.ok ? (fits ? undefined : TOO_LARGE) : props.message;
 
   React.useEffect(() => {
     if (errorText) reportOnce(context, errorText);
@@ -69,11 +72,16 @@ function AgulFormView({ context }: { context: ComponentContext }): React.ReactEl
   // the agent may fill the data model after the form is drawn: show what it wrote, not our own echo
   const storedJson = JSON.stringify(stored ?? null);
   React.useEffect(() => {
-    if (errorText || storedJson === written.current || stored === undefined) return;
+    if (storedJson === written.current || stored === undefined) return;
+    setAgentValues(stored);
+    // the alert is up, so no form is mounted: the next form starts from `drawn`
+    if (errorText) return;
+    // too many rows: the next render shows the alert, so the rows are never drawn
+    if (props.ok && !formFitsBudget(props.schema, { ...schemaDefaults(props.schema), ...initialValues(stored) })) return;
     form.setFieldsValue(initialValues(stored));
-    // `storedJson` stands for `stored`
+    // `storedJson` stands for `stored`; the schema and the alert are read again on every agent update
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [form, storedJson, errorText]);
+  }, [form, storedJson]);
 
   if (!props.ok || errorText) return <FormError message={errorText ?? 'The form cannot be drawn.'} />;
 

@@ -83,4 +83,11 @@ describe('cleanFormSchema', () => {
     expect(cleaned?.properties?.few?.default).toEqual(['a', 'b']);
     expect(cleaned?.properties?.many?.default).toHaveLength(500);
   });
+
+  it('cuts an x-agul list such as x-agul-choices to the enum limit', () => {
+    const choices = Array.from({ length: 5000 }, (_, i) => ({ value: `c${i}`, label: `Choice ${i}` }));
+    const cleaned = cleanFormSchema({ properties: { pick: { type: 'string', 'x-agul-choices': choices, 'x-agul-widget': 'cards' } } });
+    expect(cleaned?.properties?.pick?.['x-agul-choices']).toHaveLength(500);
+    expect(cleaned?.properties?.pick?.['x-agul-widget']).toBe('cards');
+  });
 });

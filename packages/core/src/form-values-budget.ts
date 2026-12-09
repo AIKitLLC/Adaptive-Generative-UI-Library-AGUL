@@ -10,7 +10,7 @@
  */
 import type { SchemaObject } from './types.js';
 
-/** Most inputs, list rows included, a form drawn from untrusted values may have. */
+/** Most inputs, list rows and fieldsets together, a form drawn from untrusted values may have. */
 export const FORM_MAX_DRAWN_FIELDS = 1000;
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
@@ -30,7 +30,8 @@ function countObject(schema: SchemaObject, value: unknown, limit: number): numbe
 }
 
 function countField(schema: SchemaObject, value: unknown, limit: number): number {
-  if (isObjectSchema(schema)) return schema.properties ? countObject(schema, value, limit) : 0;
+  // a nested object draws its own fieldset and legend, even with no fields inside
+  if (isObjectSchema(schema)) return schema.properties ? 1 + countObject(schema, value, limit - 1) : 0;
   if (schema.type === 'array' && isObjectSchema(schema.items)) {
     const items = schema.items as SchemaObject;
     if (!items.properties || !Array.isArray(value)) return 1;

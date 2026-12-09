@@ -40,4 +40,11 @@ describe('formFitsBudget', () => {
     expect(formFitsBudget(schema, { tags: Array.from({ length: 500 }, () => 'a') })).toBe(true);
     expect(formFitsBudget(schema, { tags: Array.from({ length: FORM_MAX_DRAWN_FIELDS }, () => 'a') })).toBe(false);
   });
+
+  it('counts the fieldset of every nested object, empty ones included', () => {
+    const empties = Object.fromEntries(Array.from({ length: 199 }, (_, i) => [`o${i}`, { type: 'object', properties: {} }]));
+    const wide: SchemaObject = { type: 'object', properties: { rows: { type: 'array', items: { type: 'object', properties: empties } } } };
+    expect(formFitsBudget(wide, { rows: Array.from({ length: 998 }, () => ({})) })).toBe(false);
+    expect(formFitsBudget(wide, { rows: [{}, {}] })).toBe(true);
+  });
 });

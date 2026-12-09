@@ -64,7 +64,8 @@ function cleanSchema(value: unknown, depth: number, budget: Budget): SchemaObjec
   }
   if (isPrimitive(value.default)) out.default = value.default;
   for (const [key, extension] of Object.entries(value)) {
-    if (key.startsWith('x-agul-')) out[key as `x-${string}`] = extension;
+    // a list such as `x-agul-choices` draws one card per entry, so it gets the enum limit
+    if (key.startsWith('x-agul-')) out[key as `x-${string}`] = Array.isArray(extension) ? extension.slice(0, MAX_ENUM) : extension;
   }
 
   if (isRecord(value.properties)) {

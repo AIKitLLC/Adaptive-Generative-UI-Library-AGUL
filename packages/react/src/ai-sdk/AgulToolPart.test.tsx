@@ -73,8 +73,12 @@ describe('AgulToolPart', () => {
     const answered = render({ type: 'tool-agul_form', toolCallId: 'c9', state: 'output-available', input: { schema }, output: { rows: Array.from({ length: 5000 }, () => ({})) } });
     expect(answered).toContain('data-state="too-large"');
     expect(answered).not.toContain('Cell A');
-    const pending = render({ type: 'tool-agul_form', toolCallId: 'c9', state: 'input-available', input: { schema: { ...schema, properties: { rows: { ...schema.properties.rows, default: Array.from({ length: 5000 }, () => 0) } } } } });
+    // three tag lists of 500 defaults each pass the cleaner but not the budget: the form starts empty
+    const tags = (title: string) => ({ type: 'array', title, items: { type: 'string' }, default: Array.from({ length: 500 }, (_, i) => `t${i}`) });
+    const pending = render({ type: 'tool-agul_form', toolCallId: 'c9', state: 'input-available', input: { schema: { type: 'object', properties: { a: tags('A'), b: tags('B'), c: tags('C') } } } });
     expect(pending).toContain('data-state="form"');
-    expect(pending).not.toContain('Cell A');
+    expect(pending).not.toContain('t499');
+    const one = render({ type: 'tool-agul_form', toolCallId: 'c9', state: 'input-available', input: { schema: { type: 'object', properties: { a: tags('A') } } } });
+    expect(one).toContain('t499');
   });
 });
