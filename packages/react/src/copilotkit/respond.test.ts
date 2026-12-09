@@ -20,6 +20,24 @@ describe('respond', () => {
     expect(calls).toEqual([{ date: '2026-12-10' }]);
   });
 
+  it('never answers twice, even after the first answer finished', async () => {
+    const calls: unknown[] = [];
+    const send = oncePerFlight((values: Record<string, unknown>) => respondWithValues(async (r) => void calls.push(r), values));
+    expect(await send({ a: 1 })).toBe(true);
+    expect(await send({ a: 2 })).toBe(false);
+    expect(calls).toEqual([{ a: 1 }]);
+  });
+
+  it('lets the user retry after a failed answer', async () => {
+    let fail = true;
+    const send = oncePerFlight(async () => {
+      if (fail) throw new Error('offline');
+    });
+    await expect(send()).rejects.toThrow('offline');
+    fail = false;
+    expect(await send()).toBe(true);
+  });
+
   it('fails clearly when the call no longer waits', async () => {
     await expect(respondWithValues(undefined, { a: 1 })).rejects.toThrow('no longer waiting');
   });

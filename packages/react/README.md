@@ -145,6 +145,10 @@ but the page still has to build that form. `@aikitstudio/agul-react/copilotkit` 
 tool as the AI SDK adapter: the agent sends a JSON Schema, AGUL draws the whole form, and the submitted values go back
 as the tool result. One hook call, no form code per tool.
 
+```bash
+npm install @aikitstudio/agul-react @copilotkit/react-core antd @ant-design/icons axios dayjs swr react-router-dom
+```
+
 ```tsx
 import { useHumanInTheLoop } from '@copilotkit/react-core/v2';
 import { agulFormTool } from '@aikitstudio/agul-react/copilotkit';
