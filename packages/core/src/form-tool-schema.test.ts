@@ -56,4 +56,12 @@ describe('cleanFormSchema', () => {
     expect(Object.keys(cleaned?.properties ?? {})).toEqual(['__proto__']);
     expect(({} as Record<string, unknown>).title).toBeUndefined();
   });
+
+  it('drops a pattern that could freeze the tab, and keeps a safe one', () => {
+    const cleaned = cleanFormSchema({
+      properties: { slow: { type: 'string', pattern: '^(a+)+$' }, ok: { type: 'string', pattern: '^[A-Z]{3}$' } },
+    });
+    expect(cleaned?.properties?.slow).toEqual({ type: 'string' });
+    expect(cleaned?.properties?.ok).toEqual({ type: 'string', pattern: '^[A-Z]{3}$' });
+  });
 });
