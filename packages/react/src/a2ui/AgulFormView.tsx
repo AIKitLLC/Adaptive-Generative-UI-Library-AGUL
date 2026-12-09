@@ -10,7 +10,7 @@ import type { ComponentContext } from '@a2ui/web_core/v1_0';
 import { renderSchemaFields, schemaDefaults } from '../components/FormView.js';
 import { useAgulPlugins } from '../plugins/PluginContext.js';
 import { ToolPartBoundary } from '../ai-sdk/ToolPartBoundary.js';
-import { initialValues, plainValues, readAgulFormProps } from './form-props.js';
+import { initialValues, mergeValues, readAgulFormProps } from './form-props.js';
 import { oncePerFlight, submitAgulForm } from './submit.js';
 import { useDynamicText, useDynamicValue } from './use-dynamic.js';
 
@@ -79,8 +79,9 @@ function AgulFormView({ context }: { context: ComponentContext }): React.ReactEl
       setSending(true);
       setFailure(undefined);
       try {
-        written.current = JSON.stringify(plainValues(values));
-        await submitAgulForm(context, path, action, values);
+        const merged = mergeValues(stored, values);
+        written.current = JSON.stringify(merged);
+        await submitAgulForm(context, path, action, merged);
       } catch (error) {
         setFailure(error instanceof Error && error.message ? error.message : 'Sending the form failed. Try again.');
       } finally {
@@ -89,7 +90,7 @@ function AgulFormView({ context }: { context: ComponentContext }): React.ReactEl
     });
 
   const onValuesChange = (_: unknown, all: unknown) => {
-    const values = plainValues(all);
+    const values = mergeValues(stored, all);
     written.current = JSON.stringify(values);
     try {
       context.dataContext.set(path, values);

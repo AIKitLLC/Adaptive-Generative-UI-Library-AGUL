@@ -10,4 +10,4 @@ New entry point `@aikitstudio/agul-react/a2ui`:
 - `createAgulCatalog({ id, base, components, functions })` to use `AgulForm` alone (`AGUL_CATALOG_ID`) or next to the basic catalog, `agulFormDefinition()` for the agent's prompt, plus `AgulFormApi`, `readAgulFormProps` and `submitAgulForm` for custom hosts.
 - `@a2ui/react` and `@a2ui/web_core` `^0.17` and `zod` (`^3.25.76 || ^4`, for `zod/v3`) are optional peer dependencies, needed only for this entry point.
 
-Known risk: `@a2ui/*` 0.17 depend on zod 3, which has advisory GHSA-mrhx-c7xc-m3w5 (memory use on oversized constrained collections) with no zod 3 fix. Every A2UI host already carries it through `@a2ui/*`; AGUL adds none of its own, since the A2UI packages are optional peers and not bundled.
+Known risk: `@a2ui/*` 0.17 depend on zod 3, which has advisory GHSA-mrhx-c7xc-m3w5 (memory use on oversized constrained collections) with no zod 3 fix. Every A2UI host already carries it through `@a2ui/*`. AGUL ships no zod and bundles no A2UI code (they are optional peers; zod 3 is only a dev dependency, to match the A2UI types), and its own schema adds no size-capped checks, so it does not widen that exposure.

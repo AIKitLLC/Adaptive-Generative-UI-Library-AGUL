@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vite-plus/test';
 import { basicCatalog } from '@a2ui/web_core/catalogs/basic/v1';
-import { bindingPath, initialValues, plainValues, readAgulFormProps } from './form-props.js';
+import { bindingPath, initialValues, mergeValues, plainValues, readAgulFormProps } from './form-props.js';
 import { AGUL_CATALOG_ID, agulFormDefinition, createAgulCatalog } from './index.js';
 
 const schema = { type: 'object', properties: { name: { type: 'string' } } };
@@ -58,5 +58,28 @@ describe('createAgulCatalog', () => {
     expect(definition).toContain('"value"');
     expect(definition).toContain('"action"');
     expect(definition).toContain('DataBinding');
+  });
+});
+
+describe('mergeValues', () => {
+  it('keeps stored keys the form does not draw', () => {
+    expect(mergeValues({ id: 42, name: 'a' }, { name: 'b' })).toEqual({ id: 42, name: 'b' });
+  });
+
+  it('drops a field the user cleared', () => {
+    expect(mergeValues({ id: 42, name: 'a' }, { name: undefined })).toEqual({ id: 42 });
+  });
+
+  it('starts empty when nothing usable is stored', () => {
+    expect(mergeValues('x', { name: 'b' })).toEqual({ name: 'b' });
+    expect(mergeValues(undefined, null)).toEqual({});
+  });
+});
+
+describe('forbidden value paths', () => {
+  it('refuses paths the data model would reject on submit', () => {
+    for (const path of ['/__proto__', '/constructor/x', '/a/prototype']) {
+      expect(readAgulFormProps({ schema, value: { '@path': path }, action }).ok).toBe(false);
+    }
   });
 });

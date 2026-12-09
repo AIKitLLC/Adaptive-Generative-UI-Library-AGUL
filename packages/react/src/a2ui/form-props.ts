@@ -23,6 +23,9 @@ export function bindingPath(value: unknown): string | undefined {
   return typeof path === 'string' && path !== '' ? path : undefined;
 }
 
+// the data model refuses these on write, so a form bound to one could never be sent
+const FORBIDDEN_SEGMENTS = new Set(['__proto__', 'constructor', 'prototype']);
+
 export function readAgulFormProps(properties: unknown): AgulFormProps {
   if (!isRecord(properties)) return { ok: false, message: 'The form has no properties.' };
   const schema = cleanFormSchema(properties.schema);
@@ -31,6 +34,9 @@ export function readAgulFormProps(properties: unknown): AgulFormProps {
   }
   const valuePath = bindingPath(properties.value);
   if (!valuePath) return { ok: false, message: 'The form needs `value`, a data binding such as {"@path": "/form"}.' };
+  if (valuePath.split('/').some((segment) => FORBIDDEN_SEGMENTS.has(segment))) {
+    return { ok: false, message: 'The form `value` path uses a name the data model refuses.' };
+  }
   if (!isRecord(properties.action)) return { ok: false, message: 'The form needs an `action` to send its values.' };
   return { ok: true, schema, valuePath, action: properties.action };
 }
@@ -51,4 +57,13 @@ export function plainValues(values: unknown): Record<string, unknown> {
 /** The object at the form's path, used as the form's starting values. Anything else starts empty. */
 export function initialValues(value: unknown): Record<string, unknown> {
   return isRecord(value) ? plainValues(value) : {};
+}
+
+/**
+ * The form's values laid over what the agent stored at its path. Why: antd only returns the fields
+ * it drew, so writing them alone would drop keys the schema does not show, such as an `id`. A field
+ * the user cleared still overrides the stored value and is then dropped.
+ */
+export function mergeValues(stored: unknown, values: unknown): Record<string, unknown> {
+  return plainValues({ ...initialValues(stored), ...(isRecord(values) ? values : {}) });
 }

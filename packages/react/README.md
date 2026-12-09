@@ -93,7 +93,7 @@ CRUD form has to lay out, bind and wire every field. `@aikitstudio/agul-react/a2
 one JSON Schema, AGUL draws the form, and the submitted object comes back as an A2UI action.
 
 ```bash
-npm install @aikitstudio/agul-react @a2ui/react@^0.17 @a2ui/web_core@^0.17 zod antd @ant-design/icons dayjs
+npm install @aikitstudio/agul-react @a2ui/react@^0.17 @a2ui/web_core@^0.17 zod antd @ant-design/icons dayjs axios swr react-router-dom
 ```
 
 Host: put `AgulForm` in the catalog the processor uses. `base` keeps the basic catalog's components, functions and
