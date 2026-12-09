@@ -88,13 +88,16 @@ function AgulFormView({ context }: { context: ComponentContext }): React.ReactEl
   const [send] = React.useState(() => oncePerFlight((run: () => Promise<void>) => run()));
   // the values the agent last stored, not the rows the user added while editing
   const [agentValues, setAgentValues] = React.useState<unknown>(stored);
-  // a new form starts from the counted values; `FormBody` checks a newer agent value before showing it
-  const drawn = props.ok ? { ...schemaDefaults(props.schema), ...initialValues(agentValues) } : undefined;
   // a list draws one row of inputs per stored value: too many would freeze the page (see formFitsBudget)
   const fitsWith = (values: unknown) =>
     !props.ok || formFitsBudget(props.schema, { ...schemaDefaults(props.schema), ...initialValues(values) });
   const storedJson = JSON.stringify(stored ?? null);
   const fits = fitsWith(agentValues);
+  // a new form starts from the latest value when it fits (it may be the user's own edits), else from the
+  // counted agent value; `FormBody` checks a newer agent value before showing it
+  const drawn = props.ok
+    ? { ...schemaDefaults(props.schema), ...initialValues(fitsWith(stored) ? stored : agentValues) }
+    : undefined;
   const errorText = props.ok ? (fits ? undefined : TOO_LARGE) : props.message;
 
   React.useEffect(() => {
