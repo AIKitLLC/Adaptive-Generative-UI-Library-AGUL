@@ -12,10 +12,10 @@ root**. The table gives the short form; each section below has a YAML example.
 | `x-agul-chat` | operation | object: `messageField` (required), `historyField`, `sessionField`, `replyPath` | Which body fields carry the message, the history, the conversation id, and where the reply text is | Chat is detected from the operation; no field mapping is assumed | [`decisions.ts`](../packages/core/src/decisions.ts) |
 | `x-agul-stream` | operation | `sse`, `ndjson`, `text`, `none`, `ag-ui`, `ai-sdk` | How a streaming reply is read | AI SDK header, then the response content type | [`stream-format.ts`](../packages/core/src/stream-format.ts) |
 | `x-agul-display` | schema, property | `text`, `number`, `currency`, `percent`, `date`, `datetime`, `status`, `boolean`, `email`, `url`, `image`, `tags`, `json`; or `{ kind, currency, scale }` | How a value is formatted | `format`, then the field name, then the value | [`display.ts`](../packages/core/src/display.ts) |
-| `x-agul-present` | schema (record or row) | `stats`, `cards`, `timeline`, `table`, `record` | The presentation of a list or a record | The planner picks from the shape of the data | [`present.ts`](../packages/core/src/present.ts) |
-| `x-agul-widget` | schema, property | `choice-cards`, `score-meter`, `progress-xp`; a host plugin can match any other string | Which field widget draws the value | The control for the schema `type`/`format` | [`registry.ts`](../packages/react/src/plugins/registry.ts), [`game-widgets.tsx`](../packages/react/src/plugins/game-widgets.tsx) |
+| `x-agul-present` | row schema: `cards`, `timeline`, `table`; record schema: `stats`, `record` | The presentation of a list or a record | The planner picks from the shape of the data | [`present.ts`](../packages/core/src/present.ts) |
+| `x-agul-widget` | schema, property | `choice-cards`, `score-meter`, `progress-xp`; a host plugin can match any other string | Which field widget draws the value. The three built-ins need `gameWidgetPlugins` in the renderer's `plugins` prop | The control for the schema `type`/`format` | [`registry.ts`](../packages/react/src/plugins/registry.ts), [`game-widgets.tsx`](../packages/react/src/plugins/game-widgets.tsx) |
 | `x-agul-choices` | property (enum), or `items` of an array | array of `{ value, label, description?, icon? }` | Labels, descriptions and icons for the options | The enum values, each labelled with its own text | [`widgets.ts`](../packages/core/src/widgets.ts) |
-| `x-agul-submit` | operation | string | Text of the submit button | `Run` | [`decisions.ts`](../packages/core/src/decisions.ts) |
+| `x-agul-submit` | action operation (also used by chat forms) | string | Text of the submit button | `Run` | [`decisions.ts`](../packages/core/src/decisions.ts) |
 | `x-agul-flow` | operation, with `x-agul-view: flow` | object: `id`, `role` (`start` or `answer`), `stepPath` | Pairs the start and answer operations of a server-driven flow | The operation is not part of a flow | [`flow.ts`](../packages/core/src/flow.ts) |
 | `x-agul-layout` | object schema | `wizard` | Draws the object as a wizard instead of a flat form | A flat form | [`schema-extensions.ts`](../packages/react/src/plugins/schema-extensions.ts) |
 | `x-agul-steps` | object schema, with `x-agul-layout: wizard` | array of `{ title, fields: [name], description? }` | The steps of the wizard and the fields in each step | No wizard; the layout value alone does nothing | [`schema-extensions.ts`](../packages/react/src/plugins/schema-extensions.ts) |
@@ -36,7 +36,11 @@ paths:
     get:
       operationId: listPets
       x-agul-view: crud          # crud | action | chat | hidden
-      x-agul-submit: Find pets   # button text, default "Run"
+  /pets/search:
+    post:
+      operationId: searchPets
+      x-agul-view: action
+      x-agul-submit: Find pets   # button text on action pages, default "Run"
   /chat:
     post:
       operationId: sendMessage
@@ -49,9 +53,10 @@ paths:
         replyPath: reply.text
 ```
 
-`x-agul-chat.messageField` is required. A missing or non-string value makes the whole binding invalid, and the
-chat page falls back to its usual field names. `x-agul-stream` accepts only the listed values; an unknown value
-is ignored, then the AI SDK response header and the response content type decide.
+`x-agul-chat.messageField` must be a string. An empty or missing value is ignored and the field detected from
+the request body is kept. If no binding has a message field, an operation pinned to `chat` becomes an action
+page. `x-agul-stream` accepts only the listed values; an unknown value is ignored, then the AI SDK response
+header and the response content type decide.
 
 ## Display and presentation
 
@@ -91,10 +96,9 @@ components:
           enum: [pasta, curry, soup]
           x-agul-widget: choice-cards
           x-agul-choices:
-            - value: pasta
-              label: Pasta
-              description: Ten minutes
-              icon: pasta
+            - { value: pasta, label: Pasta, description: Ten minutes, icon: pasta }
+            - { value: curry, label: Curry }
+            - { value: soup, label: Soup }
         energy:
           type: number
           minimum: 0
@@ -115,9 +119,18 @@ components:
             - { min: 85, label: Great, tone: positive }
 ```
 
-A declared choice outside the property's `enum` is dropped, because the server would reject it. If no choice is
-valid, the enum values are used. `x-agul-levels` is sorted by `at`, and `x-agul-bands` uses the highest `min`
-the score reaches.
+A valid declared list **replaces** the enum options: add every value the user may pick. A declared choice outside
+the property's `enum` is dropped, because the server would reject it; if no choice is valid, the enum values are
+used. `x-agul-levels` is sorted by `at`, and `x-agul-bands` uses the highest `min` the score reaches.
+
+The three built-in widgets are not registered by default: pass `gameWidgetPlugins` to the renderer, or the field
+falls back to the control for its `type`/`format`.
+
+```tsx
+import { AGULRenderer, gameWidgetPlugins } from '@aikitstudio/agul-react';
+
+<AGULRenderer specUrl="/openapi.json" plugins={gameWidgetPlugins} />
+```
 
 ## Wizards
 
@@ -140,8 +153,9 @@ components:
         avatar: { type: string }
 ```
 
-`x-agul-layout: wizard` needs at least one step with at least one known field. Invalid steps are dropped, and
-without a valid step the schema is drawn as a flat form.
+`x-agul-layout: wizard` is used when `x-agul-steps` has at least one step with a non-empty `fields` array. The
+field names are not checked against the schema, so check them yourself: a step that lists only unknown names is
+kept and draws an empty wizard, which hides the real fields.
 
 ## Flows
 
