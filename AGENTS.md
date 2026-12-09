@@ -129,6 +129,7 @@ An agent may squash-merge its PR into `main` when all of these hold:
 2. Local `npm run build`, `test`, `typecheck`, `lint` and `verify-pack` pass at the PR head (e2e too when the PR touches UI flows and a browser is available).
 3. A review comment on the PR gives the verdict, the evidence for each claim, what was not run, and the WHY. It tags the review agents: `@tony-aikit` for security, `@tuannx` for UX on UI changes.
 4. The PR follows the plan and priority, and has no merge conflict.
+5. The PR body has a Before / After section: screenshots of the same screen before and after, or "No UI change" with a one-line reason. The reviewing sub-agent checks that the screenshots exist and match the diff. Why: AGUL is a UI library, and green tests do not prove the UI is right. When no browser is available to take them, the PR says so and is not merged until someone adds them, unless it is "No UI change".
 
 Still the owner's call, never merged or done by an agent: npm publish, pushing `v*` tags or release config, deploys (GitHub Pages, Cloudflare), secrets, repository permissions or branch protection, anything that costs money, and work off the plan.
 
