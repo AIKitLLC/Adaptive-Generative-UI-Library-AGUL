@@ -11,7 +11,7 @@
 import type { SchemaObject } from './types.js';
 
 /** Most inputs, list rows and fieldsets together, a form drawn from untrusted values may have. */
-export const FORM_MAX_DRAWN_FIELDS = 1000;
+export const FORM_MAX_DRAWN_FIELDS = 500;
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -44,8 +44,15 @@ function countField(schema: SchemaObject, value: unknown, limit: number): number
     return total;
   }
   // a list of plain values draws one tag per value
-  if (schema.type === 'array' && Array.isArray(value)) return Math.max(1, value.length);
-  return 1;
+  if (schema.type === 'array' && Array.isArray(value)) return Math.max(1, value.length, widgetOptions(schema));
+  return Math.max(1, widgetOptions(schema));
+}
+
+/** A widget such as choice cards draws every option at once, where a plain select draws them only when opened. */
+function widgetOptions(schema: SchemaObject): number {
+  if (schema['x-agul-widget'] === undefined) return 0;
+  const length = (list: unknown) => (Array.isArray(list) ? list.length : 0);
+  return Math.max(length(schema.enum), length(schema.items?.enum), length(schema['x-agul-choices']), length(schema.items?.['x-agul-choices']));
 }
 
 /**
