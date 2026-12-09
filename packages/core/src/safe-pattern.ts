@@ -7,18 +7,21 @@
  * out a regex, so unsafe patterns are refused before they run. A refused pattern only removes the
  * client-side format hint; the server still validates.
  *
- * The test is conservative, like `safe-regex`: no backreferences, and no repeated group that itself
- * holds a quantifier or an alternation (star height above one). Some harmless patterns are refused.
+ * The test is conservative, like `safe-regex`: no backreferences, no repeated group that itself holds
+ * a quantifier or an alternation (star height above one), and at most two variable quantifiers. Some
+ * harmless patterns are refused.
  */
 
 /** Longest pattern a model form may use. */
 export const FORM_PATTERN_MAX_LENGTH = 256;
 /**
- * Most variable-length quantifiers (`*`, `+`, `{n,}`, `{n,m}` with m > n) a pattern may hold. Why:
- * adjacent ones over the same characters, such as `\d*\d*\d*\d*`, backtrack polynomially, and
- * enough of them act exponentially even without nesting. Three still allows `\S+@\S+\.\S+`.
+ * Most variable-length quantifiers (`?`, `*`, `+`, `{n,}`, `{n,m}` with m > n) a pattern may hold.
+ * Why: adjacent ones over the same characters, such as `\d*\d*\d*`, backtrack polynomially (three
+ * `\d{0,100}` take about 350 ms on 128 characters), and enough of them act exponentially even without
+ * nesting. With two, the worst case is quadratic and stays in the low milliseconds; `^\+?\d+$` and
+ * `^\S+@\S+$` still fit.
  */
-export const FORM_PATTERN_MAX_QUANTIFIERS = 3;
+export const FORM_PATTERN_MAX_QUANTIFIERS = 2;
 /**
  * Longest value a model form checks against its pattern. `cleanFormSchema` caps the field's
  * `maxLength` at this when it keeps a pattern, so the worst allowed pattern stays fast per keystroke.
@@ -34,7 +37,7 @@ interface Quantifier {
   end: number;
   /** Whether it can repeat its atom more than once. */
   repeats: boolean;
-  /** Whether the repeat count varies (`*`, `+`, `{n,}`, `{n,m}` with m > n). */
+  /** Whether the repeat count varies (`?`, `*`, `+`, `{n,}`, `{n,m}` with m > n). */
   variable: boolean;
 }
 
@@ -42,7 +45,8 @@ interface Quantifier {
 function readQuantifier(pattern: string, i: number): Quantifier | undefined {
   const c = pattern[i];
   if (c === '*' || c === '+') return { end: skipLazy(pattern, i + 1), repeats: true, variable: true };
-  if (c === '?') return { end: skipLazy(pattern, i + 1), repeats: false, variable: false };
+  // `?` repeats nothing but still varies: 28 stacked `\d?` backtrack as badly as `\d*`
+  if (c === '?') return { end: skipLazy(pattern, i + 1), repeats: false, variable: true };
   if (c !== '{') return undefined;
   const match = /^\{(\d+)(,(\d*))?\}/.exec(pattern.slice(i));
   if (!match) return undefined;

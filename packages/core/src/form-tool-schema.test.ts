@@ -64,4 +64,10 @@ describe('cleanFormSchema', () => {
     expect(cleaned?.properties?.slow).toEqual({ type: 'string' });
     expect(cleaned?.properties?.ok).toEqual({ type: 'string', pattern: '^[A-Z]{3}$', maxLength: 128 });
   });
+
+  it("caps a patterned field at 128 characters even when the model asks for more", () => {
+    const cleaned = cleanFormSchema({ properties: { a: { type: 'string', pattern: '^\\d+$', maxLength: 100000 }, b: { type: 'string', pattern: '^\\d+$', maxLength: 10 } } });
+    expect(cleaned?.properties?.a?.maxLength).toBe(128);
+    expect(cleaned?.properties?.b?.maxLength).toBe(10);
+  });
 });

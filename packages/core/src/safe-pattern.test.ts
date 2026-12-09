@@ -6,7 +6,6 @@ describe('isSafePattern', () => {
     for (const pattern of [
       '^[A-Z]{3}-\\d{4}$',
       '^\\+?[0-9 ]{7,15}$',
-      '^[a-z0-9._%+-]+@[a-z0-9.-]+\\.[a-z]{2,}$',
       '^(?:\\d{3}-)?\\d{4}$',
       '^(\\+|00)?\\d+$',
       '^[^@\\s]+@[^@\\s]+$',
@@ -34,6 +33,10 @@ describe('isSafePattern', () => {
       `^${'\\w{0,9}'.repeat(4)}!`,
       '^\\d+\\d+\\d+\\d+x',
       '.*.*.*.*x',
+      `^${'\\d?'.repeat(28)}x`,
+      `${'(?:ab)?'.repeat(30)}x`,
+      '\\d{0,100}\\d{0,100}\\d{0,100}x',
+      '\\S+@\\S+\\.\\S+$',
     ]) {
       expect(isSafePattern(pattern), pattern).toBe(false);
     }
@@ -56,17 +59,17 @@ describe('isSafePattern', () => {
 
   it('keeps the worst allowed shapes fast at the input cap', () => {
     const input = `${'1'.repeat(FORM_PATTERN_MAX_INPUT)}`;
-    for (const pattern of ['\\d+\\d+\\d+x', '^\\d*\\d*\\d*$', '\\S+@\\S+\\.\\S+$']) {
+    for (const pattern of ['\\d+\\d+x', '.*.*x', '\\d{0,128}\\d{0,128}x', '^\\S+@\\S+$']) {
       expect(isSafePattern(pattern), pattern).toBe(true);
       const start = performance.now();
       new RegExp(pattern).test(input);
-      expect(performance.now() - start, pattern).toBeLessThan(500);
+      expect(performance.now() - start, pattern).toBeLessThan(50);
     }
   });
 
   it('runs every kept pattern fast on a hostile input', () => {
     const input = `${'a'.repeat(40)}!`;
-    for (const pattern of ['^[a-z]+$', '^(?:ab|cd)$', '^a+b+c+$']) {
+    for (const pattern of ['^[a-z]+$', '^(?:ab|cd)$', '^a+b+$']) {
       expect(isSafePattern(pattern)).toBe(true);
       const start = performance.now();
       new RegExp(pattern).test(input);
