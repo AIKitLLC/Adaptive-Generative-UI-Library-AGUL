@@ -12,11 +12,21 @@ interface State {
   failed: boolean;
 }
 
-export class ToolPartBoundary extends React.Component<{ children: React.ReactNode }, State> {
+interface Props {
+  children: React.ReactNode;
+  /** Called once when a render error is caught, to tell the model its form failed. */
+  onError?: (error: unknown) => void;
+}
+
+export class ToolPartBoundary extends React.Component<Props, State> {
   override state: State = { failed: false };
 
   static getDerivedStateFromError(): State {
     return { failed: true };
+  }
+
+  override componentDidCatch(error: unknown): void {
+    this.props.onError?.(error);
   }
 
   override render(): React.ReactNode {

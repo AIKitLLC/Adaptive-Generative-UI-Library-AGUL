@@ -36,14 +36,37 @@ export interface AgulToolPartProps {
 
 /** Draws a form-tool part. Returns `null` for parts of other tools, so it can sit in any `parts.map`. */
 export function AgulToolPart(props: AgulToolPartProps): React.ReactElement {
+  const { part, addToolOutput, toolNames } = props;
+  const onError = (error: unknown) => {
+    // a form that throws while drawing would leave the call waiting forever, so tell the model once
+    const view = readAgulToolPart(part, toolNames);
+    if (view?.kind !== 'form') return;
+    const text = `The form could not be drawn: ${error instanceof Error ? error.message : String(error)}`;
+    reportOnce(view, text, addToolOutput);
+  };
   return (
-    <ToolPartBoundary>
+    <ToolPartBoundary onError={onError}>
       <ToolPartView {...props} />
     </ToolPartBoundary>
   );
 }
 
 const reported = new Set<string>();
+
+function reportOnce(
+  call: { toolName: string; toolCallId: string },
+  errorText: string,
+  addToolOutput: AgulToolPartProps['addToolOutput'],
+): void {
+  // a module-level set, so a remount or React's double effect in dev doesn't report the same call twice
+  if (!addToolOutput || reported.has(call.toolCallId)) return;
+  reported.add(call.toolCallId);
+  try {
+    void Promise.resolve(addToolOutput(agulToolError(call, errorText))).catch(() => reported.delete(call.toolCallId));
+  } catch {
+    reported.delete(call.toolCallId);
+  }
+}
 
 function ToolPartView({ part, addToolOutput, onSubmit, toolNames }: AgulToolPartProps): React.ReactElement | null {
   const view = readAgulToolPart(part, toolNames);
@@ -58,11 +81,7 @@ function ToolPartView({ part, addToolOutput, onSubmit, toolNames }: AgulToolPart
   const errorText = view?.kind === 'error' ? view.message : '';
 
   React.useEffect(() => {
-    // a module-level set, so a remount or React's double effect in dev doesn't report the same call twice
-    if (!reportTool || !reportCall || !addToolOutput || reported.has(reportCall)) return;
-    reported.add(reportCall);
-    const error = agulToolError({ toolName: reportTool, toolCallId: reportCall }, errorText);
-    void Promise.resolve(addToolOutput(error)).catch(() => reported.delete(reportCall));
+    if (reportTool && reportCall) reportOnce({ toolName: reportTool, toolCallId: reportCall }, errorText, addToolOutput);
   }, [reportTool, reportCall, addToolOutput, errorText]);
 
   if (!view || view.kind === 'none') return null;
