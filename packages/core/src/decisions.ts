@@ -485,14 +485,23 @@ export function planUi(
     .map((resource) => (options.grants ? restrictResource(resource, allowed) : resource))
     .filter((resource): resource is Resource => !!resource);
   const used = new Set<string>();
+  // dashes already tried per base path, so k ids with the same slug cost O(k), not O(k²); a base never
+  // ends in '-' (slug trims it), so one base's suffixed path can't be another base
+  const nextDash = new Map<string, number>();
 
   const pages: OperationPage[] = [];
   for (const endpoint of api.endpoints) {
     const decision = decisions.get(endpoint.operationId);
     if (!decision || (decision.kind !== 'action' && decision.kind !== 'chat')) continue;
     if (!allowed(endpoint.operationId)) continue;
-    let path = `/_/${slug(endpoint.operationId)}`;
-    while (used.has(path)) path += '-';
+    const base = `/_/${slug(endpoint.operationId)}`;
+    let dashes = nextDash.get(base) ?? 0;
+    let path = base + '-'.repeat(dashes);
+    while (used.has(path)) {
+      path += '-';
+      dashes += 1;
+    }
+    nextDash.set(base, dashes + 1);
     used.add(path);
 
     pages.push({

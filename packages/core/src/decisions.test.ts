@@ -110,6 +110,15 @@ describe('planUi page paths', () => {
     expect(path).toBe('/_/a');
     expect(paths(['x'.repeat(5000)])[0]).toBe(`/_/${'x'.repeat(200)}`);
   });
+
+  it('gives many ids with the same path distinct paths quickly', () => {
+    const ids = Array.from({ length: 3000 }, (_, index) => `${'x'.repeat(200)}${index}`);
+    const started = performance.now();
+    const result = paths(ids);
+    expect(performance.now() - started).toBeLessThan(2000);
+    expect(new Set(result).size).toBe(3000);
+    expect(result[2]).toBe(`/_/${'x'.repeat(200)}--`);
+  });
 });
 
 describe('heuristicDecisions (Petstore)', () => {
