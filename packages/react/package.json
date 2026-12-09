@@ -27,6 +27,10 @@
     "./copilotkit": {
       "types": "./dist/copilotkit/index.d.ts",
       "import": "./dist/copilotkit/index.js"
+    },
+    "./assistant-ui": {
+      "types": "./dist/assistant-ui/index.d.ts",
+      "import": "./dist/assistant-ui/index.js"
     }
   },
   "files": [

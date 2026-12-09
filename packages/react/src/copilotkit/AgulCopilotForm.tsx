@@ -78,10 +78,12 @@ function CopilotFormView(props: CopilotKitToolRenderProps): React.ReactElement {
         await respondWithValues(respond, values);
       } catch (error) {
         setFailure(error instanceof Error && error.message ? error.message : 'Sending the answer failed. Try again.');
+        // rethrown so oncePerFlight lets the user send again
+        throw error;
       } finally {
         setSending(false);
       }
-    });
+    }).catch(() => undefined);
 
   return (
     <Card data-testid={TEST_ID} data-state={view.kind} title={input.title}>
