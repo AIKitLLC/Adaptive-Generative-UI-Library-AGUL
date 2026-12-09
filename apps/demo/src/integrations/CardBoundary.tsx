@@ -16,6 +16,6 @@ export class CardBoundary extends Component<{ name: string; children: ReactNode 
 
   render() {
     if (!this.state.error) return this.props.children;
-    return <Alert type="error" showIcon message={`${this.props.name} failed to render`} description={this.state.error.message} />;
+    return <Alert type="error" showIcon title={`${this.props.name} failed to render`} description={String(this.state.error?.message ?? this.state.error)} />;
   }
 }

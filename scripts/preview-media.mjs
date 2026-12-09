@@ -43,7 +43,7 @@ const cleanup = () => {
   if (firstBranch) quietly(() => git(['branch', '-D', firstBranch]));
   quietly(() => git(['worktree', 'prune']));
 };
-for (const signal of ['SIGINT', 'SIGTERM']) process.on(signal, () => { cleanup(); process.exit(130); });
+// No signal handlers: the steps are synchronous, so a handler would only stop Ctrl-C from stopping the push.
 
 try {
   quietly(() => git(['worktree', 'prune']));
@@ -93,8 +93,10 @@ function checkPng(file) {
 
 /** A fork's origin would get the files while the printed links point at AIKitLLC and 404. */
 function checkOrigin() {
-  const url = git(['remote', 'get-url', 'origin']).replace(/\.git$/, '');
-  if (!url.toLowerCase().endsWith(REPO.toLowerCase())) fail(`origin must be ${REPO} (it is ${url}). Previews go to the main repo only.`);
+  const repo = new RegExp(`^(https://github\\.com/|git@github\\.com:|ssh://git@github\\.com/)${REPO}(\\.git)?/?$`, 'i');
+  for (const url of [git(['remote', 'get-url', 'origin']), git(['remote', 'get-url', '--push', 'origin'])]) {
+    if (!repo.test(url)) fail(`origin must be github.com/${REPO} (it is ${url}). Previews go to the main repo only.`);
+  }
 }
 
 function fail(message) {
@@ -132,7 +134,7 @@ function addShots(dir, pr, files) {
 
 /** Commits and pushes, never with --force. If another push won the race, replay this commit on top once. */
 function commitAndPush(dir, summary) {
-  git(['add', '--all'], dir);
+  git(['add', '--all', '--force'], dir); // global excludes must not drop a PNG or page
   if (git(['status', '--porcelain'], dir) === '') return git(['rev-parse', 'HEAD'], dir);
   git(['commit', '--quiet', '-m', `preview: ${summary}`], dir);
   for (let attempt = 1; ; attempt++) {
@@ -140,9 +142,14 @@ function commitAndPush(dir, summary) {
       git(['push', '--quiet', 'origin', `HEAD:${REF}`], dir);
       return git(['rev-parse', 'HEAD'], dir);
     } catch (error) {
-      if (attempt >= 3) throw error;
-      git(['fetch', '--quiet', 'origin', REF], dir);
-      git(['rebase', '--quiet', 'FETCH_HEAD'], dir);
+      // Only a push that lost a race is retried; any other failure (rights, network) is shown as it is.
+      if (attempt >= 3 || !/rejected|fetch first|non-fast-forward/.test(String(error.stderr))) throw error;
+      try {
+        git(['fetch', '--quiet', 'origin', REF], dir);
+        git(['rebase', '--quiet', '-X', 'theirs', 'FETCH_HEAD'], dir); // links are pinned to a commit, so the last push may win
+      } catch {
+        throw error;
+      }
     }
   }
 }
