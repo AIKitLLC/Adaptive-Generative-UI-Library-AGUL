@@ -6,6 +6,7 @@
  * tool-call shape to this input and sends the answers back. So the contract is defined once, with no React.
  */
 import { cleanFormSchema } from './form-tool-schema.js';
+import { formFitsBudget } from './form-values-budget.js';
 import type { SchemaObject } from './types.js';
 
 /** Default tool name. Hosts may register the tool under another name and pass it to the adapter. */
@@ -72,6 +73,8 @@ export function readFormToolInput(input: unknown): AgulFormToolInput | undefined
   }
   const cleaned = cleanFormSchema(schema);
   if (!cleaned || !isRecord(schema)) return undefined;
+  // a schema that alone draws too much (such as many choice-card fields) would freeze the page
+  if (!formFitsBudget(cleaned, {})) return undefined;
   return {
     schema: cleaned,
     title: optionalText(input.title) ?? optionalText(schema.title),

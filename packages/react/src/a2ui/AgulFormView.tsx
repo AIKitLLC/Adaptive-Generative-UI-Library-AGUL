@@ -16,7 +16,7 @@ import { oncePerFlight, submitAgulForm } from './submit.js';
 import { useDynamicText, useDynamicValue } from './use-dynamic.js';
 
 const reported = new WeakSet<object>();
-const TOO_LARGE = 'The form values have too many list rows to draw. Send fewer rows.';
+const TOO_LARGE = 'The form is too large to draw: send fewer list rows, fields or options.';
 
 /** Tells the agent once per props version that its form could not be drawn, so it can send a new one. */
 function reportOnce(context: ComponentContext, message: string): void {
@@ -88,9 +88,13 @@ function AgulFormView({ context }: { context: ComponentContext }): React.ReactEl
   const [send] = React.useState(() => oncePerFlight((run: () => Promise<void>) => run()));
   // the values the agent last stored, not the rows the user added while editing
   const [agentValues, setAgentValues] = React.useState<unknown>(stored);
-  const drawn = props.ok ? { ...schemaDefaults(props.schema), ...initialValues(stored) } : undefined;
+  // a new form starts from the counted values; `FormBody` checks a newer agent value before showing it
+  const drawn = props.ok ? { ...schemaDefaults(props.schema), ...initialValues(agentValues) } : undefined;
   // a list draws one row of inputs per stored value: too many would freeze the page (see formFitsBudget)
-  const fits = !props.ok || formFitsBudget(props.schema, { ...schemaDefaults(props.schema), ...initialValues(agentValues) });
+  const fitsWith = (values: unknown) =>
+    !props.ok || formFitsBudget(props.schema, { ...schemaDefaults(props.schema), ...initialValues(values) });
+  const storedJson = JSON.stringify(stored ?? null);
+  const fits = fitsWith(agentValues);
   const errorText = props.ok ? (fits ? undefined : TOO_LARGE) : props.message;
 
   React.useEffect(() => {
@@ -98,9 +102,9 @@ function AgulFormView({ context }: { context: ComponentContext }): React.ReactEl
   }, [context, errorText]);
 
   // the agent may store new values after the form is drawn: count those, not our own echo
-  const storedJson = JSON.stringify(stored ?? null);
   React.useEffect(() => {
-    if (storedJson !== written.current) setAgentValues(stored);
+    // under the alert the user cannot type, so a value equal to their last write is the agent's too
+    if (storedJson !== written.current || !fits) setAgentValues(stored);
     // `storedJson` stands for `stored`
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [storedJson]);

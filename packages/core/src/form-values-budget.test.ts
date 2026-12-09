@@ -53,5 +53,8 @@ describe('formFitsBudget', () => {
     const many: SchemaObject = { type: 'object', properties: Object.fromEntries(Array.from({ length: 25 }, (_, i) => [`f${i}`, cards(500)])) };
     expect(formFitsBudget(many, {})).toBe(false);
     expect(formFitsBudget({ type: 'object', properties: { pick: cards(4) } }, {})).toBe(true);
+    // plugins draw top-level fields only: a nested select is one input
+    const nested: SchemaObject = { type: 'object', properties: { box: { type: 'object', properties: { pick: cards(600) } } } };
+    expect(formFitsBudget(nested, {})).toBe(true);
   });
 });

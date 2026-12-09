@@ -19,17 +19,17 @@ const isRecord = (value: unknown): value is Record<string, unknown> =>
 const isObjectSchema = (schema: SchemaObject | undefined): boolean =>
   !!schema && (schema.type === 'object' || !!schema.properties);
 
-function countObject(schema: SchemaObject, value: unknown, limit: number): number {
+function countObject(schema: SchemaObject, value: unknown, limit: number, topLevel = false): number {
   let total = 0;
   const values = isRecord(value) ? value : {};
   for (const [key, property] of Object.entries(schema.properties ?? {})) {
-    total += countField(property, Object.hasOwn(values, key) ? values[key] : undefined, limit - total);
+    total += countField(property, Object.hasOwn(values, key) ? values[key] : undefined, limit - total, topLevel);
     if (total > limit) return total;
   }
   return total;
 }
 
-function countField(schema: SchemaObject, value: unknown, limit: number): number {
+function countField(schema: SchemaObject, value: unknown, limit: number, topLevel: boolean): number {
   // a nested object draws its own fieldset and legend, even with no fields inside
   if (isObjectSchema(schema)) return schema.properties ? 1 + countObject(schema, value, limit - 1) : 0;
   if (schema.type === 'array' && isObjectSchema(schema.items)) {
@@ -44,11 +44,15 @@ function countField(schema: SchemaObject, value: unknown, limit: number): number
     return total;
   }
   // a list of plain values draws one tag per value
-  if (schema.type === 'array' && Array.isArray(value)) return Math.max(1, value.length, widgetOptions(schema));
-  return Math.max(1, widgetOptions(schema));
+  const options = topLevel ? widgetOptions(schema) : 0;
+  if (schema.type === 'array' && Array.isArray(value)) return Math.max(1, value.length, options);
+  return Math.max(1, options);
 }
 
-/** A widget such as choice cards draws every option at once, where a plain select draws them only when opened. */
+/**
+ * A widget such as choice cards draws every option at once, where a plain select draws them only when
+ * opened. Field plugins draw top-level fields only, so nested fields are not counted this way.
+ */
 function widgetOptions(schema: SchemaObject): number {
   if (schema['x-agul-widget'] === undefined) return 0;
   const length = (list: unknown) => (Array.isArray(list) ? list.length : 0);
@@ -60,5 +64,5 @@ function widgetOptions(schema: SchemaObject): number {
  * goes over, so a huge array costs no more than the limit to check.
  */
 export function formFitsBudget(schema: SchemaObject, values: unknown, limit = FORM_MAX_DRAWN_FIELDS): boolean {
-  return countObject(schema, values, limit) <= limit;
+  return countObject(schema, values, limit, true) <= limit;
 }

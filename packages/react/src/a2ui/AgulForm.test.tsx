@@ -161,7 +161,7 @@ describe('AgulForm list rows', () => {
   it('shows an alert and tells the agent instead of drawing thousands of stored rows', () => {
     const { html, errors } = setup(listForm, { rows: Array.from({ length: 5000 }, () => ({ a: 'x' })) });
     expect(html).toContain('data-state="error"');
-    expect(html).toContain('too many list rows');
+    expect(html).toContain('too large to draw');
     expect(html).not.toContain('Cell A');
     expect(errors).toEqual([]);
   });
