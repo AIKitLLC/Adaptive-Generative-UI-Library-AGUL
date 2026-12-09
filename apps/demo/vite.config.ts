@@ -9,11 +9,13 @@ export default defineConfig({
   },
   build: {
     rollupOptions: {
-      // genui.html: generative UI demo (agent answers with a screen); chat.html: the same in a multi-thread chat
+      // genui.html: generative UI demo (agent answers with a screen); chat.html: the same in a multi-thread chat;
+      // integrations.html: every adapter drawing one agul_form call (the screenshot target for adapter PRs)
       input: {
         main: resolve(import.meta.dirname, 'index.html'),
         genui: resolve(import.meta.dirname, 'genui.html'),
         chat: resolve(import.meta.dirname, 'chat.html'),
+        integrations: resolve(import.meta.dirname, 'integrations.html'),
       },
     },
   },

@@ -1,0 +1,25 @@
+.gallery {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 24px;
+  font-family: system-ui, sans-serif;
+}
+
+.gallery__grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  align-items: start;
+}
+
+.gallery__how code,
+.gallery__sent code {
+  font-size: 12px;
+  word-break: break-word;
+}
+
+@media (max-width: 800px) {
+  .gallery__grid {
+    grid-template-columns: 1fr;
+  }
+}

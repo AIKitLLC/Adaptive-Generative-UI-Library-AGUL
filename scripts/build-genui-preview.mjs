@@ -5,6 +5,7 @@
  *
  *   node scripts/build-genui-preview.mjs [out.html]          # genui.html → apps/demo/dist/genui-preview.html
  *   node scripts/build-genui-preview.mjs [out.html] chat     # chat.html  → apps/demo/dist/chat-preview.html
+ *   node scripts/build-genui-preview.mjs [out.html] integrations  # integrations.html → apps/demo/dist/integrations-preview.html
  */
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
@@ -14,6 +15,7 @@ const root = path.resolve(import.meta.dirname, '..');
 const PAGES = {
   genui: { html: 'apps/demo/genui.html', entry: 'apps/demo/src/genui/main.tsx' },
   chat: { html: 'apps/demo/chat.html', entry: 'apps/demo/src/genui-chat/main.tsx' },
+  integrations: { html: 'apps/demo/integrations.html', entry: 'apps/demo/src/integrations/main.tsx' },
 };
 const name = process.argv[3] ?? 'genui';
 const pageInfo = PAGES[name];

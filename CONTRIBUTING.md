@@ -58,4 +58,14 @@ Follow the checklist in [.github/PULL_REQUEST_TEMPLATE.md](.github/PULL_REQUEST_
 
 Every pull request needs a **Before / After** section. AGUL is a UI library, so reviewers and users need to see what changed, and green tests do not prove the UI is right. Add a screenshot or short GIF of the same screen before and after your change. For a new screen, write "Before: n/a (new screen)". If the PR changes no UI, write "No UI change" and give the reason in one line instead of leaving the section empty; reviewers check that claim against the diff. Dragging images into the PR description or a comment is the easiest way to attach them.
 
+### Screenshots without a local browser
+
+Why: AI agents and some contributors cannot run a browser locally, and a temp branch per PR leaves branches behind that nobody can delete. So previews and PR pictures live on one long-lived branch, `preview/media`. It holds only built demo pages (`previews/`) and PNGs (`shots/pr-<n>/`): no source, no `.env`, no secrets. It never merges into `main`.
+
+1. `npm run build`, then `node scripts/preview-media.mjs page integrations` (or `genui`, `chat`). It prints a raw.githack link to the page, pinned to a commit.
+2. Open the link and take the screenshots. `integrations.html` draws the same `agul_form` call with every adapter (AI SDK, CopilotKit, assistant-ui, A2UI); add `?answered` to see each adapter after the user answered.
+3. `node scripts/preview-media.mjs shots <pr-number> before.png after.png` stores the pictures and prints Markdown image links, pinned to a commit, for the PR body.
+
+For a "before" picture, run step 1 from `main` first. Links stay valid when the branch moves on, because they point at a commit.
+
 For larger changes, open an issue first so the approach can be discussed before you build it.
