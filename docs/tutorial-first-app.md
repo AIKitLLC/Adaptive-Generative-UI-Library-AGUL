@@ -76,7 +76,7 @@ npm run dev
 Open <http://localhost:5173/admin>. The Petstore document has three tags, and the sidebar shows
 one group for each: **pet**, **store** and **user**.
 
-- **pet** opens a table of pets from `GET /pet/findByStatus`. **New Pet** opens a form built
+- **pet** opens a table of pets from `GET /pet/findByStatus`. **Create New** opens a form built
   from the `Pet` schema. A row opens the detail page, with **Edit** and **Delete** actions.
 - **store** shows `GET /store/inventory` as a key/value page, plus the order operations as
   action forms.
