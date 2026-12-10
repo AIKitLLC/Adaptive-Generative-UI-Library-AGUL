@@ -3,7 +3,7 @@
   "changelog": "@changesets/cli/changelog",
   "commit": false,
   "fixed": [],
-  "linked": [["@aikitstudio/agul-core", "@aikitstudio/agul-react", "@aikitstudio/agul-mcp"]],
+  "linked": [["@aikitstudio/agul-core", "@aikitstudio/agul-chat", "@aikitstudio/agul-react", "@aikitstudio/agul-mcp"]],
   "access": "public",
   "baseBranch": "claude/openapi-react-ui-generator-011CV2PyuxDZYoTZQeiXSouW",
   "updateInternalDependencies": "patch",

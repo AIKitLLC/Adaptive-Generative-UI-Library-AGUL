@@ -103,7 +103,8 @@ The demo accepts `?spec=<url>` (or paste a URL in the toolbar) to try any spec.
 ### Beyond CRUD: actions, chat, and LLM-decided layout
 
 Every operation gets a page. Operations outside CRUD become **action** forms (result shown as a table,
-record, text or live stream) or a **chat** UI (history, SSE/NDJSON streaming, session id). How each operation
+record, text or live stream) or a **chat** UI (history, SSE/NDJSON streaming, session id, and for AG-UI or AI SDK
+agents tool calls with approvals). How each operation
 is shown is decided in three layers — `x-agul-view` in the spec, then an optional decision provider
 (an LLM or your own decision API), then built-in rules:
 
@@ -112,8 +113,9 @@ is shown is decided in three layers — `x-agul-view` in the spec, then an optio
 ```
 
 The Cloudflare Worker includes a `/decide` route backed by Claude (`wrangler secret put ANTHROPIC_API_KEY`).
-Details, provider API and limits: [docs/ui-decisions.md](./docs/ui-decisions.md). Click **Tarot Chat** in the
-demo for a worked example (CRUD + actions + streaming chat).
+Details, provider API and limits: [docs/ui-decisions.md](./docs/ui-decisions.md). The chat layer on its own (no
+UI, for any React or plain JS app): [docs/chat-sdk.md](./docs/chat-sdk.md). Click **Tarot Chat** in the
+demo for a worked example (CRUD + actions + streaming chat), and **Agent Chat** for tool calls and approvals.
 
 ### Presenting data
 
@@ -183,7 +185,7 @@ Tool `generate_ui_from_json_schema` — pass a JSON Schema object and `baseUrl`,
 
 ## Publishing
 
-Packages `@aikitstudio/agul-core`, `@aikitstudio/agul-react`, and `@aikitstudio/agul-mcp` are versioned with [Changesets](https://github.com/changesets/changesets) and published by the `Publish` workflow with npm trusted publishing (no `NPM_TOKEN`). It runs only on a `v*` tag or a manual run. Steps, including the one-time setup, are in [docs/releasing.md](docs/releasing.md).
+Packages `@aikitstudio/agul-core`, `@aikitstudio/agul-chat`, `@aikitstudio/agul-react`, and `@aikitstudio/agul-mcp` are versioned with [Changesets](https://github.com/changesets/changesets) and published by the `Publish` workflow with npm trusted publishing (no `NPM_TOKEN`). It runs only on a `v*` tag or a manual run. Steps, including the one-time setup, are in [docs/releasing.md](docs/releasing.md).
 
 ```bash
 npm run changeset          # describe your change
@@ -195,6 +197,7 @@ npm run verify-pack        # verify tarballs before publish
 
 ```
 packages/core/   @aikitstudio/agul-core   — parser, generator (no React)
+packages/chat/   @aikitstudio/agul-chat   — chat state and client, AG-UI and AI SDK adapters, React hook (no UI)
 packages/react/  @aikitstudio/agul-react  — AGULRenderer, CRUD views
 packages/mcp/    @aikitstudio/agul-mcp    — MCP server for agents
 apps/demo/       @aikitstudio/agul-demo   — Vite demo app

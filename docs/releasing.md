@@ -1,7 +1,7 @@
 # Releasing to npm
 
-The `Publish` workflow (`.github/workflows/publish.yml`) publishes `packages/core`, `packages/react` and `packages/mcp`, in that
-order, with [npm trusted publishing](https://docs.npmjs.com/trusted-publishers) (OIDC). There is no
+The `Publish` workflow (`.github/workflows/publish.yml`) publishes `packages/core`, `packages/chat`, `packages/react` and `packages/mcp`, in
+that order, with [npm trusted publishing](https://docs.npmjs.com/trusted-publishers) (OIDC). There is no
 `NPM_TOKEN` secret. The workflow builds, tests, typechecks and runs `verify-pack` first, and skips any
 version that is already on npm, so a re-run after a partial failure is safe. Package names come from each
 `package.json`, so changing the npm scope needs no workflow change.
@@ -27,8 +27,7 @@ It runs only when asked:
 
 2. **Trusted publisher, once per package** (core, chat, react, mcp): on npmjs.com open the package →
    Settings → Trusted Publisher → GitHub Actions, and enter:
-   - Organization or user: `AIKitLLC` (the repo moved from `tuannx`; a publisher still set to the old owner
-     or repo name fails to publish)
+   - Organization or user: `AIKitLLC`
    - Repository: `Adaptive-Generative-UI-Library-AGUL`
    - Workflow filename: `publish.yml`
    - Environment name: `npm`
@@ -36,11 +35,39 @@ It runs only when asked:
 
    Each field is case-sensitive. A new configuration must publish successfully within 2 days, or it expires.
 
+   The repository moved from `tuannx/Adaptive-Generative-UI-Library` to `AIKitLLC/Adaptive-Generative-UI-Library-AGUL`.
+   A trusted publisher set up for the old name no longer matches, so edit it on core, react and mcp too.
+
 3. **Lock it down (optional):** package Settings → Publishing access → "Require two-factor authentication
    and disallow tokens". Trusted publishing keeps working. Revoke any npm tokens you no longer need.
 
 4. **GitHub environment (optional):** the workflow runs in the `npm` environment, which GitHub creates on the
    first run. Add yourself as a required reviewer under Settings → Environments → npm to approve each publish.
+
+### Adding a package
+
+A new package needs the same two steps before CI can publish it: `@aikitstudio/agul-chat` is the latest. Until
+it is on npm, do not release an `agul-react` that depends on it.
+
+For `agul-chat` the order is:
+
+1. Merge the chat stack, then from the default branch **before** `npm run version-packages`, publish
+   `@aikitstudio/agul-chat@0.1.0` by hand (`npm publish --workspace=packages/chat --access public`, or run
+   `node scripts/publish-packages.mjs` to also publish any pending versions of core, react and mcp).
+2. Add its trusted publisher (step 2).
+3. Release as usual. `@aikitstudio/agul-chat` is in the shared `linked` group in `.changeset/config.json`,
+   and `.changeset/chat-sdk.md` is a minor bump, so `npm run version-packages` aligns core, chat and react
+   onto `0.2.0` and CI publishes all of them together.
+
+Why this order: run `version-packages` first and the hand publish becomes 0.2.0, the same version CI would then
+try to publish. Two people following this page could then publish different first versions.
+
+## Known blockers before the next release
+
+- **Trusted publishers still name the old repository.** Core, react and mcp were set up for
+  `tuannx/Adaptive-Generative-UI-Library`. Until each is edited to `AIKitLLC/Adaptive-Generative-UI-Library-AGUL`
+  (step 2), the OIDC publish of those packages fails. This could not be checked from the repository; look at
+  each package's Settings → Trusted Publisher on npmjs.com.
 
 ## Each release
 

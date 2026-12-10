@@ -6,7 +6,7 @@ export default defineConfig({
     environment: 'node',
   },
   pack: {
-    entry: ['src/index.ts', 'src/text.ts'],
+    entry: ['src/index.ts', 'src/text.ts', 'src/react.ts'],
     format: ['esm'],
     fixedExtension: false,
     dts: false,

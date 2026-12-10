@@ -43,7 +43,22 @@ export interface ToolApproval {
   approved?: boolean;
   /** The user's reason for the answer. */
   reason?: string;
+  /** The answer reached the server. An answer that is given but not sent yet is still the user's to resend. */
+  sent?: boolean;
+  /** ISO time after which an answer no longer counts (AG-UI `Interrupt.expiresAt`), so a UI can disable the card. */
+  expiresAt?: string;
+  /**
+   * The server already decided (AI SDK `isAutomatic`): show the outcome, never Approve and Deny buttons.
+   */
+  isAutomatic?: boolean;
+  /** Server data that must go back unchanged with the answer (AI SDK `signature`, `descriptor`, `inputSchemaInput`). */
+  signature?: string;
+  descriptor?: unknown;
+  inputSchemaInput?: unknown;
 }
+
+/** The approval fields a server sets and expects back as they came. */
+export type ServerApprovalFields = Pick<ToolApproval, 'isAutomatic' | 'signature' | 'descriptor' | 'inputSchemaInput'>;
 
 export interface ToolPart {
   type: 'tool';

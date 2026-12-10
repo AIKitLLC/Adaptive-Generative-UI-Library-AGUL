@@ -1,0 +1,79 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "Agent Chat API",
+    "version": "1.0.0",
+    "description": "Two sample agents: one speaks AG-UI, one the AI SDK UI message stream. Ask either to delete a record to see a tool call and an approval."
+  },
+  "servers": [{ "url": "../mock/agent" }],
+  "tags": [{ "name": "agents", "description": "Talk to an agent" }],
+  "paths": {
+    "/ag-ui": {
+      "post": {
+        "tags": ["agents"],
+        "operationId": "chatAgUi",
+        "summary": "AG-UI agent",
+        "description": "Try \"Delete record 7\".",
+        "x-agul-view": "chat",
+        "x-agul-stream": "ag-ui",
+        "x-agul-chat": { "messageField": "messages" },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["threadId", "runId", "messages"],
+                "properties": {
+                  "threadId": { "type": "string" },
+                  "runId": { "type": "string" },
+                  "messages": { "type": "array", "items": { "type": "object" } },
+                  "tools": { "type": "array", "items": { "type": "object" } },
+                  "context": { "type": "array", "items": { "type": "object" } },
+                  "forwardedProps": { "type": "object" },
+                  "resume": { "type": "array", "items": { "type": "object" } }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": { "description": "AG-UI events over SSE", "content": { "text/event-stream": { "schema": { "type": "string" } } } }
+        }
+      }
+    },
+    "/ai-sdk": {
+      "post": {
+        "tags": ["agents"],
+        "operationId": "chatAiSdk",
+        "summary": "AI SDK agent",
+        "description": "Try \"Delete record 8\".",
+        "x-agul-view": "chat",
+        "x-agul-stream": "ai-sdk",
+        "x-agul-chat": { "messageField": "messages" },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["id", "messages"],
+                "properties": {
+                  "id": { "type": "string" },
+                  "messages": { "type": "array", "items": { "type": "object" } }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "AI SDK UI message stream",
+            "headers": { "x-vercel-ai-ui-message-stream": { "schema": { "type": "string", "enum": ["v1"] } } },
+            "content": { "text/event-stream": { "schema": { "type": "string" } } }
+          }
+        }
+      }
+    }
+  }
+}

@@ -43,7 +43,7 @@ jobs:
       - name: Tag matches a package version
         if: github.ref_type == 'tag'
         run: |
-          versions="$(node -p "['core','react','mcp'].map(p => 'v' + require('./packages/' + p + '/package.json').version).join(' ')")"
+          versions="$(node -p "['core','chat','react','mcp'].map(p => 'v' + require('./packages/' + p + '/package.json').version).join(' ')")"
           case " $versions " in
             *" $GITHUB_REF_NAME "*) ;;
             *) echo "Tag $GITHUB_REF_NAME matches none of the package versions: $versions"; exit 1 ;;
@@ -54,7 +54,7 @@ jobs:
       - run: npm run typecheck
       - run: npm run verify-pack
 
-      - name: Publish core, react, mcp
+      - name: Publish core, chat, react, mcp
         run: node scripts/publish-packages.mjs ${{ (github.event_name == 'workflow_dispatch' && inputs.dry_run) && '--dry-run' || '' }}
 
       # MCP Registry: list @aikitstudio/agul-mcp as io.github.AIKitLLC/agul.

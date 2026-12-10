@@ -1,160 +1,72 @@
 import React from 'react';
-import { Alert, Avatar, Button, Card, Collapse, Empty, Form, Input, Space, Typography } from 'antd';
-import { RobotOutlined, SendOutlined, StopOutlined, UserOutlined, ClearOutlined } from '@ant-design/icons';
-import { buildApiUrl, streamFraming, type OperationPage, type SchemaObject } from '@aikitstudio/agul-core';
+import { Alert, Button, Card, Collapse, Form, Input, Space } from 'antd';
+import { SendOutlined, StopOutlined, ClearOutlined } from '@ant-design/icons';
+import { buildApiUrl, type OperationPage } from '@aikitstudio/agul-core';
+import { useAgulChat } from '@aikitstudio/agul-chat/react';
 import { useAgulPlugins } from '../plugins/PluginContext.js';
-import { readPath, readStream, extractChunkText } from '../http/stream.js';
-import { readProtocolReply, replyProtocol } from '../http/protocol-reply.js';
 import { useAgulRuntime } from '../runtime.js';
-import { describeApiError, responseError } from '../http/errors.js';
 import { renderSchemaFields, schemaDefaults } from './FormView.js';
+import { MessageList } from './chat/MessageList.js';
+import { chatAccept, chatBody, chatFetch, chatProtocol, replyTextOf, sessionOf, settingsSchema } from './chat/chat-request.js';
 
-interface ChatMessage {
-  role: 'user' | 'assistant';
-  content: string;
-  error?: boolean;
-}
-
-function settingsSchema(page: OperationPage): SchemaObject | undefined {
-  const chat = page.chat!;
-  const reserved = new Set([chat.messageField, chat.historyField, chat.sessionField].filter(Boolean));
-  const entries = Object.entries(page.body?.properties ?? {}).filter(([key]) => !reserved.has(key));
-  if (entries.length === 0) return undefined;
-  return {
-    type: 'object',
-    properties: Object.fromEntries(entries),
-    required: (page.body?.required ?? []).filter((key) => !reserved.has(key)),
-  };
-}
-
-function replyText(payload: unknown, replyPath: string | undefined): string {
-  if (typeof payload === 'string') return payload;
-  if (replyPath) {
-    const value = readPath(payload, replyPath.split('.'));
-    if (typeof value === 'string') return value;
-  }
-  return extractChunkText(payload) ?? JSON.stringify(payload, null, 2);
-}
-
-/** Conversation UI over a message-in / reply-out endpoint; streams SSE / NDJSON / text replies as they arrive. */
+/**
+ * Conversation UI over a chat endpoint, on the agul-chat client: plain message-in / reply-out endpoints (SSE,
+ * NDJSON, text or JSON), AG-UI agents and AI SDK streams, with tool calls and approvals shown as they happen.
+ */
 export function ChatView({ page }: { page: OperationPage }) {
-  const chat = page.chat!;
+  const binding = page.chat!;
   const { baseUrl, schemas, fetch: agulFetch } = useAgulRuntime();
   const plugins = useAgulPlugins();
   const [settings] = Form.useForm();
-  const [messages, setMessages] = React.useState<ChatMessage[]>([]);
   const [draft, setDraft] = React.useState('');
-  const [sending, setSending] = React.useState(false);
-  const [error, setError] = React.useState<string | null>(null);
-  const sessionRef = React.useRef<string | undefined>(undefined);
-  const abortRef = React.useRef<AbortController | null>(null);
-  const bottomRef = React.useRef<HTMLDivElement>(null);
+  const [warning, setWarning] = React.useState<string | null>(null);
   const extra = React.useMemo(() => settingsSchema(page), [page]);
+  // read by the client at request time, never during render
+  const settingsRef = React.useRef<Record<string, unknown>>({});
+  const sessionRef = React.useRef<string | undefined>(undefined);
+  const fetcher = React.useMemo(() => chatFetch(agulFetch), [agulFetch]);
 
-  React.useEffect(() => () => abortRef.current?.abort(), []);
-  React.useEffect(() => {
-    // Newer Chromium returns a Promise from scrollIntoView; returning it would make React call it as a cleanup.
-    bottomRef.current?.scrollIntoView?.({ block: 'end' });
-  }, [messages]);
-
-  const appendToLast = (text: string) =>
-    setMessages((current) => {
-      const next = [...current];
-      const last = next[next.length - 1];
-      next[next.length - 1] = { ...last, content: last.content + text };
-      return next;
-    });
+  const chat = useAgulChat({
+    url: buildApiUrl(baseUrl, page.apiEndpoint),
+    protocol: chatProtocol(page.stream),
+    fetch: fetcher,
+    init: { method: page.method.toUpperCase(), headers: { Accept: chatAccept(page.stream) } },
+    body: (turn) => chatBody({ page, turn, settings: settingsRef.current, session: sessionRef.current }),
+    onChunk: (chunk) => {
+      const session = sessionOf(chunk, binding.sessionField);
+      if (session) sessionRef.current = session;
+    },
+    replyText: (payload) => replyTextOf(payload, binding.replyPath),
+  });
+  const busy = chat.status === 'submitted' || chat.status === 'streaming';
+  const { stop } = chat;
+  // leaving the page stops a reply that is still running
+  React.useEffect(() => stop, [stop]);
 
   const send = async () => {
     const text = draft.trim();
     if (!text) return;
-    if (sending) {
-      setError('Still replying — wait for the answer to finish or press Stop');
+    if (busy) {
+      setWarning('Still replying — wait for the answer to finish or press Stop');
       return;
     }
-
-    let extraValues: Record<string, unknown> = {};
     if (extra) {
       try {
-        extraValues = await settings.validateFields();
+        settingsRef.current = await settings.validateFields();
       } catch {
-        setError('Fill in the required settings first');
+        setWarning('Fill in the required settings first');
         return;
       }
     }
-
-    const history = messages.filter((message) => !message.error).map(({ role, content }) => ({ role, content }));
-    const body: Record<string, unknown> = { ...extraValues };
-    if (chat.historyField && chat.historyField === chat.messageField) {
-      // OpenAI-style: the whole conversation, new turn included, goes in one `messages` array
-      body[chat.historyField] = [...history, { role: 'user', content: text }];
-    } else {
-      body[chat.messageField] = text;
-      if (chat.historyField) body[chat.historyField] = history;
-    }
-    if (chat.sessionField && sessionRef.current && chat.sessionField in (page.body?.properties ?? {})) {
-      body[chat.sessionField] = sessionRef.current;
-    }
-
-    const controller = new AbortController();
-    abortRef.current = controller;
     setDraft('');
-    setError(null);
-    setSending(true);
-    setMessages((current) => [...current, { role: 'user', content: text }, { role: 'assistant', content: '' }]);
-
-    const rememberSession = (payload: unknown) => {
-      if (!chat.sessionField || !payload || typeof payload !== 'object') return;
-      const value = (payload as Record<string, unknown>)[chat.sessionField];
-      if (typeof value === 'string' || typeof value === 'number') sessionRef.current = String(value);
-    };
-
-    try {
-      const response = await agulFetch(buildApiUrl(baseUrl, page.apiEndpoint), {
-        method: page.method.toUpperCase(),
-        headers: {
-          'Content-Type': 'application/json',
-          Accept: streamFraming(page.stream) === 'sse' ? 'text/event-stream' : 'application/json, text/plain, */*',
-        },
-        body: JSON.stringify(body),
-        signal: controller.signal,
-      });
-      if (!response.ok) throw await responseError(response);
-      const protocol = replyProtocol(page.stream, response);
-      if (protocol) {
-        await readProtocolReply(response, protocol, { onText: appendToLast, onChunk: rememberSession });
-        return;
-      }
-
-      const type = response.headers.get('content-type') ?? '';
-      const format = type.includes('event-stream') ? 'sse' : type.includes('ndjson') ? 'ndjson' : type.startsWith('text/') ? 'text' : page.stream;
-      if (format !== 'none') {
-        const end = await readStream(response, format, { onText: appendToLast, onChunk: rememberSession });
-        // a reply that failed half way shows the failure, not a short answer
-        if (end.error) throw new Error(end.error);
-      } else {
-        const payload = await response.json().catch(() => undefined);
-        rememberSession(payload);
-        appendToLast(replyText(payload, chat.replyPath));
-      }
-    } catch (err) {
-      if (controller.signal.aborted) return;
-      const reason = describeApiError(err).message;
-      setMessages((current) => {
-        const next = [...current];
-        next[next.length - 1] = { role: 'assistant', content: reason, error: true };
-        return next;
-      });
-    } finally {
-      if (abortRef.current === controller) setSending(false);
-    }
+    setWarning(null);
+    await chat.send(text);
   };
 
   const reset = () => {
-    abortRef.current?.abort();
     sessionRef.current = undefined;
-    setMessages([]);
-    setSending(false);
+    setWarning(null);
+    chat.reset();
   };
 
   return (
@@ -162,7 +74,7 @@ export function ChatView({ page }: { page: OperationPage }) {
       data-testid="agul-chat-view"
       title={page.label}
       extra={
-        <Button size="small" icon={<ClearOutlined />} onClick={reset} disabled={messages.length === 0}>
+        <Button size="small" icon={<ClearOutlined />} onClick={reset} disabled={chat.messages.length === 0}>
           New conversation
         </Button>
       }
@@ -186,46 +98,49 @@ export function ChatView({ page }: { page: OperationPage }) {
         />
       )}
 
-      <div
-        data-testid="agul-chat-messages"
-        style={{ minHeight: 280, maxHeight: '55vh', overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: 12, padding: 4 }}
-      >
-        {messages.length === 0 ? (
-          <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description={page.summary ?? 'Start the conversation'} />
-        ) : (
-          messages.map((message, index) => (
-            <div
-              key={index}
-              data-testid={`agul-chat-message-${message.role}`}
-              style={{ display: 'flex', gap: 8, flexDirection: message.role === 'user' ? 'row-reverse' : 'row' }}
-            >
-              <Avatar size="small" icon={message.role === 'user' ? <UserOutlined /> : <RobotOutlined />} />
-              <div
-                style={{
-                  maxWidth: '75%',
-                  padding: '8px 12px',
-                  borderRadius: 12,
-                  whiteSpace: 'pre-wrap',
-                  background: message.error ? '#fff2f0' : message.role === 'user' ? '#e6f4ff' : '#f5f5f5',
-                }}
-              >
-                {message.content || (sending && index === messages.length - 1 ? <Typography.Text type="secondary">…</Typography.Text> : null)}
-              </div>
-            </div>
-          ))
-        )}
-        <div ref={bottomRef} />
-      </div>
+      <MessageList
+        messages={chat.messages}
+        status={chat.status}
+        error={chat.error}
+        emptyText={
+          // the summary names the agent; the description is usually the hint on what to ask, so show both
+          <span data-testid="agul-chat-empty">
+            {page.summary || page.description ? (
+              <>
+                {page.summary}
+                {page.summary && page.description && <br />}
+                {page.description}
+              </>
+            ) : (
+              'Start the conversation'
+            )}
+            <br />
+            {/* the keyboard help once, here, where a phone's narrow placeholder would cut it off */}
+            <span data-testid="agul-chat-keys" style={{ fontSize: 12 }}>
+              Enter to send, Shift+Enter for a new line, Esc to stop
+            </span>
+          </span>
+        }
+        onAnswer={(approvalId, approved) => void chat.respondApproval(approvalId, approved)}
+        onRetry={() => void chat.retry()}
+      />
 
-      {error && <Alert type="warning" showIcon title={error} closable={{ onClose: () => setError(null) }} />}
+      {warning && <Alert type="warning" showIcon title={warning} closable={{ onClose: () => setWarning(null) }} />}
 
       <Space.Compact style={{ width: '100%' }}>
         <Input.TextArea
           value={draft}
           data-testid="agul-chat-input"
-          placeholder="Type a message — Enter to send, Shift+Enter for a new line"
+          placeholder="Type a message"
+          aria-label="Message"
           autoSize={{ minRows: 1, maxRows: 6 }}
           onChange={(event) => setDraft(event.target.value)}
+          onKeyDown={(event) => {
+            if (event.key === 'Escape' && busy) {
+              event.preventDefault();
+              chat.stop();
+            }
+          }}
           onPressEnter={(event) => {
             if (!event.shiftKey) {
               event.preventDefault();
@@ -233,15 +148,16 @@ export function ChatView({ page }: { page: OperationPage }) {
             }
           }}
         />
-        {sending ? (
-          <Button icon={<StopOutlined />} onClick={() => abortRef.current?.abort()} style={{ height: 'auto' }}>
-            Stop
-          </Button>
-        ) : (
-          <Button type="primary" icon={<SendOutlined />} onClick={() => void send()} data-testid="agul-chat-send" style={{ height: 'auto' }}>
-            Send
-          </Button>
-        )}
+        {/* one button that changes, so keyboard focus stays on it when a reply starts and ends */}
+        <Button
+          type={busy ? 'default' : 'primary'}
+          icon={busy ? <StopOutlined /> : <SendOutlined />}
+          onClick={busy ? chat.stop : () => void send()}
+          data-testid={busy ? 'agul-chat-stop' : 'agul-chat-send'}
+          style={{ height: 'auto', minHeight: 40 }}
+        >
+          {busy ? 'Stop' : 'Send'}
+        </Button>
       </Space.Compact>
     </Card>
   );

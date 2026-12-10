@@ -38,9 +38,17 @@ shapes are understood. `x-agul-stream: sse | ndjson | text | ag-ui | ai-sdk` for
 (AI SDK UI message stream) are read as SSE; an `ai-sdk` stream is also detected from a declared
 `x-vercel-ai-ui-message-stream` response header. AG-UI over plain SSE looks like any other SSE stream, so it
 needs `x-agul-stream: ag-ui`. An unknown `x-agul-stream` value is ignored.
-For `ag-ui` and `ai-sdk`, `ChatView` and `ActionView` show only the message text, and a failed run
-(`RUN_ERROR`, an AI SDK `error` chunk) as an error. Tool calls, tool results, approvals and reasoning are not
-shown yet: they come with the `@aikitstudio/agul-chat` adapters.
+`ChatView` runs on the `@aikitstudio/agul-chat` client. For `ag-ui` and `ai-sdk` it shows tool calls with a
+readable name, a one-line summary of their arguments and the raw arguments and result folded, folded reasoning,
+and an approval card (the server's reason, Deny and Approve with equal weight) when the agent asks; the answer
+goes back as an AG-UI resume run or inside the AI SDK tool part. An approval the user moved past, or one past its
+`expiresAt`, shows "This request expired, so nothing was done" with no buttons. A stopped reply keeps its text
+and says it may be cut short; Esc in the message box stops too. A failed send offers Retry. Colours come from the
+antd theme, so dark mode and brand themes apply. The list is a `role="log"` that is not read token by token; a
+hidden status line announces each reply once it ends. It follows new text only while the reader is at the
+bottom or has just sent a message, and otherwise shows a "New messages" button. Error text is written in the body
+colour with a red icon, since antd's error text on the error fill is under 4.5:1. `ActionView` still shows only the message text of those
+streams, and a failed run (`RUN_ERROR`, an AI SDK `error` chunk) as an error.
 
 ## Configuring a provider
 
@@ -86,6 +94,10 @@ embed snippet that carries the decisions.
 The demo ships a sample **Tarot Chat API** (`apps/demo/public/examples/tarot-chat.json`) with a mock backend in
 the Worker (`/mock/tarot/*`): cards and personas (CRUD), readings (list/detail/delete), "Draw a reading"
 (action), a streaming reader chat, an ops group. Click **Tarot Chat** in the demo toolbar.
+
+**Agent Chat** (`apps/demo/public/examples/agent-chat.json`, mock in `/mock/agent/*`) has two agents, one on
+AG-UI and one on the AI SDK stream. Ask either to "Delete record 7": the tool call shows, and it waits for
+Approve or Deny. The mock stores nothing.
 
 ## Limits
 

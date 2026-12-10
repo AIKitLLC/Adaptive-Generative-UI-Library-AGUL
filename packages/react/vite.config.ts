@@ -26,6 +26,7 @@ export default defineConfig({
         '@aikitstudio/agul-core',
         '@aikitstudio/agul-chat',
         '@aikitstudio/agul-chat/text',
+        '@aikitstudio/agul-chat/react',
         '@a2ui/react',
         '@a2ui/web_core',
         '@a2ui/web_core/v1_0',
