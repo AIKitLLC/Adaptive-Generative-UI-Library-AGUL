@@ -1,6 +1,6 @@
 {
   "name": "@aikitstudio/agul-react",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "React components and AGULRenderer for OpenAPI-driven dynamic UI",
   "license": "MIT",
   "type": "module",
@@ -15,6 +15,22 @@
     "./headless": {
       "types": "./dist/headless/index.d.ts",
       "import": "./dist/headless/index.js"
+    },
+    "./ai-sdk": {
+      "types": "./dist/ai-sdk/index.d.ts",
+      "import": "./dist/ai-sdk/index.js"
+    },
+    "./a2ui": {
+      "types": "./dist/a2ui/index.d.ts",
+      "import": "./dist/a2ui/index.js"
+    },
+    "./copilotkit": {
+      "types": "./dist/copilotkit/index.d.ts",
+      "import": "./dist/copilotkit/index.js"
+    },
+    "./assistant-ui": {
+      "types": "./dist/assistant-ui/index.d.ts",
+      "import": "./dist/assistant-ui/index.js"
     }
   },
   "files": [
@@ -46,6 +62,8 @@
     "lint": "vp lint src"
   },
   "peerDependencies": {
+    "@a2ui/react": "^0.17.0",
+    "@a2ui/web_core": "^0.17.0",
     "@ant-design/icons": "^6.0.0",
     "antd": "^6.0.0",
     "axios": "^1.0.0",
@@ -53,9 +71,16 @@
     "react": "^18.0.0 || ^19.0.0",
     "react-dom": "^18.0.0 || ^19.0.0",
     "react-router-dom": "^6.0.0 || ^7.0.0",
-    "swr": "^2.0.0"
+    "swr": "^2.0.0",
+    "zod": "^3.25.76 || ^4.0.0"
   },
   "peerDependenciesMeta": {
+    "@a2ui/react": {
+      "optional": true
+    },
+    "@a2ui/web_core": {
+      "optional": true
+    },
     "@ant-design/icons": {
       "optional": true
     },
@@ -73,14 +98,19 @@
     },
     "swr": {
       "optional": true
+    },
+    "zod": {
+      "optional": true
     }
   },
   "dependencies": {
     "@aikitstudio/agul-chat": "0.1.0",
-    "@aikitstudio/agul-core": "0.1.0",
+    "@aikitstudio/agul-core": "0.1.1",
     "js-yaml": "^5.5.0"
   },
   "devDependencies": {
+    "@a2ui/react": "0.17.0",
+    "@a2ui/web_core": "0.17.0",
     "@ant-design/icons": "^6.3.4",
     "@types/js-yaml": "^4.0.9",
     "@types/node": "^26.6.6",
@@ -91,7 +121,8 @@
     "dayjs": "^1.11.13",
     "happy-dom": "^21.0.4",
     "typescript": "^7.0.2",
-    "vite-plus": "1.5.0"
+    "vite-plus": "1.10.0",
+    "zod": "3.25.76"
   },
   "homepage": "https://github.com/AIKitLLC/Adaptive-Generative-UI-Library-AGUL",
   "bugs": {

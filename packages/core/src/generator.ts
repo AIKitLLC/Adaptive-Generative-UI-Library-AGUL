@@ -11,6 +11,7 @@ import type {
 } from './types.js';
 import type { ResourceOperation } from './resources.js';
 import { planUi, type UiPlan } from './decisions.js';
+import { cutAtFirstParam, PATH_PARAM, trimTrailingSlashes } from './text.js';
 
 /**
  * Generate React Router routes from parsed API (one per generated page, plus delete operations).
@@ -121,10 +122,7 @@ function formatTagName(tag: string): string {
  */
 function formatPathName(path: string): string {
   // Remove leading slash and parameters
-  const cleaned = path
-    .replace(/^\//, '')
-    .replace(/\/:.+$/, '')
-    .replace(/\//g, ' > ');
+  const cleaned = cutAtFirstParam(path.replace(/^\//, '')).replace(/\//g, ' > ');
 
   return cleaned
     .split(/[-_\s]/)
@@ -192,7 +190,7 @@ export function buildPathParamsFromRecord(
   record: Record<string, unknown>,
 ): Record<string, string> {
   const params: Record<string, string> = {};
-  const matches = apiEndpoint.matchAll(/\{([^}]+)\}/g);
+  const matches = apiEndpoint.matchAll(PATH_PARAM);
 
   for (const match of matches) {
     const paramName = match[1];
@@ -213,14 +211,14 @@ export function buildPathParamsFromRecord(
  */
 export function joinUrl(baseUrl: string, path: string): string {
   if (!baseUrl) return path;
-  return `${baseUrl.replace(/\/+$/, '')}/${path.replace(/^\/+/, '')}`;
+  return `${trimTrailingSlashes(baseUrl)}/${path.replace(/^\/+/, '')}`;
 }
 
 /**
  * Substitute `{param}` placeholders, URL-encoding each value.
  */
 export function fillPathParams(apiEndpoint: string, pathParams: Record<string, string | undefined>): string {
-  return apiEndpoint.replace(/\{([^}]+)\}/g, (placeholder, name: string) => {
+  return apiEndpoint.replace(PATH_PARAM, (placeholder, name: string) => {
     const value = pathParams[name];
     return value === undefined ? placeholder : encodeURIComponent(value);
   });

@@ -1,8 +1,7 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vite-plus/test';
+import { Client, StreamableHTTPClientTransport } from '@modelcontextprotocol/client';
 import { request, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
-import { Client } from '@modelcontextprotocol/sdk/client/index.js';
-import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js';
 import { startAGULHttpServer } from './http.js';
 
 /** node:http, because fetch does not let a caller set the Host header. */

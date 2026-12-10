@@ -35,9 +35,9 @@ npm run swarm:next   # pick next unassigned swarm task
 1. **Pick task**: `npm run swarm:next` or `gh issue list --label swarm`
 2. **Branch**: `feat/issue-<number>-<short-slug>`
 3. **Implement**: smallest safe diff, match existing conventions
-4. **Verify**: `npm run build && npm run test && npm run test:e2e && npm run typecheck`
+4. **Verify**: `npm run build && npm run test && npm run typecheck && npm run lint && npm run verify-pack` (plus `npm run test:e2e` for UI flows)
 5. **PR**: `gh pr create` with `Closes #<number>` in body
-6. **Autopilot**: fix CI + review comments before merge
+6. **Autopilot**: fix review findings, then merge at the merge gate (below)
 
 ### Ship-Validate Cycle (2-iter)
 
@@ -117,7 +117,21 @@ const config = await generateUIFromOpenAPI(spec);
 - One issue per PR when possible
 - Link issue: `Closes #123`
 - No force-push to main
-- CI must be green before merge
+- No automatic CI: AI Kit LLC repos run CI by hand only. Commits and merge titles carry `[skip ci]`; the gate below uses local checks.
+
+## Merge gate (agents merge)
+
+Why: the owner reviews at the high level only (Dec 9 2026). PRs that wait on a person stall, so agents review and merge, and the gate keeps the quality.
+
+An agent may squash-merge its PR into `main` when all of these hold:
+
+1. An independent sub-agent reviewed the diff (correctness, security against untrusted input, tests). Every `block` finding is fixed and re-reviewed; `warn` findings are fixed or listed in the review comment.
+2. Local `npm run build`, `test`, `typecheck`, `lint` and `verify-pack` pass at the PR head (e2e too when the PR touches UI flows and a browser is available).
+3. A review comment on the PR gives the verdict, the evidence for each claim, what was not run, and the WHY. It tags the review agents: `@tony-aikit` for security, `@tuannx` for UX on UI changes.
+4. The PR follows the plan and priority, and has no merge conflict.
+5. The PR body has a Before / After section: screenshots of the same screen before and after ("Before: n/a (new screen)" for a new screen), or "No UI change" with a one-line reason. Why: AGUL is a UI library, and green tests do not prove the UI is right. The reviewing sub-agent checks that the screenshots exist and match the diff, and checks any "No UI change" claim against it; a diff under `packages/react`, `packages/chat`, `apps/demo` or `site/` that changes what is drawn needs screenshots. Agents cannot upload images through the API and often have no local browser, so they use the long-lived `preview/media` branch (see CONTRIBUTING, "Screenshots without a local browser"): after `npm run build`, `node scripts/preview-media.mjs page <name>` publishes a demo page there (build from `main` first for a "before" shot, or the page shows the PR's code), the agent opens it in its cloud browser, and `node scripts/preview-media.mjs shots <pr> <png>...` stores the pictures and prints links pinned to a commit. The adapters (AI SDK, CopilotKit, assistant-ui, A2UI) are drawn on `integrations.html`, with `?answered` for the answered view. Never make a temp branch for pictures: GitHub may refuse to let an agent delete it. When no browser is available to take them, the PR says so and is not merged until someone adds them.
+
+Still the owner's call, never merged or done by an agent: npm publish, pushing `v*` tags or release config, deploys (GitHub Pages, Cloudflare), secrets, repository permissions or branch protection, anything that costs money, and work off the plan.
 
 ## Agent Spawn Hints
 
@@ -134,6 +148,6 @@ Avoid two agents editing the same package in one PR.
 
 ## Review doctrine
 
-Pull-request review follows the public ArcadeAttest review loop (https://github.com/arcade-red-team/arcade-attest, MIT License, Copyright (c) 2026 Tony Nguyen), pinned at commit `1ee3049faa6b3b6dfc5f5cf1cab5ad0d32006964`. The analyzer is arcade-agent (https://github.com/arcade-agent/arcade-agent, MIT License, Copyright (c) 2026 Duc Le), run as the Action pinned at release v0.4.1 (`2fde72bcf6cd1f861b8f25b09c0a1d7bc83b820d`) in `.github/workflows/architecture.yml`.
+Pull-request review follows the public ArcadeAttest review loop (https://github.com/arcade-red-team/arcade-attest, MIT License, Copyright (c) 2026 Tony Nguyen), pinned at commit `1ee3049faa6b3b6dfc5f5cf1cab5ad0d32006964`. The analyzer is arcade-agent (https://github.com/arcade-agent/arcade-agent, MIT License, Copyright (c) 2026 Duc Le), run by hand (commits carry `[skip ci]`) as the Action pinned at release v0.4.1 (`2fde72bcf6cd1f861b8f25b09c0a1d7bc83b820d`) in `.github/workflows/architecture.yml`.
 
-The verdict is `pass`, `warn`, or `block`. Every claim must map to evidence: a test name, an artifact field, or a commit SHA. No LLM judge. Agents may open pull requests; they never merge. The owner merges. This repository does not run a blocking doctrine workflow and does not use ArcadeAttest's on-chain or EAS features.
+The verdict is `pass`, `warn`, or `block`. Every claim must map to evidence: a test name, an artifact field, or a commit SHA. No LLM judge: an agent's review is input, and the verdict stands only on the evidence it cites. Agents merge only at the merge gate above; release and publish stay with the owner. This repository does not run a blocking doctrine workflow and does not use ArcadeAttest's on-chain or EAS features.

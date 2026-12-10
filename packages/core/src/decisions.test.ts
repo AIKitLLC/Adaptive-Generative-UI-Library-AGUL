@@ -83,6 +83,44 @@ describe('planUi submit label', () => {
   });
 });
 
+describe('planUi page paths', () => {
+  const api = (ids: string[]) =>
+    parseOpenAPISync({
+      openapi: '3.0.3',
+      info: { title: 'Paths', version: '1' },
+      paths: Object.fromEntries(
+        ids.map((operationId, index) => [
+          `/op${index}`,
+          { post: { operationId, 'x-agul-view': 'action', responses: { '200': { description: 'ok' } } } },
+        ]),
+      ),
+    });
+  const paths = (ids: string[]) => planUi(api(ids)).pages.map((page) => page.path);
+
+  it('keeps short ids as they were, trims dashes, and keeps colliding paths apart', () => {
+    expect(paths(['drawReading', '--a b.c--', '***', 'a b', 'a.b'])).toEqual(['/_/drawReading', '/_/a-b-c', '/_/op', '/_/a-b', '/_/a-b-']);
+  });
+
+  it('caps a very long id quickly, even when it is mostly dashes', () => {
+    // the old trim regex took about 5 s on this
+    const long = `a${'-'.repeat(100_000)}b`;
+    const started = performance.now();
+    const [path] = paths([long]);
+    expect(performance.now() - started).toBeLessThan(1000);
+    expect(path).toBe('/_/a');
+    expect(paths(['x'.repeat(5000)])[0]).toBe(`/_/${'x'.repeat(200)}`);
+  });
+
+  it('gives many ids with the same path distinct paths quickly', () => {
+    const ids = Array.from({ length: 3000 }, (_, index) => `${'x'.repeat(200)}${index}`);
+    const started = performance.now();
+    const result = paths(ids);
+    expect(performance.now() - started).toBeLessThan(2000);
+    expect(new Set(result).size).toBe(3000);
+    expect(result[2]).toBe(`/_/${'x'.repeat(200)}--`);
+  });
+});
+
 describe('heuristicDecisions (Petstore)', () => {
   const decisions = heuristicDecisions(parseOpenAPISync(structuredClone(petstore)));
 
@@ -206,6 +244,15 @@ describe('decision providers', () => {
 
   it('rejects responses without decisions', () => {
     expect(() => parseDecisionResponse({ nope: true })).toThrow(/decisions/);
+  });
+
+  it('reads a fenced reply, and fails fast on an open fence with a long run of spaces', () => {
+    const reply = 'Here:\n```json\n{"decisions":[{"operationId":"a","kind":"hidden"}]}\n```\nDone.';
+    expect(parseDecisionResponse(reply)[0]).toMatchObject({ operationId: 'a', kind: 'hidden' });
+    const started = performance.now();
+    expect(() => parseDecisionResponse(`\`\`\`${' '.repeat(200_000)}`)).toThrow(SyntaxError);
+    // the old fence regex took over a second on 100k
+    expect(performance.now() - started).toBeLessThan(1000);
   });
 });
 

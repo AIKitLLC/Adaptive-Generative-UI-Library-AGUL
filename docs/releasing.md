@@ -52,11 +52,12 @@ it is on npm, do not release an `agul-react` that depends on it.
 For `agul-chat` the order is:
 
 1. Merge the chat stack, then from the default branch **before** `npm run version-packages`, publish
-   `@aikitstudio/agul-chat@0.1.0` by hand (step 1; `node scripts/publish-packages.mjs` skips core, react and
-   mcp because 0.1.0 of each is already on npm).
+   `@aikitstudio/agul-chat@0.1.0` by hand (`npm publish --workspace=packages/chat --access public`, or run
+   `node scripts/publish-packages.mjs` to also publish any pending versions of core, react and mcp).
 2. Add its trusted publisher (step 2).
-3. Release as usual. The chat changeset is a minor bump in the linked group, so `version-packages` moves core,
-   chat and react to 0.2.0 and CI publishes all three.
+3. Release as usual. `@aikitstudio/agul-chat` is in the shared `linked` group in `.changeset/config.json`,
+   and `.changeset/chat-sdk.md` is a minor bump, so `npm run version-packages` aligns core, chat and react
+   onto `0.2.0` and CI publishes all of them together.
 
 Why this order: run `version-packages` first and the hand publish becomes 0.2.0, the same version CI would then
 try to publish. Two people following this page could then publish different first versions.

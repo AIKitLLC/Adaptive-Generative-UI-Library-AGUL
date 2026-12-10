@@ -51,6 +51,8 @@ Code and details: [`apps/demo/src/genui-chat`](apps/demo/src/genui-chat/README.m
 dinner pictures with `npm run media:genui` (needs a Playwright Chromium and ffmpeg). The chat pictures were taken
 by hand from `node scripts/build-genui-preview.mjs '' chat` in a 1280 x 900 window.
 
+New to AGUL? [Build your first admin app in a few minutes](./docs/tutorial-first-app.md).
+
 ## Library Usage (Agent-friendly)
 
 ```tsx
@@ -131,7 +133,7 @@ Data also gets a presentation, not only a table: a record with several numbers s
 with a title and an image can switch to a card grid, dated rows to a timeline. Lists keep the table by default
 and offer the other view; set `x-agul-present: cards | timeline | table` on the item schema (or `stats | record`
 on a record schema) to pick it. The planner is pure (`planPresentation` in `@aikitstudio/agul-core`), so headless hosts
-draw the same thing.
+draw the same thing. Every extension AGUL reads is listed in [docs/extensions.md](./docs/extensions.md).
 
 ### Sign-in and permissions
 

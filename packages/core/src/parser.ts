@@ -13,6 +13,7 @@ import type {
   SecurityScheme,
 } from './types.js';
 import { normalizeSecuritySchemes } from './security.js';
+import { PATH_PARAM, trimTrailingSlashes } from './text.js';
 
 /**
  * Parse OpenAPI 3.0 or Swagger 2.0 specification
@@ -228,10 +229,10 @@ function extractBaseUrl(spec: any): string {
     return '';
   }
 
-  const url = String(server.url).replace(/\{([^}]+)\}/g, (_: string, name: string) =>
+  const url = String(server.url).replace(PATH_PARAM, (_: string, name: string) =>
     String(server.variables?.[name]?.default ?? ''),
   );
-  return url.replace(/\/+$/, '');
+  return trimTrailingSlashes(url);
 }
 
 /**

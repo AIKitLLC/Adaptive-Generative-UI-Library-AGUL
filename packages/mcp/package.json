@@ -1,6 +1,7 @@
 {
   "name": "@aikitstudio/agul-mcp",
-  "version": "0.1.0",
+  "version": "0.1.1",
+  "mcpName": "io.github.AIKitLLC/agul",
   "description": "MCP server exposing AGUL OpenAPI-to-UI tools for AI agents",
   "type": "module",
   "main": "./dist/index.js",
@@ -22,20 +23,23 @@
     "build": "vp pack && node scripts/build-view.mjs && tsc -p tsconfig.build.json",
     "dev": "vp pack --watch",
     "typecheck": "tsc --noEmit",
+    "lint": "vp lint src",
     "test": "vp test run",
     "test:watch": "vp test",
     "start": "node dist/cli.js"
   },
   "dependencies": {
-    "@aikitstudio/agul-core": "0.1.0",
-    "@modelcontextprotocol/ext-apps": "1.7.5",
-    "@modelcontextprotocol/sdk": "^1.29.0",
+    "@aikitstudio/agul-core": "0.1.1",
+    "@modelcontextprotocol/client": "^2.5.0",
+    "@modelcontextprotocol/ext-apps": "2.1.0",
+    "@modelcontextprotocol/node": "^2.1.2",
+    "@modelcontextprotocol/server": "^2.5.0",
     "zod": "^4.6.7"
   },
   "devDependencies": {
     "@types/node": "^26.6.6",
     "typescript": "^7.0.2",
-    "vite-plus": "1.5.0"
+    "vite-plus": "1.10.0"
   },
   "license": "MIT",
   "repository": {
@@ -58,6 +62,6 @@
     "url": "https://github.com/AIKitLLC/Adaptive-Generative-UI-Library-AGUL/issues"
   },
   "engines": {
-    "node": ">=18"
+    "node": ">=20"
   }
 }

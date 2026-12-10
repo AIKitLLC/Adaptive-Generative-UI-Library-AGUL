@@ -16,8 +16,10 @@
     "cf:types": "wrangler types worker/worker-configuration.d.ts"
   },
   "dependencies": {
-    "@aikitstudio/agul-core": "0.1.0",
-    "@aikitstudio/agul-react": "0.1.0",
+    "@a2ui/react": "0.17.0",
+    "@a2ui/web_core": "0.17.0",
+    "@aikitstudio/agul-core": "0.1.1",
+    "@aikitstudio/agul-react": "0.1.1",
     "@ant-design/icons": "^6.3.4",
     "@anthropic-ai/sdk": "^1.3.0",
     "antd": "^6.7.0",
@@ -37,8 +39,8 @@
     "ai": "^7.0.184",
     "happy-dom": "^21.0.4",
     "typescript": "^7.0.2",
-    "vite": "npm:@voidzero-dev/vite-plus-core@1.5.0",
-    "vite-plus": "1.5.0",
-    "wrangler": "^4.154.0"
+    "vite": "npm:@voidzero-dev/vite-plus-core@8.4.2000",
+    "vite-plus": "1.10.0",
+    "wrangler": "^4.172.1"
   }
 }

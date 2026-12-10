@@ -1,6 +1,6 @@
 {
   "name": "@aikitstudio/agul-core",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "OpenAPI parser and route generator for AGUL",
   "license": "MIT",
   "type": "module",
@@ -43,7 +43,7 @@
   },
   "devDependencies": {
     "typescript": "^7.0.2",
-    "vite-plus": "1.5.0"
+    "vite-plus": "1.10.0"
   },
   "homepage": "https://github.com/AIKitLLC/Adaptive-Generative-UI-Library-AGUL",
   "bugs": {
