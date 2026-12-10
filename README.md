@@ -51,6 +51,8 @@ Code and details: [`apps/demo/src/genui-chat`](apps/demo/src/genui-chat/README.m
 dinner pictures with `npm run media:genui` (needs a Playwright Chromium and ffmpeg). The chat pictures were taken
 by hand from `node scripts/build-genui-preview.mjs '' chat` in a 1280 x 900 window.
 
+New to AGUL? [Build your first admin app in a few minutes](./docs/tutorial-first-app.md).
+
 ## Library Usage (Agent-friendly)
 
 ```tsx
