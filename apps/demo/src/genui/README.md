@@ -1,6 +1,6 @@
 # Generative UI demo: an agent that answers with a screen
 
-![Sick day in chat mode](../../../../docs/media/genui-sick-day.gif)
+![Sick day: six app actions in one view](../../../../docs/media/genui-sick-day.png)
 
 `genui.html` shows one request answered two ways: as text, and as one AGUL view.
 
