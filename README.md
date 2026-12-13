@@ -2,6 +2,15 @@
 
 > **OpenAPI → React UI** for AI Agents. Monorepo with `@aikitstudio/agul-core`, `@aikitstudio/agul-react`, and demo app.
 
+## See it before you install
+
+Turn an OpenAPI operation into a React form an agent can show and a user can confirm.
+
+- [See the mocked agent workflow](apps/demo/src/genui/README.md).
+- [See the same interaction in a multi-thread chat](apps/demo/src/genui-chat/README.md).
+
+The walkthrough uses mock actions. No LLM or external app is called in the demo.
+
 ## Install
 
 ```bash
