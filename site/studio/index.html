@@ -1,0 +1,3342 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src https://studio-api.ai-kit.net http://localhost:* http://127.0.0.1:*; img-src data: https:;">
+  <title>AI Kit Studio</title>
+  <style>
+:root{
+  --bg:#0a0c10;--surface:#11141b;--elev:#161a23;--elev2:#1d2230;--border:rgba(255,255,255,.09);
+  --text:#f1f5f9;--muted:#94a3b8;--accent:#6366f1;--accent-soft:rgba(99,102,241,.16);
+  --ok:#10b981;--warn:#f59e0b;--err:#f43f5e;--info:#38bdf8;--radius:10px;
+  --font:ui-sans-serif,system-ui,-apple-system,Segoe UI,Roboto,sans-serif;
+  --mono:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace;
+}
+[data-theme="light"]{
+  --bg:#f8fafc;--surface:#ffffff;--elev:#f1f5f9;--elev2:#e2e8f0;--border:rgba(15,23,42,.10);
+  --text:#0f172a;--muted:#475569;--accent:#4f46e5;--accent-soft:rgba(79,70,229,.12);
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--text);font-family:var(--font);font-size:13px;line-height:1.45;-webkit-font-smoothing:antialiased}
+.app{display:grid;grid-template-rows:44px 1fr 52px;height:100vh;overflow:hidden}
+.topbar{display:flex;align-items:center;gap:7px;padding:0 12px;border-bottom:1px solid var(--border);background:var(--surface);overflow-x:auto}
+.brand{display:flex;align-items:center;gap:7px;font-weight:600;letter-spacing:-.2px;font-size:13px;white-space:nowrap}
+.spark{width:18px;height:18px;border-radius:6px;background:var(--accent);color:#fff;display:grid;place-items:center;font-size:11px;font-weight:700;flex-shrink:0}
+.pill{display:inline-flex;align-items:center;gap:5px;padding:3px 9px;border-radius:999px;font-size:11px;font-weight:600;border:1px solid var(--border);background:var(--elev);color:var(--text);cursor:pointer;white-space:nowrap}
+.pill.ok{border-color:rgba(16,185,129,.35);background:rgba(16,185,129,.13);color:var(--ok)}
+.pill.warn{border-color:rgba(245,158,11,.35);background:rgba(245,158,11,.13);color:var(--warn)}
+.pill.err{border-color:rgba(244,63,94,.35);background:rgba(244,63,94,.13);color:var(--err)}
+.pill.info{border-color:rgba(56,189,248,.35);background:rgba(56,189,248,.13);color:var(--info)}
+.dot{width:7px;height:7px;border-radius:50%;background:currentColor;flex-shrink:0}
+.spacer{flex:1}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:5px;padding:5px 10px;border-radius:8px;border:1px solid var(--border);background:var(--elev);color:var(--text);font:inherit;font-size:12px;font-weight:500;cursor:pointer;white-space:nowrap;text-decoration:none}
+.btn:hover{border-color:var(--accent);background:var(--accent-soft)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+.btn.primary:hover{filter:brightness(1.08)}
+.btn.danger{border-color:rgba(244,63,94,.4);color:var(--err)}
+.btn.sm{padding:3px 8px;font-size:11px;border-radius:6px}
+.btn.icon{width:30px;height:30px;padding:0}
+.body{display:grid;grid-template-columns:196px 1fr;min-height:0;overflow:hidden}
+.body.compact-only{grid-template-columns:1fr}
+.sidebar{border-right:1px solid var(--border);background:var(--surface);padding:8px 7px;display:flex;flex-direction:column;gap:2px;overflow-y:auto}
+.nav-section{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.6px;color:var(--muted);padding:10px 8px 3px}
+.nav-item{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:6px 9px;border-radius:8px;color:var(--muted);cursor:pointer;border:none;background:transparent;font:inherit;font-size:12.5px;text-align:left;width:100%}
+.nav-item:hover{background:var(--elev);color:var(--text)}
+.nav-item.active{background:var(--accent-soft);color:var(--text);font-weight:600}
+.nav-count{font-size:10px;padding:1px 6px;border-radius:999px;background:var(--elev);color:var(--muted);font-family:var(--mono)}
+.main{overflow-y:auto;padding:14px 16px 24px;display:flex;flex-direction:column;gap:12px;min-height:0}
+.container{max-width:1120px;width:100%;margin:0 auto;display:flex;flex-direction:column;gap:12px}
+.split{display:grid;grid-template-columns:minmax(270px,360px) 1fr;gap:12px;align-items:start}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:12px;display:flex;flex-direction:column;gap:9px}
+.card.clickable{cursor:pointer}
+.card.clickable:hover,.card.selected{border-color:var(--accent);background:var(--elev)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(175px,1fr));gap:10px}
+.row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.col{display:flex;flex-direction:column;gap:8px}
+.tabs{display:flex;align-items:center;gap:4px;border-bottom:1px solid var(--border);padding-bottom:6px;flex-wrap:wrap}
+.h1{font-size:18px;font-weight:700;letter-spacing:-.3px;margin:0}
+.h2{font-size:15px;font-weight:650;letter-spacing:-.2px;margin:0}
+.h3{font-size:13px;font-weight:600;margin:0}
+.caption{font-size:11.5px;color:var(--muted)}
+.mono{font-family:var(--mono);font-size:11.5px}
+.metric{background:var(--elev);border:1px solid var(--border);border-radius:9px;padding:10px 12px}
+.metric-label{font-size:11px;color:var(--muted)}
+.metric-val{font-size:19px;font-weight:700;letter-spacing:-.4px;margin-top:2px}
+.badge{display:inline-flex;align-items:center;padding:2px 7px;border-radius:999px;font-size:10.5px;font-weight:600;background:var(--accent-soft);color:var(--accent);white-space:nowrap}
+.badge.ok{background:rgba(16,185,129,.14);color:var(--ok)}
+.badge.warn{background:rgba(245,158,11,.15);color:var(--warn)}
+.badge.err{background:rgba(244,63,94,.15);color:var(--err)}
+.badge.muted{background:var(--elev2);color:var(--muted)}
+.input,.textarea,.select{width:100%;background:var(--elev);border:1px solid var(--border);border-radius:8px;color:var(--text);font:inherit;font-size:12.5px;padding:7px 9px;outline:none}
+.input:focus,.textarea:focus,.select:focus{border-color:var(--accent)}
+.textarea{font-family:var(--mono);font-size:11.5px;min-height:92px;resize:vertical}
+.table-wrap{overflow:auto;border:1px solid var(--border);border-radius:9px;background:var(--surface)}
+table{width:100%;border-collapse:collapse;font-size:12px}
+th,td{text-align:left;padding:7px 9px;border-bottom:1px solid var(--border);vertical-align:top}
+th{color:var(--muted);font-weight:600;font-size:11px;background:var(--elev)}
+tr.clickable{cursor:pointer}
+tr.clickable:hover td,tr.selected td{background:var(--accent-soft)}
+.code{background:#07090d;color:#e2e8f0;border:1px solid var(--border);border-radius:8px;padding:9px;font-family:var(--mono);font-size:11px;overflow:auto;white-space:pre-wrap;word-break:break-word;max-height:280px;margin:0}
+.progress{height:7px;background:var(--elev);border-radius:999px;overflow:hidden}
+.progress-fill{height:100%;background:var(--accent)}
+.callout{border-radius:var(--radius);padding:8px 11px;font-size:12px;border:1px solid var(--border);background:var(--elev);white-space:pre-wrap;word-break:break-word}
+.callout.err{border-color:rgba(244,63,94,.35);background:rgba(244,63,94,.10);color:#fda4af}
+.callout.ok{border-color:rgba(16,185,129,.35);background:rgba(16,185,129,.10);color:var(--ok)}
+.callout.warn{border-color:rgba(245,158,11,.35);background:rgba(245,158,11,.10);color:var(--warn)}
+.callout.info{border-color:rgba(56,189,248,.35);background:rgba(56,189,248,.10);color:var(--info)}
+.msg-list{display:flex;flex-direction:column;gap:8px;max-height:360px;overflow-y:auto;padding-right:2px}
+.msg{padding:8px 10px;border-radius:var(--radius);border:1px solid var(--border);background:var(--elev);font-size:12px;white-space:pre-wrap;word-break:break-word}
+.msg.user{border-color:rgba(99,102,241,.35);background:var(--accent-soft)}
+.msg-role{font-size:10px;font-weight:700;text-transform:uppercase;color:var(--muted);margin-bottom:3px}
+.cmdbar{border-top:1px solid var(--border);background:var(--surface);padding:7px 12px;display:flex;align-items:center;gap:8px}
+.cmdbar-inner{max-width:1120px;width:100%;margin:0 auto;display:flex;align-items:center;gap:8px}
+.drawer{background:var(--surface);border-bottom:1px solid var(--border);padding:9px 14px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.swatch{width:14px;height:14px;border-radius:50%;border:1px solid rgba(255,255,255,.28);flex-shrink:0;display:inline-block}
+.swatch-btn{width:22px;height:22px;border-radius:50%;border:2px solid transparent;cursor:pointer;padding:0}
+.swatch-btn.active{border-color:var(--text);transform:scale(1.1)}
+.palette-backdrop{position:fixed;inset:0;background:rgba(0,0,0,.58);display:flex;align-items:flex-start;justify-content:center;padding:12vh 14px 14px;z-index:60}
+.palette{width:100%;max-width:520px;background:var(--surface);border:1px solid var(--border);border-radius:12px;box-shadow:0 20px 50px rgba(0,0,0,.45);overflow:hidden;display:flex;flex-direction:column}
+.palette-head{padding:10px 12px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:8px}
+.palette-list{max-height:320px;overflow-y:auto;padding:6px;display:flex;flex-direction:column;gap:2px}
+.palette-item{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 10px;border-radius:8px;border:none;background:transparent;color:var(--text);font:inherit;font-size:12.5px;cursor:pointer;text-align:left;width:100%}
+.palette-item:hover,.palette-item:focus{background:var(--accent-soft);outline:none}
+.palette-kbd{font-family:var(--mono);font-size:10px;color:var(--muted);padding:1px 6px;border:1px solid var(--border);border-radius:5px;background:var(--elev)}
+.toast{position:fixed;right:16px;bottom:64px;z-index:70;background:var(--surface);border:1px solid var(--accent);border-radius:10px;padding:9px 13px;font-size:12px;color:var(--text);box-shadow:0 12px 30px rgba(0,0,0,.35);max-width:360px}
+[data-density="comfortable"] html,[data-density="comfortable"] body,[data-density="comfortable"]{font-size:14px}
+[data-density="comfortable"] .main{padding:18px 22px 28px;gap:15px}
+[data-density="comfortable"] .card{padding:15px;gap:11px}
+[data-density="comfortable"] .nav-item{padding:8px 11px;font-size:13px}
+.telemetry{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:11px;color:var(--muted);flex-wrap:wrap}
+.kv-row{display:grid;grid-template-columns:130px 1fr;gap:6px;font-size:12px;padding:3px 0;border-bottom:1px solid var(--border)}
+.mobile-nav{display:none;align-items:center;gap:8px;padding:6px 12px;border-bottom:1px solid var(--border);background:var(--surface)}
+@media (max-width:860px){.split{grid-template-columns:1fr}}
+@media (max-width:720px){.app.has-mobile-nav{grid-template-rows:44px auto 1fr auto}.body{grid-template-columns:1fr}.sidebar{display:none}.mobile-nav{display:flex}}
+</style>
+</head>
+<body>
+  <div id="app"></div>
+  <script type="application/json" id="studio-ui-bootstrap">{"protocol":"a2ui/0.8","mode":"client_app","title":"AI Kit Studio","surfaceId":"studio-client-app","payload":"{\"surfaceUpdate\":{\"surfaceId\":\"studio-client-app\",\"components\":[{\"id\":\"app-root\",\"component\":{\"Column\":{\"children\":{\"explicitList\":[\"hero-card\",\"metrics-row\",\"quick-actions-card\"]}}}},{\"id\":\"hero-card\",\"component\":{\"Card\":{\"child\":\"hero-col\"}}},{\"id\":\"hero-col\",\"component\":{\"Column\":{\"children\":{\"explicitList\":[\"hero-title\",\"hero-sub\"]}}}},{\"id\":\"hero-title\",\"component\":{\"Text\":{\"usageHint\":\"h2\",\"text\":{\"literalString\":\"AI Kit Studio · Server-Generated Client\"}}}},{\"id\":\"hero-sub\",\"component\":{\"Text\":{\"usageHint\":\"caption\",\"text\":{\"literalString\":\"Full Web-parity compact workspace generated from Backend MCP v2 (A2UI v0.8 + AGUL + Dynamic Ops UI + 2-tier KV/RAM cache).\"}}}},{\"id\":\"metrics-row\",\"component\":{\"Grid\":{\"children\":{\"explicitList\":[\"m-orgs\",\"m-items\",\"m-projects\",\"m-cache\"]}}}},{\"id\":\"m-orgs\",\"component\":{\"Metric\":{\"label\":\"Organizations\",\"value\":{\"path\":\"/stats/orgs\"}}}},{\"id\":\"m-items\",\"component\":{\"Metric\":{\"label\":\"Work Items\",\"value\":{\"path\":\"/stats/workItems\"}}}},{\"id\":\"m-projects\",\"component\":{\"Metric\":{\"label\":\"Projects\",\"value\":{\"path\":\"/stats/projects\"}}}},{\"id\":\"m-cache\",\"component\":{\"Metric\":{\"label\":\"UI Cache\",\"value\":{\"path\":\"/stats/cacheMode\"}}}},{\"id\":\"quick-actions-card\",\"component\":{\"Card\":{\"child\":\"qa-col\"}}},{\"id\":\"qa-col\",\"component\":{\"Column\":{\"children\":{\"explicitList\":[\"qa-title\",\"qa-row\"]}}}},{\"id\":\"qa-title\",\"component\":{\"Text\":{\"usageHint\":\"h3\",\"text\":{\"literalString\":\"Quick Workspace Actions\"}}}},{\"id\":\"qa-row\",\"component\":{\"Row\":{\"children\":{\"explicitList\":[\"btn-wi\",\"btn-chats\",\"btn-proj\",\"btn-agents\",\"btn-kb\",\"btn-sch\",\"btn-ops\"]}}}},{\"id\":\"btn-wi\",\"component\":{\"Button\":{\"label\":\"Work Items\",\"primary\":true,\"action\":{\"name\":\"navigate\",\"context\":[{\"key\":\"view\",\"value\":{\"literalString\":\"work_items\"}}]}}}},{\"id\":\"btn-chats\",\"component\":{\"Button\":{\"label\":\"Chats\",\"action\":{\"name\":\"navigate\",\"context\":[{\"key\":\"view\",\"value\":{\"literalString\":\"chats\"}}]}}}},{\"id\":\"btn-proj\",\"component\":{\"Button\":{\"label\":\"Projects\",\"action\":{\"name\":\"navigate\",\"context\":[{\"key\":\"view\",\"value\":{\"literalString\":\"projects\"}}]}}}},{\"id\":\"btn-agents\",\"component\":{\"Button\":{\"label\":\"Agents\",\"action\":{\"name\":\"navigate\",\"context\":[{\"key\":\"view\",\"value\":{\"literalString\":\"agents\"}}]}}}},{\"id\":\"btn-kb\",\"component\":{\"Button\":{\"label\":\"Knowledge\",\"action\":{\"name\":\"navigate\",\"context\":[{\"key\":\"view\",\"value\":{\"literalString\":\"knowledge\"}}]}}}},{\"id\":\"btn-sch\",\"component\":{\"Button\":{\"label\":\"Schedules\",\"action\":{\"name\":\"navigate\",\"context\":[{\"key\":\"view\",\"value\":{\"literalString\":\"schedules\"}}]}}}},{\"id\":\"btn-ops\",\"component\":{\"Button\":{\"label\":\"Platform Ops\",\"action\":{\"name\":\"navigate\",\"context\":[{\"key\":\"view\",\"value\":{\"literalString\":\"ops\"}}]}}}}]}}\n{\"dataModelUpdate\":{\"surfaceId\":\"studio-client-app\",\"contents\":[{\"key\":\"stats\",\"valueMap\":[{\"key\":\"orgs\",\"valueString\":\"—\"},{\"key\":\"workItems\",\"valueString\":\"—\"},{\"key\":\"projects\",\"valueString\":\"—\"},{\"key\":\"schedules\",\"valueString\":\"—\"},{\"key\":\"cacheMode\",\"valueString\":\"KV + RAM\"}]}]}}\n{\"beginRendering\":{\"surfaceId\":\"studio-client-app\",\"root\":\"app-root\"}}","cacheKey":"f3093cf0473c4c5f5119140add5bb34d","resourceUri":"studio://ui/cache/f3093cf0473c4c5f5119140add5bb34d","preset":"studio_client","blueprint":{"source":"deterministic_seed","instructionId":"studio.ui.client.v1","version":0,"diffDigest":"seed-v1","publishedAt":null},"shell":null,"compilerVersion":"8","themePresets":{"antigravity-dark":{"label":"Antigravity Dark","baseMode":"dark","tokens":{"bg":"#0b0d12","surface":"#12151d","elev":"#181c27","elev2":"#202536","border":"#232838","text":"#e6e9f2","muted":"#8f98ad","accent":"#6366f1","ok":"#10b981","warn":"#f59e0b","err":"#f43f5e","radius":"10px"}},"antigravity-light":{"label":"Antigravity Light","baseMode":"light","tokens":{"bg":"#f6f7fb","surface":"#ffffff","elev":"#f0f2f7","elev2":"#e6e9f2","border":"#e2e6ef","text":"#121621","muted":"#5b6477","accent":"#4f46e5","ok":"#059669","warn":"#d97706","err":"#e11d48","radius":"10px"}},"emerald-ops":{"label":"Emerald Ops","baseMode":"dark","tokens":{"bg":"#07110e","surface":"#0d1a16","elev":"#12241f","elev2":"#183029","border":"#1f3a32","text":"#e6f4ef","muted":"#89aba0","accent":"#10b981","ok":"#34d399","warn":"#fbbf24","err":"#fb7185","radius":"8px"}},"high-contrast":{"label":"High Contrast","baseMode":"dark","tokens":{"bg":"#000000","surface":"#0a0a0a","elev":"#141414","elev2":"#1f1f1f","border":"#52525b","text":"#ffffff","muted":"#d4d4d8","accent":"#38bdf8","ok":"#4ade80","warn":"#facc15","err":"#fb7185","radius":"6px"}}},"apiOrigin":"https://studio-api.ai-kit.net"}</script>
+  <script>(function(){
+"use strict";
+const bootEl = document.getElementById("studio-ui-bootstrap");
+const BOOT = bootEl ? JSON.parse(bootEl.textContent || "{}") : {};
+const FORBIDDEN_KEYS = new Set(["__proto__", "constructor", "prototype"]);
+const isSafeKey = (k) => typeof k === "string" && k.length > 0 && !FORBIDDEN_KEYS.has(k);
+const safeDict = () => Object.create(null);
+const formatBlueprintTag = (bp) => {
+if (!bp) return "Custom";
+if (bp.source === "ops_published") return "Ops v" + bp.version;
+if (bp.source === "ops_draft_preview") return "Draft v" + bp.version;
+return "Seed v" + (bp.version || 0);
+};
+function initialDataState() {
+return {
+orgs: [], workItems: [], projects: [], schedules: [], tools: [],
+chats: [], chatsLoaded: false, selectedChat: null, chatMessages: [], notifications: [],
+agents: [], agentsLoaded: false, currentAgent: null, skills: [], characteristics: [], memories: [],
+kbs: [], kbsLoaded: false, selectedKb: null, kbDatasets: [], kbSearchResults: [], kbSelectedDataset: null, kbDatasetVersions: [],
+codingTasks: [], codingLoaded: false, codingDetail: null,
+fleetComputers: [], fleetTasks: [], fleetLoaded: false, selectedFleetTask: null, fleetTaskMessages: [],
+mcpServers: [], publicMcps: [], integrations: [], mcpLoaded: false, selectedMcpServer: null, mcpServerTools: [],
+opsOverview: null, uiBlueprintHistory: null, opsModelPlan: null, featureFlags: [], opsLoaded: false,
+projectAgents: safeDict(), projectAgentsList: safeDict(),
+selectedWorkItem: null, workItemUpdates: [], workItemMessages: [], workItemWhy: [],
+selectedProject: null, projectDetail: null,
+selectedOrg: null, orgDetail: null,
+scheduleHistory: null, lastExec: null, lastGraphMetrics: null
+};
+}
+function initialUiState() {
+return {
+showNewWi: false, newWiProject: "", newWiAgent: "", newWiSeverity: "S2", newWiTitle: "", newWiSummary: "", newWiAutoStart: true,
+wiSearch: "", wiAnswer: "", wiStartPrompt: "",
+showNotifs: false, showNewChat: false, newChatTitle: "", newChatProject: "", newChatInit: "", chatSearch: "", chatDraft: "",
+showNewProj: false, newProjOrg: "", newProjTitle: "", newProjDesc: "", projSearch: "", projTab: "agents", projKbQuery: "",
+agentTab: "list", agentSearch: "", memQuery: "",
+showNewKb: false, newKbName: "", kbQuery: "", kbDocName: "", kbDocContent: "",
+showNewSch: false, newSchTitle: "", newSchFreq: "daily", newSchTime: "09:00", newSchDay: 1, newSchPrompt: "",
+showNewCoding: false, newCodeRepo: "", newCodeBranch: "main", newCodeType: "feature_implementation", newCodePrompt: "", newCodeChat: "",
+fleetOrgId: "", fleetReply: "", mcpTab: "mine",
+expArea: "all", expSelectedTool: null, expArgsText: "{}"
+};
+}
+const THEME_PRESETS = BOOT.themePresets || {};
+const SAFE_HEX_RE = /^#(?:[0-9a-fA-F]{3,4}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$/;
+const SAFE_RGB_RE = /^rgba?\(\s*(?:25[0-5]|2[0-4]\d|1?\d?\d)\s*,\s*(?:25[0-5]|2[0-4]\d|1?\d?\d)\s*,\s*(?:25[0-5]|2[0-4]\d|1?\d?\d)(?:\s*,\s*(?:0|1|0?\.\d{1,3}))?\s*\)$/;
+const SAFE_RADIUS_RE = /^(\d{1,2})px$/;
+const COLOR_KEYS = ["bg", "surface", "elev", "elev2", "border", "text", "muted", "accent", "ok", "warn", "err"];
+const state = {
+theme: "dark",
+themePreset: "antigravity-dark",
+userChangedThemePreset: false,
+density: "compact",
+customAccent: "",
+customRadius: "",
+shell: BOOT.shell || null,
+showTheme: false,
+showPalette: false,
+paletteQuery: "",
+toast: "",
+toastTimer: null,
+shellUpgradeVersion: "",
+windowId: (window.crypto && window.crypto.randomUUID ? window.crypto.randomUUID() : ("w-" + Date.now() + "-" + Math.random().toString(36).slice(2, 8))),
+showAuthDrawer: false,
+authTab: "oauth",
+authLabelInput: "",
+authKeyInput: "",
+authRememberLocal: true,
+savedProfiles: [],
+activeProfileId: "",
+activeAccountLabel: "",
+endpoint: BOOT.apiOrigin ? BOOT.apiOrigin + "/mcp/v2" : "https://studio-api.ai-kit.net/mcp/v2",
+token: "",
+connected: false,
+loading: false,
+authPending: false,
+verifyUrl: "",
+pollTimer: null,
+showFeedback: false,
+feedbackText: "",
+feedbackNotice: "",
+blueprint: BOOT.blueprint || null,
+pendingBlueprint: null,
+activeView: BOOT.mode === "client_app" ? "overview" : "surface",
+status: "Ready · Click 'Sign in with Studio' (1-click OAuth)",
+error: "",
+rpcId: 1,
+ramCache: new Map(),
+lastCacheBadge: formatBlueprintTag(BOOT.blueprint) + " · KV · " + (BOOT.cacheKey || "").slice(0, 8),
+surfaces: safeDict(),
+activeSurfaceId: BOOT.surfaceId || "",
+data: initialDataState(),
+workItemFilter: "all",
+toolQuery: "",
+studioSpecText: BOOT.payload || "",
+studioProtocol: BOOT.protocol || "a2ui/0.8",
+ui: initialUiState()
+};
+const el = (tag, cls, text) => {
+const node = document.createElement(tag);
+if (cls) node.className = cls;
+if (text !== undefined && text !== null) node.textContent = String(text);
+return node;
+};
+function resolvePath(model, path) {
+if (!path || typeof path !== "string") return undefined;
+const parts = path.replace(/^\//, "").split("/").filter(Boolean);
+let cur = model;
+for (const p of parts) {
+if (isSafeKey(p) && cur && typeof cur === "object" && Object.prototype.hasOwnProperty.call(cur, p)) {
+cur = cur[p];
+} else {
+return undefined;
+}
+}
+return cur;
+}
+function resolveBound(bound, model) {
+if (bound === null || bound === undefined) return "";
+if (typeof bound === "string" || typeof bound === "number" || typeof bound === "boolean") return bound;
+if (typeof bound === "object") {
+if ("literalString" in bound) return bound.literalString;
+if ("literalNumber" in bound) return bound.literalNumber;
+if ("literalBoolean" in bound) return bound.literalBoolean;
+if ("path" in bound) {
+const v = resolvePath(model, bound.path);
+return v === undefined ? "" : v;
+}
+}
+return "";
+}
+function decodeValueMap(contents) {
+const out = safeDict();
+if (!Array.isArray(contents)) return out;
+for (const item of contents) {
+if (!item || typeof item !== "object" || !isSafeKey(item.key)) continue;
+if ("valueString" in item) out[item.key] = item.valueString;
+else if ("valueNumber" in item) out[item.key] = item.valueNumber;
+else if ("valueBoolean" in item) out[item.key] = item.valueBoolean;
+else if ("valueMap" in item) out[item.key] = decodeValueMap(item.valueMap);
+}
+return out;
+}
+function ingestA2uiJsonl(jsonl, forcedSurfaceId) {
+const lines = String(jsonl || "").split(/\r?\n/).map(s => s.trim()).filter(Boolean);
+const fixedSid = forcedSurfaceId && isSafeKey(forcedSurfaceId) ? forcedSurfaceId : "";
+let lastId = fixedSid || state.activeSurfaceId;
+for (const line of lines) {
+let msg;
+try { msg = JSON.parse(line); } catch { continue; }
+if (msg.surfaceUpdate) {
+const sid = fixedSid || msg.surfaceUpdate.surfaceId || lastId || "surface";
+if (!isSafeKey(sid)) continue;
+const prev = state.surfaces[sid] || { surfaceId: sid, components: safeDict(), dataModel: safeDict(), rootId: null };
+for (const c of (msg.surfaceUpdate.components || [])) {
+if (c && isSafeKey(c.id) && c.component) prev.components[c.id] = c;
+}
+state.surfaces[sid] = prev;
+lastId = sid;
+}
+if (msg.dataModelUpdate) {
+const sid = fixedSid || msg.dataModelUpdate.surfaceId || lastId || "surface";
+if (!isSafeKey(sid)) continue;
+const prev = state.surfaces[sid] || { surfaceId: sid, components: safeDict(), dataModel: safeDict(), rootId: null };
+Object.assign(prev.dataModel, decodeValueMap(msg.dataModelUpdate.contents));
+state.surfaces[sid] = prev;
+}
+if (msg.beginRendering) {
+const sid = fixedSid || msg.beginRendering.surfaceId || lastId || "surface";
+if (!isSafeKey(sid)) continue;
+const prev = state.surfaces[sid] || { surfaceId: sid, components: safeDict(), dataModel: safeDict(), rootId: null };
+if (isSafeKey(msg.beginRendering.root)) prev.rootId = msg.beginRendering.root;
+state.surfaces[sid] = prev;
+lastId = sid;
+}
+if (msg.deleteSurface && !fixedSid && isSafeKey(msg.deleteSurface.surfaceId)) {
+delete state.surfaces[msg.deleteSurface.surfaceId];
+}
+}
+if (!fixedSid && isSafeKey(lastId)) state.activeSurfaceId = lastId;
+}
+function b64url(bytes) {
+let bin = "";
+for (let i = 0; i < bytes.length; i += 1) bin += String.fromCharCode(bytes[i]);
+return btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+}
+async function createPkcePair() {
+const raw = new Uint8Array(32);
+crypto.getRandomValues(raw);
+const verifier = b64url(raw);
+const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(verifier));
+return { verifier, challenge: b64url(new Uint8Array(digest)) };
+}
+function apiOriginFromEndpoint() {
+try { return new URL(state.endpoint).origin; } catch { return "https://studio-api.ai-kit.net"; }
+}
+function validateVerifyUrl(rawUrl, expectedOrigin) {
+if (typeof rawUrl !== "string" || !rawUrl.trim()) return "";
+try {
+const u = new URL(rawUrl);
+const validScheme = u.protocol === "https:" || (u.protocol === "http:" && (u.hostname === "localhost" || u.hostname === "127.0.0.1"));
+if (!validScheme) return "";
+if (u.origin !== expectedOrigin) return "";
+if (!u.pathname.startsWith("/oauth/verify/")) return "";
+return u.toString();
+} catch {
+return "";
+}
+}
+function cancelOneClickSignIn() {
+if (state.pollTimer) { clearTimeout(state.pollTimer); state.pollTimer = null; }
+state.authPending = false;
+state.verifyUrl = "";
+state.loading = false;
+state.status = "Sign-in cancelled";
+render();
+}
+async function startOneClickSignIn() {
+if (state.authPending) {
+const safeUrl = validateVerifyUrl(state.verifyUrl, apiOriginFromEndpoint());
+if (safeUrl) window.open(safeUrl, "_blank", "noopener,noreferrer");
+return;
+}
+state.loading = true; state.authPending = true; state.error = ""; state.verifyUrl = "";
+state.status = "Starting 1-click Studio approval...";
+render();
+try {
+const origin = apiOriginFromEndpoint();
+const pkce = await createPkcePair();
+const startRes = await fetch(origin + "/oauth/cloud/start", {
+method: "POST",
+headers: { "Content-Type": "application/json" },
+body: JSON.stringify({
+code_challenge: pkce.challenge,
+code_challenge_method: "S256",
+client_name: BOOT.title || "AI Kit Studio HTML5 Client",
+scope: "mcp",
+resource: state.endpoint
+})
+});
+const startBody = await startRes.json().catch(() => ({}));
+if (!startRes.ok || !startBody.device_code || !startBody.verification_uri) {
+throw new Error(startBody.error_description || startBody.error || ("HTTP " + startRes.status));
+}
+const verifiedUri = validateVerifyUrl(startBody.verification_uri, origin);
+if (!verifiedUri) throw new Error("Refused untrusted OAuth verification_uri from server.");
+state.verifyUrl = verifiedUri;
+state.loading = false;
+state.status = "Approve 1-click in the opened Studio tab — connecting automatically...";
+render();
+try { window.open(verifiedUri, "_blank", "noopener,noreferrer"); } catch {}
+const intervalMs = Math.max(2000, (Number(startBody.interval) || 3) * 1000);
+const deadline = Date.now() + Math.max(60000, (Number(startBody.expires_in) || 300) * 1000);
+const pollOnce = async () => {
+if (!state.authPending) return;
+if (Date.now() > deadline) {
+state.authPending = false; state.verifyUrl = "";
+state.error = "Approval link expired. Click 'Sign in with Studio' to try again.";
+render();
+return;
+}
+try {
+const pollRes = await fetch(origin + "/oauth/cloud/poll", {
+method: "POST",
+headers: { "Content-Type": "application/json" },
+body: JSON.stringify({ device_code: startBody.device_code, code_verifier: pkce.verifier })
+});
+const pollBody = await pollRes.json().catch(() => ({}));
+if (pollRes.ok && pollBody.access_token) {
+const accessTok = pollBody.access_token;
+state.authPending = false;
+state.verifyUrl = "";
+state.pollTimer = null;
+try { window.focus(); } catch {}
+let meta = { id: "", label: state.authLabelInput.trim() || parseAccountHintFromToken(accessTok), accountName: parseAccountHintFromToken(accessTok) };
+if (state.authRememberLocal && canUseEncryptedVault()) {
+try {
+const saved = await saveProfileToLocalVault(accessTok, state.authLabelInput, "oauth");
+if (saved) meta = saved;
+} catch {}
+}
+state.authLabelInput = "";
+state.showAuthDrawer = false;
+await activateAccountInThisWindow(accessTok, meta);
+showToast("Connected this window (" + meta.label + ")");
+return;
+}
+if (pollBody.error === "authorization_pending") {
+state.pollTimer = setTimeout(pollOnce, intervalMs);
+return;
+}
+throw new Error(pollBody.error_description || pollBody.error || "Sign-in declined");
+} catch (err) {
+state.authPending = false; state.verifyUrl = ""; state.pollTimer = null;
+state.error = err.message || String(err);
+state.status = "Sign-in failed";
+render();
+}
+};
+state.pollTimer = setTimeout(pollOnce, intervalMs);
+} catch (err) {
+state.authPending = false; state.loading = false;
+state.error = err.message || String(err);
+state.status = "Could not start 1-click sign-in";
+render();
+}
+}
+function showToast(msg) {
+state.toast = String(msg || "");
+if (state.toastTimer) clearTimeout(state.toastTimer);
+if (state.toast) {
+state.toastTimer = setTimeout(() => { state.toast = ""; state.toastTimer = null; render(); }, 3400);
+}
+render();
+}
+function isSafeColorVal(v) {
+return typeof v === "string" && v.length <= 48 && (SAFE_HEX_RE.test(v) || SAFE_RGB_RE.test(v));
+}
+function isSafeRadiusVal(v) {
+const m = typeof v === "string" ? SAFE_RADIUS_RE.exec(v) : null;
+if (!m) return false;
+const n = Number(m[1]);
+return Number.isInteger(n) && n >= 0 && n <= 20;
+}
+function hexToAccentSoft(hex) {
+if (typeof hex !== "string" || !/^#[0-9a-fA-F]{6}$/.test(hex)) return "";
+const r = parseInt(hex.slice(1, 3), 16);
+const g = parseInt(hex.slice(3, 5), 16);
+const b = parseInt(hex.slice(5, 7), 16);
+return "rgba(" + r + "," + g + "," + b + "," + (state.theme === "light" ? "0.13" : "0.18") + ")";
+}
+function applyThemeTokens() {
+const preset = THEME_PRESETS[state.themePreset] || THEME_PRESETS["antigravity-dark"];
+const baseMode = preset && preset.baseMode === "light" ? "light" : "dark";
+state.theme = baseMode;
+document.documentElement.setAttribute("data-theme", baseMode);
+document.documentElement.setAttribute("data-density", state.density === "comfortable" ? "comfortable" : "compact");
+const merged = Object.assign(safeDict(), preset ? preset.tokens : {});
+const shellTokens = !state.userChangedThemePreset && state.shell && state.shell.tokens && state.shell.tokens[baseMode];
+if (shellTokens && typeof shellTokens === "object") {
+for (const k of COLOR_KEYS) {
+if (isSafeColorVal(shellTokens[k])) merged[k] = shellTokens[k];
+}
+if (isSafeRadiusVal(shellTokens.radius)) merged.radius = shellTokens.radius;
+}
+if (isSafeColorVal(state.customAccent)) merged.accent = state.customAccent;
+if (isSafeRadiusVal(state.customRadius)) merged.radius = state.customRadius;
+const rootStyle = document.documentElement.style;
+for (const k of COLOR_KEYS) {
+if (isSafeColorVal(merged[k])) rootStyle.setProperty("--" + k, merged[k]);
+}
+if (isSafeRadiusVal(merged.radius)) rootStyle.setProperty("--radius", merged.radius);
+const soft = hexToAccentSoft(merged.accent);
+if (soft) rootStyle.setProperty("--accent-soft", soft);
+}
+function applyShellConfig(shell, isInitialBoot) {
+state.shell = shell && typeof shell === "object" ? shell : null;
+state.userChangedThemePreset = false;
+for (const k of Object.keys(state.surfaces)) {
+if (k.startsWith("view-")) delete state.surfaces[k];
+}
+if (state.shell) {
+if (typeof state.shell.themePreset === "string" && Object.prototype.hasOwnProperty.call(THEME_PRESETS, state.shell.themePreset)) {
+state.themePreset = state.shell.themePreset;
+}
+if (state.shell.density === "compact" || state.shell.density === "comfortable") {
+state.density = state.shell.density;
+}
+if (isInitialBoot && state.shell.navigation && typeof state.shell.navigation.defaultView === "string" && ALLOWED_VIEWS.has(state.shell.navigation.defaultView)) {
+state.activeView = state.shell.navigation.defaultView;
+}
+const vs = state.shell.viewSurfaces;
+if (vs && typeof vs === "object") {
+for (const [vid, jsonl] of Object.entries(vs)) {
+if (isSafeKey(vid) && ALLOWED_VIEWS.has(vid) && typeof jsonl === "string" && jsonl.trim()) {
+ingestA2uiJsonl(jsonl, "view-" + vid);
+}
+}
+}
+}
+applyThemeTokens();
+}
+function buildExportableShellConfig() {
+const base = state.shell && typeof state.shell === "object" ? JSON.parse(JSON.stringify(state.shell)) : {};
+base.schema = "w3c-dtcg/1";
+base.themePreset = state.themePreset;
+base.density = state.density;
+if (state.userChangedThemePreset) {
+delete base.tokens;
+}
+if (base.viewSurfaces && typeof base.viewSurfaces === "object") {
+const surfaces = safeDict();
+for (const [vid, jsonl] of Object.entries(base.viewSurfaces)) {
+if (!isSafeKey(vid) || !ALLOWED_VIEWS.has(vid) || typeof jsonl !== "string") continue;
+const parsed = jsonl.split(/\r?\n/).map(s => s.trim()).filter(Boolean).map(l => {
+try { return JSON.parse(l); } catch { return null; }
+}).filter(Boolean);
+if (parsed.length) surfaces[vid] = parsed;
+}
+if (Object.keys(surfaces).length) base.surfaces = surfaces;
+delete base.viewSurfaces;
+}
+if (state.customAccent || state.customRadius) {
+base.tokens = base.tokens || {};
+const modeKey = state.theme === "light" ? "light" : "dark";
+base.tokens[modeKey] = base.tokens[modeKey] || {};
+if (isSafeColorVal(state.customAccent)) base.tokens[modeKey].accent = { $value: state.customAccent, $type: "color" };
+if (isSafeRadiusVal(state.customRadius)) base.tokens[modeKey].radius = { $value: state.customRadius, $type: "dimension" };
+}
+return base;
+}
+function signOut() {
+cancelOneClickSignIn();
+writeWindowBinding("");
+state.token = "";
+state.connected = false;
+state.activeProfileId = "";
+state.activeAccountLabel = "";
+state.authKeyInput = "";
+state.pendingBlueprint = null;
+state.shellUpgradeVersion = "";
+state.showPalette = false;
+state.showTheme = false;
+state.showAuthDrawer = false;
+state.toast = "";
+if (state.toastTimer) { clearTimeout(state.toastTimer); state.toastTimer = null; }
+state.ramCache.clear();
+state.data = initialDataState();
+state.ui = initialUiState();
+document.title = BOOT.title || "AI Kit Studio";
+state.status = "Signed out this window · Click 'Sign in with Studio' or switch saved account";
+render();
+}
+const VAULT_DB_NAME = "aikit-studio-auth-vault-v1";
+const VAULT_STORE_NAME = "keys";
+const VAULT_KEY_ID = "vault-aes-gcm-v1";
+const VAULT_PROFILES_KEY = "aikit_studio_vault_profiles_v1";
+const WIN_BINDING_KEY = "aikit_studio_win_binding_v1";
+const WIN_ID_KEY = "aikit_studio_win_id_v1";
+function initStableWindowId() {
+try {
+const existing = window.sessionStorage.getItem(WIN_ID_KEY);
+if (existing && /^[a-zA-Z0-9_-]{6,64}$/.test(existing)) return existing;
+const fresh = window.crypto && window.crypto.randomUUID ? window.crypto.randomUUID() : ("w-" + Date.now() + "-" + Math.random().toString(36).slice(2, 8));
+window.sessionStorage.setItem(WIN_ID_KEY, fresh);
+return fresh;
+} catch {
+return window.crypto && window.crypto.randomUUID ? window.crypto.randomUUID() : ("w-" + Date.now());
+}
+}
+function canUseEncryptedVault() {
+try {
+return Boolean(window.isSecureContext && window.crypto && window.crypto.subtle && window.indexedDB && window.localStorage && window.sessionStorage);
+} catch { return false; }
+}
+function bytesToB64(bytes) {
+let bin = "";
+for (let i = 0; i < bytes.length; i += 1) bin += String.fromCharCode(bytes[i]);
+return btoa(bin);
+}
+function b64ToBytes(b64) {
+const bin = atob(String(b64 || ""));
+const out = new Uint8Array(bin.length);
+for (let i = 0; i < bin.length; i += 1) out[i] = bin.charCodeAt(i);
+return out;
+}
+function openVaultDb() {
+return new Promise((resolve, reject) => {
+try {
+const req = window.indexedDB.open(VAULT_DB_NAME, 1);
+req.onupgradeneeded = () => {
+const db = req.result;
+if (!db.objectStoreNames.contains(VAULT_STORE_NAME)) db.createObjectStore(VAULT_STORE_NAME);
+};
+req.onsuccess = () => resolve(req.result);
+req.onerror = () => reject(req.error || new Error("IndexedDB open failed"));
+} catch (e) { reject(e); }
+});
+}
+async function getOrCreateVaultKey(createIfMissing) {
+if (!canUseEncryptedVault()) return null;
+const db = await openVaultDb();
+try {
+const existing = await new Promise((resolve, reject) => {
+const tx = db.transaction(VAULT_STORE_NAME, "readonly");
+const req = tx.objectStore(VAULT_STORE_NAME).get(VAULT_KEY_ID);
+req.onsuccess = () => resolve(req.result || null);
+req.onerror = () => reject(req.error);
+});
+if (existing) return existing;
+if (!createIfMissing) return null;
+const freshKey = await window.crypto.subtle.generateKey({ name: "AES-GCM", length: 256 }, false, ["encrypt", "decrypt"]);
+return await new Promise((resolve, reject) => {
+const tx = db.transaction(VAULT_STORE_NAME, "readwrite");
+const store = tx.objectStore(VAULT_STORE_NAME);
+const checkReq = store.get(VAULT_KEY_ID);
+checkReq.onsuccess = () => {
+if (checkReq.result) { resolve(checkReq.result); return; }
+const putReq = store.put(freshKey, VAULT_KEY_ID);
+putReq.onsuccess = () => resolve(freshKey);
+putReq.onerror = () => reject(putReq.error);
+};
+checkReq.onerror = () => reject(checkReq.error);
+});
+} finally {
+db.close();
+}
+}
+function vaultOriginAad() {
+return new TextEncoder().encode("aikit-studio-vault:" + apiOriginFromEndpoint());
+}
+async function encryptSecretToken(plainToken) {
+const key = await getOrCreateVaultKey(true);
+if (!key) return null;
+const iv = new Uint8Array(12);
+window.crypto.getRandomValues(iv);
+const encoded = new TextEncoder().encode(JSON.stringify({ token: plainToken }));
+const cipherBuf = await window.crypto.subtle.encrypt({ name: "AES-GCM", iv, additionalData: vaultOriginAad() }, key, encoded);
+return { iv: bytesToB64(iv), ct: bytesToB64(new Uint8Array(cipherBuf)) };
+}
+async function decryptSecretToken(enc) {
+if (!enc || typeof enc.iv !== "string" || typeof enc.ct !== "string") return "";
+const key = await getOrCreateVaultKey(false);
+if (!key) return "";
+const iv = b64ToBytes(enc.iv);
+const ct = b64ToBytes(enc.ct);
+const plainBuf = await window.crypto.subtle.decrypt({ name: "AES-GCM", iv, additionalData: vaultOriginAad() }, key, ct);
+const parsed = JSON.parse(new TextDecoder().decode(plainBuf));
+return parsed && typeof parsed.token === "string" ? parsed.token : "";
+}
+function readRawVaultProfiles() {
+try {
+const raw = window.localStorage.getItem(VAULT_PROFILES_KEY);
+if (!raw) return [];
+const arr = JSON.parse(raw);
+if (!Array.isArray(arr)) return [];
+const curOrigin = apiOriginFromEndpoint();
+return arr.filter(p => p && typeof p === "object" && typeof p.id === "string" && p.apiOrigin === curOrigin && p.enc && typeof p.enc.ct === "string").slice(0, 12);
+} catch { return []; }
+}
+function writeRawVaultProfiles(list) {
+try {
+window.localStorage.setItem(VAULT_PROFILES_KEY, JSON.stringify(list.slice(0, 12)));
+} catch {}
+}
+function readWindowBinding() {
+try {
+const raw = window.sessionStorage.getItem(WIN_BINDING_KEY);
+if (!raw) return null;
+const obj = JSON.parse(raw);
+return obj && typeof obj === "object" && typeof obj.profileId === "string" ? obj : null;
+} catch { return null; }
+}
+function writeWindowBinding(profileId) {
+try {
+if (!profileId) { window.sessionStorage.removeItem(WIN_BINDING_KEY); return; }
+window.sessionStorage.setItem(WIN_BINDING_KEY, JSON.stringify({ windowId: state.windowId, profileId: String(profileId), apiOrigin: apiOriginFromEndpoint() }));
+} catch {}
+}
+function parseAccountHintFromToken(rawToken) {
+const tok = String(rawToken || "").trim();
+const parts = tok.split(".");
+if (parts.length === 3) {
+try {
+const b64 = parts[1].replace(/-/g, "+").replace(/_/g, "/");
+const padded = b64 + "=".repeat((4 - (b64.length % 4)) % 4);
+const json = JSON.parse(new TextDecoder().decode(b64ToBytes(padded)));
+if (json && typeof json === "object") {
+const name = String(json.userName || json.email || json.name || "").trim();
+const uid = String(json.userId || json.sub || "").trim();
+if (name) return name.slice(0, 40);
+if (uid) return "user:" + uid.slice(0, 12);
+}
+} catch {}
+}
+const colonParts = tok.split(":");
+if (colonParts.length >= 2 && colonParts[0] && colonParts[0].length <= 36) {
+return "user:" + colonParts[0].slice(0, 12);
+}
+return "Studio Account";
+}
+function refreshSavedProfilesList() {
+state.savedProfiles = readRawVaultProfiles().map(p => ({
+id: p.id,
+label: String(p.label || p.accountName || "Account").slice(0, 32),
+accountName: String(p.accountName || "").slice(0, 40),
+method: p.method === "access_key" ? "access_key" : "oauth",
+savedAt: String(p.savedAt || "")
+}));
+}
+async function saveProfileToLocalVault(plainToken, label, method) {
+if (!canUseEncryptedVault()) return null;
+const enc = await encryptSecretToken(plainToken);
+if (!enc) return null;
+const accountName = parseAccountHintFromToken(plainToken);
+const cleanLabel = String(label || "").trim().slice(0, 32) || accountName;
+const id = (window.crypto.randomUUID ? window.crypto.randomUUID() : ("p-" + Date.now() + "-" + Math.random().toString(36).slice(2, 8)));
+const all = readRawVaultProfiles();
+const filtered = all.filter(p => !(p.label === cleanLabel && p.accountName === accountName));
+filtered.unshift({
+id,
+label: cleanLabel,
+accountName,
+apiOrigin: apiOriginFromEndpoint(),
+method: method === "access_key" ? "access_key" : "oauth",
+savedAt: new Date().toISOString(),
+enc
+});
+writeRawVaultProfiles(filtered);
+refreshSavedProfilesList();
+return { id, label: cleanLabel, accountName };
+}
+async function activateAccountInThisWindow(plainToken, meta) {
+state.loading = true;
+state.error = "";
+state.status = "Connecting to MCP v2...";
+state.token = plainToken;
+render();
+try {
+await mcpRpc("initialize", {
+protocolVersion: "2025-03-26",
+capabilities: {},
+clientInfo: { name: "aikit-studio-html-client", version: "2.0.0" }
+});
+} catch (err) {
+state.token = "";
+state.connected = false;
+state.activeProfileId = "";
+state.activeAccountLabel = "";
+state.loading = false;
+writeWindowBinding("");
+document.title = BOOT.title || "AI Kit Studio";
+throw err;
+}
+state.connected = true;
+state.activeProfileId = (meta && meta.id) || "";
+state.activeAccountLabel = (meta && (meta.label || meta.accountName)) || parseAccountHintFromToken(plainToken);
+state.pendingBlueprint = null;
+state.ramCache.clear();
+state.data = initialDataState();
+state.ui = initialUiState();
+writeWindowBinding(state.activeProfileId);
+document.title = "● " + state.activeAccountLabel + " · " + (BOOT.title || "AI Kit Studio");
+await refreshAllData();
+if (state.connected && (!state.activeAccountLabel || state.activeAccountLabel === "Studio Account") && state.data.orgs[0] && state.data.orgs[0].name) {
+state.activeAccountLabel = String(state.data.orgs[0].name).slice(0, 32);
+document.title = "● " + state.activeAccountLabel + " · " + (BOOT.title || "AI Kit Studio");
+render();
+}
+}
+async function switchWindowToSavedProfile(profileId) {
+const all = readRawVaultProfiles();
+const target = all.find(p => p.id === profileId);
+if (!target) { state.error = "Saved local profile not found."; render(); return; }
+state.loading = true; state.error = ""; render();
+try {
+const plainToken = await decryptSecretToken(target.enc);
+if (!plainToken) throw new Error("Could not decrypt local profile (vault key reset). Please sign in again.");
+state.showAuthDrawer = false;
+await activateAccountInThisWindow(plainToken, target);
+showToast("Window switched to " + (target.label || target.accountName));
+} catch (e) {
+state.error = e.message || String(e);
+state.loading = false;
+render();
+}
+}
+function removeSavedProfile(profileId) {
+const next = readRawVaultProfiles().filter(p => p.id !== profileId);
+writeRawVaultProfiles(next);
+refreshSavedProfilesList();
+if (state.activeProfileId === profileId) {
+signOut();
+} else {
+showToast("Removed local profile");
+}
+}
+async function wipeLocalVault() {
+try { window.localStorage.removeItem(VAULT_PROFILES_KEY); } catch {}
+try { window.sessionStorage.removeItem(WIN_BINDING_KEY); } catch {}
+try {
+if (window.indexedDB) {
+await new Promise(resolve => {
+const req = window.indexedDB.deleteDatabase(VAULT_DB_NAME);
+req.onsuccess = () => resolve();
+req.onerror = () => resolve();
+req.onblocked = () => resolve();
+});
+}
+} catch {}
+state.savedProfiles = [];
+signOut();
+showToast("Cleared encrypted local vault");
+}
+async function connectWithAccessKey() {
+const rawKey = String(state.authKeyInput || "").trim().replace(/^Bearer\s+/i, "");
+const label = String(state.authLabelInput || "").trim();
+state.authKeyInput = "";
+if (rawKey.length < 16) {
+state.error = "Please paste a valid Studio Access Key / Bearer token.";
+render();
+return;
+}
+state.loading = true; state.error = ""; state.status = "Verifying Access Key against MCP v2..."; render();
+try {
+const probe = await fetch(state.endpoint, {
+method: "POST",
+headers: {
+"Content-Type": "application/json",
+"Accept": "application/json, text/event-stream",
+"Authorization": "Bearer " + rawKey
+},
+body: JSON.stringify({ jsonrpc: "2.0", id: state.rpcId++, method: "tools/list", params: {} })
+});
+if (probe.status === 401 || probe.status === 403) {
+throw new Error("Access Key rejected by server (HTTP " + probe.status + ").");
+}
+if (!probe.ok) {
+throw new Error("MCP endpoint returned HTTP " + probe.status + ".");
+}
+let meta = { id: "", label: label || parseAccountHintFromToken(rawKey), accountName: parseAccountHintFromToken(rawKey) };
+if (state.authRememberLocal && canUseEncryptedVault()) {
+const saved = await saveProfileToLocalVault(rawKey, label, "access_key");
+if (saved) meta = saved;
+}
+state.authLabelInput = "";
+state.showAuthDrawer = false;
+await activateAccountInThisWindow(rawKey, meta);
+showToast("Connected this window (" + meta.label + ")");
+} catch (e) {
+state.error = e.message || String(e);
+state.loading = false;
+render();
+}
+}
+async function restoreWindowSessionOnBoot() {
+state.windowId = initStableWindowId();
+refreshSavedProfilesList();
+window.addEventListener("storage", e => {
+if (e.key === VAULT_PROFILES_KEY) {
+refreshSavedProfilesList();
+render();
+}
+});
+if (!canUseEncryptedVault()) { render(); return; }
+const binding = readWindowBinding();
+if (!binding || !binding.profileId || binding.apiOrigin !== apiOriginFromEndpoint()) { render(); return; }
+const match = readRawVaultProfiles().find(p => p.id === binding.profileId);
+if (!match) { writeWindowBinding(""); render(); return; }
+try {
+const plainToken = await decryptSecretToken(match.enc);
+if (!plainToken) { writeWindowBinding(""); render(); return; }
+await activateAccountInThisWindow(plainToken, match);
+} catch {
+writeWindowBinding("");
+state.status = "Saved session expired · Click 'Sign in with Studio' or choose another account";
+render();
+}
+}
+function renderAuthSwitcherDrawer() {
+const box = el("div", "drawer");
+box.style.flexDirection = "column";
+box.style.alignItems = "stretch";
+box.style.gap = "10px";
+const topRow = el("div", "row");
+topRow.appendChild(el("div", "h3", "Accounts & Per-Window Session"));
+topRow.appendChild(el("span", "badge muted", "Window #" + state.windowId.slice(0, 6)));
+if (canUseEncryptedVault()) {
+topRow.appendChild(el("span", "badge ok", "AES-256-GCM + IndexedDB"));
+} else {
+topRow.appendChild(el("span", "badge warn", "RAM-only (non-secure origin)"));
+}
+topRow.appendChild(el("div", "spacer"));
+if (state.connected) {
+const bOut = el("button", "btn sm danger", "Sign Out This Window");
+bOut.addEventListener("click", signOut);
+topRow.appendChild(bOut);
+}
+if (state.savedProfiles.length) {
+const bWipe = el("button", "btn sm danger", "Wipe Vault");
+bWipe.title = "Delete all locally encrypted profiles and IndexedDB key";
+bWipe.addEventListener("click", wipeLocalVault);
+topRow.appendChild(bWipe);
+}
+const bClose = el("button", "btn sm", "✕");
+bClose.addEventListener("click", () => { state.showAuthDrawer = false; state.authKeyInput = ""; render(); });
+topRow.appendChild(bClose);
+box.appendChild(topRow);
+if (state.savedProfiles.length) {
+const pWrap = el("div", "row");
+pWrap.appendChild(el("span", "caption", "Saved in browser (click to switch THIS window only):"));
+for (const p of state.savedProfiles) {
+const isCur = state.connected && state.activeProfileId === p.id;
+const grp = el("div", "row");
+grp.style.gap = "4px";
+const bUse = el("button", isCur ? "btn sm primary" : "btn sm", (isCur ? "● " : "") + p.label + (p.method === "access_key" ? " [key]" : ""));
+bUse.title = "Switch only this window to " + p.label + " (" + p.accountName + ")";
+bUse.addEventListener("click", () => switchWindowToSavedProfile(p.id));
+const bDel = el("button", "btn sm danger", "×");
+bDel.title = "Forget local profile " + p.label;
+bDel.addEventListener("click", () => removeSavedProfile(p.id));
+grp.appendChild(bUse); grp.appendChild(bDel);
+pWrap.appendChild(grp);
+}
+box.appendChild(pWrap);
+}
+const modeRow = el("div", "row");
+const bTabOauth = el("button", state.authTab === "oauth" ? "btn sm primary" : "btn sm", "1-Click Studio OAuth (Default)");
+bTabOauth.addEventListener("click", () => { state.authTab = "oauth"; state.authKeyInput = ""; render(); });
+const bTabKey = el("button", state.authTab === "access_key" ? "btn sm primary" : "btn sm", "Use Access Key / Token");
+bTabKey.addEventListener("click", () => { state.authTab = "access_key"; render(); });
+modeRow.appendChild(bTabOauth); modeRow.appendChild(bTabKey);
+const lblInp = el("input", "input");
+lblInp.id = "auth-profile-label";
+lblInp.style.maxWidth = "180px";
+lblInp.placeholder = "Profile label (e.g. Work, Personal)";
+lblInp.value = state.authLabelInput;
+lblInp.addEventListener("input", () => { state.authLabelInput = lblInp.value; });
+modeRow.appendChild(lblInp);
+if (canUseEncryptedVault()) {
+const remLbl = el("label", "row caption");
+remLbl.style.gap = "5px";
+const chk = document.createElement("input");
+chk.type = "checkbox";
+chk.checked = state.authRememberLocal;
+chk.addEventListener("change", () => { state.authRememberLocal = chk.checked; });
+remLbl.appendChild(chk);
+remLbl.appendChild(el("span", "", "Save encrypted locally"));
+modeRow.appendChild(remLbl);
+}
+box.appendChild(modeRow);
+if (state.authTab === "oauth") {
+const oRow = el("div", "row");
+const bGo = el("button", "btn primary", state.authPending ? "Restart OAuth Approval..." : "Sign in with Studio (OAuth)");
+bGo.addEventListener("click", startOneClickSignIn);
+oRow.appendChild(bGo);
+oRow.appendChild(el("span", "caption", "Tip for 2nd account: click OAuth, then copy the approval link into an Incognito window / 2nd browser profile so cookies don't overlap."));
+box.appendChild(oRow);
+} else {
+const kRow = el("div", "row");
+const keyInp = el("input", "input");
+keyInp.id = "auth-access-key-input";
+keyInp.type = "password";
+keyInp.autocomplete = "off";
+keyInp.spellcheck = false;
+keyInp.style.flex = "1";
+keyInp.placeholder = "Paste Studio Access Key or Bearer token (verified live, encrypted via AES-256-GCM if saved)...";
+keyInp.value = state.authKeyInput;
+keyInp.addEventListener("input", () => { state.authKeyInput = keyInp.value; });
+keyInp.addEventListener("keydown", e => { if (e.key === "Enter") connectWithAccessKey(); });
+const bConn = el("button", "btn primary", "Connect This Window");
+bConn.addEventListener("click", connectWithAccessKey);
+kRow.appendChild(keyInp); kRow.appendChild(bConn);
+box.appendChild(kRow);
+}
+return box;
+}
+async function mcpRpc(method, params) {
+if (!state.token.trim()) {
+startOneClickSignIn();
+throw new Error("Opening 1-click Studio approval in browser...");
+}
+const t0 = performance.now();
+const res = await fetch(state.endpoint, {
+method: "POST",
+headers: {
+"Content-Type": "application/json",
+"Accept": "application/json, text/event-stream",
+"Authorization": "Bearer " + state.token.trim()
+},
+body: JSON.stringify({ jsonrpc: "2.0", id: state.rpcId++, method, params })
+});
+const ms = Math.round(performance.now() - t0);
+if (!res.ok) throw new Error("HTTP " + res.status + " from " + state.endpoint);
+const ct = res.headers.get("content-type") || "";
+let json;
+if (ct.includes("text/event-stream")) {
+const raw = await res.text();
+const dataLine = raw.split(/\r?\n/).find(l => l.startsWith("data:"));
+if (!dataLine) throw new Error("Empty SSE response from " + state.endpoint);
+json = JSON.parse(dataLine.slice(5).trim());
+} else {
+json = await res.json();
+}
+if (json.error) throw new Error(json.error.message || "MCP RPC error");
+return { result: json.result, ms };
+}
+async function mcpExecute(tool, args) {
+const { result, ms } = await mcpRpc("tools/call", {
+name: "studio_execute",
+arguments: { tool, arguments: args || {} }
+});
+if (result && result.isError) {
+throw new Error((result.content && result.content[0] && result.content[0].text) || "Tool error");
+}
+const text = (result && result.content && result.content[0] && result.content[0].text) || "";
+let parsed = result && result.structuredContent ? result.structuredContent : null;
+if (!parsed && text) { try { parsed = JSON.parse(text); } catch { parsed = null; } }
+return { text, parsed, ms, raw: result };
+}
+async function mcpRenderUi(args) {
+const key = JSON.stringify({ ep: state.endpoint, ...args });
+if (!args.bypassCache && state.ramCache.has(key)) {
+const hit = state.ramCache.get(key);
+state.lastCacheBadge = "RAM cache · 0ms · " + (hit.cache?.key || "").slice(0, 8);
+return hit;
+}
+const { result, ms } = await mcpRpc("tools/call", { name: "studio_render_ui", arguments: args });
+if (result && result.isError) {
+throw new Error((result.content && result.content[0] && result.content[0].text) || "Render error");
+}
+const sc = result && result.structuredContent ? result.structuredContent : {};
+if (sc.blueprint) state.blueprint = sc.blueprint;
+if (state.ramCache.size >= 64) state.ramCache.delete(state.ramCache.keys().next().value);
+state.ramCache.set(key, sc);
+state.lastCacheBadge = formatBlueprintTag(sc.blueprint || state.blueprint) + " · " + (sc.cache && sc.cache.hit ? "KV hit" : "KV write") + " · " + ms + "ms · " + (sc.cache?.key || "").slice(0, 8);
+return sc;
+}
+function syncSurfaceStats() {
+const sid = state.activeSurfaceId;
+if (sid && state.surfaces[sid] && state.connected) {
+state.surfaces[sid].dataModel.stats = {
+orgs: String(state.data.orgs.length),
+workItems: String(state.data.workItems.length),
+projects: String(state.data.projects.length),
+schedules: String(state.data.schedules.length),
+cacheMode: "KV + RAM (" + state.ramCache.size + ")"
+};
+}
+}
+function applyPendingBlueprint() {
+const sc = state.pendingBlueprint;
+if (!sc) return;
+if (sc.blueprint) state.blueprint = sc.blueprint;
+if (sc.shell !== undefined) applyShellConfig(sc.shell, false);
+if (sc.protocol === "a2ui/0.8" && sc.payload) {
+ingestA2uiJsonl(sc.payload);
+syncSurfaceStats();
+state.studioSpecText = sc.payload;
+}
+state.pendingBlueprint = null;
+state.status = "Applied live UI update · " + formatBlueprintTag(state.blueprint);
+showToast("Applied " + formatBlueprintTag(state.blueprint) + " live (0 reload)");
+}
+async function refreshOpsBlueprint() {
+if (!state.connected) { startOneClickSignIn(); return; }
+state.loading = true; state.error = ""; state.status = "Checking latest published Ops UI blueprint..."; render();
+try {
+const sc = await mcpRenderUi({ preset: "studio_client", mode: "client_app", format: "json", bypassCache: true });
+if (sc.compilerVersion && BOOT.compilerVersion && String(sc.compilerVersion) !== String(BOOT.compilerVersion)) {
+state.shellUpgradeVersion = String(sc.compilerVersion);
+}
+if (sc.shell !== undefined) applyShellConfig(sc.shell, false);
+if (sc.protocol === "a2ui/0.8" && sc.payload) {
+ingestA2uiJsonl(sc.payload);
+syncSurfaceStats();
+state.studioSpecText = sc.payload;
+}
+state.pendingBlueprint = null;
+state.status = "UI synced · " + formatBlueprintTag(state.blueprint) + " (" + (sc.cache?.key || "").slice(0, 8) + ")";
+showToast("Synced " + formatBlueprintTag(state.blueprint));
+} catch (err) { state.error = err.message || String(err); }
+finally { state.loading = false; render(); }
+}
+async function resolveFeedbackAgentId(projectId) {
+const pid = String(projectId || "");
+if (!isSafeKey(pid)) return "";
+if (state.data.projectAgents[pid]) return state.data.projectAgents[pid];
+const res = await mcpExecute("get_projects_publicid_agents", { publicId: pid });
+const list = extractArray(res.parsed, ["agents", "items", "data"]);
+const uiAgent = list.find(a => /ui\s*ux|design|ops/i.test((a.agent && a.agent.agentName) || a.agentName || ""));
+const primary = list.find(a => a.role === "primary");
+const chosen = uiAgent || primary || list[0];
+const agentId = chosen ? (chosen.agentId || (chosen.agent && chosen.agent.agentId) || "") : "";
+if (agentId) state.data.projectAgents[pid] = agentId;
+return agentId;
+}
+async function submitUiFeedback() {
+const note = state.feedbackText.trim();
+if (!note) return;
+if (!state.connected) { startOneClickSignIn(); return; }
+state.loading = true; state.error = ""; state.feedbackNotice = ""; render();
+try {
+const firstProject = state.data.projects[0];
+const projectId = firstProject && (firstProject.publicId || firstProject.id);
+if (!projectId) throw new Error("No Studio project loaded yet. Click Sync first.");
+const agentId = await resolveFeedbackAgentId(projectId);
+if (!agentId) throw new Error("No assigned agent found in target project for feedback routing.");
+const bp = state.blueprint || { source: "deterministic_seed", instructionId: "studio.ui.client.v1", version: 0, diffDigest: "seed-v1" };
+await mcpExecute("post_work_items", {
+body: {
+projectId,
+agentId,
+title: "[UI Feedback][" + bp.instructionId + "] " + note.slice(0, 72),
+summary: [
+"Dynamic UI UX feedback submitted from Server-Generated HTML5 Client for Agent Admin Ops optimization.",
+"Blueprint: " + bp.instructionId + " (" + bp.source + " v" + bp.version + ", digest " + bp.diffDigest + ")",
+"Active View: " + state.activeView + " · CacheKey: " + (BOOT.cacheKey || "").slice(0, 12),
+"User Feedback: " + note
+].join("\n"),
+autoStart: false
+}
+});
+state.feedbackText = "";
+state.feedbackNotice = "Sent to Agent Admin Ops queue for next studio.ui.client.v1 optimization.";
+state.status = "UI feedback recorded for Admin Ops";
+} catch (err) { state.error = "Feedback error: " + (err.message || String(err)); }
+finally { state.loading = false; render(); }
+}
+function extractArray(parsed, keys) {
+if (Array.isArray(parsed)) return parsed;
+if (parsed && typeof parsed === "object") {
+for (const k of keys) if (Array.isArray(parsed[k])) return parsed[k];
+}
+return [];
+}
+async function refreshAllData() {
+state.loading = true; state.error = ""; state.status = "Syncing live Studio data via MCP v2..."; render();
+try {
+const [orgsRes, wiRes, projRes, schRes, uiCheckRes] = await Promise.allSettled([
+mcpExecute("get_organizations", {}),
+mcpExecute("get_work_items", { query: { limit: 25, view: "compact" } }),
+mcpExecute("get_projects", { query: { limit: 25 } }),
+mcpExecute("get_schedules_list", {}),
+mcpRpc("tools/call", {
+name: "studio_render_ui",
+arguments: { preset: "studio_client", mode: "client_app", format: "json" }
+})
+]);
+state.data.orgs = orgsRes.status === "fulfilled" ? extractArray(orgsRes.value.parsed, ["organizations", "items", "data"]) : [];
+state.data.workItems = wiRes.status === "fulfilled" ? extractArray(wiRes.value.parsed, ["workItems", "items", "data"]) : [];
+state.data.projects = projRes.status === "fulfilled" ? extractArray(projRes.value.parsed, ["projects", "items", "data"]) : [];
+state.data.schedules = schRes.status === "fulfilled" ? extractArray(schRes.value.parsed, ["schedules", "items", "data"]) : [];
+if (uiCheckRes.status === "fulfilled" && uiCheckRes.value.result && !uiCheckRes.value.result.isError) {
+const sc = uiCheckRes.value.result.structuredContent;
+const cur = state.blueprint;
+if (sc && sc.blueprint && (!cur || sc.blueprint.source !== cur.source || sc.blueprint.version !== cur.version || sc.blueprint.diffDigest !== cur.diffDigest)) {
+state.pendingBlueprint = sc;
+}
+}
+syncSurfaceStats();
+const failed = [
+orgsRes.status === "rejected" ? "orgs" : "",
+wiRes.status === "rejected" ? "work items" : "",
+projRes.status === "rejected" ? "projects" : "",
+schRes.status === "rejected" ? "schedules" : ""
+].filter(Boolean);
+if (failed.length) state.error = "Partial sync issue (" + failed.join(", ") + ")";
+state.status = "Connected · " + state.data.orgs.length + " orgs · " + state.data.workItems.length + " work items · " + state.data.projects.length + " projects · " + state.data.schedules.length + " schedules";
+} catch (err) { state.error = err.message || String(err); }
+finally { state.loading = false; render(); }
+}
+const MAX_RENDER_DEPTH = 32;
+function renderA2uiNode(surface, compId, visited, depth) {
+const d = depth || 0;
+const seen = visited || new Set();
+if (!isSafeKey(compId) || d > MAX_RENDER_DEPTH || seen.has(compId)) return el("div", "caption", "[cycle/depth limit]");
+const comp = surface.components[compId];
+if (!comp || !comp.component) return el("span");
+const type = Object.keys(comp.component)[0];
+const props = comp.component[type] || {};
+const model = surface.dataModel || safeDict();
+const nextSeen = new Set(seen); nextSeen.add(compId);
+if (type === "Column" || type === "Row" || type === "Grid") {
+const box = el("div", type === "Column" ? "col" : type === "Grid" ? "grid" : "row");
+for (const cid of ((props.children && props.children.explicitList) || [])) box.appendChild(renderA2uiNode(surface, cid, nextSeen, d + 1));
+return box;
+}
+if (type === "Card") {
+const card = el("div", "card");
+if (props.child) card.appendChild(renderA2uiNode(surface, props.child, nextSeen, d + 1));
+return card;
+}
+if (type === "Text") {
+const hint = props.usageHint || "body";
+const cls = hint === "h1" ? "h1" : hint === "h2" ? "h2" : hint === "h3" ? "h3" : hint === "caption" ? "caption" : "";
+return el("div", cls, resolveBound(props.text, model));
+}
+if (type === "Metric") {
+const m = el("div", "metric");
+m.appendChild(el("div", "metric-label", props.label || ""));
+m.appendChild(el("div", "metric-val", resolveBound(props.value, model)));
+return m;
+}
+if (type === "Badge") return el("span", "badge", resolveBound(props.text || props.label, model));
+if (type === "Divider") {
+const hr = document.createElement("hr");
+hr.style.border = "none"; hr.style.borderTop = "1px solid var(--border)"; hr.style.width = "100%";
+return hr;
+}
+if (type === "ProgressBar") {
+const wrap = el("div", "progress");
+const fill = el("div", "progress-fill");
+const val = Number(resolveBound(props.value, model)) || 0;
+fill.style.width = Math.max(0, Math.min(100, val <= 1 ? val * 100 : val)) + "%";
+wrap.appendChild(fill);
+return wrap;
+}
+if (type === "CodeBlock") return el("pre", "code", resolveBound(props.code, model));
+if (type === "Button") {
+const b = el("button", props.primary ? "btn primary" : "btn", props.label || "Action");
+b.type = "button";
+b.addEventListener("click", () => handleA2uiAction(props.action, model));
+return b;
+}
+if (type === "TextField") {
+const wrap = el("div", "col");
+if (props.label) wrap.appendChild(el("label", "caption", props.label));
+const inp = el("input", "input");
+inp.value = String(resolveBound(props.text, model) || "");
+inp.placeholder = props.placeholder || "";
+inp.addEventListener("input", () => {
+if (props.text && typeof props.text.path === "string") {
+const k = props.text.path.replace(/^\//, "");
+if (isSafeKey(k)) surface.dataModel[k] = inp.value;
+}
+});
+wrap.appendChild(inp);
+return wrap;
+}
+return el("div", "caption", "[" + type + "]");
+}
+function renderAgulSpec(specObj) {
+const root = el("div", "col");
+if (specObj.title) root.appendChild(el("div", "h2", specObj.title));
+if (specObj.inputSchema && specObj.inputSchema.properties) {
+const formCard = el("div", "card");
+formCard.appendChild(el("div", "h3", "Input Form (AGUL)"));
+const values = safeDict();
+for (const [key, field] of Object.entries(specObj.inputSchema.properties)) {
+if (!isSafeKey(key)) continue;
+const f = el("div", "col");
+f.appendChild(el("label", "caption", (field.title || key) + (field["x-agul-unit"] ? " (" + field["x-agul-unit"] + ")" : "")));
+const inp = el("input", "input");
+inp.placeholder = field["x-agul-placeholder"] || "";
+if (field.default !== undefined) { inp.value = String(field.default); values[key] = field.default; }
+inp.addEventListener("input", () => { values[key] = inp.value; });
+f.appendChild(inp);
+formCard.appendChild(f);
+}
+root.appendChild(formCard);
+}
+const viewNodes = Array.isArray(specObj.view) ? specObj.view : (specObj.result && Array.isArray(specObj.result.view) ? specObj.result.view : []);
+if (viewNodes.length) {
+const grid = el("div", "grid");
+for (const node of viewNodes) {
+if (node.widget === "metric" || node.widget === "score-meter") {
+const m = el("div", "metric");
+m.appendChild(el("div", "metric-label", node.label || node.widget));
+const val = node.value !== undefined ? String(node.value) + (node.max ? " / " + node.max : "") : "—";
+m.appendChild(el("div", "metric-val", val));
+if (node.widget === "score-meter" && typeof node.value === "number") {
+const p = el("div", "progress");
+const pf = el("div", "progress-fill");
+pf.style.width = Math.max(0, Math.min(100, (node.value / (node.max || 100)) * 100)) + "%";
+p.appendChild(pf); m.appendChild(p);
+}
+grid.appendChild(m);
+} else {
+const c = el("div", "card");
+if (node.label) c.appendChild(el("div", "h3", node.label));
+c.appendChild(el("div", "caption", node.content || node.text || JSON.stringify(node)));
+grid.appendChild(c);
+}
+}
+root.appendChild(grid);
+}
+return root;
+}
+const ALLOWED_VIEWS = new Set([
+"overview", "work_items", "chats", "projects",
+"agents", "knowledge", "schedules", "orgs",
+"code_mode", "fleet", "mcp_servers", "ops", "explorer", "studio", "surface"
+]);
+function handleA2uiAction(action, model) {
+if (!action || !action.name) return;
+const ctx = safeDict();
+for (const item of (action.context || [])) {
+if (item && isSafeKey(item.key)) ctx[item.key] = resolveBound(item.value, model);
+}
+if (action.name === "navigate" && typeof ctx.view === "string" && ALLOWED_VIEWS.has(ctx.view)) {
+state.activeView = ctx.view;
+render();
+return;
+}
+if (action.name === "open_feedback") { state.showFeedback = true; render(); return; }
+if (action.name === "refresh_ops_ui") { refreshOpsBlueprint(); }
+}
+function stateBadgeClass(st) {
+const s = String(st || "").toLowerCase();
+if (s === "working" || s === "active" || s === "running" || s === "online" || s === "completed" || s === "resolved" || s === "published") return "badge ok";
+if (s === "needs_input" || s === "ready_to_review" || s === "pending" || s === "draft" || s === "queued") return "badge warn";
+if (s === "failed" || s === "error" || s === "cancelled" || s === "stopped" || s === "offline") return "badge err";
+return "badge muted";
+}
+function renderField(label, inputEl) {
+const box = el("div", "col");
+box.style.gap = "3px";
+box.appendChild(el("label", "caption", label));
+box.appendChild(inputEl);
+return box;
+}
+function renderNeedAuth(label) {
+const c = el("div", "card");
+c.appendChild(el("div", "h3", label));
+c.appendChild(el("div", "caption", "Sign in once with 1-click Studio OAuth to load live data and run actions."));
+const b = el("button", "btn primary", "Sign in with Studio");
+b.addEventListener("click", startOneClickSignIn);
+c.appendChild(b);
+return c;
+}
+async function loadWorkItemDetail(item) {
+state.loading = true; state.error = ""; render();
+try {
+const [detRes, msgRes] = await Promise.allSettled([
+mcpExecute("get_work_items_id", { id: item.id }),
+mcpExecute("get_work_items_id_messages", { id: item.id })
+]);
+const full = detRes.status === "fulfilled" && detRes.value.parsed && detRes.value.parsed.item ? detRes.value.parsed.item : item;
+state.data.selectedWorkItem = full;
+state.data.workItemUpdates = detRes.status === "fulfilled" && detRes.value.parsed && Array.isArray(detRes.value.parsed.updates) ? detRes.value.parsed.updates : [];
+state.data.workItemMessages = msgRes.status === "fulfilled" ? extractArray(msgRes.value.parsed, ["messages", "items", "data"]) : [];
+const projId = full.project && full.project.id;
+if (projId) {
+const whyRes = await mcpExecute("get_work_items_why", { query: { project: projId } }).catch(() => null);
+state.data.workItemWhy = whyRes ? extractArray(whyRes.parsed, ["notes", "items", "data"]) : [];
+} else {
+state.data.workItemWhy = [];
+}
+} catch (e) { state.error = e.message; }
+finally { state.loading = false; render(); }
+}
+async function runWorkItemAction(action, payload) {
+const wi = state.data.selectedWorkItem;
+if (!wi) return;
+state.loading = true; state.error = ""; render();
+try {
+if (action === "answer") {
+await mcpExecute("post_work_items_id_answer", { id: wi.id, body: { answer: payload } });
+state.ui.wiAnswer = "";
+} else if (action === "start") {
+await mcpExecute("post_work_items_id_start", { id: wi.id, body: payload ? { prompt: payload } : {} });
+state.ui.wiStartPrompt = "";
+} else if (action === "resolve") {
+await mcpExecute("post_work_items_id_resolve", { id: wi.id });
+} else if (action === "reopen") {
+await mcpExecute("post_work_items_id_reopen", { id: wi.id });
+}
+await refreshAllData();
+await loadWorkItemDetail(wi);
+} catch (e) { state.error = e.message; state.loading = false; render(); }
+}
+function renderWorkItemsView() {
+const wrap = el("div", "col");
+if (!state.connected) return renderNeedAuth("Work Items");
+const hdr = el("div", "row");
+hdr.appendChild(el("div", "h2", "Work Items (" + state.data.workItems.length + ")"));
+hdr.appendChild(el("div", "spacer"));
+const bNew = el("button", state.ui.showNewWi ? "btn primary" : "btn", state.ui.showNewWi ? "Close Form" : "+ New Work Item");
+bNew.addEventListener("click", async () => {
+state.ui.showNewWi = !state.ui.showNewWi;
+if (state.ui.showNewWi && !state.ui.newWiProject && state.data.projects[0]) {
+state.ui.newWiProject = state.data.projects[0].publicId || "";
+}
+if (state.ui.showNewWi && state.ui.newWiProject) {
+await loadProjectAgentsList(state.ui.newWiProject);
+}
+render();
+});
+hdr.appendChild(bNew);
+wrap.appendChild(hdr);
+if (state.ui.showNewWi) {
+const form = el("div", "card");
+form.appendChild(el("div", "h3", "Create Work Item"));
+const r1 = el("div", "grid");
+const pSel = el("select", "select");
+for (const p of state.data.projects) {
+const o = el("option", "", p.title || p.publicId); o.value = p.publicId || "";
+if (state.ui.newWiProject === o.value) o.selected = true;
+pSel.appendChild(o);
+}
+pSel.addEventListener("change", async () => { state.ui.newWiProject = pSel.value; state.ui.newWiAgent = ""; await loadProjectAgentsList(pSel.value); render(); });
+const aSel = el("select", "select");
+const pAgents = state.data.projectAgentsList[state.ui.newWiProject] || [];
+for (const a of pAgents) {
+const aid = a.agentId || (a.agent && a.agent.agentId) || "";
+const aname = (a.agent && a.agent.agentName) || a.agentName || aid;
+const o = el("option", "", aname + (a.role === "primary" ? " (primary)" : "")); o.value = aid;
+if (state.ui.newWiAgent === aid) o.selected = true;
+aSel.appendChild(o);
+}
+if (!state.ui.newWiAgent && pAgents[0]) state.ui.newWiAgent = pAgents[0].agentId || "";
+aSel.addEventListener("change", () => { state.ui.newWiAgent = aSel.value; });
+const sSel = el("select", "select");
+for (const sv of ["S2", "S1", "S0", "S3"]) {
+const o = el("option", "", sv); o.value = sv;
+if (state.ui.newWiSeverity === sv) o.selected = true;
+sSel.appendChild(o);
+}
+sSel.addEventListener("change", () => { state.ui.newWiSeverity = sSel.value; });
+r1.appendChild(renderField("Project", pSel));
+r1.appendChild(renderField("Agent", aSel));
+r1.appendChild(renderField("Severity", sSel));
+form.appendChild(r1);
+const tInp = el("input", "input"); tInp.placeholder = "Work item title..."; tInp.value = state.ui.newWiTitle;
+tInp.addEventListener("input", () => { state.ui.newWiTitle = tInp.value; });
+const sumInp = el("textarea", "textarea"); sumInp.placeholder = "WHY & acceptance criteria..."; sumInp.value = state.ui.newWiSummary;
+sumInp.addEventListener("input", () => { state.ui.newWiSummary = sumInp.value; });
+form.appendChild(renderField("Title", tInp));
+form.appendChild(renderField("Brief / Summary", sumInp));
+const act = el("div", "row");
+const chk = document.createElement("input"); chk.type = "checkbox"; chk.checked = state.ui.newWiAutoStart;
+chk.addEventListener("change", () => { state.ui.newWiAutoStart = chk.checked; });
+const lbl = el("label", "row caption"); lbl.appendChild(chk); lbl.appendChild(el("span", "", "Auto-start immediately"));
+act.appendChild(lbl);
+act.appendChild(el("div", "spacer"));
+const bSub = el("button", "btn primary", "Create Work Item");
+bSub.addEventListener("click", async () => {
+if (!state.ui.newWiProject || !state.ui.newWiTitle.trim()) { state.error = "Project and title are required."; render(); return; }
+state.loading = true; state.error = ""; render();
+try {
+const aid = state.ui.newWiAgent || (await resolveFeedbackAgentId(state.ui.newWiProject));
+await mcpExecute("post_work_items", {
+body: {
+projectId: state.ui.newWiProject,
+agentId: aid,
+title: state.ui.newWiTitle.trim(),
+summary: state.ui.newWiSummary.trim() || undefined,
+severity: state.ui.newWiSeverity || "S2",
+autoStart: state.ui.newWiAutoStart
+}
+});
+state.ui.newWiTitle = ""; state.ui.newWiSummary = ""; state.ui.showNewWi = false;
+await refreshAllData();
+} catch (e) { state.error = e.message; state.loading = false; render(); }
+});
+act.appendChild(bSub);
+form.appendChild(act);
+wrap.appendChild(form);
+}
+const bar = el("div", "row");
+for (const st of ["all", "working", "needs_input", "ready_to_review", "stopped", "resolved"]) {
+const b = el("button", state.workItemFilter === st ? "btn sm primary" : "btn sm", st);
+b.addEventListener("click", () => { state.workItemFilter = st; render(); });
+bar.appendChild(b);
+}
+const qInp = el("input", "input"); qInp.id = "wi-search"; qInp.placeholder = "Filter title/project..."; qInp.value = state.ui.wiSearch;
+qInp.style.maxWidth = "220px";
+qInp.addEventListener("input", () => { state.ui.wiSearch = qInp.value; render(); });
+bar.appendChild(el("div", "spacer"));
+bar.appendChild(qInp);
+wrap.appendChild(bar);
+const q = state.ui.wiSearch.trim().toLowerCase();
+const items = state.data.workItems.filter(i => {
+if (state.workItemFilter !== "all" && (i.state || i.status) !== state.workItemFilter) return false;
+if (q && !(String(i.title || "") + " " + String((i.project && i.project.title) || "")).toLowerCase().includes(q)) return false;
+return true;
+});
+const split = el("div", "split");
+const listCol = el("div", "col");
+if (!items.length) {
+listCol.appendChild(el("div", "callout", "No work items match the current filter."));
+} else {
+for (const item of items) {
+const isSel = state.data.selectedWorkItem && state.data.selectedWorkItem.id === item.id;
+const c = el("div", isSel ? "card clickable selected" : "card clickable");
+const top = el("div", "row");
+top.appendChild(el("span", stateBadgeClass(item.state || item.status), item.state || item.status || "open"));
+if (item.severity) top.appendChild(el("span", "badge muted", item.severity));
+if (item.project && item.project.title) top.appendChild(el("span", "caption", item.project.title));
+c.appendChild(top);
+c.appendChild(el("div", "h3", item.title || item.id));
+if (item.question) c.appendChild(el("div", "caption", "Q: " + String(item.question).slice(0, 110)));
+else if (item.blockedReason) c.appendChild(el("div", "caption", "Blocked: " + String(item.blockedReason).slice(0, 110)));
+c.addEventListener("click", () => loadWorkItemDetail(item));
+listCol.appendChild(c);
+}
+}
+split.appendChild(listCol);
+const detCol = el("div", "col");
+const wi = state.data.selectedWorkItem;
+if (!wi) {
+detCol.appendChild(el("div", "card", "Select any Work Item on the left to inspect full details, answer questions, start/resume, resolve, or read its thread."));
+} else {
+const card = el("div", "card");
+const top = el("div", "row");
+top.appendChild(el("span", stateBadgeClass(wi.state), wi.state || "open"));
+if (wi.severity) top.appendChild(el("span", "badge muted", wi.severity));
+if (wi.project && wi.project.title) top.appendChild(el("span", "badge", wi.project.title));
+top.appendChild(el("div", "spacer"));
+if (wi.state !== "resolved") {
+const bRes = el("button", "btn sm", "Resolve");
+bRes.addEventListener("click", () => runWorkItemAction("resolve"));
+top.appendChild(bRes);
+} else {
+const bRe = el("button", "btn sm", "Reopen");
+bRe.addEventListener("click", () => runWorkItemAction("reopen"));
+top.appendChild(bRe);
+}
+card.appendChild(top);
+card.appendChild(el("div", "h2", wi.title || wi.id));
+if (wi.summary) card.appendChild(el("div", "callout", wi.summary));
+if (wi.outcome) card.appendChild(el("div", "callout ok", "Outcome: " + wi.outcome));
+if (wi.blockedReason) card.appendChild(el("div", "callout err", "Blocked: " + wi.blockedReason));
+if (wi.question) {
+const qBox = el("div", "card");
+qBox.appendChild(el("div", "h3", "Question awaiting your answer"));
+qBox.appendChild(el("div", "", wi.question));
+if (Array.isArray(wi.answerSuggestions) && wi.answerSuggestions.length) {
+const chips = el("div", "row");
+for (const sug of wi.answerSuggestions) {
+const b = el("button", "btn sm", String(sug));
+b.addEventListener("click", () => { state.ui.wiAnswer = String(sug); render(); });
+chips.appendChild(b);
+}
+qBox.appendChild(chips);
+}
+const aRow = el("div", "row");
+const aInp = el("input", "input"); aInp.style.flex = "1"; aInp.placeholder = "Type your answer..."; aInp.value = state.ui.wiAnswer;
+aInp.addEventListener("input", () => { state.ui.wiAnswer = aInp.value; });
+const bAns = el("button", "btn primary", "Send Answer");
+bAns.addEventListener("click", () => { if (state.ui.wiAnswer.trim()) runWorkItemAction("answer", state.ui.wiAnswer.trim()); });
+aRow.appendChild(aInp); aRow.appendChild(bAns);
+qBox.appendChild(aRow);
+card.appendChild(qBox);
+}
+const sRow = el("div", "row");
+const sInp = el("input", "input"); sInp.style.flex = "1"; sInp.placeholder = "Optional prompt to start / resume this item..."; sInp.value = state.ui.wiStartPrompt;
+sInp.addEventListener("input", () => { state.ui.wiStartPrompt = sInp.value; });
+const bStart = el("button", "btn primary", "Start / Resume");
+bStart.addEventListener("click", () => runWorkItemAction("start", state.ui.wiStartPrompt.trim()));
+sRow.appendChild(sInp); sRow.appendChild(bStart);
+card.appendChild(sRow);
+if (state.data.workItemWhy.length) {
+card.appendChild(el("div", "h3", "Confirmed WHY Notes (" + state.data.workItemWhy.length + ")"));
+for (const n of state.data.workItemWhy.slice(0, 4)) {
+card.appendChild(el("div", "caption", "• " + String(n.text || n.note || n.content || JSON.stringify(n)).slice(0, 220)));
+}
+}
+card.appendChild(el("div", "h3", "Thread Messages (" + state.data.workItemMessages.length + ")"));
+const mList = el("div", "msg-list");
+for (const m of state.data.workItemMessages.slice(-12)) {
+const box = el("div", m.role === "user" ? "msg user" : "msg");
+box.appendChild(el("div", "msg-role", m.role || "msg"));
+box.appendChild(el("div", "", String(m.text || m.content || "").slice(0, 1500)));
+mList.appendChild(box);
+}
+if (!state.data.workItemMessages.length) mList.appendChild(el("div", "caption", "No messages yet."));
+card.appendChild(mList);
+detCol.appendChild(card);
+}
+split.appendChild(detCol);
+wrap.appendChild(split);
+return wrap;
+}
+async function loadChatSessions(force) {
+if (!state.connected) return;
+if (!force && state.data.chatsLoaded) return;
+state.loading = true; state.error = ""; render();
+try {
+const [cRes, nRes] = await Promise.allSettled([
+mcpExecute("get_chat_sessions", {}),
+mcpExecute("get_notifications", {})
+]);
+state.data.chats = cRes.status === "fulfilled" ? extractArray(cRes.value.parsed, ["sessions", "chats", "items", "data"]) : [];
+state.data.notifications = nRes.status === "fulfilled" ? extractArray(nRes.value.parsed, ["notifications", "items", "data"]) : [];
+state.data.chatsLoaded = true;
+} catch (e) { state.error = e.message; }
+finally { state.loading = false; render(); }
+}
+async function openChatSession(session) {
+const sid = session.sessionId || session.agentDurableObjectId || session.id;
+if (!sid) return;
+state.loading = true; state.error = ""; render();
+try {
+const res = await mcpExecute("get_chat_sessions_sessionid_messages", { sessionId: String(sid) });
+state.data.selectedChat = session;
+state.data.chatMessages = extractArray(res.parsed, ["messages", "items", "data"]);
+} catch (e) { state.error = e.message; }
+finally { state.loading = false; render(); }
+}
+function renderChatsView() {
+const wrap = el("div", "col");
+if (!state.connected) return renderNeedAuth("Chat Sessions");
+if (!state.data.chatsLoaded && !state.loading) { loadChatSessions(false); }
+const hdr = el("div", "row");
+hdr.appendChild(el("div", "h2", "Chat Sessions (" + state.data.chats.length + ")"));
+hdr.appendChild(el("div", "spacer"));
+const unread = state.data.notifications.filter(n => !n.read && !n.isRead && !n.readAt).length;
+const bNotif = el("button", state.ui.showNotifs ? "btn primary" : "btn", "Notifications" + (unread ? " (" + unread + ")" : ""));
+bNotif.addEventListener("click", () => { state.ui.showNotifs = !state.ui.showNotifs; render(); });
+const bNew = el("button", state.ui.showNewChat ? "btn primary" : "btn", "+ New Chat");
+bNew.addEventListener("click", () => { state.ui.showNewChat = !state.ui.showNewChat; render(); });
+const bRef = el("button", "btn sm", "↻");
+bRef.addEventListener("click", () => loadChatSessions(true));
+hdr.appendChild(bNotif); hdr.appendChild(bNew); hdr.appendChild(bRef);
+wrap.appendChild(hdr);
+if (state.ui.showNotifs) {
+const nc = el("div", "card");
+const nr = el("div", "row");
+nr.appendChild(el("div", "h3", "Notifications (" + state.data.notifications.length + ")"));
+nr.appendChild(el("div", "spacer"));
+const bAll = el("button", "btn sm", "Mark all read");
+bAll.addEventListener("click", async () => {
+try { await mcpExecute("put_notifications_read_all", { body: {} }); await loadChatSessions(true); }
+catch (e) { state.error = e.message; render(); }
+});
+nr.appendChild(bAll); nc.appendChild(nr);
+for (const n of state.data.notifications.slice(0, 8)) {
+nc.appendChild(el("div", "callout", (n.title || n.type || "Notification") + ": " + String(n.message || n.body || "").slice(0, 200)));
+}
+if (!state.data.notifications.length) nc.appendChild(el("div", "caption", "Inbox zero."));
+wrap.appendChild(nc);
+}
+if (state.ui.showNewChat) {
+const fc = el("div", "card");
+fc.appendChild(el("div", "h3", "Start New Chat Session"));
+const tInp = el("input", "input"); tInp.placeholder = "Session title..."; tInp.value = state.ui.newChatTitle;
+tInp.addEventListener("input", () => { state.ui.newChatTitle = tInp.value; });
+const mInp = el("textarea", "textarea"); mInp.placeholder = "Optional initial message to send immediately..."; mInp.value = state.ui.newChatInit;
+mInp.addEventListener("input", () => { state.ui.newChatInit = mInp.value; });
+const pSel = el("select", "select");
+const optNone = el("option", "", "No project (personal chat)"); optNone.value = "";
+pSel.appendChild(optNone);
+for (const p of state.data.projects) {
+const o = el("option", "", p.title || p.publicId); o.value = p.publicId || "";
+if (state.ui.newChatProject === o.value) o.selected = true;
+pSel.appendChild(o);
+}
+pSel.addEventListener("change", () => { state.ui.newChatProject = pSel.value; });
+fc.appendChild(renderField("Title", tInp));
+fc.appendChild(renderField("Project (optional)", pSel));
+fc.appendChild(renderField("First Message (optional)", mInp));
+const bGo = el("button", "btn primary", "Create Chat");
+bGo.addEventListener("click", async () => {
+if (!state.ui.newChatTitle.trim()) { state.error = "Title required."; render(); return; }
+state.loading = true; state.error = ""; render();
+try {
+const body = { title: state.ui.newChatTitle.trim(), type: state.ui.newChatProject ? "project" : "chat" };
+if (state.ui.newChatProject) body.projectId = state.ui.newChatProject;
+if (state.ui.newChatInit.trim()) body.initMessage = state.ui.newChatInit.trim();
+const res = await mcpExecute("post_chat_sessions", { body });
+state.ui.newChatTitle = ""; state.ui.newChatInit = ""; state.ui.showNewChat = false;
+await loadChatSessions(true);
+const created = res.parsed && (res.parsed.session || res.parsed.data || res.parsed);
+if (created && (created.sessionId || created.id)) await openChatSession(created);
+} catch (e) { state.error = e.message; state.loading = false; render(); }
+});
+fc.appendChild(bGo);
+wrap.appendChild(fc);
+}
+const split = el("div", "split");
+const lCol = el("div", "col");
+const qInp = el("input", "input"); qInp.id = "chat-search"; qInp.placeholder = "Search chats..."; qInp.value = state.ui.chatSearch;
+qInp.addEventListener("input", () => { state.ui.chatSearch = qInp.value; render(); });
+lCol.appendChild(qInp);
+const cq = state.ui.chatSearch.trim().toLowerCase();
+const list = state.data.chats.filter(c => !cq || String(c.title || c.name || c.sessionId || "").toLowerCase().includes(cq));
+for (const c of list.slice(0, 30)) {
+const sid = c.sessionId || c.agentDurableObjectId || c.id;
+const isSel = state.data.selectedChat && (state.data.selectedChat.sessionId || state.data.selectedChat.id) === sid;
+const card = el("div", isSel ? "card clickable selected" : "card clickable");
+card.appendChild(el("div", "h3", c.title || c.name || String(sid).slice(0, 24)));
+const meta = el("div", "row");
+if (c.type) meta.appendChild(el("span", "badge muted", c.type));
+if (c.updatedAt) meta.appendChild(el("span", "caption", String(c.updatedAt).slice(0, 16).replace("T", " ")));
+card.appendChild(meta);
+card.addEventListener("click", () => openChatSession(c));
+lCol.appendChild(card);
+}
+if (!list.length) lCol.appendChild(el("div", "callout", "No chat sessions found."));
+split.appendChild(lCol);
+const rCol = el("div", "col");
+const sc = state.data.selectedChat;
+if (!sc) {
+rCol.appendChild(el("div", "card", "Select a chat session on the left to read messages and chat live with your Studio agent."));
+} else {
+const sid = sc.sessionId || sc.agentDurableObjectId || sc.id;
+const card = el("div", "card");
+const top = el("div", "row");
+top.appendChild(el("div", "h2", sc.title || String(sid)));
+top.appendChild(el("div", "spacer"));
+const bReload = el("button", "btn sm", "↻ Replies");
+bReload.addEventListener("click", () => openChatSession(sc));
+const bArch = el("button", "btn sm danger", "Archive");
+bArch.addEventListener("click", async () => {
+try { await mcpExecute("put_chat_sessions_sessionid_archive", { sessionId: String(sid) }); state.data.selectedChat = null; await loadChatSessions(true); }
+catch (e) { state.error = e.message; render(); }
+});
+top.appendChild(bReload); top.appendChild(bArch);
+card.appendChild(top);
+const ml = el("div", "msg-list");
+for (const m of state.data.chatMessages.slice(-24)) {
+const b = el("div", m.role === "user" ? "msg user" : "msg");
+b.appendChild(el("div", "msg-role", m.role || "msg"));
+const txt = typeof m.content === "string" ? m.content : (m.text || JSON.stringify(m.content || ""));
+b.appendChild(el("div", "", String(txt).slice(0, 2000)));
+ml.appendChild(b);
+}
+if (!state.data.chatMessages.length) ml.appendChild(el("div", "caption", "No messages in this thread yet."));
+card.appendChild(ml);
+const comp = el("div", "row");
+const mInp = el("input", "input"); mInp.style.flex = "1"; mInp.placeholder = "Send a message to wake the agent..."; mInp.value = state.ui.chatDraft;
+mInp.addEventListener("input", () => { state.ui.chatDraft = mInp.value; });
+const sendChat = async () => {
+if (!state.ui.chatDraft.trim()) return;
+state.loading = true; state.error = ""; render();
+try {
+await mcpExecute("post_chat_sessions_sessionid_messages", {
+sessionId: String(sid),
+body: { content: state.ui.chatDraft.trim(), idempotencyKey: "html5-" + Date.now() }
+});
+state.ui.chatDraft = "";
+await openChatSession(sc);
+} catch (e) { state.error = e.message; state.loading = false; render(); }
+};
+mInp.addEventListener("keydown", e => { if (e.key === "Enter") sendChat(); });
+const bSend = el("button", "btn primary", "Send");
+bSend.addEventListener("click", sendChat);
+comp.appendChild(mInp); comp.appendChild(bSend);
+card.appendChild(comp);
+rCol.appendChild(card);
+}
+split.appendChild(rCol);
+wrap.appendChild(split);
+return wrap;
+}
+async function loadProjectAgentsList(publicId) {
+if (!publicId || !isSafeKey(String(publicId))) return [];
+if (state.data.projectAgentsList[publicId]) return state.data.projectAgentsList[publicId];
+try {
+const res = await mcpExecute("get_projects_publicid_agents", { publicId });
+const list = extractArray(res.parsed, ["agents", "items", "data"]);
+state.data.projectAgentsList[publicId] = list;
+return list;
+} catch { return []; }
+}
+async function openProjectDetail(project) {
+const pid = project.publicId;
+if (!pid) return;
+state.loading = true; state.error = ""; state.data.selectedProject = project; render();
+try {
+const [agRes, chRes, rpRes, cfRes, ghRes] = await Promise.allSettled([
+mcpExecute("get_projects_publicid_agents", { publicId: pid }),
+mcpExecute("get_projects_publicid_chats", { publicId: pid }),
+mcpExecute("get_projects_publicid_repositories", { publicId: pid }),
+mcpExecute("get_projects_publicid_cloudflare", { publicId: pid }),
+mcpExecute("get_work_items_github_sync", { query: { project: pid } })
+]);
+state.data.projectDetail = {
+agents: agRes.status === "fulfilled" ? extractArray(agRes.value.parsed, ["agents", "items", "data"]) : [],
+chats: chRes.status === "fulfilled" ? extractArray(chRes.value.parsed, ["chats", "sessions", "items", "data"]) : [],
+repos: rpRes.status === "fulfilled" ? extractArray(rpRes.value.parsed, ["repositories", "repos", "items", "data"]) : [],
+cloudflare: cfRes.status === "fulfilled" ? extractArray(cfRes.value.parsed, ["bindings", "accounts", "items", "data"]) : [],
+githubSync: ghRes.status === "fulfilled" ? ghRes.value.parsed : null,
+kbResults: []
+};
+state.data.projectAgentsList[pid] = state.data.projectDetail.agents;
+} catch (e) { state.error = e.message; }
+finally { state.loading = false; render(); }
+}
+function renderProjectsView() {
+const wrap = el("div", "col");
+if (!state.connected) return renderNeedAuth("Projects");
+const hdr = el("div", "row");
+hdr.appendChild(el("div", "h2", "Projects (" + state.data.projects.length + ")"));
+hdr.appendChild(el("div", "spacer"));
+const bNew = el("button", state.ui.showNewProj ? "btn primary" : "btn", state.ui.showNewProj ? "Close" : "+ New Project");
+bNew.addEventListener("click", () => { state.ui.showNewProj = !state.ui.showNewProj; render(); });
+hdr.appendChild(bNew);
+wrap.appendChild(hdr);
+if (state.ui.showNewProj) {
+const fc = el("div", "card");
+fc.appendChild(el("div", "h3", "Create Project"));
+const oSel = el("select", "select");
+for (const o of state.data.orgs) {
+const opt = el("option", "", (o.name || o.slug) + " (#" + o.id + ")"); opt.value = String(o.id);
+if (state.ui.newProjOrg === opt.value) opt.selected = true;
+oSel.appendChild(opt);
+}
+if (!state.ui.newProjOrg && state.data.orgs[0]) state.ui.newProjOrg = String(state.data.orgs[0].id);
+oSel.addEventListener("change", () => { state.ui.newProjOrg = oSel.value; });
+const tInp = el("input", "input"); tInp.placeholder = "Project title..."; tInp.value = state.ui.newProjTitle;
+tInp.addEventListener("input", () => { state.ui.newProjTitle = tInp.value; });
+const dInp = el("textarea", "textarea"); dInp.placeholder = "Description & WHY..."; dInp.value = state.ui.newProjDesc;
+dInp.addEventListener("input", () => { state.ui.newProjDesc = dInp.value; });
+fc.appendChild(renderField("Organization", oSel));
+fc.appendChild(renderField("Title", tInp));
+fc.appendChild(renderField("Description", dInp));
+const bGo = el("button", "btn primary", "Create Project");
+bGo.addEventListener("click", async () => {
+if (!state.ui.newProjTitle.trim() || !state.ui.newProjOrg) { state.error = "Title and org required."; render(); return; }
+state.loading = true; state.error = ""; render();
+try {
+await mcpExecute("post_projects", {
+body: { title: state.ui.newProjTitle.trim(), organizationId: Number(state.ui.newProjOrg), description: state.ui.newProjDesc.trim() || undefined }
+});
+state.ui.newProjTitle = ""; state.ui.newProjDesc = ""; state.ui.showNewProj = false;
+await refreshAllData();
+} catch (e) { state.error = e.message; state.loading = false; render(); }
+});
+fc.appendChild(bGo);
+wrap.appendChild(fc);
+}
+const split = el("div", "split");
+const lCol = el("div", "col");
+const qInp = el("input", "input"); qInp.id = "proj-search"; qInp.placeholder = "Search projects..."; qInp.value = state.ui.projSearch;
+qInp.addEventListener("input", () => { state.ui.projSearch = qInp.value; render(); });
+lCol.appendChild(qInp);
+const pq = state.ui.projSearch.trim().toLowerCase();
+for (const p of state.data.projects.filter(x => !pq || String(x.title || "").toLowerCase().includes(pq))) {
+const isSel = state.data.selectedProject && state.data.selectedProject.publicId === p.publicId;
+const c = el("div", isSel ? "card clickable selected" : "card clickable");
+const top = el("div", "row");
+top.appendChild(el("div", "h3", p.title || p.publicId));
+if (p.userRole) top.appendChild(el("span", "badge muted", p.userRole));
+c.appendChild(top);
+c.appendChild(el("div", "caption", String(p.description || p.publicId || "").slice(0, 120)));
+c.addEventListener("click", () => openProjectDetail(p));
+lCol.appendChild(c);
+}
+split.appendChild(lCol);
+const rCol = el("div", "col");
+const sp = state.data.selectedProject;
+const pd = state.data.projectDetail;
+if (!sp || !pd) {
+rCol.appendChild(el("div", "card", "Select a project on the left to inspect its Agents, Chats, GitHub Repos, KB Search, and Cloudflare Bindings."));
+} else {
+const card = el("div", "card");
+card.appendChild(el("div", "h2", sp.title || sp.publicId));
+if (sp.description) card.appendChild(el("div", "caption", String(sp.description).slice(0, 320)));
+const tabs = el("div", "tabs");
+for (const [tid, tlbl] of [["agents", "Agents (" + pd.agents.length + ")"], ["chats", "Chats (" + pd.chats.length + ")"], ["repos", "Repos (" + pd.repos.length + ")"], ["kb", "KB Search"], ["cf", "Cloudflare (" + pd.cloudflare.length + ")"]]) {
+const b = el("button", state.ui.projTab === tid ? "btn sm primary" : "btn sm", tlbl);
+b.addEventListener("click", () => { state.ui.projTab = tid; render(); });
+tabs.appendChild(b);
+}
+card.appendChild(tabs);
+if (state.ui.projTab === "agents") {
+for (const a of pd.agents) {
+const r = el("div", "row");
+r.appendChild(el("span", a.role === "primary" ? "badge ok" : "badge muted", a.role || "agent"));
+r.appendChild(el("span", "", (a.agent && a.agent.agentName) || a.agentId));
+card.appendChild(r);
+}
+if (!pd.agents.length) card.appendChild(el("div", "caption", "No agents assigned."));
+} else if (state.ui.projTab === "chats") {
+for (const ch of pd.chats.slice(0, 20)) {
+const r = el("div", "row");
+r.appendChild(el("span", "", ch.title || ch.sessionId || ch.id));
+r.appendChild(el("div", "spacer"));
+const b = el("button", "btn sm", "Open Chat");
+b.addEventListener("click", async () => { state.activeView = "chats"; await openChatSession(ch); });
+r.appendChild(b);
+card.appendChild(r);
+}
+if (!pd.chats.length) card.appendChild(el("div", "caption", "No project chats yet."));
+} else if (state.ui.projTab === "repos") {
+if (pd.githubSync) {
+const sr = el("div", "row");
+const enabled = Boolean(pd.githubSync.enabled ?? pd.githubSync.githubSyncEnabled ?? true);
+sr.appendChild(el("span", enabled ? "badge ok" : "badge muted", "GitHub Sync: " + (enabled ? "ON" : "OFF")));
+const bTog = el("button", "btn sm", enabled ? "Disable Sync" : "Enable Sync");
+bTog.addEventListener("click", async () => {
+try { await mcpExecute("put_projects_publicid_github_sync", { publicId: sp.publicId, body: { enabled: !enabled } }); await openProjectDetail(sp); }
+catch (e) { state.error = e.message; render(); }
+});
+sr.appendChild(bTog);
+card.appendChild(sr);
+}
+for (const rp of pd.repos) {
+const repoLabel = rp.fullName || (rp.owner && rp.repo ? rp.owner + "/" + rp.repo : "") || rp.name || JSON.stringify(rp).slice(0, 120);
+card.appendChild(el("div", "callout", repoLabel));
+}
+if (!pd.repos.length) card.appendChild(el("div", "caption", "No linked GitHub repositories."));
+} else if (state.ui.projTab === "kb") {
+const sr = el("div", "row");
+const kInp = el("input", "input"); kInp.style.flex = "1"; kInp.placeholder = "Semantic search across project knowledge bases..."; kInp.value = state.ui.projKbQuery;
+kInp.addEventListener("input", () => { state.ui.projKbQuery = kInp.value; });
+const bSearch = el("button", "btn primary", "Search KB");
+bSearch.addEventListener("click", async () => {
+if (!state.ui.projKbQuery.trim()) return;
+state.loading = true; state.error = ""; render();
+try {
+const res = await mcpExecute("post_projects_publicid_knowledge_bases_search", { publicId: sp.publicId, body: { query: state.ui.projKbQuery.trim() } });
+pd.kbResults = extractArray(res.parsed, ["results", "chunks", "matches", "data"]);
+} catch (e) { state.error = e.message; }
+finally { state.loading = false; render(); }
+});
+sr.appendChild(kInp); sr.appendChild(bSearch); card.appendChild(sr);
+for (const hit of pd.kbResults.slice(0, 10)) {
+card.appendChild(el("div", "callout", (hit.score !== undefined ? "[" + Number(hit.score).toFixed(2) + "] " : "") + String(hit.snippet || hit.content || hit.text || JSON.stringify(hit)).slice(0, 320)));
+}
+} else if (state.ui.projTab === "cf") {
+for (const b of pd.cloudflare) {
+card.appendChild(el("div", "callout", (b.environment || "env") + " · " + (b.accountName || b.accountId || JSON.stringify(b).slice(0, 120))));
+}
+if (!pd.cloudflare.length) card.appendChild(el("div", "caption", "No Cloudflare bindings configured."));
+}
+rCol.appendChild(card);
+}
+split.appendChild(rCol);
+wrap.appendChild(split);
+return wrap;
+}
+async function loadAgentsView(force) {
+if (!state.connected) return;
+if (!force && state.data.agentsLoaded) return;
+state.loading = true; state.error = ""; render();
+try {
+const [listRes, curRes, skRes, chRes] = await Promise.allSettled([
+mcpExecute("get_agent_management", { query: { limit: 50 } }),
+mcpExecute("get_agent_management_current_agent", {}),
+mcpExecute("get_agent_management_skills", { query: { pageSize: 25 } }),
+mcpExecute("get_agent_management_characteristics", {})
+]);
+state.data.agents = listRes.status === "fulfilled" ? extractArray(listRes.value.parsed, ["agents", "items", "data"]) : [];
+state.data.currentAgent = curRes.status === "fulfilled" ? curRes.value.parsed : null;
+state.data.skills = skRes.status === "fulfilled" ? extractArray(skRes.value.parsed, ["skills", "items", "data"]) : [];
+state.data.characteristics = chRes.status === "fulfilled" ? extractArray(chRes.value.parsed, ["bases", "characteristics", "items", "data"]) : [];
+state.data.agentsLoaded = true;
+} catch (e) { state.error = e.message; }
+finally { state.loading = false; render(); }
+}
+function renderAgentsView() {
+const wrap = el("div", "col");
+if (!state.connected) return renderNeedAuth("Agents & Characteristics");
+if (!state.data.agentsLoaded && !state.loading) { loadAgentsView(false); }
+const hdr = el("div", "row");
+hdr.appendChild(el("div", "h2", "Agents Studio (" + state.data.agents.length + ")"));
+hdr.appendChild(el("div", "spacer"));
+const bRef = el("button", "btn sm", "↻");
+bRef.addEventListener("click", () => loadAgentsView(true));
+hdr.appendChild(bRef);
+wrap.appendChild(hdr);
+const tabs = el("div", "tabs");
+for (const [id, lbl] of [["list", "Agents (" + state.data.agents.length + ")"], ["memories", "Memory Search"], ["skills", "Skills (" + state.data.skills.length + ")"], ["chars", "Characteristics (" + state.data.characteristics.length + ")"]]) {
+const b = el("button", state.ui.agentTab === id ? "btn sm primary" : "btn sm", lbl);
+b.addEventListener("click", () => { state.ui.agentTab = id; render(); });
+tabs.appendChild(b);
+}
+wrap.appendChild(tabs);
+if (state.ui.agentTab === "memories") {
+const card = el("div", "card");
+card.appendChild(el("div", "h3", "Semantic Agent Memory Search"));
+const r = el("div", "row");
+const qInp = el("input", "input"); qInp.style.flex = "1"; qInp.placeholder = "Search semantic agent memories..."; qInp.value = state.ui.memQuery;
+qInp.addEventListener("input", () => { state.ui.memQuery = qInp.value; });
+const bGo = el("button", "btn primary", "Search Memories");
+bGo.addEventListener("click", async () => {
+if (!state.ui.memQuery.trim()) return;
+state.loading = true; state.error = ""; render();
+try {
+const res = await mcpExecute("post_agent_management_memories", { body: { query: state.ui.memQuery.trim(), topK: 12 } });
+state.data.memories = extractArray(res.parsed, ["memories", "results", "matches", "data"]);
+} catch (e) { state.error = e.message; }
+finally { state.loading = false; render(); }
+});
+r.appendChild(qInp); r.appendChild(bGo); card.appendChild(r);
+for (const m of state.data.memories) {
+card.appendChild(el("div", "callout", (m.score !== undefined ? "[" + Number(m.score).toFixed(2) + "] " : "") + String(m.content || m.text || m.memory || JSON.stringify(m)).slice(0, 360)));
+}
+wrap.appendChild(card);
+return wrap;
+}
+if (state.ui.agentTab === "skills") {
+const g = el("div", "grid");
+for (const s of state.data.skills) {
+const c = el("div", "card");
+c.appendChild(el("div", "h3", s.name || s.slug || "Skill"));
+c.appendChild(el("div", "caption", String(s.description || "").slice(0, 140)));
+if (s.status) c.appendChild(el("span", stateBadgeClass(s.status), s.status));
+g.appendChild(c);
+}
+wrap.appendChild(g);
+return wrap;
+}
+if (state.ui.agentTab === "chars") {
+for (const ch of state.data.characteristics) {
+const c = el("div", "card");
+const top = el("div", "row");
+top.appendChild(el("div", "h3", ch.name || ch.baseId));
+if (ch.engineMode) top.appendChild(el("span", "badge", ch.engineMode));
+if (ch.locale) top.appendChild(el("span", "badge muted", ch.locale));
+c.appendChild(top);
+if (ch.description) c.appendChild(el("div", "caption", ch.description));
+wrap.appendChild(c);
+}
+return wrap;
+}
+const qInp = el("input", "input"); qInp.id = "agent-search"; qInp.placeholder = "Filter agents by name..."; qInp.value = state.ui.agentSearch;
+qInp.addEventListener("input", () => { state.ui.agentSearch = qInp.value; render(); });
+wrap.appendChild(qInp);
+const aq = state.ui.agentSearch.trim().toLowerCase();
+const g = el("div", "grid");
+for (const a of state.data.agents.filter(x => !aq || String(x.agentName || x.name || "").toLowerCase().includes(aq))) {
+const aid = a.agentId || a.agentIdentifier || a.id;
+const c = el("div", "card");
+const top = el("div", "row");
+top.appendChild(el("div", "h3", a.agentName || a.name || String(aid)));
+top.appendChild(el("span", a.isActive === false ? "badge err" : "badge ok", a.isActive === false ? "inactive" : "active"));
+c.appendChild(top);
+c.appendChild(el("div", "caption", (a.model || a.llmModel || "Studio Agent") + " · chats: " + String(a.chatCount ?? a.instanceCount ?? "—")));
+const act = el("div", "row");
+const bTog = el("button", "btn sm", a.isActive === false ? "Activate" : "Deactivate");
+bTog.addEventListener("click", async () => {
+try { await mcpExecute("patch_agent_management_agentid_status", { agentId: String(aid), body: { isActive: a.isActive === false } }); await loadAgentsView(true); }
+catch (e) { state.error = e.message; render(); }
+});
+const bCur = el("button", "btn sm primary", "Set Current");
+bCur.addEventListener("click", async () => {
+try { await mcpExecute("patch_agent_management_current_agent", { body: { agentId: String(aid) } }); state.status = "Active agent set: " + (a.agentName || aid); await loadAgentsView(true); }
+catch (e) { state.error = e.message; render(); }
+});
+act.appendChild(bTog); act.appendChild(bCur); c.appendChild(act);
+g.appendChild(c);
+}
+wrap.appendChild(g);
+return wrap;
+}
+async function loadKnowledgeBases(force) {
+if (!state.connected) return;
+if (!force && state.data.kbsLoaded) return;
+state.loading = true; state.error = ""; render();
+try {
+const res = await mcpExecute("get_knowledge_bases", {});
+state.data.kbs = extractArray(res.parsed, ["knowledgeBases", "items", "data"]);
+state.data.kbsLoaded = true;
+} catch (e) { state.error = e.message; }
+finally { state.loading = false; render(); }
+}
+async function openKbDetail(kb) {
+state.loading = true; state.error = ""; state.data.selectedKb = kb; state.data.kbSearchResults = []; render();
+try {
+const res = await mcpExecute("get_knowledge_bases_id_datasets", { id: String(kb.id) });
+state.data.kbDatasets = extractArray(res.parsed, ["datasets", "items", "data"]);
+} catch (e) { state.error = e.message; }
+finally { state.loading = false; render(); }
+}
+function renderKnowledgeView() {
+const wrap = el("div", "col");
+if (!state.connected) return renderNeedAuth("Knowledge Bases & Vector Search");
+if (!state.data.kbsLoaded && !state.loading) { loadKnowledgeBases(false); }
+const hdr = el("div", "row");
+hdr.appendChild(el("div", "h2", "Knowledge Bases (" + state.data.kbs.length + ")"));
+hdr.appendChild(el("div", "spacer"));
+const bNew = el("button", state.ui.showNewKb ? "btn primary" : "btn", "+ New KB");
+bNew.addEventListener("click", () => { state.ui.showNewKb = !state.ui.showNewKb; render(); });
+const bRef = el("button", "btn sm", "↻");
+bRef.addEventListener("click", () => loadKnowledgeBases(true));
+hdr.appendChild(bNew); hdr.appendChild(bRef);
+wrap.appendChild(hdr);
+if (state.ui.showNewKb) {
+const fc = el("div", "card");
+const r = el("div", "row");
+const nInp = el("input", "input"); nInp.style.flex = "1"; nInp.placeholder = "New knowledge base name..."; nInp.value = state.ui.newKbName;
+nInp.addEventListener("input", () => { state.ui.newKbName = nInp.value; });
+const bGo = el("button", "btn primary", "Create KB");
+bGo.addEventListener("click", async () => {
+if (!state.ui.newKbName.trim()) return;
+try { await mcpExecute("post_knowledge_bases", { body: { name: state.ui.newKbName.trim(), scope: "default" } }); state.ui.newKbName = ""; state.ui.showNewKb = false; await loadKnowledgeBases(true); }
+catch (e) { state.error = e.message; render(); }
+});
+r.appendChild(nInp); r.appendChild(bGo); fc.appendChild(r);
+wrap.appendChild(fc);
+}
+const split = el("div", "split");
+const lCol = el("div", "col");
+for (const kb of state.data.kbs) {
+const isSel = state.data.selectedKb && state.data.selectedKb.id === kb.id;
+const c = el("div", isSel ? "card clickable selected" : "card clickable");
+c.appendChild(el("div", "h3", "#" + kb.id + " · " + (kb.name || "KB")));
+c.appendChild(el("div", "caption", (kb.scope || "default") + " · datasets: " + String(kb.datasetCount ?? (kb._count && kb._count.datasets) ?? "—")));
+c.addEventListener("click", () => openKbDetail(kb));
+lCol.appendChild(c);
+}
+if (!state.data.kbs.length) lCol.appendChild(el("div", "callout", "No knowledge bases yet."));
+split.appendChild(lCol);
+const rCol = el("div", "col");
+const skb = state.data.selectedKb;
+if (!skb) {
+rCol.appendChild(el("div", "card", "Select a Knowledge Base to search vectors, inspect datasets, or upload new text datasets."));
+} else {
+const card = el("div", "card");
+card.appendChild(el("div", "h2", skb.name || "KB #" + skb.id));
+const sr = el("div", "row");
+const qInp = el("input", "input"); qInp.style.flex = "1"; qInp.placeholder = "Vectorize semantic search in this KB..."; qInp.value = state.ui.kbQuery;
+qInp.addEventListener("input", () => { state.ui.kbQuery = qInp.value; });
+const bSearch = el("button", "btn primary", "Vector Search");
+bSearch.addEventListener("click", async () => {
+if (!state.ui.kbQuery.trim()) return;
+state.loading = true; state.error = ""; render();
+try {
+const res = await mcpExecute("post_knowledge_bases_id_search", { id: String(skb.id), body: { query: state.ui.kbQuery.trim() } });
+state.data.kbSearchResults = extractArray(res.parsed, ["results", "chunks", "matches", "data"]);
+} catch (e) { state.error = e.message; }
+finally { state.loading = false; render(); }
+});
+sr.appendChild(qInp); sr.appendChild(bSearch); card.appendChild(sr);
+for (const hit of state.data.kbSearchResults.slice(0, 8)) {
+card.appendChild(el("div", "callout ok", (hit.score !== undefined ? "[" + Number(hit.score).toFixed(2) + "] " : "") + String(hit.snippet || hit.content || hit.text || JSON.stringify(hit)).slice(0, 320)));
+}
+const up = el("div", "card");
+up.appendChild(el("div", "h3", "Add TEXT Dataset"));
+const dName = el("input", "input"); dName.placeholder = "Document name (e.g. architecture-notes.md)"; dName.value = state.ui.kbDocName;
+dName.addEventListener("input", () => { state.ui.kbDocName = dName.value; });
+const dText = el("textarea", "textarea"); dText.placeholder = "Paste markdown or text content to index..."; dText.value = state.ui.kbDocContent;
+dText.addEventListener("input", () => { state.ui.kbDocContent = dText.value; });
+const bUp = el("button", "btn primary", "Upload & Index");
+bUp.addEventListener("click", async () => {
+if (!state.ui.kbDocContent.trim()) return;
+state.loading = true; state.error = ""; render();
+try {
+await mcpExecute("post_knowledge_bases_datasets_upload", {
+body: { knowledgeBaseId: skb.id, type: "TEXT", name: state.ui.kbDocName.trim() || undefined, content: state.ui.kbDocContent.trim() }
+});
+state.ui.kbDocName = ""; state.ui.kbDocContent = "";
+await openKbDetail(skb);
+} catch (e) { state.error = e.message; state.loading = false; render(); }
+});
+up.appendChild(dName); up.appendChild(dText); up.appendChild(bUp);
+card.appendChild(up);
+card.appendChild(el("div", "h3", "Datasets (" + state.data.kbDatasets.length + ")"));
+for (const ds of state.data.kbDatasets.slice(0, 20)) {
+const r = el("div", "row");
+const isOn = ds.isEnabled !== false && ds.enable !== false;
+r.appendChild(el("span", stateBadgeClass(ds.status || (isOn ? "active" : "inactive")), ds.type || ds.status || "DS"));
+r.appendChild(el("span", "", "#" + ds.id + " · " + (ds.name || ds.fileName || "Dataset")));
+r.appendChild(el("div", "spacer"));
+const bVer = el("button", "btn sm", "Versions");
+bVer.addEventListener("click", async () => {
+state.loading = true; state.error = ""; state.data.kbSelectedDataset = ds; render();
+try {
+const vRes = await mcpExecute("get_knowledge_bases_datasets_datasetid_versions", { datasetId: String(ds.id), query: { limit: "10" } });
+state.data.kbDatasetVersions = extractArray(vRes.parsed, ["versions", "items", "data"]);
+} catch (e) { state.error = e.message; }
+finally { state.loading = false; render(); }
+});
+const bTog = el("button", "btn sm", isOn ? "Disable" : "Enable");
+bTog.addEventListener("click", async () => {
+try { await mcpExecute("patch_knowledge_bases_datasets_datasetid_status", { datasetId: String(ds.id), body: { status: !isOn } }); await openKbDetail(skb); }
+catch (e) { state.error = e.message; render(); }
+});
+r.appendChild(bVer); r.appendChild(bTog);
+card.appendChild(r);
+}
+if (state.data.kbSelectedDataset) {
+const vc = el("div", "card");
+vc.appendChild(el("div", "h3", "Dataset Versions · #" + state.data.kbSelectedDataset.id + " " + (state.data.kbSelectedDataset.name || "")));
+if (!state.data.kbDatasetVersions.length) vc.appendChild(el("div", "caption", "No version history recorded."));
+for (const v of state.data.kbDatasetVersions.slice(0, 8)) {
+vc.appendChild(el("div", "caption", "v" + (v.version ?? "?") + " · " + String(v.createdAt || "").slice(0, 16) + (v.note ? " — " + v.note : "")));
+}
+card.appendChild(vc);
+}
+rCol.appendChild(card);
+}
+split.appendChild(rCol);
+wrap.appendChild(split);
+return wrap;
+}
+function renderSchedulesView() {
+const wrap = el("div", "col");
+if (!state.connected) return renderNeedAuth("Cloud Schedules");
+const hdr = el("div", "row");
+hdr.appendChild(el("div", "h2", "Cloud Schedules (" + state.data.schedules.length + ")"));
+hdr.appendChild(el("div", "spacer"));
+const bNew = el("button", state.ui.showNewSch ? "btn primary" : "btn", state.ui.showNewSch ? "Close" : "+ New Schedule");
+bNew.addEventListener("click", () => { state.ui.showNewSch = !state.ui.showNewSch; render(); });
+hdr.appendChild(bNew);
+wrap.appendChild(hdr);
+if (state.ui.showNewSch) {
+const fc = el("div", "card");
+fc.appendChild(el("div", "h3", "Create Cloud Schedule"));
+const r1 = el("div", "grid");
+const tInp = el("input", "input"); tInp.placeholder = "Schedule title..."; tInp.value = state.ui.newSchTitle;
+tInp.addEventListener("input", () => { state.ui.newSchTitle = tInp.value; });
+const fSel = el("select", "select");
+for (const fr of ["daily", "once", "weekly", "every_4h", "every_12h"]) {
+const o = el("option", "", fr); o.value = fr;
+if (state.ui.newSchFreq === fr) o.selected = true;
+fSel.appendChild(o);
+}
+fSel.addEventListener("change", () => { state.ui.newSchFreq = fSel.value; render(); });
+r1.appendChild(renderField("Title", tInp));
+r1.appendChild(renderField("Frequency", fSel));
+if (state.ui.newSchFreq !== "once") {
+const tmInp = el("input", "input"); tmInp.placeholder = "09:00"; tmInp.value = state.ui.newSchTime || "09:00";
+tmInp.addEventListener("input", () => { state.ui.newSchTime = tmInp.value; });
+r1.appendChild(renderField("Time (UTC HH:MM)", tmInp));
+}
+if (state.ui.newSchFreq === "weekly") {
+const dSel = el("select", "select");
+const days = ["Sun (0)", "Mon (1)", "Tue (2)", "Wed (3)", "Thu (4)", "Fri (5)", "Sat (6)"];
+for (let di = 0; di < days.length; di += 1) {
+const o = el("option", "", days[di]); o.value = String(di);
+if (Number(state.ui.newSchDay) === di) o.selected = true;
+dSel.appendChild(o);
+}
+dSel.addEventListener("change", () => { state.ui.newSchDay = Number(dSel.value); });
+r1.appendChild(renderField("Day of Week (UTC)", dSel));
+}
+fc.appendChild(r1);
+const pInp = el("textarea", "textarea"); pInp.placeholder = "Prompt executed by Studio on each trigger..."; pInp.value = state.ui.newSchPrompt;
+pInp.addEventListener("input", () => { state.ui.newSchPrompt = pInp.value; });
+fc.appendChild(renderField("Prompt", pInp));
+const bGo = el("button", "btn primary", "Create Schedule");
+bGo.addEventListener("click", async () => {
+if (!state.ui.newSchTitle.trim() || !state.ui.newSchPrompt.trim()) { state.error = "Title and prompt required."; render(); return; }
+state.loading = true; state.error = ""; render();
+try {
+const freq = state.ui.newSchFreq || "daily";
+const body = {
+title: state.ui.newSchTitle.trim(),
+prompt: state.ui.newSchPrompt.trim(),
+frequency: freq,
+notify: ["chatSession"]
+};
+if (freq === "once") {
+body.executeAt = new Date(Date.now() + 3600000).toISOString();
+} else {
+body.timeUtc = (state.ui.newSchTime || "09:00").trim();
+if (freq === "weekly") body.dayOfWeek = Number.isInteger(Number(state.ui.newSchDay)) ? Number(state.ui.newSchDay) : new Date().getUTCDay();
+}
+await mcpExecute("post_schedules_create", { body });
+state.ui.newSchTitle = ""; state.ui.newSchPrompt = ""; state.ui.showNewSch = false;
+await refreshAllData();
+} catch (e) { state.error = e.message; state.loading = false; render(); }
+});
+fc.appendChild(bGo);
+wrap.appendChild(fc);
+}
+for (const s of state.data.schedules) {
+const c = el("div", "card");
+const r = el("div", "row");
+r.appendChild(el("span", s.isActive ? "badge ok" : "badge muted", s.isActive ? "active" : "paused"));
+r.appendChild(el("div", "h3", "#" + s.id + " · " + (s.title || s.name || "Schedule")));
+r.appendChild(el("div", "spacer"));
+const bHist = el("button", "btn sm", "History");
+bHist.addEventListener("click", async () => {
+state.loading = true; state.error = ""; render();
+try {
+const res = await mcpExecute("get_schedules_id_history", { id: Number(s.id) });
+state.data.scheduleHistory = { id: s.id, title: s.title, runs: extractArray(res.parsed, ["runs", "history", "items", "data"]) };
+} catch (e) { state.error = e.message; }
+finally { state.loading = false; render(); }
+});
+const bTog = el("button", "btn sm", s.isActive ? "Pause" : "Enable");
+bTog.addEventListener("click", async () => {
+try { await mcpExecute("put_schedules_id", { id: Number(s.id), body: { isActive: !s.isActive } }); await refreshAllData(); }
+catch (e) { state.error = e.message; render(); }
+});
+const bTest = el("button", "btn sm primary", "Test Run");
+bTest.addEventListener("click", async () => {
+state.loading = true; state.error = ""; render();
+try {
+const res = await mcpExecute("post_schedules_id_test", { id: Number(s.id) });
+state.data.lastExec = { tool: "post_schedules_id_test #" + s.id, ms: res.ms, text: res.text };
+state.activeView = "explorer";
+} catch (e) { state.error = e.message; }
+finally { state.loading = false; render(); }
+});
+r.appendChild(bHist); r.appendChild(bTog); r.appendChild(bTest);
+c.appendChild(r);
+c.appendChild(el("div", "caption", "Frequency: " + (s.frequency || "custom") + (s.nextRunAt ? " · Next: " + String(s.nextRunAt).slice(0, 16).replace("T", " ") : "")));
+if (state.data.scheduleHistory && state.data.scheduleHistory.id === s.id) {
+for (const run of state.data.scheduleHistory.runs.slice(0, 6)) {
+c.appendChild(el("div", "callout", (run.status || "run") + " · " + String(run.startedAt || run.createdAt || "").slice(0, 19) + " · " + String(run.summary || run.error || "").slice(0, 180)));
+}
+if (!state.data.scheduleHistory.runs.length) c.appendChild(el("div", "caption", "No execution history yet."));
+}
+wrap.appendChild(c);
+}
+return wrap;
+}
+async function openOrgDetail(org) {
+state.loading = true; state.error = ""; state.data.selectedOrg = org; render();
+try {
+const [planRes, usageRes, connRes, treeRes] = await Promise.allSettled([
+mcpExecute("get_users_me_plan", {}),
+mcpExecute("get_orgs_orgid_ai_usage", { orgId: org.publicId, query: { period: "month", groupBy: "model" } }),
+mcpExecute("get_orgs_orgid_connectors", { orgId: org.publicId }),
+mcpExecute("get_organizations_id_tree", { id: String(org.id) })
+]);
+state.data.orgDetail = {
+plan: planRes.status === "fulfilled" ? planRes.value.parsed : null,
+usage: usageRes.status === "fulfilled" ? usageRes.value.parsed : null,
+connectors: connRes.status === "fulfilled" ? extractArray(connRes.value.parsed, ["connectors", "items", "data"]) : [],
+tree: treeRes.status === "fulfilled" ? treeRes.value.parsed : null
+};
+} catch (e) { state.error = e.message; }
+finally { state.loading = false; render(); }
+}
+function renderOrgsView() {
+const wrap = el("div", "col");
+if (!state.connected) return renderNeedAuth("Organizations & Billing");
+wrap.appendChild(el("div", "h2", "Organizations & Usage (" + state.data.orgs.length + ")"));
+const split = el("div", "split");
+const lCol = el("div", "col");
+for (const o of state.data.orgs) {
+const isSel = state.data.selectedOrg && state.data.selectedOrg.publicId === o.publicId;
+const c = el("div", isSel ? "card clickable selected" : "card clickable");
+c.appendChild(el("div", "h3", o.name || o.slug));
+c.appendChild(el("div", "caption", (o.slug || "") + " · path: " + (o.path || "/")));
+c.addEventListener("click", () => openOrgDetail(o));
+lCol.appendChild(c);
+}
+split.appendChild(lCol);
+const rCol = el("div", "col");
+const so = state.data.selectedOrg;
+const od = state.data.orgDetail;
+if (!so || !od) {
+rCol.appendChild(el("div", "card", "Select an organization to inspect its AI spend, current plan tier, hierarchy tree, and connectors."));
+} else {
+const card = el("div", "card");
+card.appendChild(el("div", "h2", so.name || so.slug));
+if (od.plan) card.appendChild(el("div", "callout ok", "Plan: " + JSON.stringify(od.plan).slice(0, 260)));
+if (od.usage) {
+card.appendChild(el("div", "h3", "Monthly AI Usage (by Model)"));
+card.appendChild(el("pre", "code", JSON.stringify(od.usage, null, 2).slice(0, 2000)));
+}
+card.appendChild(el("div", "h3", "Connectors (" + od.connectors.length + ")"));
+for (const cn of od.connectors) {
+card.appendChild(el("div", "row", (cn.name || cn.key || "Connector") + " · " + (cn.connected ? "Connected" : "Disconnected")));
+}
+rCol.appendChild(card);
+}
+split.appendChild(rCol);
+wrap.appendChild(split);
+return wrap;
+}
+async function loadCodingTasks(force) {
+if (!state.connected) return;
+if (!force && state.data.codingLoaded) return;
+state.loading = true; state.error = ""; render();
+try {
+const res = await mcpExecute("get_coding_mode_tasks", {});
+state.data.codingTasks = extractArray(res.parsed, ["tasks", "items", "data"]);
+state.data.codingLoaded = true;
+} catch (e) { state.error = e.message; }
+finally { state.loading = false; render(); }
+}
+function renderCodingModeView() {
+const wrap = el("div", "col");
+if (!state.connected) return renderNeedAuth("Coding Mode");
+if (!state.data.codingLoaded && !state.loading) { loadCodingTasks(false); }
+const hdr = el("div", "row");
+hdr.appendChild(el("div", "h2", "Coding Mode Tasks (" + state.data.codingTasks.length + ")"));
+hdr.appendChild(el("div", "spacer"));
+const bNew = el("button", state.ui.showNewCoding ? "btn primary" : "btn", state.ui.showNewCoding ? "Close" : "+ New Task");
+bNew.addEventListener("click", () => { state.ui.showNewCoding = !state.ui.showNewCoding; if (!state.data.chatsLoaded) loadChatSessions(false); render(); });
+const bRef = el("button", "btn sm", "↻");
+bRef.addEventListener("click", () => loadCodingTasks(true));
+hdr.appendChild(bNew); hdr.appendChild(bRef);
+wrap.appendChild(hdr);
+if (state.ui.showNewCoding) {
+const fc = el("div", "card");
+fc.appendChild(el("div", "h3", "Launch Coding Mode Task"));
+const r1 = el("div", "grid");
+const rInp = el("input", "input"); rInp.placeholder = "owner/repo (e.g. AIKitLLC/lumilink-be)"; rInp.value = state.ui.newCodeRepo;
+rInp.addEventListener("input", () => { state.ui.newCodeRepo = rInp.value; });
+const bInp = el("input", "input"); bInp.placeholder = "main"; bInp.value = state.ui.newCodeBranch;
+bInp.addEventListener("input", () => { state.ui.newCodeBranch = bInp.value; });
+const tSel = el("select", "select");
+for (const tt of ["feature_implementation", "bug_fix", "refactor", "code_generation"]) {
+const o = el("option", "", tt); o.value = tt;
+if (state.ui.newCodeType === tt) o.selected = true;
+tSel.appendChild(o);
+}
+tSel.addEventListener("change", () => { state.ui.newCodeType = tSel.value; });
+const cSel = el("select", "select");
+const c0 = el("option", "", "Select chat session (required)..."); c0.value = ""; cSel.appendChild(c0);
+for (const ch of state.data.chats) {
+const cid = String(ch.id || ch.sessionId || "");
+const o = el("option", "", (ch.title || cid.slice(0, 12))); o.value = cid;
+if (state.ui.newCodeChat === cid) o.selected = true;
+cSel.appendChild(o);
+}
+cSel.addEventListener("change", () => { state.ui.newCodeChat = cSel.value; });
+r1.appendChild(renderField("Repository", rInp));
+r1.appendChild(renderField("Branch", bInp));
+r1.appendChild(renderField("Task Type", tSel));
+r1.appendChild(renderField("Chat Session", cSel));
+fc.appendChild(r1);
+const pInp = el("textarea", "textarea"); pInp.placeholder = "Describe the coding task (>= 10 chars)..."; pInp.value = state.ui.newCodePrompt;
+pInp.addEventListener("input", () => { state.ui.newCodePrompt = pInp.value; });
+fc.appendChild(renderField("Prompt", pInp));
+const bGo = el("button", "btn primary", "Start Coding Task");
+bGo.addEventListener("click", async () => {
+if (!state.ui.newCodeRepo.trim() || state.ui.newCodePrompt.trim().length < 10 || !state.ui.newCodeChat) {
+state.error = "Repository, chat session, and prompt (>= 10 chars) are required."; render(); return;
+}
+state.loading = true; state.error = ""; render();
+try {
+await mcpExecute("post_coding_mode_tasks", {
+body: {
+repository: state.ui.newCodeRepo.trim(),
+branch: state.ui.newCodeBranch.trim() || "main",
+taskType: state.ui.newCodeType || "feature_implementation",
+chatSessionId: state.ui.newCodeChat,
+prompt: state.ui.newCodePrompt.trim(),
+autoExecute: true
+}
+});
+state.ui.newCodePrompt = ""; state.ui.showNewCoding = false;
+await loadCodingTasks(true);
+} catch (e) { state.error = e.message; state.loading = false; render(); }
+});
+fc.appendChild(bGo);
+wrap.appendChild(fc);
+}
+const split = el("div", "split");
+const lCol = el("div", "col");
+for (const t of state.data.codingTasks.slice(0, 25)) {
+const tid = String(t.id || t.taskId);
+const isSel = state.data.codingDetail && String(state.data.codingDetail.id || state.data.codingDetail.taskId) === tid;
+const c = el("div", isSel ? "card clickable selected" : "card clickable");
+const r = el("div", "row");
+r.appendChild(el("span", stateBadgeClass(t.status), t.status || "task"));
+r.appendChild(el("div", "h3", (t.repository || "repo") + " · " + (t.branch || "main")));
+r.appendChild(el("div", "spacer"));
+if (t.status === "processing" || t.status === "running" || t.status === "pending" || t.status === "queued") {
+const bCan = el("button", "btn sm danger", "Cancel");
+bCan.addEventListener("click", async (ev) => {
+ev.stopPropagation();
+try { await mcpExecute("post_coding_mode_tasks_taskid_cancel", { taskId: tid }); await loadCodingTasks(true); }
+catch (e) { state.error = e.message; render(); }
+});
+r.appendChild(bCan);
+}
+c.appendChild(r);
+c.appendChild(el("div", "caption", String(t.prompt || "").slice(0, 180)));
+c.addEventListener("click", async () => {
+state.loading = true; state.error = ""; render();
+try {
+const dRes = await mcpExecute("get_coding_mode_tasks_taskid", { taskId: tid });
+state.data.codingDetail = (dRes.parsed && (dRes.parsed.task || dRes.parsed.data || dRes.parsed)) || t;
+} catch (e) { state.error = e.message; state.data.codingDetail = t; }
+finally { state.loading = false; render(); }
+});
+lCol.appendChild(c);
+}
+if (!state.data.codingTasks.length) lCol.appendChild(el("div", "callout", "No coding mode tasks found."));
+split.appendChild(lCol);
+const rCol = el("div", "col");
+if (!state.data.codingDetail) {
+rCol.appendChild(el("div", "card", "Select a coding task to inspect live status, logs, or PR output."));
+} else {
+const cd = state.data.codingDetail;
+const card = el("div", "card");
+card.appendChild(el("div", "h2", "Task #" + (cd.id || cd.taskId || "") + " · " + (cd.status || "")));
+card.appendChild(el("pre", "code", JSON.stringify(cd, null, 2).slice(0, 3000)));
+rCol.appendChild(card);
+}
+split.appendChild(rCol);
+wrap.appendChild(split);
+return wrap;
+}
+async function loadFleetForOrg(orgNumericId) {
+if (!state.connected || !orgNumericId) return;
+const oid = String(orgNumericId);
+state.loading = true; state.error = ""; state.ui.fleetOrgId = oid; state.data.selectedFleetTask = null; state.data.fleetTaskMessages = []; render();
+try {
+const [cRes, tRes] = await Promise.allSettled([
+mcpExecute("get_fleet_organizations_organizationid_computers", { organizationId: oid }),
+mcpExecute("get_fleet_organizations_organizationid_tasks", { organizationId: oid })
+]);
+state.data.fleetComputers = cRes.status === "fulfilled" ? extractArray(cRes.value.parsed, ["computers", "items", "data"]) : [];
+state.data.fleetTasks = tRes.status === "fulfilled" ? extractArray(tRes.value.parsed, ["tasks", "items", "data"]) : [];
+state.data.fleetLoaded = true;
+} catch (e) { state.error = e.message; }
+finally { state.loading = false; render(); }
+}
+async function openFleetTask(task) {
+if (!state.ui.fleetOrgId || !task) return;
+state.loading = true; state.error = ""; state.data.selectedFleetTask = task; render();
+try {
+const mRes = await mcpExecute("get_fleet_organizations_organizationid_tasks_taskid_messages", {
+organizationId: String(state.ui.fleetOrgId),
+taskId: String(task.id || task.taskId),
+query: { limit: 50 }
+});
+state.data.fleetTaskMessages = extractArray(mRes.parsed, ["messages", "items", "data"]);
+} catch (e) { state.error = e.message; }
+finally { state.loading = false; render(); }
+}
+function renderFleetView() {
+const wrap = el("div", "col");
+if (!state.connected) return renderNeedAuth("Fleet Computers & Tasks");
+if (!state.ui.fleetOrgId && state.data.orgs[0] && state.data.orgs[0].id !== undefined) state.ui.fleetOrgId = String(state.data.orgs[0].id);
+if (!state.data.fleetLoaded && state.ui.fleetOrgId && !state.loading) { loadFleetForOrg(state.ui.fleetOrgId); }
+const hdr = el("div", "row");
+hdr.appendChild(el("div", "h2", "Fleet Computers & Tasks"));
+hdr.appendChild(el("div", "spacer"));
+const oSel = el("select", "select"); oSel.style.width = "220px";
+for (const o of state.data.orgs) {
+if (o.id === undefined) continue;
+const opt = el("option", "", (o.name || o.slug) + " (#" + o.id + ")"); opt.value = String(o.id);
+if (state.ui.fleetOrgId === String(o.id)) opt.selected = true;
+oSel.appendChild(opt);
+}
+oSel.addEventListener("change", () => loadFleetForOrg(oSel.value));
+const bRef = el("button", "btn sm", "↻");
+bRef.addEventListener("click", () => loadFleetForOrg(state.ui.fleetOrgId));
+hdr.appendChild(oSel); hdr.appendChild(bRef);
+wrap.appendChild(hdr);
+wrap.appendChild(el("div", "h3", "Computers (" + state.data.fleetComputers.length + ")"));
+const g = el("div", "grid");
+for (const comp of state.data.fleetComputers) {
+const c = el("div", "card");
+const top = el("div", "row");
+top.appendChild(el("div", "h3", comp.name || comp.hostname || comp.id));
+top.appendChild(el("span", stateBadgeClass(comp.status), comp.status || "unknown"));
+c.appendChild(top);
+c.appendChild(el("div", "caption", (comp.kind || comp.type || "computer") + (comp.lastSeenAt ? " · seen " + String(comp.lastSeenAt).slice(0, 16) : "")));
+g.appendChild(c);
+}
+if (!state.data.fleetComputers.length) g.appendChild(el("div", "callout", "No Fleet Computers registered in this organization."));
+wrap.appendChild(g);
+wrap.appendChild(el("div", "h3", "Fleet Tasks (" + state.data.fleetTasks.length + ")"));
+const split = el("div", "split");
+const lCol = el("div", "col");
+for (const t of state.data.fleetTasks.slice(0, 20)) {
+const isSel = state.data.selectedFleetTask && state.data.selectedFleetTask.id === t.id;
+const c = el("div", isSel ? "card clickable selected" : "card clickable");
+const r = el("div", "row");
+r.appendChild(el("span", stateBadgeClass(t.status), t.status || "task"));
+r.appendChild(el("div", "h3", t.title || t.id));
+c.appendChild(r);
+if (t.prompt) c.appendChild(el("div", "caption", String(t.prompt).slice(0, 160)));
+c.addEventListener("click", () => openFleetTask(t));
+lCol.appendChild(c);
+}
+if (!state.data.fleetTasks.length) lCol.appendChild(el("div", "callout", "No Fleet Tasks in this organization."));
+split.appendChild(lCol);
+const rCol = el("div", "col");
+const sft = state.data.selectedFleetTask;
+if (!sft) {
+rCol.appendChild(el("div", "card", "Select a Fleet Task to read its live conversation or steer/answer the worker."));
+} else {
+const card = el("div", "card");
+card.appendChild(el("div", "h2", sft.title || sft.id));
+const ml = el("div", "msg-list");
+for (const m of state.data.fleetTaskMessages) {
+const b = el("div", m.authorRole === "user" || m.kind === "answer" ? "msg user" : "msg");
+b.appendChild(el("div", "msg-role", (m.kind || m.authorRole || "event") + " · #" + (m.seq ?? "")));
+b.appendChild(el("div", "", m.text || m.content || JSON.stringify(m)));
+ml.appendChild(b);
+}
+if (!state.data.fleetTaskMessages.length) ml.appendChild(el("div", "caption", "No messages yet."));
+card.appendChild(ml);
+const sendRow = el("div", "row");
+const inp = el("input", "input"); inp.style.flex = "1"; inp.placeholder = "Send steer / answer to Fleet worker..."; inp.value = state.ui.fleetReply;
+inp.addEventListener("input", () => { state.ui.fleetReply = inp.value; });
+const bSend = el("button", "btn primary", "Send Steer");
+bSend.addEventListener("click", async () => {
+if (!state.ui.fleetReply.trim()) return;
+state.loading = true; state.error = ""; render();
+try {
+await mcpExecute("post_fleet_organizations_organizationid_tasks_taskid_messages", {
+organizationId: String(state.ui.fleetOrgId),
+taskId: String(sft.id || sft.taskId),
+body: { text: state.ui.fleetReply.trim(), kind: "steer" }
+});
+state.ui.fleetReply = "";
+await openFleetTask(sft);
+} catch (e) { state.error = e.message; state.loading = false; render(); }
+});
+sendRow.appendChild(inp); sendRow.appendChild(bSend); card.appendChild(sendRow);
+rCol.appendChild(card);
+}
+split.appendChild(rCol);
+wrap.appendChild(split);
+return wrap;
+}
+async function loadMcpServers(force) {
+if (!state.connected) return;
+if (!force && state.data.mcpLoaded) return;
+state.loading = true; state.error = ""; render();
+try {
+const [myRes, pubRes, intRes] = await Promise.allSettled([
+mcpExecute("get_mcp_servers", {}),
+mcpExecute("get_mcp_servers_public_mcps", {}),
+mcpExecute("get_integrations_integration", {})
+]);
+state.data.mcpServers = myRes.status === "fulfilled" ? extractArray(myRes.value.parsed, ["servers", "mcpServers", "items", "data"]) : [];
+state.data.publicMcps = pubRes.status === "fulfilled" ? extractArray(pubRes.value.parsed, ["servers", "mcpServers", "items", "data"]) : [];
+state.data.integrations = intRes.status === "fulfilled" ? extractArray(intRes.value.parsed, ["integrations", "items", "data"]) : [];
+state.data.mcpLoaded = true;
+} catch (e) { state.error = e.message; }
+finally { state.loading = false; render(); }
+}
+function renderMcpServersView() {
+const wrap = el("div", "col");
+if (!state.connected) return renderNeedAuth("MCP Servers & Integrations");
+if (!state.data.mcpLoaded && !state.loading) { loadMcpServers(false); }
+const hdr = el("div", "row");
+hdr.appendChild(el("div", "h2", "MCP Servers & Integrations"));
+hdr.appendChild(el("div", "spacer"));
+const bRef = el("button", "btn sm", "↻");
+bRef.addEventListener("click", () => loadMcpServers(true));
+hdr.appendChild(bRef);
+wrap.appendChild(hdr);
+const tabs = el("div", "tabs");
+for (const [id, lbl] of [["mine", "My Servers (" + state.data.mcpServers.length + ")"], ["market", "Market (" + state.data.publicMcps.length + ")"], ["integrations", "Integrations (" + state.data.integrations.length + ")"]]) {
+const b = el("button", state.ui.mcpTab === id ? "btn sm primary" : "btn sm", lbl);
+b.addEventListener("click", () => { state.ui.mcpTab = id; render(); });
+tabs.appendChild(b);
+}
+wrap.appendChild(tabs);
+const list = state.ui.mcpTab === "mine" ? state.data.mcpServers : state.ui.mcpTab === "market" ? state.data.publicMcps : state.data.integrations;
+const g = el("div", "grid");
+for (const s of list) {
+const c = el("div", "card clickable");
+const top = el("div", "row");
+top.appendChild(el("div", "h3", s.name || s.provider || s.type || String(s.id)));
+top.appendChild(el("div", "spacer"));
+if (s.status) top.appendChild(el("span", stateBadgeClass(s.status), s.status));
+if (state.ui.mcpTab === "market" && Number.isInteger(Number(s.id))) {
+const isEn = s.isEnabled === true || s.enabled === true;
+const bTog = el("button", "btn sm", isEn ? "Disable" : "Enable");
+bTog.addEventListener("click", async (ev) => {
+ev.stopPropagation();
+try { await mcpExecute("post_mcp_servers_id_change_status", { id: Number(s.id), body: { action: isEn ? "disable" : "enable" } }); await loadMcpServers(true); }
+catch (e) { state.error = e.message; render(); }
+});
+top.appendChild(bTog);
+}
+c.appendChild(top);
+c.appendChild(el("div", "caption", String(s.description || s.url || s.endpoint || "").slice(0, 140)));
+if (state.ui.mcpTab !== "integrations" && Number.isInteger(Number(s.id))) {
+c.addEventListener("click", async () => {
+state.loading = true; state.error = ""; state.data.selectedMcpServer = s; render();
+try {
+const tRes = await mcpExecute("get_mcp_servers_id_tools", { id: Number(s.id), query: { limit: 30 } });
+state.data.mcpServerTools = extractArray(tRes.parsed, ["tools", "items", "data"]);
+} catch (e) { state.error = e.message; }
+finally { state.loading = false; render(); }
+});
+}
+g.appendChild(c);
+}
+if (!list.length) g.appendChild(el("div", "callout", "No items found in this category."));
+wrap.appendChild(g);
+if (state.data.selectedMcpServer) {
+const tc = el("div", "card");
+tc.appendChild(el("div", "h3", "Tools on " + (state.data.selectedMcpServer.name || ("#" + state.data.selectedMcpServer.id)) + " (" + state.data.mcpServerTools.length + ")"));
+for (const tl of state.data.mcpServerTools.slice(0, 30)) {
+tc.appendChild(el("div", "caption mono", (tl.name || tl.toolName || "tool") + (tl.description ? " — " + String(tl.description).slice(0, 90) : "")));
+}
+if (!state.data.mcpServerTools.length) tc.appendChild(el("div", "caption", "No tools exposed."));
+wrap.appendChild(tc);
+}
+return wrap;
+}
+async function loadOpsView(force) {
+if (!state.connected) return;
+if (!force && state.data.opsLoaded) return;
+state.loading = true; state.error = ""; render();
+try {
+const [ovRes, uiRes, modRes, flgRes] = await Promise.allSettled([
+mcpExecute("get_ops_overview", {}),
+mcpExecute("get_ops_instructions_instructionid", { instructionId: "studio.ui.client.v1" }),
+mcpExecute("get_ops_model_config_plan_preview", {}),
+mcpExecute("get_admin_feature_flags", {})
+]);
+state.data.opsOverview = ovRes.status === "fulfilled" ? ovRes.value.parsed : null;
+state.data.uiBlueprintHistory = uiRes.status === "fulfilled" ? uiRes.value.parsed : null;
+state.data.opsModelPlan = modRes.status === "fulfilled" ? modRes.value.parsed : null;
+state.data.featureFlags = flgRes.status === "fulfilled" ? extractArray(flgRes.value.parsed, ["flags", "featureFlags", "items", "data"]) : [];
+state.data.opsLoaded = true;
+} catch (e) { state.error = e.message; }
+finally { state.loading = false; render(); }
+}
+function renderOpsView() {
+const wrap = el("div", "col");
+if (!state.connected) return renderNeedAuth("Platform Ops & Dynamic UI");
+if (!state.data.opsLoaded && !state.loading) { loadOpsView(false); }
+const hdr = el("div", "row");
+hdr.appendChild(el("div", "h2", "Platform Ops & Dynamic UI (studio_admin)"));
+hdr.appendChild(el("div", "spacer"));
+const aOps = document.createElement("a");
+aOps.className = "btn sm primary";
+aOps.href = "https://studio.ai-kit.net/ops";
+aOps.target = "_blank"; aOps.rel = "noopener noreferrer";
+aOps.textContent = "Open Web /ops (Publish / Rollback)";
+const bRef = el("button", "btn sm", "↻");
+bRef.addEventListener("click", () => loadOpsView(true));
+hdr.appendChild(aOps); hdr.appendChild(bRef);
+wrap.appendChild(hdr);
+const uiCard = el("div", "card");
+uiCard.appendChild(el("div", "h3", "Dynamic UI Blueprint · studio.ui.client.v1"));
+const hist = state.data.uiBlueprintHistory;
+if (hist && Array.isArray(hist.versions) && hist.versions.length) {
+for (const v of hist.versions) {
+const r = el("div", "row");
+r.appendChild(el("span", stateBadgeClass(v.status), "v" + v.version + " · " + v.status));
+r.appendChild(el("span", "caption", "Created " + String(v.createdAt || "").slice(0, 16).replace("T", " ")));
+r.appendChild(el("div", "spacer"));
+const bPrev = el("button", "btn sm primary", "Preview v" + v.version + " Live");
+bPrev.addEventListener("click", async () => {
+state.loading = true; state.error = ""; render();
+try {
+const sc = await mcpRenderUi({
+preset: "studio_client",
+mode: "client_app",
+format: "json",
+opsVersion: Number(v.version),
+bypassCache: true
+});
+if (sc.shell) applyShellConfig(sc.shell, false);
+if (sc.protocol === "a2ui/0.8" && sc.payload) {
+ingestA2uiJsonl(sc.payload);
+syncSurfaceStats();
+state.studioSpecText = sc.payload;
+state.activeView = "overview";
+showToast("Previewing Ops Draft v" + v.version + " live");
+}
+} catch (e) { state.error = e.message; }
+finally { state.loading = false; render(); }
+});
+r.appendChild(bPrev);
+uiCard.appendChild(r);
+}
+} else {
+uiCard.appendChild(el("div", "caption", "No studio.ui.client.v1 versions found (or studio_admin role required)."));
+}
+wrap.appendChild(uiCard);
+if (state.data.opsOverview) {
+const oc = el("div", "card");
+oc.appendChild(el("div", "h3", "Ops Overview"));
+oc.appendChild(el("pre", "code", JSON.stringify(state.data.opsOverview, null, 2).slice(0, 1800)));
+wrap.appendChild(oc);
+}
+if (state.data.featureFlags.length) {
+const fc = el("div", "card");
+fc.appendChild(el("div", "h3", "Feature Flags (" + state.data.featureFlags.length + ")"));
+for (const f of state.data.featureFlags.slice(0, 15)) {
+const r = el("div", "row");
+r.appendChild(el("span", f.enabled || f.isEnabled ? "badge ok" : "badge muted", f.enabled || f.isEnabled ? "ON" : "OFF"));
+r.appendChild(el("span", "mono", f.key || f.name || String(f.id)));
+fc.appendChild(r);
+}
+wrap.appendChild(fc);
+}
+return wrap;
+}
+function renderExplorerView() {
+const wrap = el("div", "col");
+if (!state.connected) return renderNeedAuth("MCP v2 Explorer (303 Operations)");
+const areas = ["all", "work_items", "chat_sessions", "projects", "agent_management", "knowledge_bases", "schedules", "organizations", "coding_mode", "fleet", "mcp_servers", "ops", "admin"];
+const chipBar = el("div", "row");
+for (const ar of areas) {
+const b = el("button", state.ui.expArea === ar ? "btn sm primary" : "btn sm", ar);
+b.addEventListener("click", async () => { state.ui.expArea = ar; await runExplorerSearch(); });
+chipBar.appendChild(b);
+}
+wrap.appendChild(chipBar);
+const r = el("div", "row");
+const inp = el("input", "input");
+inp.placeholder = "Search 300+ MCP v2 operations (e.g. work_items, schedules, ops)...";
+inp.value = state.toolQuery; inp.style.flex = "1";
+inp.addEventListener("input", () => { state.toolQuery = inp.value; });
+inp.addEventListener("keydown", e => { if (e.key === "Enter") runExplorerSearch(); });
+const bSearch = el("button", "btn primary", "Search MCP");
+bSearch.addEventListener("click", runExplorerSearch);
+r.appendChild(inp); r.appendChild(bSearch); wrap.appendChild(r);
+if (state.ui.expSelectedTool) {
+const rc = el("div", "card");
+rc.appendChild(el("div", "h3", "Run Tool · " + state.ui.expSelectedTool.name));
+rc.appendChild(el("div", "caption", (state.ui.expSelectedTool.description || "").split("\n")[0]));
+const ta = el("textarea", "textarea"); ta.value = state.ui.expArgsText;
+ta.addEventListener("input", () => { state.ui.expArgsText = ta.value; });
+rc.appendChild(renderField("Arguments JSON", ta));
+const bRun = el("button", "btn primary", "Execute Tool");
+bRun.addEventListener("click", async () => {
+state.loading = true; state.error = ""; render();
+try {
+const parsedArgs = state.ui.expArgsText.trim() ? JSON.parse(state.ui.expArgsText) : {};
+const res = await mcpExecute(state.ui.expSelectedTool.name, parsedArgs);
+state.data.lastExec = { tool: state.ui.expSelectedTool.name, ms: res.ms, text: res.text };
+} catch (e) { state.error = e.message; }
+finally { state.loading = false; render(); }
+});
+rc.appendChild(bRun);
+wrap.appendChild(rc);
+}
+if (state.data.lastExec) {
+const c = el("div", "card");
+c.appendChild(el("div", "h3", "Output · " + state.data.lastExec.tool + " (" + state.data.lastExec.ms + "ms)"));
+c.appendChild(el("pre", "code", state.data.lastExec.text.slice(0, 4000)));
+wrap.appendChild(c);
+}
+for (const t of state.data.tools) {
+const c = el("div", "card clickable");
+const top = el("div", "row");
+top.appendChild(el("div", "h3 mono", t.name));
+top.appendChild(el("span", t.access === "write" ? "badge warn" : "badge ok", t.method || t.access || "mcp"));
+top.appendChild(el("span", "badge muted", t.area || "mcp"));
+c.appendChild(top);
+c.appendChild(el("div", "caption", (t.description || "").split("\n")[0]));
+c.addEventListener("click", () => { state.ui.expSelectedTool = t; state.ui.expArgsText = "{}"; render(); });
+wrap.appendChild(c);
+}
+return wrap;
+}
+async function runExplorerSearch() {
+state.loading = true; state.error = ""; render();
+try {
+const args = { limit: 25 };
+if (state.toolQuery.trim()) args.query = state.toolQuery.trim();
+if (state.ui.expArea && state.ui.expArea !== "all") args.area = state.ui.expArea;
+const { result } = await mcpRpc("tools/call", { name: "studio_search", arguments: args });
+const txt = (result && result.content && result.content[0] && result.content[0].text) || "{}";
+const parsed = JSON.parse(txt);
+state.data.tools = parsed.tools || [];
+} catch (e) { state.error = e.message; }
+finally { state.loading = false; render(); }
+}
+function renderUiStudioView() {
+const wrap = el("div", "col");
+wrap.appendChild(el("div", "h2", "Live A2UI / AGUL Studio (MCP studio_render_ui + Graph Linter)"));
+const controls = el("div", "row");
+const sel = el("select", "select"); sel.style.width = "160px";
+for (const p of ["a2ui/0.8", "agul-app/1"]) {
+const opt = el("option", "", p); opt.value = p;
+if (state.studioProtocol === p) opt.selected = true;
+sel.appendChild(opt);
+}
+sel.addEventListener("change", () => { state.studioProtocol = sel.value; });
+const bRender = el("button", "btn primary", "Lint, Cache & Render");
+bRender.addEventListener("click", async () => {
+state.loading = true; state.error = ""; render();
+try {
+const sc = await mcpRenderUi({ protocol: state.studioProtocol, mode: "surface", spec: state.studioSpecText, format: "json" });
+state.data.lastGraphMetrics = sc.graphMetrics || null;
+if (sc.protocol === "a2ui/0.8") {
+ingestA2uiJsonl(sc.payload);
+syncSurfaceStats();
+state.activeView = "overview";
+} else {
+BOOT.protocol = "agul-app/1";
+BOOT.payload = sc.payload;
+state.activeView = "surface";
+}
+} catch (e) { state.error = e.message; }
+finally { state.loading = false; render(); }
+});
+const bSaveDraft = el("button", "btn", "Save as Ops Draft");
+bSaveDraft.title = "Lint via studio_render_ui, then create a new studio.ui.client.v1 draft in Ops (publish via Web /ops)";
+bSaveDraft.addEventListener("click", async () => {
+if (!state.connected) { state.error = "Sign in as studio_admin first."; render(); return; }
+state.loading = true; state.error = ""; render();
+try {
+const sc = await mcpRenderUi({ protocol: "a2ui/0.8", mode: "surface", spec: state.studioSpecText, format: "json" });
+state.data.lastGraphMetrics = sc.graphMetrics || null;
+const lines = String(sc.payload || "").split(/\r?\n/).map(s => s.trim()).filter(Boolean).map(l => JSON.parse(l));
+const wrapped = JSON.stringify({
+title: BOOT.title || "AI Kit Studio",
+surfaceId: sc.surfaceId || "studio-client-app",
+spec: lines,
+shell: buildExportableShellConfig()
+});
+await mcpExecute("post_ops_instructions", {
+body: { instructionId: "studio.ui.client.v1", vars: [], text: { en: wrapped, vi: wrapped } }
+});
+state.data.opsLoaded = false;
+showToast("Saved studio.ui.client.v1 Ops Draft (A2UI + W3C DTCG Shell)!");
+state.feedbackNotice = "Saved new studio.ui.client.v1 Ops Draft (with current Theme/Density Shell)! Preview it in Platform Ops or publish at studio.ai-kit.net/ops.";
+state.activeView = "ops";
+} catch (e) { state.error = e.message; }
+finally { state.loading = false; render(); }
+});
+controls.appendChild(sel); controls.appendChild(bRender); controls.appendChild(bSaveDraft);
+if (state.data.lastGraphMetrics) {
+const gm = state.data.lastGraphMetrics;
+controls.appendChild(el("span", "badge ok", "Lint PASS · " + gm.components + " nodes · depth " + gm.maxDepth));
+}
+wrap.appendChild(controls);
+const ta = el("textarea", "textarea"); ta.style.minHeight = "260px"; ta.value = state.studioSpecText;
+ta.addEventListener("input", () => { state.studioSpecText = ta.value; });
+wrap.appendChild(ta);
+return wrap;
+}
+function renderMainContent() {
+if (state.activeView === "work_items") return renderWorkItemsView();
+if (state.activeView === "chats") return renderChatsView();
+if (state.activeView === "projects") return renderProjectsView();
+if (state.activeView === "agents") return renderAgentsView();
+if (state.activeView === "knowledge") return renderKnowledgeView();
+if (state.activeView === "schedules") return renderSchedulesView();
+if (state.activeView === "orgs") return renderOrgsView();
+if (state.activeView === "code_mode") return renderCodingModeView();
+if (state.activeView === "fleet") return renderFleetView();
+if (state.activeView === "mcp_servers") return renderMcpServersView();
+if (state.activeView === "ops") return renderOpsView();
+if (state.activeView === "explorer") return renderExplorerView();
+if (state.activeView === "studio") return renderUiStudioView();
+if (BOOT.protocol === "agul-app/1" && state.activeView === "surface") {
+try { return renderAgulSpec(JSON.parse(BOOT.payload || "{}")); } catch { return el("div", "callout err", "Invalid AGUL payload"); }
+}
+const surface = state.surfaces[state.activeSurfaceId] || Object.values(state.surfaces)[0];
+if (surface && surface.rootId) return renderA2uiNode(surface, surface.rootId);
+return el("div", "callout", "No A2UI surface loaded yet.");
+}
+function getViewCount(id) {
+if (id === "work_items") return state.data.workItems.length || null;
+if (id === "chats") return state.data.chats.length || null;
+if (id === "projects") return state.data.projects.length || null;
+if (id === "agents") return state.data.agents.length || null;
+if (id === "knowledge") return state.data.kbs.length || null;
+if (id === "schedules") return state.data.schedules.length || null;
+if (id === "orgs") return state.data.orgs.length || null;
+if (id === "code_mode") return state.data.codingTasks.length || null;
+if (id === "fleet") return state.data.fleetComputers.length || null;
+if (id === "mcp_servers") return state.data.mcpServers.length || null;
+return null;
+}
+function getNavSections() {
+const custom = state.shell && state.shell.navigation && Array.isArray(state.shell.navigation.sections) ? state.shell.navigation.sections : null;
+if (custom && custom.length) {
+const out = [];
+for (const sec of custom) {
+if (!sec || !sec.title || !Array.isArray(sec.items)) continue;
+const items = [];
+for (const it of sec.items) {
+if (!it || it.hidden === true || !ALLOWED_VIEWS.has(it.id)) continue;
+items.push([it.id, it.label || it.id, getViewCount(it.id)]);
+}
+if (items.length) out.push([sec.title, items]);
+}
+if (out.length) return out;
+}
+return [
+["Core", [
+["overview", "Overview", null],
+["work_items", "Work Items", getViewCount("work_items")],
+["chats", "Chats & Inbox", getViewCount("chats")],
+["projects", "Projects", getViewCount("projects")]
+]],
+["Workspace", [
+["agents", "Agents", getViewCount("agents")],
+["knowledge", "Knowledge", getViewCount("knowledge")],
+["schedules", "Schedules", getViewCount("schedules")],
+["orgs", "Organizations", getViewCount("orgs")]
+]],
+["Platform & Ops", [
+["code_mode", "Coding Mode", getViewCount("code_mode")],
+["fleet", "Fleet", getViewCount("fleet")],
+["mcp_servers", "MCP & Apps", getViewCount("mcp_servers")],
+["ops", "Platform Ops", null],
+["explorer", "MCP Explorer", null],
+["studio", "A2UI Studio", null]
+]]
+];
+}
+function renderViewOverlays(viewId) {
+const frag = document.createDocumentFragment();
+if (!viewId || viewId === "overview" || viewId === "surface") return frag;
+const banner = state.shell && state.shell.viewBanners && isSafeKey(viewId) ? state.shell.viewBanners[viewId] : null;
+if (banner && (banner.title || banner.text)) {
+const tone = banner.tone === "ok" || banner.tone === "warn" ? banner.tone : "info";
+const box = el("div", "callout " + tone);
+if (banner.title) box.appendChild(el("div", "h3", banner.title));
+if (banner.text) box.appendChild(el("div", "caption", banner.text));
+frag.appendChild(box);
+}
+const extraSurface = state.surfaces["view-" + viewId];
+if (extraSurface && extraSurface.rootId) {
+if (state.connected) {
+extraSurface.dataModel.stats = {
+orgs: String(state.data.orgs.length),
+workItems: String(state.data.workItems.length),
+projects: String(state.data.projects.length),
+schedules: String(state.data.schedules.length),
+cacheMode: "KV + RAM (" + state.ramCache.size + ")"
+};
+}
+frag.appendChild(renderA2uiNode(extraSurface, extraSurface.rootId));
+}
+return frag;
+}
+function renderThemeDrawer() {
+const dr = el("div", "drawer");
+dr.appendChild(el("span", "caption", "W3C DTCG Theme:"));
+for (const [pid, meta] of Object.entries(THEME_PRESETS)) {
+const b = el("button", state.themePreset === pid ? "btn sm primary" : "btn sm");
+const sw = el("span", "swatch");
+if (meta && meta.tokens && isSafeColorVal(meta.tokens.accent)) sw.style.background = meta.tokens.accent;
+b.appendChild(sw);
+b.appendChild(el("span", "", (meta && meta.label) || pid));
+b.addEventListener("click", () => {
+state.themePreset = pid; state.userChangedThemePreset = true; state.customAccent = ""; state.customRadius = "";
+applyThemeTokens(); showToast("Theme: " + ((meta && meta.label) || pid));
+});
+dr.appendChild(b);
+}
+dr.appendChild(el("span", "caption", "Density:"));
+for (const d of ["compact", "comfortable"]) {
+const b = el("button", state.density === d ? "btn sm primary" : "btn sm", d);
+b.addEventListener("click", () => { state.density = d; applyThemeTokens(); showToast("Density: " + d); });
+dr.appendChild(b);
+}
+dr.appendChild(el("span", "caption", "Accent:"));
+for (const hex of ["#6366f1", "#10b981", "#0ea5e9", "#f59e0b", "#ec4899", "#8b5cf6"]) {
+const sw = el("button", state.customAccent === hex ? "swatch-btn active" : "swatch-btn");
+sw.style.background = hex; sw.title = hex;
+sw.addEventListener("click", () => { state.customAccent = hex; applyThemeTokens(); render(); });
+dr.appendChild(sw);
+}
+dr.appendChild(el("span", "caption", "Radius:"));
+for (const r of ["6px", "10px", "14px"]) {
+const b = el("button", state.customRadius === r ? "btn sm primary" : "btn sm", r);
+b.addEventListener("click", () => { state.customRadius = r; applyThemeTokens(); render(); });
+dr.appendChild(b);
+}
+dr.appendChild(el("div", "spacer"));
+const bSave = el("button", "btn sm", "Open A2UI Studio");
+bSave.title = "Save this W3C DTCG theme & density into studio.ui.client.v1 Ops Draft";
+bSave.addEventListener("click", () => { state.showTheme = false; state.activeView = "studio"; render(); });
+const bClose = el("button", "btn sm", "✕");
+bClose.addEventListener("click", () => { state.showTheme = false; render(); });
+dr.appendChild(bSave); dr.appendChild(bClose);
+return dr;
+}
+function renderCommandPalette(sections) {
+const bd = el("div", "palette-backdrop");
+bd.addEventListener("click", e => { if (e.target === bd) { state.showPalette = false; render(); } });
+const modal = el("div", "palette");
+const head = el("div", "palette-head");
+const inp = el("input", "input");
+inp.id = "studio-palette-input";
+inp.placeholder = "Jump to view, run quick action, or search 303 MCP tools...";
+inp.value = state.paletteQuery;
+inp.addEventListener("input", () => { state.paletteQuery = inp.value; render(); });
+const bEsc = el("button", "btn sm", "Esc");
+bEsc.addEventListener("click", () => { state.showPalette = false; render(); });
+head.appendChild(inp); head.appendChild(bEsc);
+modal.appendChild(head);
+const actions = [];
+for (const [secTitle, items] of sections) {
+for (const [id, label] of items) {
+actions.push({ label: label, hint: secTitle, run: () => { state.activeView = id; state.showPalette = false; render(); } });
+}
+}
+actions.push(
+{ label: "+ New Work Item", hint: "Action", run: () => {
+state.activeView = "work_items"; state.ui.showNewWi = true; state.showPalette = false;
+if (!state.ui.newWiProject && state.data.projects[0]) state.ui.newWiProject = state.data.projects[0].publicId || "";
+if (state.ui.newWiProject) loadProjectAgentsList(state.ui.newWiProject);
+render();
+} },
+{ label: "+ New Chat Session", hint: "Action", run: () => { state.activeView = "chats"; state.ui.showNewChat = true; state.showPalette = false; render(); } },
+{ label: "+ New Cloud Schedule", hint: "Action", run: () => { state.activeView = "schedules"; state.ui.showNewSch = true; state.showPalette = false; render(); } },
+{ label: "Accounts, Per-Window Switcher & Access Key", hint: "Auth", run: () => { state.showAuthDrawer = true; state.showPalette = false; render(); } },
+{ label: "Customize Theme & Density (W3C DTCG)", hint: "UX", run: () => { state.showTheme = true; state.showPalette = false; render(); } },
+{ label: "Toggle Density (Compact / Comfortable)", hint: "UX", run: () => { state.density = state.density === "compact" ? "comfortable" : "compact"; state.showPalette = false; applyThemeTokens(); showToast("Density: " + state.density); } },
+{ label: "UI Sync (Pull latest Ops blueprint)", hint: "Ops", run: () => { state.showPalette = false; refreshOpsBlueprint(); } },
+{ label: "Send UX Feedback to Admin Ops", hint: "Ops", run: () => { state.showFeedback = true; state.showPalette = false; render(); } }
+);
+const q = state.paletteQuery.trim().toLowerCase();
+const matched = actions.filter(a => !q || (a.label + " " + a.hint).toLowerCase().includes(q));
+const list = el("div", "palette-list");
+for (const item of matched.slice(0, 12)) {
+const btn = el("button", "palette-item");
+btn.appendChild(el("span", "", item.label));
+btn.appendChild(el("span", "palette-kbd", item.hint));
+btn.addEventListener("click", item.run);
+list.appendChild(btn);
+}
+if (q) {
+const bMcp = el("button", "palette-item");
+bMcp.appendChild(el("span", "", 'Search MCP Explorer for "' + state.paletteQuery.trim() + '"'));
+bMcp.appendChild(el("span", "palette-kbd", "MCP"));
+bMcp.addEventListener("click", async () => {
+state.toolQuery = state.paletteQuery.trim(); state.paletteQuery = ""; state.showPalette = false; state.activeView = "explorer";
+await runExplorerSearch();
+});
+list.appendChild(bMcp);
+}
+inp.addEventListener("keydown", e => {
+if (e.key === "Escape") { state.showPalette = false; render(); }
+if (e.key === "Enter") {
+if (matched[0]) matched[0].run();
+else if (q) { state.toolQuery = state.paletteQuery.trim(); state.paletteQuery = ""; state.showPalette = false; state.activeView = "explorer"; runExplorerSearch(); }
+}
+});
+modal.appendChild(list);
+bd.appendChild(modal);
+return bd;
+}
+function render() {
+const activeEl = document.activeElement;
+const focusId = activeEl && activeEl.id ? activeEl.id : "";
+const selStart = activeEl && typeof activeEl.selectionStart === "number" ? activeEl.selectionStart : null;
+const selEnd = activeEl && typeof activeEl.selectionEnd === "number" ? activeEl.selectionEnd : null;
+applyThemeTokens();
+const root = document.getElementById("app");
+if (!root) return;
+root.textContent = "";
+const isClientApp = BOOT.mode === "client_app";
+const app = el("div", isClientApp ? "app has-mobile-nav" : "app");
+const top = el("header", "topbar");
+const brand = el("div", "brand");
+brand.appendChild(el("span", "spark", "A"));
+brand.appendChild(el("span", "", BOOT.title || "AI Kit Studio"));
+top.appendChild(brand);
+const pill = el("button", state.connected ? "pill ok" : "pill warn");
+pill.appendChild(el("span", "dot"));
+pill.appendChild(el("span", "", state.connected ? (state.activeAccountLabel || "Connected") + " · " + state.ramCache.size + " cached" : state.authPending ? "Approve in Studio tab..." : "Sign in with Studio"));
+pill.title = state.connected ? "Switch account, add 2nd account, or sign out this window" : "1-click Studio OAuth sign-in (BP-M10)";
+pill.addEventListener("click", () => { if (state.connected) { state.showAuthDrawer = !state.showAuthDrawer; state.authKeyInput = ""; if (state.showAuthDrawer) refreshSavedProfilesList(); render(); } else { startOneClickSignIn(); } });
+top.appendChild(pill);
+const bAcct = el("button", state.showAuthDrawer ? "btn sm primary" : "btn sm", state.savedProfiles.length ? "Accounts (" + state.savedProfiles.length + ")" : "Accounts / Key");
+bAcct.title = "Per-window account switcher (AES-256-GCM local vault) or connect via Access Key";
+bAcct.addEventListener("click", () => { state.showAuthDrawer = !state.showAuthDrawer; state.authKeyInput = ""; if (state.showAuthDrawer) refreshSavedProfilesList(); render(); });
+top.appendChild(bAcct);
+top.appendChild(el("div", "spacer"));
+if (state.shellUpgradeVersion) {
+top.appendChild(el("span", "pill info", "Shell v" + state.shellUpgradeVersion + " available"));
+}
+if (state.pendingBlueprint && state.pendingBlueprint.blueprint) {
+const bUpd = el("button", "pill ok");
+bUpd.appendChild(el("span", "dot"));
+bUpd.appendChild(el("span", "", formatBlueprintTag(state.pendingBlueprint.blueprint) + " ready · Apply"));
+bUpd.title = "Apply newly published Ops UI blueprint live with zero reload";
+bUpd.addEventListener("click", applyPendingBlueprint);
+top.appendChild(bUpd);
+}
+const bPal = el("button", "btn", "⌘K");
+bPal.title = "Open Command Palette (Cmd+K / Ctrl+K)";
+bPal.addEventListener("click", () => { state.showPalette = true; state.paletteQuery = ""; render(); const pi = document.getElementById("studio-palette-input"); if (pi) pi.focus(); });
+top.appendChild(bPal);
+const bFb = el("button", state.showFeedback ? "btn primary" : "btn", "Feedback");
+bFb.title = "Send UX feedback to Agent Admin Ops to optimize Dynamic UI";
+bFb.addEventListener("click", () => { state.showFeedback = !state.showFeedback; state.feedbackNotice = ""; render(); });
+top.appendChild(bFb);
+if (state.connected) {
+const unreadNotifs = (state.data.notifications || []).filter(n => !n.read && !n.isRead && !n.readAt).length;
+const bBell = el("button", unreadNotifs ? "btn primary" : "btn", unreadNotifs ? "🔔 " + unreadNotifs : "🔔");
+bBell.title = "Notifications & Inbox";
+bBell.addEventListener("click", () => { state.activeView = "chats"; state.ui.showNotifs = true; render(); });
+top.appendChild(bBell);
+const bOps = el("button", "btn", "UI Sync");
+bOps.title = "Pull latest published Ops studio.ui.client.v1 blueprint live";
+bOps.addEventListener("click", refreshOpsBlueprint);
+top.appendChild(bOps);
+const bRef = el("button", "btn icon", "↻");
+bRef.title = "Sync live Studio data";
+bRef.addEventListener("click", refreshAllData);
+top.appendChild(bRef);
+}
+const bCust = el("button", state.showTheme ? "btn primary" : "btn", "Theme");
+bCust.title = "Customize W3C DTCG Theme Preset, Accent, Radius & Density";
+bCust.addEventListener("click", () => { state.showTheme = !state.showTheme; render(); });
+top.appendChild(bCust);
+const bTheme = el("button", "btn icon", state.theme === "dark" ? "☀" : "☾");
+bTheme.title = "Quick toggle Dark / Light";
+bTheme.addEventListener("click", () => {
+state.themePreset = state.theme === "dark" ? "antigravity-light" : "antigravity-dark";
+state.userChangedThemePreset = true;
+applyThemeTokens(); render();
+});
+top.appendChild(bTheme);
+app.appendChild(top);
+const sections = getNavSections();
+if (isClientApp) {
+const mNav = el("div", "mobile-nav");
+mNav.appendChild(el("span", "caption", "View:"));
+const mSel = el("select", "select");
+mSel.style.flex = "1";
+for (const [secTitle, items] of sections) {
+const og = document.createElement("optgroup");
+og.label = secTitle;
+for (const [id, label, count] of items) {
+const opt = el("option", "", count ? label + " (" + count + ")" : label);
+opt.value = id;
+if (state.activeView === id) opt.selected = true;
+og.appendChild(opt);
+}
+mSel.appendChild(og);
+}
+mSel.addEventListener("change", () => { state.activeView = mSel.value; render(); });
+mNav.appendChild(mSel);
+app.appendChild(mNav);
+}
+const bodyWrap = el("div", isClientApp ? "body" : "body compact-only");
+if (isClientApp) {
+const sb = el("aside", "sidebar");
+for (const [secTitle, items] of sections) {
+sb.appendChild(el("div", "nav-section", secTitle));
+for (const [id, label, count] of items) {
+const b = el("button", state.activeView === id ? "nav-item active" : "nav-item");
+b.appendChild(el("span", "", label));
+if (count) b.appendChild(el("span", "nav-count", String(count)));
+b.addEventListener("click", () => { state.activeView = id; render(); });
+sb.appendChild(b);
+}
+}
+bodyWrap.appendChild(sb);
+}
+const mainCol = el("div", "col");
+mainCol.style.minHeight = "0"; mainCol.style.overflow = "hidden";
+if (state.authPending && state.verifyUrl) {
+const safeVerifyHref = validateVerifyUrl(state.verifyUrl, apiOriginFromEndpoint());
+if (safeVerifyHref) {
+const dr = el("div", "drawer");
+dr.appendChild(el("span", "caption", "1-click approval link ready — click Approve in Studio, or copy link into Incognito / 2nd profile for a different account:"));
+const a = document.createElement("a");
+a.className = "btn primary"; a.href = safeVerifyHref; a.target = "_blank"; a.rel = "noopener noreferrer"; a.textContent = "Open Approval Link";
+const bCopy = el("button", "btn", "Copy Link (2nd Account)");
+bCopy.addEventListener("click", async () => {
+try { await navigator.clipboard.writeText(safeVerifyHref); showToast("Copied approval link — paste in Incognito / 2nd Chrome profile!"); }
+catch { state.error = "Clipboard blocked — right-click 'Open Approval Link' and Copy Link Address."; render(); }
+});
+const bCancel = el("button", "btn", "Cancel");
+bCancel.addEventListener("click", cancelOneClickSignIn);
+dr.appendChild(a); dr.appendChild(bCopy); dr.appendChild(bCancel);
+mainCol.appendChild(dr);
+}
+}
+if (state.showAuthDrawer) {
+mainCol.appendChild(renderAuthSwitcherDrawer());
+}
+if (state.showTheme) {
+mainCol.appendChild(renderThemeDrawer());
+}
+if (state.showFeedback) {
+const fb = el("div", "drawer");
+const targetProj = state.data.projects[0];
+const targetLabel = targetProj ? (targetProj.title || targetProj.name || targetProj.publicId) : "default queue";
+const fbInp = el("input", "input");
+fbInp.placeholder = "Suggest a UX improvement for Agent Admin Ops (target: " + targetLabel + ")...";
+fbInp.value = state.feedbackText; fbInp.style.flex = "1";
+fbInp.addEventListener("input", () => { state.feedbackText = fbInp.value; });
+fbInp.addEventListener("keydown", e => { if (e.key === "Enter") submitUiFeedback(); });
+const bSend = el("button", "btn primary", "Send to Admin Ops");
+bSend.addEventListener("click", submitUiFeedback);
+const bClose = el("button", "btn", "Close");
+bClose.addEventListener("click", () => { state.showFeedback = false; render(); });
+fb.appendChild(fbInp); fb.appendChild(bSend); fb.appendChild(bClose);
+mainCol.appendChild(fb);
+}
+const main = el("main", "main");
+const container = el("div", "container");
+const tel = el("div", "telemetry");
+tel.appendChild(el("span", "", state.loading ? "Working..." : state.status));
+tel.appendChild(el("span", "badge", state.lastCacheBadge));
+container.appendChild(tel);
+if (state.error) container.appendChild(el("div", "callout err", state.error));
+if (state.feedbackNotice) container.appendChild(el("div", "callout ok", state.feedbackNotice));
+container.appendChild(renderViewOverlays(state.activeView));
+container.appendChild(renderMainContent());
+main.appendChild(container);
+mainCol.appendChild(main);
+bodyWrap.appendChild(mainCol);
+app.appendChild(bodyWrap);
+const cmdbar = el("footer", "cmdbar");
+const inner = el("div", "cmdbar-inner");
+const cmdInp = el("input", "input");
+cmdInp.id = "studio-cmd-input";
+cmdInp.placeholder = state.connected
+? "⌘K · /items, /chats, /projects, /agents, /kb, /schedules, /orgs, /code, /fleet, /mcp, /ops, /studio, or search MCP..."
+: "Press Enter or click 'Sign in with Studio' (1-click OAuth, 0 copy-paste)...";
+const SLASH_NAV = {
+"/overview": "overview", "/home": "overview",
+"/items": "work_items", "/work-items": "work_items", "/work": "work_items",
+"/chats": "chats", "/chat": "chats",
+"/projects": "projects", "/agents": "agents",
+"/kb": "knowledge", "/knowledge": "knowledge",
+"/schedules": "schedules", "/tasks": "schedules",
+"/orgs": "orgs", "/code": "code_mode", "/fleet": "fleet", "/workers": "fleet",
+"/mcp": "mcp_servers", "/ops": "ops", "/explorer": "explorer", "/studio": "studio"
+};
+const runCmd = async () => {
+if (!state.connected) { startOneClickSignIn(); return; }
+const q = cmdInp.value.trim(); if (!q) return; cmdInp.value = "";
+if (q === "/feedback") { state.showFeedback = true; render(); return; }
+if (q === "/refresh-ui") { refreshOpsBlueprint(); return; }
+if (Object.prototype.hasOwnProperty.call(SLASH_NAV, q)) { state.activeView = SLASH_NAV[q]; render(); return; }
+state.toolQuery = q; state.activeView = "explorer"; await runExplorerSearch();
+};
+cmdInp.addEventListener("keydown", e => { if (e.key === "Enter") runCmd(); });
+const bGo = el("button", "btn primary", "↑");
+bGo.addEventListener("click", runCmd);
+inner.appendChild(cmdInp); inner.appendChild(bGo); cmdbar.appendChild(inner);
+app.appendChild(cmdbar);
+root.appendChild(app);
+if (state.showPalette) root.appendChild(renderCommandPalette(sections));
+if (state.toast) root.appendChild(el("div", "toast", state.toast));
+if (focusId) {
+const nextFocus = document.getElementById(focusId);
+if (nextFocus && typeof nextFocus.focus === "function") {
+nextFocus.focus();
+if (selStart !== null && typeof nextFocus.setSelectionRange === "function") {
+try { nextFocus.setSelectionRange(selStart, selEnd !== null ? selEnd : selStart); } catch {}
+}
+}
+}
+}
+document.addEventListener("keydown", e => {
+if ((e.metaKey || e.ctrlKey) && e.key && e.key.toLowerCase() === "k") {
+e.preventDefault();
+state.showPalette = !state.showPalette;
+state.paletteQuery = "";
+render();
+if (state.showPalette) {
+const pi = document.getElementById("studio-palette-input");
+if (pi) pi.focus();
+}
+} else if (e.key === "Escape" && state.showPalette) {
+state.showPalette = false;
+render();
+}
+});
+if (BOOT.protocol === "a2ui/0.8" && BOOT.payload) ingestA2uiJsonl(BOOT.payload);
+applyShellConfig(BOOT.shell, true);
+render();
+restoreWindowSessionOnBoot();
+})();</script>
+</body>
+</html>
