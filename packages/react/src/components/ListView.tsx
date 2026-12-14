@@ -121,31 +121,26 @@ export const ListView: React.FC<ListViewProps> = ({ resource }) => {
     [data, resource.idParam],
   );
 
-  const visibleRows = React.useMemo(() => {
+  const filteredRows = React.useMemo(() => {
     const query = queryState.search.trim().toLowerCase();
-    const searched =
-      searchBinding || !query
-        ? rows
-        : rows.filter((row) =>
-            Object.values(row).some((value) => value !== null && typeof value !== 'object' && String(value).toLowerCase().includes(query)),
-          );
-    if (hasServerPagination) return searched;
+    if (searchBinding || !query) return rows;
+    return rows.filter((row) =>
+      Object.values(row).some((value) => value !== null && typeof value !== 'object' && String(value).toLowerCase().includes(query)),
+    );
+  }, [rows, queryState.search, searchBinding]);
+
+  const visibleRows = React.useMemo(() => {
+    if (hasServerPagination) return filteredRows;
     const start = (queryState.page - 1) * queryState.pageSize;
-    return searched.slice(start, start + queryState.pageSize);
-  }, [rows, queryState, searchBinding, hasServerPagination]);
+    return filteredRows.slice(start, start + queryState.pageSize);
+  }, [filteredRows, queryState.page, queryState.pageSize, hasServerPagination]);
 
   const total = hasServerPagination
     ? data?.total ??
       (queryState.page - 1) * queryState.pageSize +
         rows.length +
         (rows.length === queryState.pageSize ? 1 : 0)
-    : searchBinding || !queryState.search.trim()
-      ? rows.length
-      : rows.filter((row) =>
-          Object.values(row).some(
-            (value) => value !== null && typeof value !== 'object' && String(value).toLowerCase().includes(queryState.search.trim().toLowerCase()),
-          ),
-        ).length;
+    : filteredRows.length;
 
   const deleteRecord = React.useCallback(
     async (record: Row) => {

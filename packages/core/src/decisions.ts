@@ -196,6 +196,14 @@ function crudOperationIds(resources: Resource[]): Set<string> {
   return ids;
 }
 
+interface CachedHeuristicBuild {
+  api: ParsedAPI;
+  resources: Resource[];
+  nonCrudCount: number;
+}
+
+const heuristicBuildCache = new WeakMap<Map<string, UiDecision>, CachedHeuristicBuild>();
+
 /**
  * Decisions AGUL makes on its own: `x-agul-view` / `x-agul-chat` from the spec first, then
  * CRUD wiring from the resource model, then chat detection, and an action page for the rest.
@@ -203,8 +211,10 @@ function crudOperationIds(resources: Resource[]): Set<string> {
 export function heuristicDecisions(api: ParsedAPI): Map<string, UiDecision> {
   const decisions = new Map<string, UiDecision>();
   const forced = new Set<string>();
+  const byId = new Map<string, ParsedEndpoint>();
 
   for (const endpoint of api.endpoints) {
+    byId.set(endpoint.operationId, endpoint);
     const kind = readExtensionKind(endpoint);
     if (kind && kind !== 'crud') {
       forced.add(endpoint.operationId);
@@ -219,12 +229,13 @@ export function heuristicDecisions(api: ParsedAPI): Map<string, UiDecision> {
   }
 
   // a non-streaming POST that creates rows of a listed resource is CRUD even if it carries a message field
-  const listedCreates = new Set(
-    buildResources(api, { exclude: forced })
-      .filter((resource) => resource.list && resource.create)
-      .map((resource) => resource.create!.operationId),
-  );
+  const initialResources = buildResources(api, { exclude: forced });
+  const listedCreates = new Set<string>();
+  for (const resource of initialResources) {
+    if (resource.list && resource.create) listedCreates.add(resource.create.operationId);
+  }
 
+  const forcedBeforeChat = forced.size;
   for (const endpoint of api.endpoints) {
     if (decisions.has(endpoint.operationId)) continue;
     if (listedCreates.has(endpoint.operationId) && streamFormatOf(endpoint) === 'none') continue;
@@ -235,16 +246,26 @@ export function heuristicDecisions(api: ParsedAPI): Map<string, UiDecision> {
     }
   }
 
-  const resources = buildResources(api, { exclude: forced });
+  // Reuse initialResources when chat detection added no new exclusions (avoids a full 2nd buildResources pass).
+  const resources = forced.size === forcedBeforeChat ? initialResources : buildResources(api, { exclude: forced });
   const crud = crudOperationIds(resources);
+  let droppedCreateOnly = false;
+  const keptResources: Resource[] = [];
   for (const resource of resources) {
-    if (isCreateOnly(resource) && !createEchoesRecord(resource, api)) crud.delete(resource.create!.operationId);
+    if (isCreateOnly(resource) && !createEchoesRecord(resource, api, byId)) {
+      crud.delete(resource.create!.operationId);
+      droppedCreateOnly = true;
+    } else {
+      keptResources.push(resource);
+    }
   }
 
+  let hasPinnedNonResourceCrud = false;
   for (const endpoint of api.endpoints) {
     if (decisions.has(endpoint.operationId)) continue;
     const pinned = readExtensionKind(endpoint) === 'crud';
     if (crud.has(endpoint.operationId) || pinned) {
+      if (pinned && !crud.has(endpoint.operationId)) hasPinnedNonResourceCrud = true;
       decisions.set(endpoint.operationId, { operationId: endpoint.operationId, kind: 'crud', source: pinned ? 'spec' : 'heuristic' });
       continue;
     }
@@ -252,6 +273,16 @@ export function heuristicDecisions(api: ParsedAPI): Map<string, UiDecision> {
       operationId: endpoint.operationId,
       kind: endpoint.deprecated ? 'hidden' : 'action',
       source: 'heuristic',
+    });
+  }
+
+  if (!hasPinnedNonResourceCrud) {
+    let nonCrudCount = 0;
+    for (const d of decisions.values()) if (d.kind !== 'crud') nonCrudCount += 1;
+    heuristicBuildCache.set(decisions, {
+      api,
+      resources: droppedCreateOnly ? keptResources : resources,
+      nonCrudCount,
     });
   }
 
@@ -266,8 +297,8 @@ function isCreateOnly(resource: Resource): boolean {
  * A POST with no other operations on its path is a "create" only if it answers with the kind of record
  * it was sent (`POST /orders` → Order). `POST /readings/draw` → Reading is an action.
  */
-function createEchoesRecord(resource: Resource, api: ParsedAPI): boolean {
-  const endpoint = api.endpoints.find((candidate) => candidate.operationId === resource.create!.operationId);
+function createEchoesRecord(resource: Resource, api: ParsedAPI, byId: Map<string, ParsedEndpoint>): boolean {
+  const endpoint = byId.get(resource.create!.operationId);
   const body = resource.create!.schema;
   const response = endpoint && dereferenceSchema(getResponseSchema(endpoint.responses ?? {}) ?? undefined, api.schemas);
   if (!body || !response?.properties) return !response;
@@ -473,17 +504,25 @@ export function planUi(
   decisions: Map<string, UiDecision> = heuristicDecisions(api),
   options: PlanOptions = {},
 ): UiPlan {
-  const nonCrud = new Set(
-    [...decisions.values()].filter((decision) => decision.kind !== 'crud').map((decision) => decision.operationId),
-  );
+  const nonCrud = new Set<string>();
+  for (const decision of decisions.values()) {
+    if (decision.kind !== 'crud') nonCrud.add(decision.operationId);
+  }
   const byId = new Map(api.endpoints.map((endpoint) => [endpoint.operationId, endpoint]));
   const allowed = (operationId: string | undefined) => {
     const endpoint = operationId ? byId.get(operationId) : undefined;
     return !endpoint || canAccessEndpoint(endpoint, api.securitySchemes ?? {}, options.grants);
   };
-  const resources = buildResources(api, { exclude: nonCrud })
-    .map((resource) => (options.grants ? restrictResource(resource, allowed) : resource))
-    .filter((resource): resource is Resource => !!resource);
+  const cachedHeuristic = heuristicBuildCache.get(decisions);
+  const rawResources =
+    cachedHeuristic && cachedHeuristic.api === api && cachedHeuristic.nonCrudCount === nonCrud.size
+      ? cachedHeuristic.resources
+      : buildResources(api, { exclude: nonCrud });
+  const resources = options.grants
+    ? rawResources
+        .map((resource) => restrictResource(resource, allowed))
+        .filter((resource): resource is Resource => !!resource)
+    : rawResources;
   const used = new Set<string>();
   // dashes already tried per base path, so k ids with the same slug cost O(k), not O(k²); a base never
   // ends in '-' (slug trims it), so one base's suffixed path can't be another base

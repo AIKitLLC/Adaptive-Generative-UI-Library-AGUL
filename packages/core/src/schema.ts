@@ -22,11 +22,13 @@ function mergeAllOf(parts: SchemaObject[]): SchemaObject {
 export const MAX_REF_DEPTH = 3;
 
 const refCache = new WeakMap<Record<string, SchemaObject>, Map<string, SchemaObject>>();
+const inlineCache = new WeakMap<Record<string, SchemaObject>, WeakMap<SchemaObject, Map<number, SchemaObject>>>();
 
 /**
  * Inline `$ref`s (up to `depth` hops) and flatten `allOf`, so UI code never needs the schema registry.
  * Deeper and recursive references become a `{ type: 'object', title }` stub. Results are cached per
- * registry, so shared sub-schemas are resolved once and the output stays proportional to refs × depth.
+ * registry (both `$ref` targets and inline compound schemas) with a zero-copy fast path for leaf
+ * schemas, so shared sub-schemas are resolved once and allocations stay minimal.
  */
 export function dereferenceSchema(
   schema: SchemaObject | undefined,
@@ -58,33 +60,81 @@ export function dereferenceSchema(
     return Object.keys(siblings).length > 0 ? { ...resolved, ...siblings } : resolved;
   }
 
-  let result: SchemaObject = { ...schema };
+  // Zero-copy fast path for leaf/primitive schemas that have no nested `$ref` or combinators.
+  if (!schema.allOf?.length && !schema.properties && !schema.items && !schema.oneOf && !schema.anyOf) {
+    return schema;
+  }
+
+  let registryInline = inlineCache.get(schemas);
+  if (!registryInline) {
+    registryInline = new WeakMap();
+    inlineCache.set(schemas, registryInline);
+  }
+  let byDepth = registryInline.get(schema);
+  const cached = byDepth?.get(depth);
+  if (cached) return cached;
+
+  let result: SchemaObject = schema;
+  let cloned = false;
+  const ensureClone = () => {
+    if (!cloned) {
+      result = { ...result };
+      cloned = true;
+    }
+  };
 
   if (schema.allOf?.length) {
     const { allOf, ...own } = schema;
     const parts = allOf.map((part) => dereferenceSchema(part, schemas, depth)!);
     result = mergeAllOf([...parts, own]);
+    cloned = true;
   }
 
   if (result.properties) {
-    result.properties = Object.fromEntries(
-      Object.entries(result.properties).map(([key, value]) => [
-        key,
-        dereferenceSchema(value, schemas, depth)!,
-      ]),
-    );
-  }
-
-  if (result.items) {
-    result.items = dereferenceSchema(result.items, schemas, depth);
-  }
-
-  for (const key of ['oneOf', 'anyOf'] as const) {
-    if (result[key]) {
-      result[key] = result[key]!.map((part) => dereferenceSchema(part, schemas, depth)!);
+    const props = result.properties;
+    let nextProps: Record<string, SchemaObject> | undefined;
+    for (const [key, value] of Object.entries(props)) {
+      const nextVal = dereferenceSchema(value, schemas, depth)!;
+      if (nextVal !== value) {
+        if (!nextProps) nextProps = { ...props };
+        nextProps[key] = nextVal;
+      }
+    }
+    if (nextProps) {
+      ensureClone();
+      result.properties = nextProps;
     }
   }
 
+  if (result.items) {
+    const nextItems = dereferenceSchema(result.items, schemas, depth);
+    if (nextItems !== result.items) {
+      ensureClone();
+      result.items = nextItems;
+    }
+  }
+
+  for (const key of ['oneOf', 'anyOf'] as const) {
+    const list = result[key];
+    if (list) {
+      let changed = false;
+      const mapped = list.map((part) => {
+        const nextPart = dereferenceSchema(part, schemas, depth)!;
+        if (nextPart !== part) changed = true;
+        return nextPart;
+      });
+      if (changed) {
+        ensureClone();
+        result[key] = mapped;
+      }
+    }
+  }
+
+  if (!byDepth) {
+    byDepth = new Map();
+    registryInline.set(schema, byDepth);
+  }
+  byDepth.set(depth, result);
   return result;
 }
 

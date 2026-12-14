@@ -47,6 +47,7 @@ export type { ActionAppearance, ActionOutcome } from './components/ActionResult.
 export { ChatView } from './components/ChatView.js';
 export { ResultView } from './components/ResultView.js';
 export { readStream, extractChunkText } from './http/stream.js';
+export { clearSpecCache } from './http/spec-cache.js';
 export { ListView } from './components/ListView.js';
 export { DetailView } from './components/DetailView.js';
 export { FormView } from './components/FormView.js';

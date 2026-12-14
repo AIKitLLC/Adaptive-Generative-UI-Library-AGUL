@@ -50,12 +50,33 @@ export const AppLayout: React.FC<AppLayoutProps> = ({ children, menu, apiTitle =
     token: { colorBgContainer, borderRadiusLG },
   } = theme.useToken();
 
-  const items = React.useMemo(() => menu.flatMap((group) => group.children ?? []), [menu]);
+  const { items, itemByKey, groupByItemKey, indexedMenu } = React.useMemo(() => {
+    const flat: MenuItem[] = [];
+    const byKey = new Map<string, MenuItem>();
+    const byItemGroup = new Map<string, string>();
+    const indexed = menu.map((group) => {
+      const children = (group.children ?? []).map((item) => {
+        flat.push(item);
+        byKey.set(item.key, item);
+        byItemGroup.set(item.key, group.key);
+        return { item, labelLower: item.label.toLowerCase(), keyLower: item.key.toLowerCase() };
+      });
+      return { group, labelLower: group.label.toLowerCase(), children };
+    });
+    return { items: flat, itemByKey: byKey, groupByItemKey: byItemGroup, indexedMenu: indexed };
+  }, [menu]);
+
   const currentPath = location.pathname.slice(routeBase.length) || '/';
-  const selected = items
-    .filter((item) => matchPath({ path: item.key, end: false }, currentPath))
-    .sort((a, b) => b.key.length - a.key.length)[0];
-  const openGroup = menu.find((group) => group.children?.includes(selected!))?.key;
+  const selected = React.useMemo(() => {
+    let best: MenuItem | undefined;
+    for (const item of items) {
+      if (matchPath({ path: item.key, end: false }, currentPath) && (!best || item.key.length > best.key.length)) {
+        best = item;
+      }
+    }
+    return best;
+  }, [items, currentPath]);
+  const openGroup = selected ? groupByItemKey.get(selected.key) : undefined;
   // small menus start fully open; large ones (hundreds of operations) only show the current group
   const [openKeys, setOpenKeys] = useState<string[]>(() =>
     items.length <= 15 ? menu.map((group) => group.key) : openGroup ? [openGroup] : menu.slice(0, 1).map((group) => group.key),
@@ -65,7 +86,7 @@ export const AppLayout: React.FC<AppLayoutProps> = ({ children, menu, apiTitle =
   }, [openGroup]);
 
   const handleClick = (key: string) => {
-    const item = items.find((candidate) => candidate.key === key);
+    const item = itemByKey.get(key);
     if (!item?.params?.length) {
       navigate(key);
       return;
@@ -81,31 +102,37 @@ export const AppLayout: React.FC<AppLayoutProps> = ({ children, menu, apiTitle =
     navigate(path);
   };
 
-  const query = menuFilter.trim().toLowerCase();
-  const shownMenu = React.useMemo(
-    () =>
-      query
-        ? menu
-            .map((group) => ({
-              ...group,
-              children: group.label.toLowerCase().includes(query)
-                ? group.children
-                : group.children?.filter((item) => item.label.toLowerCase().includes(query) || item.key.toLowerCase().includes(query)),
-            }))
-            .filter((group) => group.children?.length)
-        : menu,
-    [menu, query],
-  );
+  const deferredFilter = React.useDeferredValue(menuFilter);
+  const query = deferredFilter.trim().toLowerCase();
+  const shownMenu = React.useMemo(() => {
+    if (!query) return menu;
+    const out: MenuItem[] = [];
+    for (const entry of indexedMenu) {
+      if (entry.labelLower.includes(query)) {
+        if (entry.group.children?.length) out.push(entry.group);
+      } else {
+        const matched = entry.children
+          .filter((c) => c.labelLower.includes(query) || c.keyLower.includes(query))
+          .map((c) => c.item);
+        if (matched.length) out.push({ ...entry.group, children: matched });
+      }
+    }
+    return out;
+  }, [menu, indexedMenu, query]);
 
-  const menuItems = shownMenu.map((group) => ({
-    key: group.key,
-    label: group.label,
-    icon: <ApiOutlined />,
-    children: group.children?.map((item) => ({
-      key: item.key,
-      label: item.params?.length ? <span title={`${item.label} — ${item.key}`}>{item.label} …</span> : <span title={item.label}>{item.label}</span>,
-    })),
-  }));
+  const menuItems = React.useMemo(
+    () =>
+      shownMenu.map((group) => ({
+        key: group.key,
+        label: group.label,
+        icon: <ApiOutlined />,
+        children: group.children?.map((item) => ({
+          key: item.key,
+          label: item.params?.length ? <span title={`${item.label} — ${item.key}`}>{item.label} …</span> : <span title={item.label}>{item.label}</span>,
+        })),
+      })),
+    [shownMenu],
+  );
 
   return (
     <Layout style={{ minHeight: '100vh' }} data-testid="agul-layout">
