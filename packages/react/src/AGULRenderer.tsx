@@ -32,18 +32,26 @@ import {
   type UiDecisionProvider,
   type UiPlan,
 } from '@aikitstudio/agul-core';
-import { ActionView } from './components/ActionView.js';
-import { ChatView } from './components/ChatView.js';
 import { AppLayout } from './components/AppLayout.js';
 import { ListView } from './components/ListView.js';
-import { DetailView } from './components/DetailView.js';
-import { FormView } from './components/FormView.js';
 import { createAgulFetch, createAgulHttp, withProxy, type AgulAuthConfig, type GetAuthHeaders } from './http/client.js';
+import { fetchSpecWithCache } from './http/spec-cache.js';
 import { useAuthController, type AgulAuthOptions } from './auth/controller.js';
 import { AgulAuthProvider, AuthMenu, SignInModal, SignInPanel } from './auth/AuthUi.js';
 import { PluginProvider } from './plugins/PluginContext.js';
 import type { AgulFieldPlugin } from './plugins/types.js';
 import { AgulRuntimeProvider, type AgulRuntime } from './runtime.js';
+
+const LazyFormView = React.lazy(() => import('./components/FormView.js').then((m) => ({ default: m.FormView })));
+const LazyDetailView = React.lazy(() => import('./components/DetailView.js').then((m) => ({ default: m.DetailView })));
+const LazyActionView = React.lazy(() => import('./components/ActionView.js').then((m) => ({ default: m.ActionView })));
+const LazyChatView = React.lazy(() => import('./components/ChatView.js').then((m) => ({ default: m.ChatView })));
+
+const ROUTE_FALLBACK = (
+  <div style={{ display: 'flex', justifyContent: 'center', padding: 48 }}>
+    <Spin />
+  </div>
+);
 
 export interface AGULRendererProps {
   /** OpenAPI/Swagger spec object */
@@ -220,6 +228,19 @@ function AGULApp({
     [state, http, routeBase, agulFetch],
   );
 
+  const defaultPath = React.useMemo(
+    () => plan?.menu.flatMap((group) => group.children ?? []).find((item) => !item.params)?.key,
+    [plan],
+  );
+  const resourceRouteElements = React.useMemo(
+    () => (plan ? plan.resources.flatMap((resource) => resourceRoutes(resource)) : []),
+    [plan],
+  );
+  const pageRouteElements = React.useMemo(
+    () => (plan ? plan.pages.map((page) => pageRoute(page)) : []),
+    [plan],
+  );
+
   if (state.status === 'loading') {
     return (
       <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 16, padding: 64 }}>
@@ -256,8 +277,6 @@ function AGULApp({
     );
   }
 
-  const defaultPath = plan.menu.flatMap((group) => group.children ?? []).find((item) => !item.params)?.key;
-
   const signedOut = Object.keys(authState.schemes).length > 0 && !authState.user;
 
   return (
@@ -275,51 +294,53 @@ function AGULApp({
             </Space>
           }
         >
-          <Routes>
-            <Route
-              index
-              element={
-                defaultPath ? (
-                  <Navigate to={{ pathname: relative(defaultPath), search }} replace />
-                ) : (
-                  <div data-testid="agul-welcome">
-                    <Result
-                      status="info"
-                      title={state.api.title}
-                      subTitle="Pick a page from the menu. Pages under a path parameter ask for its value first."
-                    />
+          <React.Suspense fallback={ROUTE_FALLBACK}>
+            <Routes>
+              <Route
+                index
+                element={
+                  defaultPath ? (
+                    <Navigate to={{ pathname: relative(defaultPath), search }} replace />
+                  ) : (
+                    <div data-testid="agul-welcome">
+                      <Result
+                        status="info"
+                        title={state.api.title}
+                        subTitle="Pick a page from the menu. Pages under a path parameter ask for its value first."
+                      />
+                    </div>
+                  )
+                }
+              />
+              {resourceRouteElements}
+              {pageRouteElements}
+              <Route
+                path="*"
+                element={
+                  <div data-testid="agul-not-found">
+                  <Result
+                    status={signedOut || grants ? '403' : '404'}
+                    title={signedOut ? 'Sign in to see this page' : grants ? 'Not available' : 'Page not found'}
+                    subTitle={
+                      signedOut
+                        ? 'This page may need you to be signed in.'
+                        : grants
+                          ? "This page doesn't exist, or your account isn't allowed to use it."
+                          : 'The page you are looking for does not exist.'
+                    }
+                    extra={
+                      signedOut ? (
+                        <Button type="primary" onClick={() => authState.openSignIn('required')}>
+                          Sign in
+                        </Button>
+                      ) : undefined
+                    }
+                  />
                   </div>
-                )
-              }
-            />
-            {plan.resources.flatMap((resource) => resourceRoutes(resource))}
-            {plan.pages.map((page) => pageRoute(page))}
-            <Route
-              path="*"
-              element={
-                <div data-testid="agul-not-found">
-                <Result
-                  status={signedOut || grants ? '403' : '404'}
-                  title={signedOut ? 'Sign in to see this page' : grants ? 'Not available' : 'Page not found'}
-                  subTitle={
-                    signedOut
-                      ? 'This page may need you to be signed in.'
-                      : grants
-                        ? "This page doesn't exist, or your account isn't allowed to use it."
-                        : 'The page you are looking for does not exist.'
-                  }
-                  extra={
-                    signedOut ? (
-                      <Button type="primary" onClick={() => authState.openSignIn('required')}>
-                        Sign in
-                      </Button>
-                    ) : undefined
-                  }
-                />
-                </div>
-              }
-            />
-          </Routes>
+                }
+              />
+            </Routes>
+          </React.Suspense>
         </AppLayout>
         <SignInModal />
       </PluginProvider>
@@ -333,16 +354,16 @@ function resourceRoutes(resource: Resource): React.ReactElement[] {
   const routes: React.ReactElement[] = [];
 
   if (paths.list) routes.push(<Route key={`${key}:list`} path={relative(paths.list)} element={<ListView resource={resource} />} />);
-  if (paths.create) routes.push(<Route key={`${key}:create`} path={relative(paths.create)} element={<FormView key="create" resource={resource} mode="create" />} />);
-  if (paths.detail) routes.push(<Route key={`${key}:detail`} path={relative(paths.detail)} element={<DetailView resource={resource} />} />);
-  if (paths.edit) routes.push(<Route key={`${key}:edit`} path={relative(paths.edit)} element={<FormView key="edit" resource={resource} mode="edit" />} />);
+  if (paths.create) routes.push(<Route key={`${key}:create`} path={relative(paths.create)} element={<LazyFormView key="create" resource={resource} mode="create" />} />);
+  if (paths.detail) routes.push(<Route key={`${key}:detail`} path={relative(paths.detail)} element={<LazyDetailView resource={resource} />} />);
+  if (paths.edit) routes.push(<Route key={`${key}:edit`} path={relative(paths.edit)} element={<LazyFormView key="edit" resource={resource} mode="edit" />} />);
 
   return routes;
 }
 
 function pageRoute(page: OperationPage): React.ReactElement {
   const element =
-    page.kind === 'chat' ? <ChatView key={page.operationId} page={page} /> : <ActionView key={page.operationId} page={page} />;
+    page.kind === 'chat' ? <LazyChatView key={page.operationId} page={page} /> : <LazyActionView key={page.operationId} page={page} />;
   return <Route key={`op:${page.operationId}`} path={relative(page.path)} element={element} />;
 }
 
@@ -466,11 +487,17 @@ function useLatest<T>(value: T): React.RefObject<T> {
   return ref;
 }
 
-/** Keeps the previous reference while the value is structurally equal, so inline literals don't re-trigger parsing. */
+/** Keeps the previous reference while the value is structurally equal, caching serialized JSON to avoid double stringify. */
 function useStableValue<T>(value: T): T {
   const ref = React.useRef(value);
-  if (value !== ref.current && JSON.stringify(value) !== JSON.stringify(ref.current)) {
-    ref.current = value;
+  const jsonRef = React.useRef<string | undefined>(undefined);
+  if (value !== ref.current) {
+    if (jsonRef.current === undefined) jsonRef.current = JSON.stringify(ref.current);
+    const nextJson = JSON.stringify(value);
+    if (nextJson !== jsonRef.current) {
+      ref.current = value;
+      jsonRef.current = nextJson;
+    }
   }
   return ref.current;
 }
@@ -488,12 +515,11 @@ function useFetchedSpec(specUrl: string | undefined, proxyUrl: string | undefine
     let cancelled = false;
     setState({ status: 'loading' });
 
-    fetch(withProxy(specUrl, proxyUrl))
-      .then((response) => {
-        if (!response.ok) throw new Error(`Failed to fetch spec: ${response.status}`);
-        return response.text();
-      })
-      .then(parseSpecText)
+    fetchSpecWithCache(withProxy(specUrl, proxyUrl), parseSpecText, {
+      onWarmHit: (warmSpec) => {
+        if (!cancelled) setState({ status: 'ready', url: specUrl, spec: warmSpec });
+      },
+    })
       .then((spec) => !cancelled && setState({ status: 'ready', url: specUrl, spec }))
       .catch((err) => !cancelled && setState({ status: 'error', error: err instanceof Error ? err : new Error(String(err)) }));
 

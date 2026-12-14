@@ -17,6 +17,23 @@ export default defineConfig({
         chat: resolve(import.meta.dirname, 'chat.html'),
         integrations: resolve(import.meta.dirname, 'integrations.html'),
       },
+      output: {
+        manualChunks(id) {
+          if (id.includes('/node_modules/')) {
+            if (
+              id.includes('/node_modules/react/') ||
+              id.includes('/node_modules/react-dom/') ||
+              id.includes('/node_modules/scheduler/')
+            ) {
+              return 'vendor-react';
+            }
+            if (id.includes('/node_modules/react-router')) return 'vendor-router';
+            if (id.includes('/node_modules/@ant-design/icons')) return 'vendor-icons';
+            if (id.includes('/node_modules/axios/') || id.includes('/node_modules/swr/')) return 'vendor-http';
+          }
+          return undefined;
+        },
+      },
     },
   },
 });
