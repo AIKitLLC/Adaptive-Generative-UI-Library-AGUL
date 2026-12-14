@@ -1,6 +1,90 @@
-# AGUL - Adaptive Generative UI Library
+# AGUL — Adaptive Generative UI Library
 
-> **OpenAPI → React UI** for AI Agents. Monorepo with `@aikitstudio/agul-core`, `@aikitstudio/agul-react`, and demo app.
+**OpenAPI in. Working React admin out.** Point AGUL at any OpenAPI 3.0 / Swagger 2.0 spec and get a complete admin UI — CRUD, action forms, streaming chat, sign-in and role-based access — with **zero code generation to maintain**. Your spec stays the single source of truth; the UI is derived from it at runtime.
+
+[![npm — agul-react](https://img.shields.io/npm/v/@aikitstudio/agul-react?label=%40aikitstudio%2Fagul-react)](https://www.npmjs.com/package/@aikitstudio/agul-react)
+[![npm — agul-mcp](https://img.shields.io/npm/v/@aikitstudio/agul-mcp?label=%40aikitstudio%2Fagul-mcp)](https://www.npmjs.com/package/@aikitstudio/agul-mcp)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](./LICENSE)
+
+```bash
+npm install @aikitstudio/agul-react
+```
+
+```tsx
+import { AGULRenderer } from '@aikitstudio/agul-react';
+
+<AGULRenderer specUrl="/openapi.json" baseUrl="https://api.example.com" />
+```
+
+![A full CRUD admin generated from the Swagger Petstore spec — menu, searchable list, view/edit/delete](site/assets/crud-list.webp)
+
+## Why AGUL
+
+- **No generated code.** Codegen admin scaffolds rot the moment the API changes. AGUL reads the spec at runtime, so the admin your team uses is always the API you actually ship.
+- **Measured on real APIs, not toy specs.** 19 public specs — Stripe, GitHub, Twilio, Kubernetes, NetBox, Jira, Keycloak, … — **9,500 endpoints**: 19/19 parse, **519 resources with full CRUD**, 2,020 list pages, 1,027 create forms, 3,168 action pages, every non-hidden operation reachable. Slowest spec (GitHub, 1,242 endpoints) builds in 246 ms. Full methodology: [docs/real-world-coverage.md](./docs/real-world-coverage.md).
+- **More than CRUD.** Non-CRUD operations become action forms (table / record / text / live-stream results) or full chat UIs with SSE/NDJSON streaming. Layout is decided in three layers: `x-agul-view` in your spec → an optional decision provider (an LLM or your own API) → built-in rules.
+- **Auth is in the spec, so auth is in the UI.** API key, Basic, Bearer, OAuth 2 (authorization code + PKCE, password, client credentials) and OpenID Connect — with token refresh and 401 re-login. Operations the user's scopes or `x-agul-roles` don't cover disappear from menus, pages and buttons.
+- **Built for agents.** The same spec also becomes MCP tools (below), and an agent can answer a user with one editable AGUL view inside a chat thread instead of a wall of text.
+- **Dogfooded in production.** `@aikitstudio/agul-core` is vendored into the AI Kit Studio frontend (`lumilink-fe/src/vendor/agul-core`), where it powers Studio's dynamic-apps feature — AGUL renders real product UI, not just demos.
+
+## Screenshots
+
+| | |
+|---|---|
+| ![CRUD list generated from Swagger Petstore](site/assets/crud-list.webp) **CRUD, generated** — the Swagger Petstore spec becomes a menu, a searchable/filterable list and view/edit/delete actions. Nothing was written by hand. | ![Create/edit form generated from the request schema](site/assets/form.webp) **Forms from schemas** — nested objects, arrays of objects, enums, `multipart` and `x-www-form-urlencoded` bodies are sent exactly as the spec declares. |
+| ![A non-CRUD operation rendered as an action page](site/assets/action.webp) **Actions, not dead ends** — operations outside CRUD get their own page; results render as a table, a record, text, or a live stream. | ![A streaming chat UI generated from a chat-style endpoint](site/assets/chat.webp) **Streaming chat** — chat-style endpoints (Box `/ai/ask`, OpenAI `/chat/completions`, …) become chat UIs with history, SSE/NDJSON streaming and session ids. |
+| ![Sign-in driven by the spec's securitySchemes](site/assets/signin.webp) **Sign-in from the spec** — AGUL signs users in with whatever your `securitySchemes` declare: API key, Basic, Bearer, OAuth 2 or OIDC. | ![Menus and buttons filtered by the user's roles and scopes](site/assets/roles.webp) **Roles gate the UI** — operations outside the user's OAuth scopes or `x-agul-roles` vanish from menus, pages and buttons. |
+| ![The Kubernetes API rendered as an admin, searchable menu](site/assets/k8s.webp) **APIs at Kubernetes scale** — 19 real-world specs measured, 9,500 endpoints; the slowest (GitHub, 1,242 endpoints) builds in 246 ms. | ![The generated admin on a phone-sized screen](site/assets/mobile.webp) **Responsive by default** — the generated admin works on a phone, not just a desktop. |
+
+### An agent that answers with a screen
+
+One request, answered as text **and** as one AGUL view the user can edit and confirm — inside a multi-thread chat, the confirmed result returns as the next message in the same thread. (Demo content is mocked.)
+
+![Sick day: six app actions in one view](docs/media/genui-sick-day.png)
+![Dinner: free times, tables and rides as choice cards](docs/media/genui-dinner.png)
+![Several threads; a long form opens at the question that asked for it](docs/media/genui-chat-threads.png)
+![Once confirmed, the form folds to one line and the result is the next message](docs/media/genui-chat-form-done.png)
+
+## Works with your API
+
+| Your API | What AGUL does with it |
+|---|---|
+| OpenAPI 3.0 / 3.1, JSON or YAML | Full pipeline: resources, routes, menu, forms |
+| Swagger 2.0 (incl. `formData`) | Converted and rendered the same way |
+| CRUD REST (`GET/POST/PUT/PATCH/DELETE` on collections) | List, detail, create, edit, delete — wired automatically, including lists nested under path params (`/orgs/{org}/members`) |
+| Action / RPC-style endpoints | Action pages with typed result rendering (table, record, text, stream) |
+| Chat / LLM endpoints (SSE, NDJSON) | Chat UI with history, streaming and session handling |
+| Secured APIs (API key, Basic, Bearer, OAuth 2, OIDC) | Sign-in flows, token refresh, scope/role-gated menus and buttons |
+| Giant APIs (1,000+ endpoints) | Measured: GitHub's 1,242-endpoint spec builds in 246 ms; Stripe's dense `$ref` graph no longer blows up memory |
+| JSON Schema only (no spec at all) | `generate_ui_from_json_schema` (MCP) / core APIs derive routes, menu and an embed snippet from a bare schema |
+| APIs without CORS | Point `baseUrl` / `proxyUrl` at a same-origin proxy — the demo ships a Cloudflare Worker proxy with a host allowlist |
+
+Real-world quirks already handled: trailing-slash paths (Django REST), format suffixes (`/Calls.json`, Twilio), non-standard list envelopes, update-via-POST (Stripe, OpenAI), `oneOf` bulk-create bodies, and `$ref`s into `components/responses` / `parameters` / `requestBodies`. Details and known gaps: [docs/real-world-coverage.md](./docs/real-world-coverage.md).
+
+## MCP: your agent generates the UI
+
+`@aikitstudio/agul-mcp` exposes AGUL to any MCP client — no manual wiring, the server generates routes, menu, pages and a ready-to-paste React embed snippet from a spec or a bare JSON Schema.
+
+```jsonc
+// Claude Code / Cursor / VS Code / Windsurf — one block, works everywhere MCP does
+{ "mcpServers": { "agul": { "command": "npx", "args": ["-y", "@aikitstudio/agul-mcp"] } } }
+```
+
+| Tool | Input | Output |
+|---|---|---|
+| `generate_ui_from_openapi` | OpenAPI 3.0 / Swagger 2.0 JSON (+ optional layout `decisions`) | routes, menu, pages (CRUD / action / chat), React embed snippet, optional preview URL |
+| `generate_ui_from_json_schema` | a JSON Schema object + `baseUrl` | the same generated routes, menu and embed snippet |
+
+Also available as a remote server over **Streamable HTTP**. Full client-by-client setup: [docs/integrations.md](./docs/integrations.md).
+
+## Packages
+
+| Package | What it is |
+|---|---|
+| [`@aikitstudio/agul-core`](https://www.npmjs.com/package/@aikitstudio/agul-core) | Spec → resources/routes planner. Pure TypeScript, zero React. |
+| [`@aikitstudio/agul-react`](https://www.npmjs.com/package/@aikitstudio/agul-react) | `AGULRenderer` + CRUD/action/chat views (React 19, Ant Design 6). |
+| [`@aikitstudio/agul-mcp`](https://www.npmjs.com/package/@aikitstudio/agul-mcp) | MCP server (stdio + Streamable HTTP) for agents. |
+| `@aikitstudio/agul-chat` | Chat primitives used by the generative-UI demo. |
 
 ## See it before you install
 
