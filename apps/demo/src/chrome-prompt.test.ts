@@ -27,7 +27,7 @@ function installLanguageModel(promptImpl: (input: string, options?: unknown) => 
 
 afterEach(() => {
   vi.unstubAllGlobals();
-  localStorage.clear();
+  if (typeof localStorage !== 'undefined') localStorage.clear();
 });
 
 describe('chrome prompt status', () => {
