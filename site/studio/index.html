@@ -111,7 +111,7 @@ tr.clickable:hover td,tr.selected td{background:var(--accent-soft)}
 .kv-row{display:grid;grid-template-columns:130px 1fr;gap:6px;font-size:12px;padding:3px 0;border-bottom:1px solid var(--border)}
 .mobile-nav{display:none;align-items:center;gap:8px;padding:6px 12px;border-bottom:1px solid var(--border);background:var(--surface)}
 @media (max-width:860px){.split{grid-template-columns:1fr}}
-@media (max-width:720px){.app{grid-template-rows:auto 1fr auto}.app.has-mobile-nav{grid-template-rows:auto auto 1fr auto}.topbar{flex-wrap:wrap;padding:6px 10px;gap:5px;overflow-x:visible}.topbar .spacer{display:none}.topbar .btn,.topbar .pill{padding:3px 7px;font-size:11px}.topbar .btn.icon{width:26px;height:26px}.body{grid-template-columns:1fr}.sidebar{display:none}.mobile-nav{display:flex}}
+@media (max-width:720px){.app{grid-template-rows:auto 1fr auto}.app.has-mobile-nav{grid-template-rows:auto auto 1fr auto}.topbar{flex-wrap:wrap;padding:6px 10px;gap:5px;overflow-x:visible}.topbar .spacer{display:none}.topbar .btn,.topbar .pill{padding:3px 7px;font-size:11px;max-width:100%}.topbar .pill{overflow:hidden;text-overflow:ellipsis}.topbar .btn.icon{width:26px;height:26px}.body{grid-template-columns:1fr}.sidebar{display:none}.mobile-nav{display:flex}}
 </style>
 </head>
 <body>
@@ -196,7 +196,10 @@ loading: false,
 loadingCount: 0,
 loadingLabel: "",
 projectDetailReqId: 0,
+projectDetailAbortCtrl: null,
 authPending: false,
+authReqId: 0,
+authAbortCtrl: null,
 verifyUrl: "",
 pollTimer: null,
 showFeedback: false,
@@ -217,10 +220,10 @@ workItemFilter: "all",
 toolQuery: "",
 studioSpecText: BOOT.payload || "",
 studioProtocol: BOOT.protocol || "a2ui/0.8",
-studioDrafts: {
+studioDrafts: Object.assign(safeDict(), {
 "a2ui/0.8": BOOT.protocol === "a2ui/0.8" ? (BOOT.payload || "") : "",
 "agul-app/1": BOOT.protocol === "agul-app/1" ? (BOOT.payload || "") : ""
-},
+}),
 studioLocalLint: null,
 ui: initialUiState()
 };
@@ -348,6 +351,8 @@ state.loadingLabel = "";
 }
 }
 function cancelOneClickSignIn() {
+state.authReqId += 1;
+if (state.authAbortCtrl) { try { state.authAbortCtrl.abort(); } catch {} state.authAbortCtrl = null; }
 if (state.pollTimer) { clearTimeout(state.pollTimer); state.pollTimer = null; }
 state.authPending = false;
 state.verifyUrl = "";
@@ -363,12 +368,18 @@ const safeUrl = validateVerifyUrl(state.verifyUrl, apiOriginFromEndpoint());
 if (safeUrl) window.open(safeUrl, "_blank", "noopener,noreferrer");
 return;
 }
-state.loading = true; state.authPending = true; state.error = ""; state.verifyUrl = "";
+const myReqId = ++state.authReqId;
+const isCurrentAuth = () => state.authPending && state.authReqId === myReqId;
+state.authPending = true; state.error = ""; state.verifyUrl = "";
+beginLoad("Starting 1-click Studio approval...");
 state.status = "Starting 1-click Studio approval...";
 render();
+let loadingEnded = false;
+const finishStartLoad = () => { if (!loadingEnded) { loadingEnded = true; endLoad(); } };
 try {
 const origin = apiOriginFromEndpoint();
 const pkce = await createPkcePair();
+if (!isCurrentAuth()) { finishStartLoad(); return; }
 const startPayload = JSON.stringify({
 code_challenge: pkce.challenge,
 code_challenge_method: "S256",
@@ -380,33 +391,46 @@ const retryDelays = [650, 1500];
 let startRes = null;
 let startBody = {};
 for (let attempt = 0; attempt <= retryDelays.length; attempt += 1) {
-if (!state.authPending) return;
+if (!isCurrentAuth()) { finishStartLoad(); return; }
+const reqCtrl = typeof AbortController !== "undefined" ? new AbortController() : null;
+state.authAbortCtrl = reqCtrl;
+let reqTimer = null;
+if (reqCtrl) reqTimer = setTimeout(() => { try { reqCtrl.abort(); } catch {} }, 12000);
 try {
 startRes = await fetch(origin + "/oauth/cloud/start", {
 method: "POST",
 headers: { "Content-Type": "application/json" },
-body: startPayload
+body: startPayload,
+signal: reqCtrl ? reqCtrl.signal : undefined
 });
 startBody = await startRes.json().catch(() => ({}));
 } catch (netErr) {
+if (reqTimer) clearTimeout(reqTimer);
+if (state.authAbortCtrl === reqCtrl) state.authAbortCtrl = null;
+if (!isCurrentAuth()) { finishStartLoad(); return; }
 if (attempt < retryDelays.length) {
 state.status = "Studio OAuth gate warming up — retrying (" + (attempt + 1) + "/" + retryDelays.length + ")...";
+state.loadingLabel = state.status;
 render();
 await new Promise(r => setTimeout(r, retryDelays[attempt]));
 continue;
 }
 throw netErr;
 }
+if (reqTimer) clearTimeout(reqTimer);
+if (state.authAbortCtrl === reqCtrl) state.authAbortCtrl = null;
+if (!isCurrentAuth()) { finishStartLoad(); return; }
 const transientUnavailable = startRes.status === 503 || startBody.error === "temporarily_unavailable";
 if (transientUnavailable && attempt < retryDelays.length) {
 state.status = "Studio OAuth gate warming up — retrying (" + (attempt + 1) + "/" + retryDelays.length + ")...";
+state.loadingLabel = state.status;
 render();
 await new Promise(r => setTimeout(r, retryDelays[attempt]));
 continue;
 }
 break;
 }
-if (!state.authPending) return;
+if (!isCurrentAuth()) { finishStartLoad(); return; }
 if (!startRes || !startRes.ok || !startBody.device_code || !startBody.verification_uri) {
 if ((startRes && startRes.status === 503) || startBody.error === "temporarily_unavailable") {
 throw new Error("Studio sign-in gate was temporarily busy (cold start or rate limit) after retries. Wait a few seconds and click 'Sign in with Studio' again.");
@@ -416,16 +440,16 @@ throw new Error(startBody.error_description || startBody.error || ("HTTP " + (st
 const verifiedUri = validateVerifyUrl(startBody.verification_uri, origin);
 if (!verifiedUri) throw new Error("Refused untrusted OAuth verification_uri from server.");
 state.verifyUrl = verifiedUri;
-state.loading = false;
+finishStartLoad();
 state.status = "Approve 1-click in the opened Studio tab — connecting automatically...";
 render();
 try { window.open(verifiedUri, "_blank", "noopener,noreferrer"); } catch {}
 const intervalMs = Math.max(2000, (Number(startBody.interval) || 3) * 1000);
 const deadline = Date.now() + Math.max(60000, (Number(startBody.expires_in) || 300) * 1000);
 const pollOnce = async () => {
-if (!state.authPending) return;
+if (!isCurrentAuth()) return;
 if (Date.now() > deadline) {
-state.authPending = false; state.verifyUrl = "";
+state.authPending = false; state.verifyUrl = ""; state.pollTimer = null;
 state.error = "Approval link expired. Click 'Sign in with Studio' to try again.";
 render();
 return;
@@ -436,7 +460,9 @@ method: "POST",
 headers: { "Content-Type": "application/json" },
 body: JSON.stringify({ device_code: startBody.device_code, code_verifier: pkce.verifier })
 });
+if (!isCurrentAuth()) return;
 const pollBody = await pollRes.json().catch(() => ({}));
+if (!isCurrentAuth()) return;
 if (pollRes.ok && pollBody.access_token) {
 const accessTok = pollBody.access_token;
 state.authPending = false;
@@ -462,6 +488,7 @@ return;
 }
 throw new Error(pollBody.error_description || pollBody.error || "Sign-in declined");
 } catch (err) {
+if (!isCurrentAuth()) return;
 state.authPending = false; state.verifyUrl = ""; state.pollTimer = null;
 state.error = err.message || String(err);
 state.status = "Sign-in failed";
@@ -470,7 +497,9 @@ render();
 };
 state.pollTimer = setTimeout(pollOnce, intervalMs);
 } catch (err) {
-state.authPending = false; state.loading = false;
+finishStartLoad();
+if (state.authReqId !== myReqId) return;
+state.authPending = false;
 state.error = err.message || String(err);
 state.status = "Could not start 1-click sign-in";
 render();
@@ -583,6 +612,11 @@ return base;
 function signOut() {
 cancelOneClickSignIn();
 writeWindowBinding("");
+if (state.projectDetailAbortCtrl) { try { state.projectDetailAbortCtrl.abort(); } catch {} state.projectDetailAbortCtrl = null; }
+state.projectDetailReqId += 1;
+state.loadingCount = 0;
+state.loading = false;
+state.loadingLabel = "";
 state.token = "";
 state.connected = false;
 state.activeProfileId = "";
@@ -1033,14 +1067,22 @@ throw new Error("Opening 1-click Studio approval in browser...");
 }
 const t0 = performance.now();
 const timeoutMs = (opts && Number(opts.timeoutMs)) || 15000;
+const extSignal = opts && opts.signal ? opts.signal : null;
 const ctrl = typeof AbortController !== "undefined" ? new AbortController() : null;
+let timedOut = false;
 let timer = null;
-if (ctrl && timeoutMs > 0) {
-timer = setTimeout(() => { try { ctrl.abort(); } catch {} }, timeoutMs);
+const onExtAbort = () => { if (ctrl) { try { ctrl.abort(); } catch {} } };
+if (extSignal) {
+if (extSignal.aborted) onExtAbort();
+else extSignal.addEventListener("abort", onExtAbort, { once: true });
 }
-let res;
+if (ctrl && timeoutMs > 0) {
+timer = setTimeout(() => { timedOut = true; try { ctrl.abort(); } catch {} }, timeoutMs);
+}
+let json;
+let ms = 0;
 try {
-res = await fetch(state.endpoint, {
+const res = await fetch(state.endpoint, {
 method: "POST",
 headers: {
 "Content-Type": "application/json",
@@ -1050,18 +1092,9 @@ headers: {
 body: JSON.stringify({ jsonrpc: "2.0", id: state.rpcId++, method, params }),
 signal: ctrl ? ctrl.signal : undefined
 });
-} catch (err) {
-if (err && err.name === "AbortError") {
-throw new Error("MCP request timed out after " + Math.round(timeoutMs / 1000) + "s");
-}
-throw err;
-} finally {
-if (timer) clearTimeout(timer);
-}
-const ms = Math.round(performance.now() - t0);
+ms = Math.round(performance.now() - t0);
 if (!res.ok) throw new Error("HTTP " + res.status + " from " + state.endpoint);
 const ct = res.headers.get("content-type") || "";
-let json;
 if (ct.includes("text/event-stream")) {
 const raw = await res.text();
 const dataLine = raw.split(/\r?\n/).find(l => l.startsWith("data:"));
@@ -1069,6 +1102,16 @@ if (!dataLine) throw new Error("Empty SSE response from " + state.endpoint);
 json = JSON.parse(dataLine.slice(5).trim());
 } else {
 json = await res.json();
+}
+ms = Math.round(performance.now() - t0);
+} catch (err) {
+if (err && err.name === "AbortError") {
+throw new Error(timedOut ? ("MCP request timed out after " + Math.round(timeoutMs / 1000) + "s") : "Request cancelled");
+}
+throw err;
+} finally {
+if (timer) clearTimeout(timer);
+if (extSignal) { try { extSignal.removeEventListener("abort", onExtAbort); } catch {} }
 }
 if (json.error) throw new Error(json.error.message || "MCP RPC error");
 return { result: json.result, ms };
@@ -1133,7 +1176,7 @@ showToast("Applied " + formatBlueprintTag(state.blueprint) + " live (0 reload)")
 }
 async function refreshOpsBlueprint() {
 if (!state.connected) { startOneClickSignIn(); return; }
-state.loading = true; state.error = ""; state.status = "Checking latest published Ops UI blueprint..."; render();
+beginLoad("Checking latest published Ops UI blueprint..."); state.error = ""; state.status = "Checking latest published Ops UI blueprint..."; render();
 try {
 const sc = await mcpRenderUi({ preset: "studio_client", mode: "client_app", format: "json", bypassCache: true });
 if (sc.compilerVersion && BOOT.compilerVersion && String(sc.compilerVersion) !== String(BOOT.compilerVersion)) {
@@ -1150,7 +1193,7 @@ state.pendingBlueprint = null;
 state.status = "UI synced · " + formatBlueprintTag(state.blueprint) + " (" + (sc.cache?.key || "").slice(0, 8) + ")";
 showToast("Synced " + formatBlueprintTag(state.blueprint));
 } catch (err) { state.error = err.message || String(err); }
-finally { state.loading = false; render(); }
+finally { endLoad(); render(); }
 }
 async function resolveFeedbackAgentId(projectId) {
 const pid = String(projectId || "");
@@ -1169,7 +1212,7 @@ async function submitUiFeedback() {
 const note = state.feedbackText.trim();
 if (!note) return;
 if (!state.connected) { startOneClickSignIn(); return; }
-state.loading = true; state.error = ""; state.feedbackNotice = ""; render();
+beginLoad("Sending UX feedback..."); state.error = ""; state.feedbackNotice = ""; render();
 try {
 const firstProject = state.data.projects[0];
 const projectId = firstProject && (firstProject.publicId || firstProject.id);
@@ -1195,7 +1238,7 @@ state.feedbackText = "";
 state.feedbackNotice = "Sent to Agent Admin Ops queue for next studio.ui.client.v1 optimization.";
 state.status = "UI feedback recorded for Admin Ops";
 } catch (err) { state.error = "Feedback error: " + (err.message || String(err)); }
-finally { state.loading = false; render(); }
+finally { endLoad(); render(); }
 }
 function extractArray(parsed, keys) {
 if (Array.isArray(parsed)) return parsed;
@@ -1833,20 +1876,25 @@ return list;
 async function openProjectDetail(project) {
 const pid = project.publicId;
 if (!pid) return;
+if (state.projectDetailAbortCtrl) { try { state.projectDetailAbortCtrl.abort(); } catch {} }
+const abortCtrl = typeof AbortController !== "undefined" ? new AbortController() : null;
+state.projectDetailAbortCtrl = abortCtrl;
 const reqId = ++state.projectDetailReqId;
 state.error = "";
 state.data.selectedProject = project;
 const detail = {
 agents: [], chats: [], repos: [], cloudflare: [], githubSync: null, kbResults: [],
-pending: { agents: true, chats: true, repos: true, cf: true, gh: true }
+pending: { agents: true, chats: true, repos: true, cf: true, gh: true },
+errors: { agents: "", chats: "", repos: "", cf: "", gh: "" }
 };
 state.data.projectDetail = detail;
 beginLoad("Loading " + (project.title || pid) + "...");
 render();
 const isCurrent = () => state.projectDetailReqId === reqId && state.data.projectDetail === detail;
+const reqOpts = { timeoutMs: 12000, signal: abortCtrl ? abortCtrl.signal : undefined };
 const loadSlice = (key, promise, onOk) => promise
 .then(res => { if (isCurrent()) onOk(res); })
-.catch(() => {})
+.catch(err => { if (isCurrent()) detail.errors[key] = (err && err.message) || "Failed to load"; })
 .finally(() => {
 if (isCurrent()) {
 detail.pending[key] = false;
@@ -1855,25 +1903,29 @@ render();
 });
 try {
 await Promise.allSettled([
-loadSlice("agents", mcpExecute("get_projects_publicid_agents", { publicId: pid }, { timeoutMs: 12000 }), res => {
+loadSlice("agents", mcpExecute("get_projects_publicid_agents", { publicId: pid }, reqOpts), res => {
 detail.agents = extractArray(res.parsed, ["agents", "items", "data"]);
 state.data.projectAgentsList[pid] = detail.agents;
 }),
-loadSlice("chats", mcpExecute("get_projects_publicid_chats", { publicId: pid }, { timeoutMs: 12000 }), res => {
+loadSlice("chats", mcpExecute("get_projects_publicid_chats", { publicId: pid }, reqOpts), res => {
 detail.chats = extractArray(res.parsed, ["chats", "sessions", "items", "data"]);
 }),
-loadSlice("repos", mcpExecute("get_projects_publicid_repositories", { publicId: pid }, { timeoutMs: 12000 }), res => {
+loadSlice("repos", mcpExecute("get_projects_publicid_repositories", { publicId: pid }, reqOpts), res => {
 detail.repos = extractArray(res.parsed, ["repositories", "repos", "items", "data"]);
 }),
-loadSlice("cf", mcpExecute("get_projects_publicid_cloudflare", { publicId: pid }, { timeoutMs: 12000 }), res => {
+loadSlice("cf", mcpExecute("get_projects_publicid_cloudflare", { publicId: pid }, reqOpts), res => {
 detail.cloudflare = extractArray(res.parsed, ["bindings", "accounts", "items", "data"]);
 }),
-loadSlice("gh", mcpExecute("get_work_items_github_sync", { query: { project: pid } }, { timeoutMs: 12000 }), res => {
+loadSlice("gh", mcpExecute("get_work_items_github_sync", { query: { project: pid } }, reqOpts), res => {
 detail.githubSync = res.parsed;
 })
 ]);
 } catch (e) { if (isCurrent()) state.error = e.message; }
-finally { endLoad(); render(); }
+finally {
+if (state.projectDetailAbortCtrl === abortCtrl) state.projectDetailAbortCtrl = null;
+endLoad();
+render();
+}
 }
 function renderProjectsView() {
 const wrap = el("div", "col");
@@ -1913,14 +1965,15 @@ fc.appendChild(renderField("Description", dInp));
 const bGo = el("button", "btn primary", "Create Project");
 bGo.addEventListener("click", async () => {
 if (!state.ui.newProjTitle.trim() || !state.ui.newProjOrg) { state.error = "Title and org required."; render(); return; }
-state.loading = true; state.error = ""; render();
+beginLoad("Creating project..."); state.error = ""; render();
 try {
 await mcpExecute("post_projects", {
 body: { title: state.ui.newProjTitle.trim(), organizationId: Number(state.ui.newProjOrg), description: state.ui.newProjDesc.trim() || undefined }
 });
 state.ui.newProjTitle = ""; state.ui.newProjDesc = ""; state.ui.showNewProj = false;
 await refreshAllData();
-} catch (e) { state.error = e.message; state.loading = false; render(); }
+} catch (e) { state.error = e.message; }
+finally { endLoad(); render(); }
 });
 fc.appendChild(bGo);
 wrap.appendChild(fc);
@@ -1953,6 +2006,8 @@ orgSel.appendChild(opt);
 }
 orgSel.addEventListener("change", () => { state.ui.projOrgFilter = orgSel.value; render(); });
 filterRow.appendChild(orgSel);
+} else if (state.ui.projOrgFilter !== "all") {
+state.ui.projOrgFilter = "all";
 }
 lCol.appendChild(filterRow);
 const pq = state.ui.projSearch.trim().toLowerCase();
@@ -1989,6 +2044,7 @@ const card = el("div", "card");
 card.appendChild(el("div", "h2", sp.title || sp.publicId));
 if (sp.description) card.appendChild(el("div", "caption", String(sp.description).slice(0, 320)));
 const pend = pd.pending || {};
+const errs = pd.errors || {};
 const tabs = el("div", "tabs");
 for (const [tid, tlbl] of [
 ["agents", "Agents (" + (pend.agents ? "…" : pd.agents.length) + ")"],
@@ -2003,14 +2059,16 @@ tabs.appendChild(b);
 }
 card.appendChild(tabs);
 if (state.ui.projTab === "agents") {
+if (errs.agents) card.appendChild(el("div", "callout warn", "Could not load agents: " + errs.agents));
 for (const a of pd.agents) {
 const r = el("div", "row");
 r.appendChild(el("span", a.role === "primary" ? "badge ok" : "badge muted", a.role || "agent"));
 r.appendChild(el("span", "", (a.agent && a.agent.agentName) || a.agentId));
 card.appendChild(r);
 }
-if (!pd.agents.length) card.appendChild(el("div", "caption", pend.agents ? "Loading agents..." : "No agents assigned."));
+if (!pd.agents.length && !errs.agents) card.appendChild(el("div", "caption", pend.agents ? "Loading agents..." : "No agents assigned."));
 } else if (state.ui.projTab === "chats") {
+if (errs.chats) card.appendChild(el("div", "callout warn", "Could not load chats: " + errs.chats));
 for (const ch of pd.chats.slice(0, 20)) {
 const r = el("div", "row");
 r.appendChild(el("span", "", ch.title || ch.sessionId || ch.id));
@@ -2020,8 +2078,9 @@ b.addEventListener("click", async () => { state.activeView = "chats"; await open
 r.appendChild(b);
 card.appendChild(r);
 }
-if (!pd.chats.length) card.appendChild(el("div", "caption", pend.chats ? "Loading project chats..." : "No project chats yet."));
+if (!pd.chats.length && !errs.chats) card.appendChild(el("div", "caption", pend.chats ? "Loading project chats..." : "No project chats yet."));
 } else if (state.ui.projTab === "repos") {
+if (errs.repos) card.appendChild(el("div", "callout warn", "Could not load repositories: " + errs.repos));
 if (pd.githubSync) {
 const sr = el("div", "row");
 const enabled = Boolean(pd.githubSync.enabled ?? pd.githubSync.githubSyncEnabled ?? true);
@@ -2038,7 +2097,7 @@ for (const rp of pd.repos) {
 const repoLabel = rp.fullName || (rp.owner && rp.repo ? rp.owner + "/" + rp.repo : "") || rp.name || JSON.stringify(rp).slice(0, 120);
 card.appendChild(el("div", "callout", repoLabel));
 }
-if (!pd.repos.length) card.appendChild(el("div", "caption", pend.repos ? "Loading linked repositories..." : "No linked GitHub repositories."));
+if (!pd.repos.length && !errs.repos) card.appendChild(el("div", "caption", pend.repos ? "Loading linked repositories..." : "No linked GitHub repositories."));
 } else if (state.ui.projTab === "kb") {
 const sr = el("div", "row");
 const kInp = el("input", "input"); kInp.style.flex = "1"; kInp.placeholder = "Semantic search across project knowledge bases..."; kInp.value = state.ui.projKbQuery;
@@ -2046,22 +2105,23 @@ kInp.addEventListener("input", () => { state.ui.projKbQuery = kInp.value; });
 const bSearch = el("button", "btn primary", "Search KB");
 bSearch.addEventListener("click", async () => {
 if (!state.ui.projKbQuery.trim()) return;
-state.loading = true; state.error = ""; render();
+beginLoad("Searching project KB..."); state.error = ""; render();
 try {
 const res = await mcpExecute("post_projects_publicid_knowledge_bases_search", { publicId: sp.publicId, body: { query: state.ui.projKbQuery.trim() } });
 pd.kbResults = extractArray(res.parsed, ["results", "chunks", "matches", "data"]);
 } catch (e) { state.error = e.message; }
-finally { state.loading = false; render(); }
+finally { endLoad(); render(); }
 });
 sr.appendChild(kInp); sr.appendChild(bSearch); card.appendChild(sr);
 for (const hit of pd.kbResults.slice(0, 10)) {
 card.appendChild(el("div", "callout", (hit.score !== undefined ? "[" + Number(hit.score).toFixed(2) + "] " : "") + String(hit.snippet || hit.content || hit.text || JSON.stringify(hit)).slice(0, 320)));
 }
 } else if (state.ui.projTab === "cf") {
+if (errs.cf) card.appendChild(el("div", "callout warn", "Could not load Cloudflare bindings: " + errs.cf));
 for (const b of pd.cloudflare) {
 card.appendChild(el("div", "callout", (b.environment || "env") + " · " + (b.accountName || b.accountId || JSON.stringify(b).slice(0, 120))));
 }
-if (!pd.cloudflare.length) card.appendChild(el("div", "caption", pend.cf ? "Loading Cloudflare bindings..." : "No Cloudflare bindings configured."));
+if (!pd.cloudflare.length && !errs.cf) card.appendChild(el("div", "caption", pend.cf ? "Loading Cloudflare bindings..." : "No Cloudflare bindings configured."));
 }
 rCol.appendChild(card);
 }
@@ -3072,12 +3132,17 @@ const whole = JSON.parse(trimmed);
 if (isAgulObj(whole)) {
 return { ok: false, error: "This payload is agul-app/1 JSON, not a2ui/0.8 JSONL. Switch format to agul-app/1 or click 'Load Example'." };
 }
+if (isA2uiObj(whole)) {
+msgs.push(whole);
+break;
+}
 } catch {}
 }
 return { ok: false, error: "Invalid a2ui/0.8 JSONL syntax on line " + (i + 1) + "." };
 }
 }
 const surfaces = new Map();
+let detectedSid = "";
 for (let i = 0; i < msgs.length; i += 1) {
 const m = msgs[i];
 if (!isA2uiObj(m)) {
@@ -3087,36 +3152,49 @@ return { ok: false, error: "This payload is agul-app/1 JSON, not a2ui/0.8 JSONL.
 return { ok: false, error: "Invalid a2ui/0.8 message on line " + (i + 1) + ": expected surfaceUpdate, dataModelUpdate, beginRendering, or deleteSurface." };
 }
 if (isPlainObj(m.surfaceUpdate)) {
-const sid = String(m.surfaceUpdate.surfaceId || "studio-surface");
+const sid = (typeof m.surfaceUpdate.surfaceId === "string" && m.surfaceUpdate.surfaceId.trim()) ? m.surfaceUpdate.surfaceId.trim() : detectedSid;
+if (!sid) {
+return { ok: false, error: 'Invalid a2ui/0.8 surfaceUpdate on line ' + (i + 1) + ': missing non-empty "surfaceId".' };
+}
+detectedSid = sid;
 if (!Array.isArray(m.surfaceUpdate.components) || !m.surfaceUpdate.components.length) {
 return { ok: false, error: "Invalid a2ui/0.8 surfaceUpdate on line " + (i + 1) + ": components must be a non-empty array." };
 }
 const st = surfaces.get(sid) || { comps: new Map(), root: "" };
 for (const c of m.surfaceUpdate.components) {
-if (!isPlainObj(c) || typeof c.id !== "string" || !c.id.trim() || !isPlainObj(c.component)) {
-return { ok: false, error: "Invalid a2ui/0.8 component in surfaceUpdate: requires string id and object component." };
+if (!isPlainObj(c) || typeof c.id !== "string" || !c.id.trim() || !isPlainObj(c.component) || !Object.keys(c.component).length) {
+return { ok: false, error: "Invalid a2ui/0.8 component in surfaceUpdate: requires string id and non-empty object component." };
 }
 const cType = Object.keys(c.component)[0];
 const props = cType && isPlainObj(c.component[cType]) ? c.component[cType] : {};
 const kids = [];
-if (typeof props.child === "string" && props.child) kids.push(props.child);
+if (typeof props.child === "string" && props.child.trim()) kids.push(props.child.trim());
 if (isPlainObj(props.children) && Array.isArray(props.children.explicitList)) {
-for (const cid of props.children.explicitList) if (typeof cid === "string" && cid) kids.push(cid);
+for (const cid of props.children.explicitList) if (typeof cid === "string" && cid.trim()) kids.push(cid.trim());
 }
 st.comps.set(c.id.trim(), kids);
 }
 surfaces.set(sid, st);
 }
 if (isPlainObj(m.beginRendering)) {
-const sid = String(m.beginRendering.surfaceId || "studio-surface");
+const sid = typeof m.beginRendering.surfaceId === "string" ? m.beginRendering.surfaceId.trim() : "";
+const rootId = typeof m.beginRendering.root === "string" ? m.beginRendering.root.trim() : "";
+if (!sid || !rootId) {
+return { ok: false, error: 'Invalid a2ui/0.8 beginRendering on line ' + (i + 1) + ': requires non-empty "surfaceId" and "root".' };
+}
+if (!detectedSid) detectedSid = sid;
 const st = surfaces.get(sid) || { comps: new Map(), root: "" };
-if (typeof m.beginRendering.root === "string") st.root = m.beginRendering.root.trim();
+st.root = rootId;
 surfaces.set(sid, st);
+}
+if (isPlainObj(m.deleteSurface) && typeof m.deleteSurface.surfaceId === "string") {
+surfaces.delete(m.deleteSurface.surfaceId.trim());
 }
 }
 let totalComps = 0;
 let maxDepth = 0;
 for (const [sid, st] of surfaces.entries()) {
+if (!st.comps.size) continue;
 totalComps += st.comps.size;
 if (st.root && !st.comps.has(st.root)) {
 return { ok: false, error: 'Invalid a2ui/0.8 graph on "' + sid + '": beginRendering.root "' + st.root + '" does not exist.' };
@@ -3131,7 +3209,12 @@ const memo = new Map();
 const walk = (id, depth) => {
 if (depth > 32) return "Component tree exceeds maximum depth of 32.";
 if (active.has(id)) return 'Cyclic component reference involving "' + id + '".';
-if (memo.has(id)) { const sub = depth + memo.get(id); if (sub > maxDepth) maxDepth = sub; return null; }
+if (memo.has(id)) {
+const sub = depth + memo.get(id);
+if (sub > 32) return "Component tree exceeds maximum depth of 32.";
+if (sub > maxDepth) maxDepth = sub;
+return null;
+}
 active.add(id);
 let deepest = 0;
 for (const k of (st.comps.get(id) || [])) {
@@ -3146,6 +3229,9 @@ return null;
 };
 const roots = st.root ? [st.root] : Array.from(st.comps.keys());
 for (const r of roots) { const err = walk(r, 1); if (err) return { ok: false, error: err }; }
+for (const cid of st.comps.keys()) {
+if (!memo.has(cid)) { const err = walk(cid, 1); if (err) return { ok: false, error: err }; }
+}
 }
 return {
 ok: true,
@@ -3173,6 +3259,7 @@ state.studioSpecText = state.studioDrafts[next] && state.studioDrafts[next].trim
 : defaultStudioExample(next);
 state.error = "";
 state.studioLocalLint = null;
+state.data.lastGraphMetrics = null;
 render();
 });
 const bExample = el("button", "btn", "Load Example");
@@ -3182,6 +3269,7 @@ state.studioSpecText = defaultStudioExample(state.studioProtocol);
 state.studioDrafts[state.studioProtocol] = state.studioSpecText;
 state.error = "";
 state.studioLocalLint = null;
+state.data.lastGraphMetrics = null;
 render();
 });
 const bLintLocal = el("button", "btn", "Lint Locally");
@@ -3190,11 +3278,11 @@ bLintLocal.addEventListener("click", () => {
 const res = lintStudioSpecLocally(state.studioProtocol, state.studioSpecText);
 if (!res.ok) {
 state.error = res.error;
-state.studioLocalLint = { ok: false, message: res.error };
+state.studioLocalLint = { ok: false, badge: "", message: res.error };
 state.data.lastGraphMetrics = null;
 } else {
 state.error = "";
-state.studioLocalLint = { ok: true, message: res.summary };
+state.studioLocalLint = { ok: true, badge: res.summary, message: res.summary };
 state.data.lastGraphMetrics = res.metrics || null;
 }
 render();
@@ -3204,18 +3292,19 @@ bRender.addEventListener("click", async () => {
 const local = lintStudioSpecLocally(state.studioProtocol, state.studioSpecText);
 if (!local.ok) {
 state.error = local.error;
-state.studioLocalLint = { ok: false, message: local.error };
+state.studioLocalLint = { ok: false, badge: "", message: local.error };
 state.data.lastGraphMetrics = null;
 render();
 return;
 }
 state.error = "";
-state.studioLocalLint = { ok: true, message: local.summary };
+state.studioLocalLint = { ok: true, badge: local.summary, message: local.summary };
 state.data.lastGraphMetrics = local.metrics || null;
 if (!state.connected) {
 state.studioLocalLint = {
 ok: true,
 needsAuth: true,
+badge: local.summary,
 message: "Local lint passed (" + local.summary + "). Sign in with Studio to cache & render on the server."
 };
 render();
@@ -3238,10 +3327,25 @@ state.activeView = "surface";
 finally { endLoad(); render(); }
 });
 const bSaveDraft = el("button", "btn", "Save as Ops Draft");
-bSaveDraft.title = "Lint via studio_render_ui, then create a new studio.ui.client.v1 draft in Ops (publish via Web /ops)";
+bSaveDraft.title = state.studioProtocol === "a2ui/0.8"
+? "Lint via studio_render_ui, then create a new studio.ui.client.v1 draft in Ops (publish via Web /ops)"
+: "Ops Drafts (studio.ui.client.v1) require an a2ui/0.8 spec";
 bSaveDraft.addEventListener("click", async () => {
+if (state.studioProtocol !== "a2ui/0.8") {
+state.error = "Ops Drafts (studio.ui.client.v1) require an a2ui/0.8 spec. Switch format to a2ui/0.8 first.";
+state.studioLocalLint = null;
+state.data.lastGraphMetrics = null;
+render();
+return;
+}
 const local = lintStudioSpecLocally("a2ui/0.8", state.studioSpecText);
-if (!local.ok) { state.error = local.error; state.studioLocalLint = { ok: false, message: local.error }; render(); return; }
+if (!local.ok) {
+state.error = local.error;
+state.studioLocalLint = { ok: false, badge: "", message: local.error };
+state.data.lastGraphMetrics = null;
+render();
+return;
+}
 if (!state.connected) { state.error = "Sign in as studio_admin first."; render(); return; }
 beginLoad("Saving Ops draft..."); state.error = ""; render();
 try {
@@ -3269,7 +3373,7 @@ if (state.data.lastGraphMetrics) {
 const gm = state.data.lastGraphMetrics;
 controls.appendChild(el("span", "badge ok", "Lint PASS · " + gm.components + " nodes · depth " + gm.maxDepth));
 } else if (state.studioLocalLint && state.studioLocalLint.ok) {
-controls.appendChild(el("span", "badge ok", "Lint PASS · " + state.studioLocalLint.message));
+controls.appendChild(el("span", "badge ok", "Lint PASS · " + (state.studioLocalLint.badge || state.studioLocalLint.message)));
 }
 wrap.appendChild(controls);
 if (state.studioLocalLint && state.studioLocalLint.ok && state.studioLocalLint.needsAuth && !state.connected) {
@@ -3379,7 +3483,7 @@ if (state.connected) {
 extraSurface.dataModel.stats = {
 orgs: String(state.data.orgs.length),
 workItems: String(state.data.workItems.length),
-projects: String(state.data.projects.length),
+projects: String(state.data.projectsTotal ?? state.data.projects.length),
 schedules: String(state.data.schedules.length),
 cacheMode: "KV + RAM (" + state.ramCache.size + ")"
 };
@@ -3609,10 +3713,10 @@ bodyWrap.appendChild(sb);
 }
 const mainCol = el("div", "col");
 mainCol.style.minHeight = "0"; mainCol.style.overflow = "hidden";
-if (state.authPending && state.verifyUrl) {
-const safeVerifyHref = validateVerifyUrl(state.verifyUrl, apiOriginFromEndpoint());
-if (safeVerifyHref) {
+if (state.authPending) {
+const safeVerifyHref = state.verifyUrl ? validateVerifyUrl(state.verifyUrl, apiOriginFromEndpoint()) : "";
 const dr = el("div", "drawer");
+if (safeVerifyHref) {
 dr.appendChild(el("span", "caption", "1-click approval link ready — click Approve in Studio, or copy link into Incognito / 2nd profile for a different account:"));
 const a = document.createElement("a");
 a.className = "btn primary"; a.href = safeVerifyHref; a.target = "_blank"; a.rel = "noopener noreferrer"; a.textContent = "Open Approval Link";
@@ -3621,11 +3725,14 @@ bCopy.addEventListener("click", async () => {
 try { await navigator.clipboard.writeText(safeVerifyHref); showToast("Copied approval link — paste in Incognito / 2nd Chrome profile!"); }
 catch { state.error = "Clipboard blocked — right-click 'Open Approval Link' and Copy Link Address."; render(); }
 });
+dr.appendChild(a); dr.appendChild(bCopy);
+} else {
+dr.appendChild(el("span", "caption", state.status || "Starting 1-click Studio approval..."));
+}
 const bCancel = el("button", "btn", "Cancel");
 bCancel.addEventListener("click", cancelOneClickSignIn);
-dr.appendChild(a); dr.appendChild(bCopy); dr.appendChild(bCancel);
+dr.appendChild(bCancel);
 mainCol.appendChild(dr);
-}
 }
 if (state.showAuthDrawer) {
 mainCol.appendChild(renderAuthSwitcherDrawer());
