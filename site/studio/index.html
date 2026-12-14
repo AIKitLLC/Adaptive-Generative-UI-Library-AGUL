@@ -111,12 +111,12 @@ tr.clickable:hover td,tr.selected td{background:var(--accent-soft)}
 .kv-row{display:grid;grid-template-columns:130px 1fr;gap:6px;font-size:12px;padding:3px 0;border-bottom:1px solid var(--border)}
 .mobile-nav{display:none;align-items:center;gap:8px;padding:6px 12px;border-bottom:1px solid var(--border);background:var(--surface)}
 @media (max-width:860px){.split{grid-template-columns:1fr}}
-@media (max-width:720px){.app.has-mobile-nav{grid-template-rows:44px auto 1fr auto}.body{grid-template-columns:1fr}.sidebar{display:none}.mobile-nav{display:flex}}
+@media (max-width:720px){.app{grid-template-rows:auto 1fr auto}.app.has-mobile-nav{grid-template-rows:auto auto 1fr auto}.topbar{flex-wrap:wrap;padding:6px 10px;gap:5px;overflow-x:visible}.topbar .spacer{display:none}.topbar .btn,.topbar .pill{padding:3px 7px;font-size:11px;max-width:100%}.topbar .pill{overflow:hidden;text-overflow:ellipsis}.topbar .btn.icon{width:26px;height:26px}.body{grid-template-columns:1fr}.sidebar{display:none}.mobile-nav{display:flex}}
 </style>
 </head>
 <body>
   <div id="app"></div>
-  <script type="application/json" id="studio-ui-bootstrap">{"protocol":"a2ui/0.8","mode":"client_app","title":"AI Kit Studio","surfaceId":"studio-client-app","payload":"{\"surfaceUpdate\":{\"surfaceId\":\"studio-client-app\",\"components\":[{\"id\":\"app-root\",\"component\":{\"Column\":{\"children\":{\"explicitList\":[\"hero-card\",\"metrics-row\",\"quick-actions-card\"]}}}},{\"id\":\"hero-card\",\"component\":{\"Card\":{\"child\":\"hero-col\"}}},{\"id\":\"hero-col\",\"component\":{\"Column\":{\"children\":{\"explicitList\":[\"hero-title\",\"hero-sub\"]}}}},{\"id\":\"hero-title\",\"component\":{\"Text\":{\"usageHint\":\"h2\",\"text\":{\"literalString\":\"AI Kit Studio · Server-Generated Client\"}}}},{\"id\":\"hero-sub\",\"component\":{\"Text\":{\"usageHint\":\"caption\",\"text\":{\"literalString\":\"Full Web-parity compact workspace generated from Backend MCP v2 (A2UI v0.8 + AGUL + Dynamic Ops UI + 2-tier KV/RAM cache).\"}}}},{\"id\":\"metrics-row\",\"component\":{\"Grid\":{\"children\":{\"explicitList\":[\"m-orgs\",\"m-items\",\"m-projects\",\"m-cache\"]}}}},{\"id\":\"m-orgs\",\"component\":{\"Metric\":{\"label\":\"Organizations\",\"value\":{\"path\":\"/stats/orgs\"}}}},{\"id\":\"m-items\",\"component\":{\"Metric\":{\"label\":\"Work Items\",\"value\":{\"path\":\"/stats/workItems\"}}}},{\"id\":\"m-projects\",\"component\":{\"Metric\":{\"label\":\"Projects\",\"value\":{\"path\":\"/stats/projects\"}}}},{\"id\":\"m-cache\",\"component\":{\"Metric\":{\"label\":\"UI Cache\",\"value\":{\"path\":\"/stats/cacheMode\"}}}},{\"id\":\"quick-actions-card\",\"component\":{\"Card\":{\"child\":\"qa-col\"}}},{\"id\":\"qa-col\",\"component\":{\"Column\":{\"children\":{\"explicitList\":[\"qa-title\",\"qa-row\"]}}}},{\"id\":\"qa-title\",\"component\":{\"Text\":{\"usageHint\":\"h3\",\"text\":{\"literalString\":\"Quick Workspace Actions\"}}}},{\"id\":\"qa-row\",\"component\":{\"Row\":{\"children\":{\"explicitList\":[\"btn-wi\",\"btn-chats\",\"btn-proj\",\"btn-agents\",\"btn-kb\",\"btn-sch\",\"btn-ops\"]}}}},{\"id\":\"btn-wi\",\"component\":{\"Button\":{\"label\":\"Work Items\",\"primary\":true,\"action\":{\"name\":\"navigate\",\"context\":[{\"key\":\"view\",\"value\":{\"literalString\":\"work_items\"}}]}}}},{\"id\":\"btn-chats\",\"component\":{\"Button\":{\"label\":\"Chats\",\"action\":{\"name\":\"navigate\",\"context\":[{\"key\":\"view\",\"value\":{\"literalString\":\"chats\"}}]}}}},{\"id\":\"btn-proj\",\"component\":{\"Button\":{\"label\":\"Projects\",\"action\":{\"name\":\"navigate\",\"context\":[{\"key\":\"view\",\"value\":{\"literalString\":\"projects\"}}]}}}},{\"id\":\"btn-agents\",\"component\":{\"Button\":{\"label\":\"Agents\",\"action\":{\"name\":\"navigate\",\"context\":[{\"key\":\"view\",\"value\":{\"literalString\":\"agents\"}}]}}}},{\"id\":\"btn-kb\",\"component\":{\"Button\":{\"label\":\"Knowledge\",\"action\":{\"name\":\"navigate\",\"context\":[{\"key\":\"view\",\"value\":{\"literalString\":\"knowledge\"}}]}}}},{\"id\":\"btn-sch\",\"component\":{\"Button\":{\"label\":\"Schedules\",\"action\":{\"name\":\"navigate\",\"context\":[{\"key\":\"view\",\"value\":{\"literalString\":\"schedules\"}}]}}}},{\"id\":\"btn-ops\",\"component\":{\"Button\":{\"label\":\"Platform Ops\",\"action\":{\"name\":\"navigate\",\"context\":[{\"key\":\"view\",\"value\":{\"literalString\":\"ops\"}}]}}}}]}}\n{\"dataModelUpdate\":{\"surfaceId\":\"studio-client-app\",\"contents\":[{\"key\":\"stats\",\"valueMap\":[{\"key\":\"orgs\",\"valueString\":\"—\"},{\"key\":\"workItems\",\"valueString\":\"—\"},{\"key\":\"projects\",\"valueString\":\"—\"},{\"key\":\"schedules\",\"valueString\":\"—\"},{\"key\":\"cacheMode\",\"valueString\":\"KV + RAM\"}]}]}}\n{\"beginRendering\":{\"surfaceId\":\"studio-client-app\",\"root\":\"app-root\"}}","cacheKey":"f3093cf0473c4c5f5119140add5bb34d","resourceUri":"studio://ui/cache/f3093cf0473c4c5f5119140add5bb34d","preset":"studio_client","blueprint":{"source":"deterministic_seed","instructionId":"studio.ui.client.v1","version":0,"diffDigest":"seed-v1","publishedAt":null},"shell":null,"compilerVersion":"8","themePresets":{"antigravity-dark":{"label":"Antigravity Dark","baseMode":"dark","tokens":{"bg":"#0b0d12","surface":"#12151d","elev":"#181c27","elev2":"#202536","border":"#232838","text":"#e6e9f2","muted":"#8f98ad","accent":"#6366f1","ok":"#10b981","warn":"#f59e0b","err":"#f43f5e","radius":"10px"}},"antigravity-light":{"label":"Antigravity Light","baseMode":"light","tokens":{"bg":"#f6f7fb","surface":"#ffffff","elev":"#f0f2f7","elev2":"#e6e9f2","border":"#e2e6ef","text":"#121621","muted":"#5b6477","accent":"#4f46e5","ok":"#059669","warn":"#d97706","err":"#e11d48","radius":"10px"}},"emerald-ops":{"label":"Emerald Ops","baseMode":"dark","tokens":{"bg":"#07110e","surface":"#0d1a16","elev":"#12241f","elev2":"#183029","border":"#1f3a32","text":"#e6f4ef","muted":"#89aba0","accent":"#10b981","ok":"#34d399","warn":"#fbbf24","err":"#fb7185","radius":"8px"}},"high-contrast":{"label":"High Contrast","baseMode":"dark","tokens":{"bg":"#000000","surface":"#0a0a0a","elev":"#141414","elev2":"#1f1f1f","border":"#52525b","text":"#ffffff","muted":"#d4d4d8","accent":"#38bdf8","ok":"#4ade80","warn":"#facc15","err":"#fb7185","radius":"6px"}}},"apiOrigin":"https://studio-api.ai-kit.net"}</script>
+  <script type="application/json" id="studio-ui-bootstrap">{"protocol":"a2ui/0.8","mode":"client_app","title":"AI Kit Studio","surfaceId":"studio-client-app","payload":"{\"surfaceUpdate\":{\"surfaceId\":\"studio-client-app\",\"components\":[{\"id\":\"app-root\",\"component\":{\"Column\":{\"children\":{\"explicitList\":[\"hero-card\",\"metrics-row\",\"quick-actions-card\"]}}}},{\"id\":\"hero-card\",\"component\":{\"Card\":{\"child\":\"hero-col\"}}},{\"id\":\"hero-col\",\"component\":{\"Column\":{\"children\":{\"explicitList\":[\"hero-title\",\"hero-sub\"]}}}},{\"id\":\"hero-title\",\"component\":{\"Text\":{\"usageHint\":\"h2\",\"text\":{\"literalString\":\"AI Kit Studio · Server-Generated Client\"}}}},{\"id\":\"hero-sub\",\"component\":{\"Text\":{\"usageHint\":\"caption\",\"text\":{\"literalString\":\"Full Web-parity compact workspace generated from Backend MCP v2 (A2UI v0.8 + AGUL + Dynamic Ops UI + 2-tier KV/RAM cache).\"}}}},{\"id\":\"metrics-row\",\"component\":{\"Grid\":{\"children\":{\"explicitList\":[\"m-orgs\",\"m-items\",\"m-projects\",\"m-cache\"]}}}},{\"id\":\"m-orgs\",\"component\":{\"Metric\":{\"label\":\"Organizations\",\"value\":{\"path\":\"/stats/orgs\"}}}},{\"id\":\"m-items\",\"component\":{\"Metric\":{\"label\":\"Work Items\",\"value\":{\"path\":\"/stats/workItems\"}}}},{\"id\":\"m-projects\",\"component\":{\"Metric\":{\"label\":\"Projects\",\"value\":{\"path\":\"/stats/projects\"}}}},{\"id\":\"m-cache\",\"component\":{\"Metric\":{\"label\":\"UI Cache\",\"value\":{\"path\":\"/stats/cacheMode\"}}}},{\"id\":\"quick-actions-card\",\"component\":{\"Card\":{\"child\":\"qa-col\"}}},{\"id\":\"qa-col\",\"component\":{\"Column\":{\"children\":{\"explicitList\":[\"qa-title\",\"qa-row\"]}}}},{\"id\":\"qa-title\",\"component\":{\"Text\":{\"usageHint\":\"h3\",\"text\":{\"literalString\":\"Quick Workspace Actions\"}}}},{\"id\":\"qa-row\",\"component\":{\"Row\":{\"children\":{\"explicitList\":[\"btn-wi\",\"btn-chats\",\"btn-proj\",\"btn-agents\",\"btn-kb\",\"btn-sch\",\"btn-ops\"]}}}},{\"id\":\"btn-wi\",\"component\":{\"Button\":{\"label\":\"Work Items\",\"primary\":true,\"action\":{\"name\":\"navigate\",\"context\":[{\"key\":\"view\",\"value\":{\"literalString\":\"work_items\"}}]}}}},{\"id\":\"btn-chats\",\"component\":{\"Button\":{\"label\":\"Chats\",\"action\":{\"name\":\"navigate\",\"context\":[{\"key\":\"view\",\"value\":{\"literalString\":\"chats\"}}]}}}},{\"id\":\"btn-proj\",\"component\":{\"Button\":{\"label\":\"Projects\",\"action\":{\"name\":\"navigate\",\"context\":[{\"key\":\"view\",\"value\":{\"literalString\":\"projects\"}}]}}}},{\"id\":\"btn-agents\",\"component\":{\"Button\":{\"label\":\"Agents\",\"action\":{\"name\":\"navigate\",\"context\":[{\"key\":\"view\",\"value\":{\"literalString\":\"agents\"}}]}}}},{\"id\":\"btn-kb\",\"component\":{\"Button\":{\"label\":\"Knowledge\",\"action\":{\"name\":\"navigate\",\"context\":[{\"key\":\"view\",\"value\":{\"literalString\":\"knowledge\"}}]}}}},{\"id\":\"btn-sch\",\"component\":{\"Button\":{\"label\":\"Schedules\",\"action\":{\"name\":\"navigate\",\"context\":[{\"key\":\"view\",\"value\":{\"literalString\":\"schedules\"}}]}}}},{\"id\":\"btn-ops\",\"component\":{\"Button\":{\"label\":\"Platform Ops\",\"action\":{\"name\":\"navigate\",\"context\":[{\"key\":\"view\",\"value\":{\"literalString\":\"ops\"}}]}}}}]}}\n{\"dataModelUpdate\":{\"surfaceId\":\"studio-client-app\",\"contents\":[{\"key\":\"stats\",\"valueMap\":[{\"key\":\"orgs\",\"valueString\":\"—\"},{\"key\":\"workItems\",\"valueString\":\"—\"},{\"key\":\"projects\",\"valueString\":\"—\"},{\"key\":\"schedules\",\"valueString\":\"—\"},{\"key\":\"cacheMode\",\"valueString\":\"KV + RAM\"}]}]}}\n{\"beginRendering\":{\"surfaceId\":\"studio-client-app\",\"root\":\"app-root\"}}","cacheKey":"36fe731bcf28f75d4fca16a02341101b","resourceUri":"studio://ui/cache/36fe731bcf28f75d4fca16a02341101b","preset":"studio_client","blueprint":{"source":"deterministic_seed","instructionId":"studio.ui.client.v1","version":0,"diffDigest":"seed-v1","publishedAt":null},"shell":null,"compilerVersion":"9","themePresets":{"antigravity-dark":{"label":"Antigravity Dark","baseMode":"dark","tokens":{"bg":"#0b0d12","surface":"#12151d","elev":"#181c27","elev2":"#202536","border":"#232838","text":"#e6e9f2","muted":"#8f98ad","accent":"#6366f1","ok":"#10b981","warn":"#f59e0b","err":"#f43f5e","radius":"10px"}},"antigravity-light":{"label":"Antigravity Light","baseMode":"light","tokens":{"bg":"#f6f7fb","surface":"#ffffff","elev":"#f0f2f7","elev2":"#e6e9f2","border":"#e2e6ef","text":"#121621","muted":"#5b6477","accent":"#4f46e5","ok":"#059669","warn":"#d97706","err":"#e11d48","radius":"10px"}},"emerald-ops":{"label":"Emerald Ops","baseMode":"dark","tokens":{"bg":"#07110e","surface":"#0d1a16","elev":"#12241f","elev2":"#183029","border":"#1f3a32","text":"#e6f4ef","muted":"#89aba0","accent":"#10b981","ok":"#34d399","warn":"#fbbf24","err":"#fb7185","radius":"8px"}},"high-contrast":{"label":"High Contrast","baseMode":"dark","tokens":{"bg":"#000000","surface":"#0a0a0a","elev":"#141414","elev2":"#1f1f1f","border":"#52525b","text":"#ffffff","muted":"#d4d4d8","accent":"#38bdf8","ok":"#4ade80","warn":"#facc15","err":"#fb7185","radius":"6px"}}},"apiOrigin":"https://studio-api.ai-kit.net"}</script>
   <script>(function(){
 "use strict";
 const bootEl = document.getElementById("studio-ui-bootstrap");
@@ -132,7 +132,7 @@ return "Seed v" + (bp.version || 0);
 };
 function initialDataState() {
 return {
-orgs: [], workItems: [], projects: [], schedules: [], tools: [],
+orgs: [], workItems: [], projects: [], projectsTotal: null, schedules: [], tools: [],
 chats: [], chatsLoaded: false, selectedChat: null, chatMessages: [], notifications: [],
 agents: [], agentsLoaded: false, currentAgent: null, skills: [], characteristics: [], memories: [],
 kbs: [], kbsLoaded: false, selectedKb: null, kbDatasets: [], kbSearchResults: [], kbSelectedDataset: null, kbDatasetVersions: [],
@@ -152,7 +152,7 @@ return {
 showNewWi: false, newWiProject: "", newWiAgent: "", newWiSeverity: "S2", newWiTitle: "", newWiSummary: "", newWiAutoStart: true,
 wiSearch: "", wiAnswer: "", wiStartPrompt: "",
 showNotifs: false, showNewChat: false, newChatTitle: "", newChatProject: "", newChatInit: "", chatSearch: "", chatDraft: "",
-showNewProj: false, newProjOrg: "", newProjTitle: "", newProjDesc: "", projSearch: "", projTab: "agents", projKbQuery: "",
+showNewProj: false, newProjOrg: "", newProjTitle: "", newProjDesc: "", projSearch: "", projRoleFilter: "all", projOrgFilter: "all", projTab: "agents", projKbQuery: "",
 agentTab: "list", agentSearch: "", memQuery: "",
 showNewKb: false, newKbName: "", kbQuery: "", kbDocName: "", kbDocContent: "",
 showNewSch: false, newSchTitle: "", newSchFreq: "daily", newSchTime: "09:00", newSchDay: 1, newSchPrompt: "",
@@ -193,7 +193,13 @@ endpoint: BOOT.apiOrigin ? BOOT.apiOrigin + "/mcp/v2" : "https://studio-api.ai-k
 token: "",
 connected: false,
 loading: false,
+loadingCount: 0,
+loadingLabel: "",
+projectDetailReqId: 0,
+projectDetailAbortCtrl: null,
 authPending: false,
+authReqId: 0,
+authAbortCtrl: null,
 verifyUrl: "",
 pollTimer: null,
 showFeedback: false,
@@ -214,6 +220,11 @@ workItemFilter: "all",
 toolQuery: "",
 studioSpecText: BOOT.payload || "",
 studioProtocol: BOOT.protocol || "a2ui/0.8",
+studioDrafts: Object.assign(safeDict(), {
+"a2ui/0.8": BOOT.protocol === "a2ui/0.8" ? (BOOT.payload || "") : "",
+"agul-app/1": BOOT.protocol === "agul-app/1" ? (BOOT.payload || "") : ""
+}),
+studioLocalLint: null,
 ui: initialUiState()
 };
 const el = (tag, cls, text) => {
@@ -327,11 +338,27 @@ return u.toString();
 return "";
 }
 }
+function beginLoad(label) {
+state.loadingCount += 1;
+state.loading = true;
+state.loadingLabel = label || "Working...";
+}
+function endLoad() {
+state.loadingCount = Math.max(0, state.loadingCount - 1);
+if (state.loadingCount === 0) {
+state.loading = false;
+state.loadingLabel = "";
+}
+}
 function cancelOneClickSignIn() {
+state.authReqId += 1;
+if (state.authAbortCtrl) { try { state.authAbortCtrl.abort(); } catch {} state.authAbortCtrl = null; }
 if (state.pollTimer) { clearTimeout(state.pollTimer); state.pollTimer = null; }
 state.authPending = false;
 state.verifyUrl = "";
+state.loadingCount = 0;
 state.loading = false;
+state.loadingLabel = "";
 state.status = "Sign-in cancelled";
 render();
 }
@@ -341,40 +368,88 @@ const safeUrl = validateVerifyUrl(state.verifyUrl, apiOriginFromEndpoint());
 if (safeUrl) window.open(safeUrl, "_blank", "noopener,noreferrer");
 return;
 }
-state.loading = true; state.authPending = true; state.error = ""; state.verifyUrl = "";
+const myReqId = ++state.authReqId;
+const isCurrentAuth = () => state.authPending && state.authReqId === myReqId;
+state.authPending = true; state.error = ""; state.verifyUrl = "";
+beginLoad("Starting 1-click Studio approval...");
 state.status = "Starting 1-click Studio approval...";
 render();
+let loadingEnded = false;
+const finishStartLoad = () => { if (!loadingEnded) { loadingEnded = true; endLoad(); } };
 try {
 const origin = apiOriginFromEndpoint();
 const pkce = await createPkcePair();
-const startRes = await fetch(origin + "/oauth/cloud/start", {
-method: "POST",
-headers: { "Content-Type": "application/json" },
-body: JSON.stringify({
+if (!isCurrentAuth()) { finishStartLoad(); return; }
+const startPayload = JSON.stringify({
 code_challenge: pkce.challenge,
 code_challenge_method: "S256",
 client_name: BOOT.title || "AI Kit Studio HTML5 Client",
 scope: "mcp",
 resource: state.endpoint
-})
 });
-const startBody = await startRes.json().catch(() => ({}));
-if (!startRes.ok || !startBody.device_code || !startBody.verification_uri) {
-throw new Error(startBody.error_description || startBody.error || ("HTTP " + startRes.status));
+const retryDelays = [650, 1500];
+let startRes = null;
+let startBody = {};
+for (let attempt = 0; attempt <= retryDelays.length; attempt += 1) {
+if (!isCurrentAuth()) { finishStartLoad(); return; }
+const reqCtrl = typeof AbortController !== "undefined" ? new AbortController() : null;
+state.authAbortCtrl = reqCtrl;
+let reqTimer = null;
+if (reqCtrl) reqTimer = setTimeout(() => { try { reqCtrl.abort(); } catch {} }, 12000);
+try {
+startRes = await fetch(origin + "/oauth/cloud/start", {
+method: "POST",
+headers: { "Content-Type": "application/json" },
+body: startPayload,
+signal: reqCtrl ? reqCtrl.signal : undefined
+});
+startBody = await startRes.json().catch(() => ({}));
+} catch (netErr) {
+if (reqTimer) clearTimeout(reqTimer);
+if (state.authAbortCtrl === reqCtrl) state.authAbortCtrl = null;
+if (!isCurrentAuth()) { finishStartLoad(); return; }
+if (attempt < retryDelays.length) {
+state.status = "Studio OAuth gate warming up — retrying (" + (attempt + 1) + "/" + retryDelays.length + ")...";
+state.loadingLabel = state.status;
+render();
+await new Promise(r => setTimeout(r, retryDelays[attempt]));
+continue;
+}
+throw netErr;
+}
+if (reqTimer) clearTimeout(reqTimer);
+if (state.authAbortCtrl === reqCtrl) state.authAbortCtrl = null;
+if (!isCurrentAuth()) { finishStartLoad(); return; }
+const transientUnavailable = startRes.status === 503 || startBody.error === "temporarily_unavailable";
+if (transientUnavailable && attempt < retryDelays.length) {
+state.status = "Studio OAuth gate warming up — retrying (" + (attempt + 1) + "/" + retryDelays.length + ")...";
+state.loadingLabel = state.status;
+render();
+await new Promise(r => setTimeout(r, retryDelays[attempt]));
+continue;
+}
+break;
+}
+if (!isCurrentAuth()) { finishStartLoad(); return; }
+if (!startRes || !startRes.ok || !startBody.device_code || !startBody.verification_uri) {
+if ((startRes && startRes.status === 503) || startBody.error === "temporarily_unavailable") {
+throw new Error("Studio sign-in gate was temporarily busy (cold start or rate limit) after retries. Wait a few seconds and click 'Sign in with Studio' again.");
+}
+throw new Error(startBody.error_description || startBody.error || ("HTTP " + (startRes ? startRes.status : "network")));
 }
 const verifiedUri = validateVerifyUrl(startBody.verification_uri, origin);
 if (!verifiedUri) throw new Error("Refused untrusted OAuth verification_uri from server.");
 state.verifyUrl = verifiedUri;
-state.loading = false;
+finishStartLoad();
 state.status = "Approve 1-click in the opened Studio tab — connecting automatically...";
 render();
 try { window.open(verifiedUri, "_blank", "noopener,noreferrer"); } catch {}
 const intervalMs = Math.max(2000, (Number(startBody.interval) || 3) * 1000);
 const deadline = Date.now() + Math.max(60000, (Number(startBody.expires_in) || 300) * 1000);
 const pollOnce = async () => {
-if (!state.authPending) return;
+if (!isCurrentAuth()) return;
 if (Date.now() > deadline) {
-state.authPending = false; state.verifyUrl = "";
+state.authPending = false; state.verifyUrl = ""; state.pollTimer = null;
 state.error = "Approval link expired. Click 'Sign in with Studio' to try again.";
 render();
 return;
@@ -385,7 +460,9 @@ method: "POST",
 headers: { "Content-Type": "application/json" },
 body: JSON.stringify({ device_code: startBody.device_code, code_verifier: pkce.verifier })
 });
+if (!isCurrentAuth()) return;
 const pollBody = await pollRes.json().catch(() => ({}));
+if (!isCurrentAuth()) return;
 if (pollRes.ok && pollBody.access_token) {
 const accessTok = pollBody.access_token;
 state.authPending = false;
@@ -411,6 +488,7 @@ return;
 }
 throw new Error(pollBody.error_description || pollBody.error || "Sign-in declined");
 } catch (err) {
+if (!isCurrentAuth()) return;
 state.authPending = false; state.verifyUrl = ""; state.pollTimer = null;
 state.error = err.message || String(err);
 state.status = "Sign-in failed";
@@ -419,7 +497,9 @@ render();
 };
 state.pollTimer = setTimeout(pollOnce, intervalMs);
 } catch (err) {
-state.authPending = false; state.loading = false;
+finishStartLoad();
+if (state.authReqId !== myReqId) return;
+state.authPending = false;
 state.error = err.message || String(err);
 state.status = "Could not start 1-click sign-in";
 render();
@@ -532,6 +612,11 @@ return base;
 function signOut() {
 cancelOneClickSignIn();
 writeWindowBinding("");
+if (state.projectDetailAbortCtrl) { try { state.projectDetailAbortCtrl.abort(); } catch {} state.projectDetailAbortCtrl = null; }
+state.projectDetailReqId += 1;
+state.loadingCount = 0;
+state.loading = false;
+state.loadingLabel = "";
 state.token = "";
 state.connected = false;
 state.activeProfileId = "";
@@ -975,12 +1060,28 @@ box.appendChild(kRow);
 }
 return box;
 }
-async function mcpRpc(method, params) {
+async function mcpRpc(method, params, opts) {
 if (!state.token.trim()) {
 startOneClickSignIn();
 throw new Error("Opening 1-click Studio approval in browser...");
 }
 const t0 = performance.now();
+const timeoutMs = (opts && Number(opts.timeoutMs)) || 15000;
+const extSignal = opts && opts.signal ? opts.signal : null;
+const ctrl = typeof AbortController !== "undefined" ? new AbortController() : null;
+let timedOut = false;
+let timer = null;
+const onExtAbort = () => { if (ctrl) { try { ctrl.abort(); } catch {} } };
+if (extSignal) {
+if (extSignal.aborted) onExtAbort();
+else extSignal.addEventListener("abort", onExtAbort, { once: true });
+}
+if (ctrl && timeoutMs > 0) {
+timer = setTimeout(() => { timedOut = true; try { ctrl.abort(); } catch {} }, timeoutMs);
+}
+let json;
+let ms = 0;
+try {
 const res = await fetch(state.endpoint, {
 method: "POST",
 headers: {
@@ -988,12 +1089,12 @@ headers: {
 "Accept": "application/json, text/event-stream",
 "Authorization": "Bearer " + state.token.trim()
 },
-body: JSON.stringify({ jsonrpc: "2.0", id: state.rpcId++, method, params })
+body: JSON.stringify({ jsonrpc: "2.0", id: state.rpcId++, method, params }),
+signal: ctrl ? ctrl.signal : undefined
 });
-const ms = Math.round(performance.now() - t0);
+ms = Math.round(performance.now() - t0);
 if (!res.ok) throw new Error("HTTP " + res.status + " from " + state.endpoint);
 const ct = res.headers.get("content-type") || "";
-let json;
 if (ct.includes("text/event-stream")) {
 const raw = await res.text();
 const dataLine = raw.split(/\r?\n/).find(l => l.startsWith("data:"));
@@ -1002,14 +1103,24 @@ json = JSON.parse(dataLine.slice(5).trim());
 } else {
 json = await res.json();
 }
+ms = Math.round(performance.now() - t0);
+} catch (err) {
+if (err && err.name === "AbortError") {
+throw new Error(timedOut ? ("MCP request timed out after " + Math.round(timeoutMs / 1000) + "s") : "Request cancelled");
+}
+throw err;
+} finally {
+if (timer) clearTimeout(timer);
+if (extSignal) { try { extSignal.removeEventListener("abort", onExtAbort); } catch {} }
+}
 if (json.error) throw new Error(json.error.message || "MCP RPC error");
 return { result: json.result, ms };
 }
-async function mcpExecute(tool, args) {
+async function mcpExecute(tool, args, opts) {
 const { result, ms } = await mcpRpc("tools/call", {
 name: "studio_execute",
 arguments: { tool, arguments: args || {} }
-});
+}, opts);
 if (result && result.isError) {
 throw new Error((result.content && result.content[0] && result.content[0].text) || "Tool error");
 }
@@ -1042,7 +1153,7 @@ if (sid && state.surfaces[sid] && state.connected) {
 state.surfaces[sid].dataModel.stats = {
 orgs: String(state.data.orgs.length),
 workItems: String(state.data.workItems.length),
-projects: String(state.data.projects.length),
+projects: String(state.data.projectsTotal ?? state.data.projects.length),
 schedules: String(state.data.schedules.length),
 cacheMode: "KV + RAM (" + state.ramCache.size + ")"
 };
@@ -1057,6 +1168,7 @@ if (sc.protocol === "a2ui/0.8" && sc.payload) {
 ingestA2uiJsonl(sc.payload);
 syncSurfaceStats();
 state.studioSpecText = sc.payload;
+state.studioDrafts["a2ui/0.8"] = sc.payload;
 }
 state.pendingBlueprint = null;
 state.status = "Applied live UI update · " + formatBlueprintTag(state.blueprint);
@@ -1064,7 +1176,7 @@ showToast("Applied " + formatBlueprintTag(state.blueprint) + " live (0 reload)")
 }
 async function refreshOpsBlueprint() {
 if (!state.connected) { startOneClickSignIn(); return; }
-state.loading = true; state.error = ""; state.status = "Checking latest published Ops UI blueprint..."; render();
+beginLoad("Checking latest published Ops UI blueprint..."); state.error = ""; state.status = "Checking latest published Ops UI blueprint..."; render();
 try {
 const sc = await mcpRenderUi({ preset: "studio_client", mode: "client_app", format: "json", bypassCache: true });
 if (sc.compilerVersion && BOOT.compilerVersion && String(sc.compilerVersion) !== String(BOOT.compilerVersion)) {
@@ -1075,12 +1187,13 @@ if (sc.protocol === "a2ui/0.8" && sc.payload) {
 ingestA2uiJsonl(sc.payload);
 syncSurfaceStats();
 state.studioSpecText = sc.payload;
+state.studioDrafts["a2ui/0.8"] = sc.payload;
 }
 state.pendingBlueprint = null;
 state.status = "UI synced · " + formatBlueprintTag(state.blueprint) + " (" + (sc.cache?.key || "").slice(0, 8) + ")";
 showToast("Synced " + formatBlueprintTag(state.blueprint));
 } catch (err) { state.error = err.message || String(err); }
-finally { state.loading = false; render(); }
+finally { endLoad(); render(); }
 }
 async function resolveFeedbackAgentId(projectId) {
 const pid = String(projectId || "");
@@ -1099,7 +1212,7 @@ async function submitUiFeedback() {
 const note = state.feedbackText.trim();
 if (!note) return;
 if (!state.connected) { startOneClickSignIn(); return; }
-state.loading = true; state.error = ""; state.feedbackNotice = ""; render();
+beginLoad("Sending UX feedback..."); state.error = ""; state.feedbackNotice = ""; render();
 try {
 const firstProject = state.data.projects[0];
 const projectId = firstProject && (firstProject.publicId || firstProject.id);
@@ -1125,7 +1238,7 @@ state.feedbackText = "";
 state.feedbackNotice = "Sent to Agent Admin Ops queue for next studio.ui.client.v1 optimization.";
 state.status = "UI feedback recorded for Admin Ops";
 } catch (err) { state.error = "Feedback error: " + (err.message || String(err)); }
-finally { state.loading = false; render(); }
+finally { endLoad(); render(); }
 }
 function extractArray(parsed, keys) {
 if (Array.isArray(parsed)) return parsed;
@@ -1135,12 +1248,12 @@ for (const k of keys) if (Array.isArray(parsed[k])) return parsed[k];
 return [];
 }
 async function refreshAllData() {
-state.loading = true; state.error = ""; state.status = "Syncing live Studio data via MCP v2..."; render();
+beginLoad("Syncing live Studio data via MCP v2..."); state.error = ""; state.status = "Syncing live Studio data via MCP v2..."; render();
 try {
 const [orgsRes, wiRes, projRes, schRes, uiCheckRes] = await Promise.allSettled([
 mcpExecute("get_organizations", {}),
 mcpExecute("get_work_items", { query: { limit: 25, view: "compact" } }),
-mcpExecute("get_projects", { query: { limit: 25 } }),
+mcpExecute("get_projects", { query: { limit: 50, filter: "all" } }),
 mcpExecute("get_schedules_list", {}),
 mcpRpc("tools/call", {
 name: "studio_render_ui",
@@ -1150,6 +1263,8 @@ arguments: { preset: "studio_client", mode: "client_app", format: "json" }
 state.data.orgs = orgsRes.status === "fulfilled" ? extractArray(orgsRes.value.parsed, ["organizations", "items", "data"]) : [];
 state.data.workItems = wiRes.status === "fulfilled" ? extractArray(wiRes.value.parsed, ["workItems", "items", "data"]) : [];
 state.data.projects = projRes.status === "fulfilled" ? extractArray(projRes.value.parsed, ["projects", "items", "data"]) : [];
+const projPag = projRes.status === "fulfilled" && projRes.value.parsed && projRes.value.parsed.pagination ? projRes.value.parsed.pagination : null;
+state.data.projectsTotal = projPag && typeof projPag.total === "number" ? projPag.total : state.data.projects.length;
 state.data.schedules = schRes.status === "fulfilled" ? extractArray(schRes.value.parsed, ["schedules", "items", "data"]) : [];
 if (uiCheckRes.status === "fulfilled" && uiCheckRes.value.result && !uiCheckRes.value.result.isError) {
 const sc = uiCheckRes.value.result.structuredContent;
@@ -1166,9 +1281,12 @@ projRes.status === "rejected" ? "projects" : "",
 schRes.status === "rejected" ? "schedules" : ""
 ].filter(Boolean);
 if (failed.length) state.error = "Partial sync issue (" + failed.join(", ") + ")";
-state.status = "Connected · " + state.data.orgs.length + " orgs · " + state.data.workItems.length + " work items · " + state.data.projects.length + " projects · " + state.data.schedules.length + " schedules";
+const projCountStr = state.data.projectsTotal && state.data.projectsTotal > state.data.projects.length
+? state.data.projects.length + "/" + state.data.projectsTotal
+: String(state.data.projects.length);
+state.status = "Connected · " + state.data.orgs.length + " orgs · " + state.data.workItems.length + " work items · " + projCountStr + " projects · " + state.data.schedules.length + " schedules";
 } catch (err) { state.error = err.message || String(err); }
-finally { state.loading = false; render(); }
+finally { endLoad(); render(); }
 }
 const MAX_RENDER_DEPTH = 32;
 function renderA2uiNode(surface, compId, visited, depth) {
@@ -1758,32 +1876,69 @@ return list;
 async function openProjectDetail(project) {
 const pid = project.publicId;
 if (!pid) return;
-state.loading = true; state.error = ""; state.data.selectedProject = project; render();
-try {
-const [agRes, chRes, rpRes, cfRes, ghRes] = await Promise.allSettled([
-mcpExecute("get_projects_publicid_agents", { publicId: pid }),
-mcpExecute("get_projects_publicid_chats", { publicId: pid }),
-mcpExecute("get_projects_publicid_repositories", { publicId: pid }),
-mcpExecute("get_projects_publicid_cloudflare", { publicId: pid }),
-mcpExecute("get_work_items_github_sync", { query: { project: pid } })
-]);
-state.data.projectDetail = {
-agents: agRes.status === "fulfilled" ? extractArray(agRes.value.parsed, ["agents", "items", "data"]) : [],
-chats: chRes.status === "fulfilled" ? extractArray(chRes.value.parsed, ["chats", "sessions", "items", "data"]) : [],
-repos: rpRes.status === "fulfilled" ? extractArray(rpRes.value.parsed, ["repositories", "repos", "items", "data"]) : [],
-cloudflare: cfRes.status === "fulfilled" ? extractArray(cfRes.value.parsed, ["bindings", "accounts", "items", "data"]) : [],
-githubSync: ghRes.status === "fulfilled" ? ghRes.value.parsed : null,
-kbResults: []
+if (state.projectDetailAbortCtrl) { try { state.projectDetailAbortCtrl.abort(); } catch {} }
+const abortCtrl = typeof AbortController !== "undefined" ? new AbortController() : null;
+state.projectDetailAbortCtrl = abortCtrl;
+const reqId = ++state.projectDetailReqId;
+state.error = "";
+state.data.selectedProject = project;
+const detail = {
+agents: [], chats: [], repos: [], cloudflare: [], githubSync: null, kbResults: [],
+pending: { agents: true, chats: true, repos: true, cf: true, gh: true },
+errors: { agents: "", chats: "", repos: "", cf: "", gh: "" }
 };
-state.data.projectAgentsList[pid] = state.data.projectDetail.agents;
-} catch (e) { state.error = e.message; }
-finally { state.loading = false; render(); }
+state.data.projectDetail = detail;
+beginLoad("Loading " + (project.title || pid) + "...");
+render();
+const isCurrent = () => state.projectDetailReqId === reqId && state.data.projectDetail === detail;
+const reqOpts = { timeoutMs: 12000, signal: abortCtrl ? abortCtrl.signal : undefined };
+const loadSlice = (key, promise, onOk) => promise
+.then(res => { if (isCurrent()) onOk(res); })
+.catch(err => { if (isCurrent()) detail.errors[key] = (err && err.message) || "Failed to load"; })
+.finally(() => {
+if (isCurrent()) {
+detail.pending[key] = false;
+render();
+}
+});
+try {
+await Promise.allSettled([
+loadSlice("agents", mcpExecute("get_projects_publicid_agents", { publicId: pid }, reqOpts), res => {
+detail.agents = extractArray(res.parsed, ["agents", "items", "data"]);
+state.data.projectAgentsList[pid] = detail.agents;
+}),
+loadSlice("chats", mcpExecute("get_projects_publicid_chats", { publicId: pid }, reqOpts), res => {
+detail.chats = extractArray(res.parsed, ["chats", "sessions", "items", "data"]);
+}),
+loadSlice("repos", mcpExecute("get_projects_publicid_repositories", { publicId: pid }, reqOpts), res => {
+detail.repos = extractArray(res.parsed, ["repositories", "repos", "items", "data"]);
+}),
+loadSlice("cf", mcpExecute("get_projects_publicid_cloudflare", { publicId: pid }, reqOpts), res => {
+detail.cloudflare = extractArray(res.parsed, ["bindings", "accounts", "items", "data"]);
+}),
+loadSlice("gh", mcpExecute("get_work_items_github_sync", { query: { project: pid } }, reqOpts), res => {
+detail.githubSync = res.parsed;
+})
+]);
+} catch (e) { if (isCurrent()) state.error = e.message; }
+finally {
+if (state.projectDetailAbortCtrl === abortCtrl) state.projectDetailAbortCtrl = null;
+endLoad();
+render();
+}
 }
 function renderProjectsView() {
 const wrap = el("div", "col");
 if (!state.connected) return renderNeedAuth("Projects");
+const orgNameById = safeDict();
+for (const o of state.data.orgs) {
+if (o && o.id !== undefined && o.id !== null) orgNameById[String(o.id)] = o.name || o.slug || ("Org #" + o.id);
+}
+const totalLabel = state.data.projectsTotal && state.data.projectsTotal > state.data.projects.length
+? state.data.projects.length + " of " + state.data.projectsTotal
+: String(state.data.projects.length);
 const hdr = el("div", "row");
-hdr.appendChild(el("div", "h2", "Projects (" + state.data.projects.length + ")"));
+hdr.appendChild(el("div", "h2", "Projects (" + totalLabel + ")"));
 hdr.appendChild(el("div", "spacer"));
 const bNew = el("button", state.ui.showNewProj ? "btn primary" : "btn", state.ui.showNewProj ? "Close" : "+ New Project");
 bNew.addEventListener("click", () => { state.ui.showNewProj = !state.ui.showNewProj; render(); });
@@ -1810,14 +1965,15 @@ fc.appendChild(renderField("Description", dInp));
 const bGo = el("button", "btn primary", "Create Project");
 bGo.addEventListener("click", async () => {
 if (!state.ui.newProjTitle.trim() || !state.ui.newProjOrg) { state.error = "Title and org required."; render(); return; }
-state.loading = true; state.error = ""; render();
+beginLoad("Creating project..."); state.error = ""; render();
 try {
 await mcpExecute("post_projects", {
 body: { title: state.ui.newProjTitle.trim(), organizationId: Number(state.ui.newProjOrg), description: state.ui.newProjDesc.trim() || undefined }
 });
 state.ui.newProjTitle = ""; state.ui.newProjDesc = ""; state.ui.showNewProj = false;
 await refreshAllData();
-} catch (e) { state.error = e.message; state.loading = false; render(); }
+} catch (e) { state.error = e.message; }
+finally { endLoad(); render(); }
 });
 fc.appendChild(bGo);
 wrap.appendChild(fc);
@@ -1827,17 +1983,55 @@ const lCol = el("div", "col");
 const qInp = el("input", "input"); qInp.id = "proj-search"; qInp.placeholder = "Search projects..."; qInp.value = state.ui.projSearch;
 qInp.addEventListener("input", () => { state.ui.projSearch = qInp.value; render(); });
 lCol.appendChild(qInp);
+const filterRow = el("div", "row");
+for (const [rk, rlbl] of [["all", "All Roles"], ["owner", "Owner"], ["editor", "Editor"], ["viewer", "Viewer"]]) {
+const rb = el("button", state.ui.projRoleFilter === rk ? "btn sm primary" : "btn sm", rlbl);
+rb.addEventListener("click", () => { state.ui.projRoleFilter = rk; render(); });
+filterRow.appendChild(rb);
+}
+if (state.data.orgs.length > 1) {
+const orgSel = el("select", "select");
+orgSel.style.width = "auto";
+orgSel.style.flex = "1";
+const allOpt = el("option", "", "All orgs (" + state.data.orgs.length + ")");
+allOpt.value = "all";
+if (state.ui.projOrgFilter === "all") allOpt.selected = true;
+orgSel.appendChild(allOpt);
+for (const o of state.data.orgs) {
+const oid = String(o.id);
+const opt = el("option", "", o.name || o.slug || ("Org #" + oid));
+opt.value = oid;
+if (state.ui.projOrgFilter === oid) opt.selected = true;
+orgSel.appendChild(opt);
+}
+orgSel.addEventListener("change", () => { state.ui.projOrgFilter = orgSel.value; render(); });
+filterRow.appendChild(orgSel);
+} else if (state.ui.projOrgFilter !== "all") {
+state.ui.projOrgFilter = "all";
+}
+lCol.appendChild(filterRow);
 const pq = state.ui.projSearch.trim().toLowerCase();
-for (const p of state.data.projects.filter(x => !pq || String(x.title || "").toLowerCase().includes(pq))) {
+const filteredProjects = state.data.projects.filter(x => {
+if (pq && !String(x.title || "").toLowerCase().includes(pq)) return false;
+if (state.ui.projRoleFilter !== "all" && String(x.userRole || "").toLowerCase() !== state.ui.projRoleFilter) return false;
+if (state.ui.projOrgFilter !== "all" && String(x.organizationId ?? "") !== state.ui.projOrgFilter) return false;
+return true;
+});
+for (const p of filteredProjects) {
 const isSel = state.data.selectedProject && state.data.selectedProject.publicId === p.publicId;
 const c = el("div", isSel ? "card clickable selected" : "card clickable");
 const top = el("div", "row");
 top.appendChild(el("div", "h3", p.title || p.publicId));
-if (p.userRole) top.appendChild(el("span", "badge muted", p.userRole));
+if (p.userRole) top.appendChild(el("span", p.userRole === "owner" ? "badge" : "badge muted", p.userRole));
+const oName = p.organizationId !== undefined && p.organizationId !== null ? orgNameById[String(p.organizationId)] : "";
+if (oName) top.appendChild(el("span", "badge muted", oName));
 c.appendChild(top);
 c.appendChild(el("div", "caption", String(p.description || p.publicId || "").slice(0, 120)));
 c.addEventListener("click", () => openProjectDetail(p));
 lCol.appendChild(c);
+}
+if (!filteredProjects.length) {
+lCol.appendChild(el("div", "callout", "No projects match the current filter."));
 }
 split.appendChild(lCol);
 const rCol = el("div", "col");
@@ -1849,22 +2043,32 @@ rCol.appendChild(el("div", "card", "Select a project on the left to inspect its 
 const card = el("div", "card");
 card.appendChild(el("div", "h2", sp.title || sp.publicId));
 if (sp.description) card.appendChild(el("div", "caption", String(sp.description).slice(0, 320)));
+const pend = pd.pending || {};
+const errs = pd.errors || {};
 const tabs = el("div", "tabs");
-for (const [tid, tlbl] of [["agents", "Agents (" + pd.agents.length + ")"], ["chats", "Chats (" + pd.chats.length + ")"], ["repos", "Repos (" + pd.repos.length + ")"], ["kb", "KB Search"], ["cf", "Cloudflare (" + pd.cloudflare.length + ")"]]) {
+for (const [tid, tlbl] of [
+["agents", "Agents (" + (pend.agents ? "…" : pd.agents.length) + ")"],
+["chats", "Chats (" + (pend.chats ? "…" : pd.chats.length) + ")"],
+["repos", "Repos (" + (pend.repos ? "…" : pd.repos.length) + ")"],
+["kb", "KB Search"],
+["cf", "Cloudflare (" + (pend.cf ? "…" : pd.cloudflare.length) + ")"]
+]) {
 const b = el("button", state.ui.projTab === tid ? "btn sm primary" : "btn sm", tlbl);
 b.addEventListener("click", () => { state.ui.projTab = tid; render(); });
 tabs.appendChild(b);
 }
 card.appendChild(tabs);
 if (state.ui.projTab === "agents") {
+if (errs.agents) card.appendChild(el("div", "callout warn", "Could not load agents: " + errs.agents));
 for (const a of pd.agents) {
 const r = el("div", "row");
 r.appendChild(el("span", a.role === "primary" ? "badge ok" : "badge muted", a.role || "agent"));
 r.appendChild(el("span", "", (a.agent && a.agent.agentName) || a.agentId));
 card.appendChild(r);
 }
-if (!pd.agents.length) card.appendChild(el("div", "caption", "No agents assigned."));
+if (!pd.agents.length && !errs.agents) card.appendChild(el("div", "caption", pend.agents ? "Loading agents..." : "No agents assigned."));
 } else if (state.ui.projTab === "chats") {
+if (errs.chats) card.appendChild(el("div", "callout warn", "Could not load chats: " + errs.chats));
 for (const ch of pd.chats.slice(0, 20)) {
 const r = el("div", "row");
 r.appendChild(el("span", "", ch.title || ch.sessionId || ch.id));
@@ -1874,8 +2078,9 @@ b.addEventListener("click", async () => { state.activeView = "chats"; await open
 r.appendChild(b);
 card.appendChild(r);
 }
-if (!pd.chats.length) card.appendChild(el("div", "caption", "No project chats yet."));
+if (!pd.chats.length && !errs.chats) card.appendChild(el("div", "caption", pend.chats ? "Loading project chats..." : "No project chats yet."));
 } else if (state.ui.projTab === "repos") {
+if (errs.repos) card.appendChild(el("div", "callout warn", "Could not load repositories: " + errs.repos));
 if (pd.githubSync) {
 const sr = el("div", "row");
 const enabled = Boolean(pd.githubSync.enabled ?? pd.githubSync.githubSyncEnabled ?? true);
@@ -1892,7 +2097,7 @@ for (const rp of pd.repos) {
 const repoLabel = rp.fullName || (rp.owner && rp.repo ? rp.owner + "/" + rp.repo : "") || rp.name || JSON.stringify(rp).slice(0, 120);
 card.appendChild(el("div", "callout", repoLabel));
 }
-if (!pd.repos.length) card.appendChild(el("div", "caption", "No linked GitHub repositories."));
+if (!pd.repos.length && !errs.repos) card.appendChild(el("div", "caption", pend.repos ? "Loading linked repositories..." : "No linked GitHub repositories."));
 } else if (state.ui.projTab === "kb") {
 const sr = el("div", "row");
 const kInp = el("input", "input"); kInp.style.flex = "1"; kInp.placeholder = "Semantic search across project knowledge bases..."; kInp.value = state.ui.projKbQuery;
@@ -1900,22 +2105,23 @@ kInp.addEventListener("input", () => { state.ui.projKbQuery = kInp.value; });
 const bSearch = el("button", "btn primary", "Search KB");
 bSearch.addEventListener("click", async () => {
 if (!state.ui.projKbQuery.trim()) return;
-state.loading = true; state.error = ""; render();
+beginLoad("Searching project KB..."); state.error = ""; render();
 try {
 const res = await mcpExecute("post_projects_publicid_knowledge_bases_search", { publicId: sp.publicId, body: { query: state.ui.projKbQuery.trim() } });
 pd.kbResults = extractArray(res.parsed, ["results", "chunks", "matches", "data"]);
 } catch (e) { state.error = e.message; }
-finally { state.loading = false; render(); }
+finally { endLoad(); render(); }
 });
 sr.appendChild(kInp); sr.appendChild(bSearch); card.appendChild(sr);
 for (const hit of pd.kbResults.slice(0, 10)) {
 card.appendChild(el("div", "callout", (hit.score !== undefined ? "[" + Number(hit.score).toFixed(2) + "] " : "") + String(hit.snippet || hit.content || hit.text || JSON.stringify(hit)).slice(0, 320)));
 }
 } else if (state.ui.projTab === "cf") {
+if (errs.cf) card.appendChild(el("div", "callout warn", "Could not load Cloudflare bindings: " + errs.cf));
 for (const b of pd.cloudflare) {
 card.appendChild(el("div", "callout", (b.environment || "env") + " · " + (b.accountName || b.accountId || JSON.stringify(b).slice(0, 120))));
 }
-if (!pd.cloudflare.length) card.appendChild(el("div", "caption", "No Cloudflare bindings configured."));
+if (!pd.cloudflare.length && !errs.cf) card.appendChild(el("div", "caption", pend.cf ? "Loading Cloudflare bindings..." : "No Cloudflare bindings configured."));
 }
 rCol.appendChild(card);
 }
@@ -2837,9 +3043,205 @@ state.data.tools = parsed.tools || [];
 } catch (e) { state.error = e.message; }
 finally { state.loading = false; render(); }
 }
+const DEFAULT_AGUL_EXAMPLE = JSON.stringify({
+specVersion: "agul-app/1",
+title: "ROI Estimator (AGUL)",
+inputSchema: {
+type: "object",
+properties: {
+monthlyLeads: { type: "number", title: "Monthly Leads", default: 250, "x-agul-unit": "leads/mo" },
+conversionRate: { type: "number", title: "Conversion Rate", default: 8, "x-agul-unit": "%" }
+}
+},
+view: [
+{ widget: "score-meter", label: "Pipeline Health", value: 82, max: 100 },
+{ widget: "metric", label: "Estimated Qualified Deals", value: "20 / mo" }
+]
+}, null, 2);
+function defaultStudioExample(proto) {
+if (proto === "agul-app/1") return DEFAULT_AGUL_EXAMPLE;
+if (BOOT.protocol === "a2ui/0.8" && BOOT.payload) return BOOT.payload;
+return [
+JSON.stringify({ surfaceUpdate: { surfaceId: "demo-surface", components: [{ id: "root", component: { Column: { children: { explicitList: ["title"] } } } }, { id: "title", component: { Text: { usageHint: "h2", text: { literalString: "Hello A2UI v0.8" } } } }] } }),
+JSON.stringify({ beginRendering: { surfaceId: "demo-surface", root: "root" } })
+].join("\n");
+}
+function isPlainObj(v) {
+return Boolean(v) && typeof v === "object" && !Array.isArray(v);
+}
+function isA2uiObj(v) {
+return isPlainObj(v) && ("surfaceUpdate" in v || "dataModelUpdate" in v || "beginRendering" in v || "deleteSurface" in v);
+}
+function isAgulObj(v) {
+return isPlainObj(v) && (v.specVersion === "agul-app/1" || isPlainObj(v.inputSchema) || Array.isArray(v.view) || (isPlainObj(v.result) && Array.isArray(v.result.view)));
+}
+function looksLikeA2uiText(trimmed) {
+const lines = trimmed.split(/\r?\n/).map(s => s.trim()).filter(Boolean);
+if (!lines.length) return false;
+let sawA2ui = false;
+for (const line of lines) {
+try {
+const parsed = JSON.parse(line);
+if (!isPlainObj(parsed)) return false;
+if (isA2uiObj(parsed)) sawA2ui = true;
+} catch { return false; }
+}
+return sawA2ui;
+}
+function lintStudioSpecLocally(protocol, rawText) {
+const trimmed = String(rawText || "").trim();
+if (!trimmed) return { ok: false, error: "Spec cannot be empty." };
+if (new TextEncoder().encode(trimmed).byteLength > 32768) {
+return { ok: false, error: "Spec exceeds maximum size of 32768 bytes." };
+}
+if (protocol === "agul-app/1") {
+let parsed;
+try {
+parsed = JSON.parse(trimmed);
+} catch {
+if (looksLikeA2uiText(trimmed)) {
+return { ok: false, error: "This payload is a2ui/0.8 JSONL, not agul-app/1. Switch format to a2ui/0.8 or click 'Load Example'." };
+}
+return { ok: false, error: "Invalid agul-app/1 JSON syntax. Check commas, quotes, and braces." };
+}
+if (!isPlainObj(parsed)) return { ok: false, error: "Invalid agul-app/1 spec: expected a JSON object." };
+if (isA2uiObj(parsed) && !isAgulObj(parsed)) {
+return { ok: false, error: "This payload is a2ui/0.8, not agul-app/1. Switch format to a2ui/0.8 or click 'Load Example'." };
+}
+const hasForm = isPlainObj(parsed.inputSchema) && isPlainObj(parsed.inputSchema.properties) && Object.keys(parsed.inputSchema.properties).length > 0;
+const viewNodes = Array.isArray(parsed.view) ? parsed.view : (isPlainObj(parsed.result) && Array.isArray(parsed.result.view) ? parsed.result.view : null);
+const hasView = Boolean(viewNodes && viewNodes.length > 0);
+if (!hasForm && !hasView) {
+return { ok: false, error: 'Invalid agul-app/1 spec: requires non-empty "inputSchema.properties" and/or "view" (or "result.view").' };
+}
+const fieldCount = hasForm ? Object.keys(parsed.inputSchema.properties).length : 0;
+const widgetCount = hasView ? viewNodes.length : 0;
+return { ok: true, summary: "AGUL valid · " + fieldCount + " field(s) · " + widgetCount + " widget(s)", parsed };
+}
+const lines = trimmed.split(/\r?\n/).map(s => s.trim()).filter(Boolean);
+const msgs = [];
+for (let i = 0; i < lines.length; i += 1) {
+try {
+const obj = JSON.parse(lines[i]);
+if (!isPlainObj(obj)) return { ok: false, error: "Invalid a2ui/0.8 JSONL line " + (i + 1) + ": expected a JSON object." };
+msgs.push(obj);
+} catch {
+if (i === 0 && lines.length > 1) {
+try {
+const whole = JSON.parse(trimmed);
+if (isAgulObj(whole)) {
+return { ok: false, error: "This payload is agul-app/1 JSON, not a2ui/0.8 JSONL. Switch format to agul-app/1 or click 'Load Example'." };
+}
+if (isA2uiObj(whole)) {
+msgs.push(whole);
+break;
+}
+} catch {}
+}
+return { ok: false, error: "Invalid a2ui/0.8 JSONL syntax on line " + (i + 1) + "." };
+}
+}
+const surfaces = new Map();
+let detectedSid = "";
+for (let i = 0; i < msgs.length; i += 1) {
+const m = msgs[i];
+if (!isA2uiObj(m)) {
+if (isAgulObj(m)) {
+return { ok: false, error: "This payload is agul-app/1 JSON, not a2ui/0.8 JSONL. Switch format to agul-app/1 or click 'Load Example'." };
+}
+return { ok: false, error: "Invalid a2ui/0.8 message on line " + (i + 1) + ": expected surfaceUpdate, dataModelUpdate, beginRendering, or deleteSurface." };
+}
+if (isPlainObj(m.surfaceUpdate)) {
+const sid = (typeof m.surfaceUpdate.surfaceId === "string" && m.surfaceUpdate.surfaceId.trim()) ? m.surfaceUpdate.surfaceId.trim() : detectedSid;
+if (!sid) {
+return { ok: false, error: 'Invalid a2ui/0.8 surfaceUpdate on line ' + (i + 1) + ': missing non-empty "surfaceId".' };
+}
+detectedSid = sid;
+if (!Array.isArray(m.surfaceUpdate.components) || !m.surfaceUpdate.components.length) {
+return { ok: false, error: "Invalid a2ui/0.8 surfaceUpdate on line " + (i + 1) + ": components must be a non-empty array." };
+}
+const st = surfaces.get(sid) || { comps: new Map(), root: "" };
+for (const c of m.surfaceUpdate.components) {
+if (!isPlainObj(c) || typeof c.id !== "string" || !c.id.trim() || !isPlainObj(c.component) || !Object.keys(c.component).length) {
+return { ok: false, error: "Invalid a2ui/0.8 component in surfaceUpdate: requires string id and non-empty object component." };
+}
+const cType = Object.keys(c.component)[0];
+const props = cType && isPlainObj(c.component[cType]) ? c.component[cType] : {};
+const kids = [];
+if (typeof props.child === "string" && props.child.trim()) kids.push(props.child.trim());
+if (isPlainObj(props.children) && Array.isArray(props.children.explicitList)) {
+for (const cid of props.children.explicitList) if (typeof cid === "string" && cid.trim()) kids.push(cid.trim());
+}
+st.comps.set(c.id.trim(), kids);
+}
+surfaces.set(sid, st);
+}
+if (isPlainObj(m.beginRendering)) {
+const sid = typeof m.beginRendering.surfaceId === "string" ? m.beginRendering.surfaceId.trim() : "";
+const rootId = typeof m.beginRendering.root === "string" ? m.beginRendering.root.trim() : "";
+if (!sid || !rootId) {
+return { ok: false, error: 'Invalid a2ui/0.8 beginRendering on line ' + (i + 1) + ': requires non-empty "surfaceId" and "root".' };
+}
+if (!detectedSid) detectedSid = sid;
+const st = surfaces.get(sid) || { comps: new Map(), root: "" };
+st.root = rootId;
+surfaces.set(sid, st);
+}
+if (isPlainObj(m.deleteSurface) && typeof m.deleteSurface.surfaceId === "string") {
+surfaces.delete(m.deleteSurface.surfaceId.trim());
+}
+}
+let totalComps = 0;
+let maxDepth = 0;
+for (const [sid, st] of surfaces.entries()) {
+if (!st.comps.size) continue;
+totalComps += st.comps.size;
+if (st.root && !st.comps.has(st.root)) {
+return { ok: false, error: 'Invalid a2ui/0.8 graph on "' + sid + '": beginRendering.root "' + st.root + '" does not exist.' };
+}
+for (const [cid, kids] of st.comps.entries()) {
+for (const k of kids) {
+if (!st.comps.has(k)) return { ok: false, error: 'Invalid a2ui/0.8 graph on "' + sid + '": component "' + cid + '" references missing child "' + k + '".' };
+}
+}
+const active = new Set();
+const memo = new Map();
+const walk = (id, depth) => {
+if (depth > 32) return "Component tree exceeds maximum depth of 32.";
+if (active.has(id)) return 'Cyclic component reference involving "' + id + '".';
+if (memo.has(id)) {
+const sub = depth + memo.get(id);
+if (sub > 32) return "Component tree exceeds maximum depth of 32.";
+if (sub > maxDepth) maxDepth = sub;
+return null;
+}
+active.add(id);
+let deepest = 0;
+for (const k of (st.comps.get(id) || [])) {
+const err = walk(k, depth + 1);
+if (err) return err;
+deepest = Math.max(deepest, (memo.get(k) || 0) + 1);
+}
+active.delete(id);
+memo.set(id, deepest);
+maxDepth = Math.max(maxDepth, depth + deepest);
+return null;
+};
+const roots = st.root ? [st.root] : Array.from(st.comps.keys());
+for (const r of roots) { const err = walk(r, 1); if (err) return { ok: false, error: err }; }
+for (const cid of st.comps.keys()) {
+if (!memo.has(cid)) { const err = walk(cid, 1); if (err) return { ok: false, error: err }; }
+}
+}
+return {
+ok: true,
+metrics: { surfaces: surfaces.size, components: totalComps, maxDepth },
+summary: "A2UI valid · " + totalComps + " nodes · depth " + maxDepth
+};
+}
 function renderUiStudioView() {
 const wrap = el("div", "col");
-wrap.appendChild(el("div", "h2", "Live A2UI / AGUL Studio (MCP studio_render_ui + Graph Linter)"));
+wrap.appendChild(el("div", "h2", "Live A2UI / AGUL Studio (Local Linter + MCP studio_render_ui)"));
 const controls = el("div", "row");
 const sel = el("select", "select"); sel.style.width = "160px";
 for (const p of ["a2ui/0.8", "agul-app/1"]) {
@@ -2847,13 +3249,71 @@ const opt = el("option", "", p); opt.value = p;
 if (state.studioProtocol === p) opt.selected = true;
 sel.appendChild(opt);
 }
-sel.addEventListener("change", () => { state.studioProtocol = sel.value; });
+sel.addEventListener("change", () => {
+const prev = state.studioProtocol;
+const next = sel.value;
+state.studioDrafts[prev] = state.studioSpecText;
+state.studioProtocol = next;
+state.studioSpecText = state.studioDrafts[next] && state.studioDrafts[next].trim()
+? state.studioDrafts[next]
+: defaultStudioExample(next);
+state.error = "";
+state.studioLocalLint = null;
+state.data.lastGraphMetrics = null;
+render();
+});
+const bExample = el("button", "btn", "Load Example");
+bExample.title = "Load a valid example payload for the selected format";
+bExample.addEventListener("click", () => {
+state.studioSpecText = defaultStudioExample(state.studioProtocol);
+state.studioDrafts[state.studioProtocol] = state.studioSpecText;
+state.error = "";
+state.studioLocalLint = null;
+state.data.lastGraphMetrics = null;
+render();
+});
+const bLintLocal = el("button", "btn", "Lint Locally");
+bLintLocal.title = "Validate JSON and schema in browser (no sign-in required)";
+bLintLocal.addEventListener("click", () => {
+const res = lintStudioSpecLocally(state.studioProtocol, state.studioSpecText);
+if (!res.ok) {
+state.error = res.error;
+state.studioLocalLint = { ok: false, badge: "", message: res.error };
+state.data.lastGraphMetrics = null;
+} else {
+state.error = "";
+state.studioLocalLint = { ok: true, badge: res.summary, message: res.summary };
+state.data.lastGraphMetrics = res.metrics || null;
+}
+render();
+});
 const bRender = el("button", "btn primary", "Lint, Cache & Render");
 bRender.addEventListener("click", async () => {
-state.loading = true; state.error = ""; render();
+const local = lintStudioSpecLocally(state.studioProtocol, state.studioSpecText);
+if (!local.ok) {
+state.error = local.error;
+state.studioLocalLint = { ok: false, badge: "", message: local.error };
+state.data.lastGraphMetrics = null;
+render();
+return;
+}
+state.error = "";
+state.studioLocalLint = { ok: true, badge: local.summary, message: local.summary };
+state.data.lastGraphMetrics = local.metrics || null;
+if (!state.connected) {
+state.studioLocalLint = {
+ok: true,
+needsAuth: true,
+badge: local.summary,
+message: "Local lint passed (" + local.summary + "). Sign in with Studio to cache & render on the server."
+};
+render();
+return;
+}
+beginLoad("Caching & rendering UI on server..."); state.error = ""; render();
 try {
 const sc = await mcpRenderUi({ protocol: state.studioProtocol, mode: "surface", spec: state.studioSpecText, format: "json" });
-state.data.lastGraphMetrics = sc.graphMetrics || null;
+state.data.lastGraphMetrics = sc.graphMetrics || local.metrics || null;
 if (sc.protocol === "a2ui/0.8") {
 ingestA2uiJsonl(sc.payload);
 syncSurfaceStats();
@@ -2864,13 +3324,30 @@ BOOT.payload = sc.payload;
 state.activeView = "surface";
 }
 } catch (e) { state.error = e.message; }
-finally { state.loading = false; render(); }
+finally { endLoad(); render(); }
 });
 const bSaveDraft = el("button", "btn", "Save as Ops Draft");
-bSaveDraft.title = "Lint via studio_render_ui, then create a new studio.ui.client.v1 draft in Ops (publish via Web /ops)";
+bSaveDraft.title = state.studioProtocol === "a2ui/0.8"
+? "Lint via studio_render_ui, then create a new studio.ui.client.v1 draft in Ops (publish via Web /ops)"
+: "Ops Drafts (studio.ui.client.v1) require an a2ui/0.8 spec";
 bSaveDraft.addEventListener("click", async () => {
+if (state.studioProtocol !== "a2ui/0.8") {
+state.error = "Ops Drafts (studio.ui.client.v1) require an a2ui/0.8 spec. Switch format to a2ui/0.8 first.";
+state.studioLocalLint = null;
+state.data.lastGraphMetrics = null;
+render();
+return;
+}
+const local = lintStudioSpecLocally("a2ui/0.8", state.studioSpecText);
+if (!local.ok) {
+state.error = local.error;
+state.studioLocalLint = { ok: false, badge: "", message: local.error };
+state.data.lastGraphMetrics = null;
+render();
+return;
+}
 if (!state.connected) { state.error = "Sign in as studio_admin first."; render(); return; }
-state.loading = true; state.error = ""; render();
+beginLoad("Saving Ops draft..."); state.error = ""; render();
 try {
 const sc = await mcpRenderUi({ protocol: "a2ui/0.8", mode: "surface", spec: state.studioSpecText, format: "json" });
 state.data.lastGraphMetrics = sc.graphMetrics || null;
@@ -2889,16 +3366,31 @@ showToast("Saved studio.ui.client.v1 Ops Draft (A2UI + W3C DTCG Shell)!");
 state.feedbackNotice = "Saved new studio.ui.client.v1 Ops Draft (with current Theme/Density Shell)! Preview it in Platform Ops or publish at studio.ai-kit.net/ops.";
 state.activeView = "ops";
 } catch (e) { state.error = e.message; }
-finally { state.loading = false; render(); }
+finally { endLoad(); render(); }
 });
-controls.appendChild(sel); controls.appendChild(bRender); controls.appendChild(bSaveDraft);
+controls.appendChild(sel); controls.appendChild(bExample); controls.appendChild(bLintLocal); controls.appendChild(bRender); controls.appendChild(bSaveDraft);
 if (state.data.lastGraphMetrics) {
 const gm = state.data.lastGraphMetrics;
 controls.appendChild(el("span", "badge ok", "Lint PASS · " + gm.components + " nodes · depth " + gm.maxDepth));
+} else if (state.studioLocalLint && state.studioLocalLint.ok) {
+controls.appendChild(el("span", "badge ok", "Lint PASS · " + (state.studioLocalLint.badge || state.studioLocalLint.message)));
 }
 wrap.appendChild(controls);
-const ta = el("textarea", "textarea"); ta.style.minHeight = "260px"; ta.value = state.studioSpecText;
-ta.addEventListener("input", () => { state.studioSpecText = ta.value; });
+if (state.studioLocalLint && state.studioLocalLint.ok && state.studioLocalLint.needsAuth && !state.connected) {
+const authBox = el("div", "callout ok");
+const row = el("div", "row");
+row.appendChild(el("span", "", state.studioLocalLint.message));
+const bSignIn = el("button", "btn sm primary", "Sign in with Studio");
+bSignIn.addEventListener("click", startOneClickSignIn);
+row.appendChild(bSignIn);
+authBox.appendChild(row);
+wrap.appendChild(authBox);
+}
+const ta = el("textarea", "textarea"); ta.id = "studio-spec-editor"; ta.style.minHeight = "260px"; ta.value = state.studioSpecText;
+ta.addEventListener("input", () => {
+state.studioSpecText = ta.value;
+state.studioDrafts[state.studioProtocol] = ta.value;
+});
 wrap.appendChild(ta);
 return wrap;
 }
@@ -2926,7 +3418,7 @@ return el("div", "callout", "No A2UI surface loaded yet.");
 function getViewCount(id) {
 if (id === "work_items") return state.data.workItems.length || null;
 if (id === "chats") return state.data.chats.length || null;
-if (id === "projects") return state.data.projects.length || null;
+if (id === "projects") return (state.data.projectsTotal ?? state.data.projects.length) || null;
 if (id === "agents") return state.data.agents.length || null;
 if (id === "knowledge") return state.data.kbs.length || null;
 if (id === "schedules") return state.data.schedules.length || null;
@@ -2991,7 +3483,7 @@ if (state.connected) {
 extraSurface.dataModel.stats = {
 orgs: String(state.data.orgs.length),
 workItems: String(state.data.workItems.length),
-projects: String(state.data.projects.length),
+projects: String(state.data.projectsTotal ?? state.data.projects.length),
 schedules: String(state.data.schedules.length),
 cacheMode: "KV + RAM (" + state.ramCache.size + ")"
 };
@@ -3081,7 +3573,7 @@ render();
 const q = state.paletteQuery.trim().toLowerCase();
 const matched = actions.filter(a => !q || (a.label + " " + a.hint).toLowerCase().includes(q));
 const list = el("div", "palette-list");
-for (const item of matched.slice(0, 12)) {
+for (const item of matched) {
 const btn = el("button", "palette-item");
 btn.appendChild(el("span", "", item.label));
 btn.appendChild(el("span", "palette-kbd", item.hint));
@@ -3221,10 +3713,10 @@ bodyWrap.appendChild(sb);
 }
 const mainCol = el("div", "col");
 mainCol.style.minHeight = "0"; mainCol.style.overflow = "hidden";
-if (state.authPending && state.verifyUrl) {
-const safeVerifyHref = validateVerifyUrl(state.verifyUrl, apiOriginFromEndpoint());
-if (safeVerifyHref) {
+if (state.authPending) {
+const safeVerifyHref = state.verifyUrl ? validateVerifyUrl(state.verifyUrl, apiOriginFromEndpoint()) : "";
 const dr = el("div", "drawer");
+if (safeVerifyHref) {
 dr.appendChild(el("span", "caption", "1-click approval link ready — click Approve in Studio, or copy link into Incognito / 2nd profile for a different account:"));
 const a = document.createElement("a");
 a.className = "btn primary"; a.href = safeVerifyHref; a.target = "_blank"; a.rel = "noopener noreferrer"; a.textContent = "Open Approval Link";
@@ -3233,11 +3725,14 @@ bCopy.addEventListener("click", async () => {
 try { await navigator.clipboard.writeText(safeVerifyHref); showToast("Copied approval link — paste in Incognito / 2nd Chrome profile!"); }
 catch { state.error = "Clipboard blocked — right-click 'Open Approval Link' and Copy Link Address."; render(); }
 });
+dr.appendChild(a); dr.appendChild(bCopy);
+} else {
+dr.appendChild(el("span", "caption", state.status || "Starting 1-click Studio approval..."));
+}
 const bCancel = el("button", "btn", "Cancel");
 bCancel.addEventListener("click", cancelOneClickSignIn);
-dr.appendChild(a); dr.appendChild(bCopy); dr.appendChild(bCancel);
+dr.appendChild(bCancel);
 mainCol.appendChild(dr);
-}
 }
 if (state.showAuthDrawer) {
 mainCol.appendChild(renderAuthSwitcherDrawer());
@@ -3264,7 +3759,7 @@ mainCol.appendChild(fb);
 const main = el("main", "main");
 const container = el("div", "container");
 const tel = el("div", "telemetry");
-tel.appendChild(el("span", "", state.loading ? "Working..." : state.status));
+tel.appendChild(el("span", "", state.loading ? (state.loadingLabel || "Working...") : state.status));
 tel.appendChild(el("span", "badge", state.lastCacheBadge));
 container.appendChild(tel);
 if (state.error) container.appendChild(el("div", "callout err", state.error));
