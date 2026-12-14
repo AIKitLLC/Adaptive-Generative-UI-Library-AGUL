@@ -86,6 +86,15 @@ Also available as a remote server over **Streamable HTTP**. Full client-by-clien
 | [`@aikitstudio/agul-mcp`](https://www.npmjs.com/package/@aikitstudio/agul-mcp) | MCP server (stdio + Streamable HTTP) for agents. |
 | `@aikitstudio/agul-chat` | Chat primitives used by the generative-UI demo. |
 
+## See it before you install
+
+Turn an OpenAPI operation into a React form an agent can show and a user can confirm.
+
+- [See the mocked agent workflow](apps/demo/src/genui/README.md).
+- [See the same interaction in a multi-thread chat](apps/demo/src/genui-chat/README.md).
+
+The walkthrough uses mock actions. No LLM or external app is called in the demo.
+
 ## Install
 
 ```bash
