@@ -2,12 +2,17 @@
  * AGUL Demo App - showcases @aikitstudio/agul-react library
  */
 
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { App as AntdApp, Upload, Button, Input, Switch, Tooltip } from 'antd';
 import { UploadOutlined } from '@ant-design/icons';
 import type { UploadFile } from 'antd';
 import { AGULRenderer, createHttpDecisionProvider, parseSpecText } from '@aikitstudio/agul-react';
 import { demoFieldPlugins } from './plugins/index.js';
+import {
+  chromePromptStatus,
+  createChromePromptDecisionProvider,
+  type ChromePromptStatus,
+} from './chrome-prompt.js';
 import './App.css';
 
 const PROXY_PREFIX = import.meta.env.VITE_AGUL_PROXY;
@@ -48,10 +53,26 @@ function App() {
   const [token, setToken] = useState(() => readQueryParam('token') ?? '');
   const [useProxy, setUseProxy] = useState(() => !!PROXY_PREFIX && readQueryParam('proxy') !== '0');
   const [aiLayout, setAiLayout] = useState(() => !!DECIDE_URL && readQueryParam('ai') !== '0');
-  const decisionProvider = useMemo(
-    () => (aiLayout && DECIDE_URL ? createHttpDecisionProvider({ url: DECIDE_URL }) : undefined),
-    [aiLayout],
-  );
+  const [promptStatus, setPromptStatus] = useState<ChromePromptStatus>('unavailable');
+  useEffect(() => {
+    let live = true;
+    void chromePromptStatus().then((status) => {
+      if (!live) return;
+      setPromptStatus(status);
+      // No decision API configured: Chrome's built-in model becomes the layout
+      // brain, so offer it by default (unless the URL explicitly disabled it).
+      if (!DECIDE_URL && status !== 'unavailable' && readQueryParam('ai') !== '0') setAiLayout(true);
+    });
+    return () => {
+      live = false;
+    };
+  }, []);
+  const promptUsable = promptStatus !== 'unavailable';
+  const decisionProvider = useMemo(() => {
+    if (!aiLayout) return undefined;
+    if (DECIDE_URL) return createHttpDecisionProvider({ url: DECIDE_URL });
+    return promptUsable ? createChromePromptDecisionProvider() : undefined;
+  }, [aiLayout, promptUsable]);
 
   const setSpecUrl = (url: string | undefined) => {
     rememberSpecUrl(url);
@@ -141,8 +162,10 @@ function App() {
           onChange={(event) => setToken(event.target.value)}
           style={{ width: 220 }}
         />
-        {DECIDE_URL && (
-          <Tooltip title="Let the decision API (an LLM behind the Worker's /decide route) choose how each endpoint is shown: CRUD, action, chat or hidden.">
+        {(DECIDE_URL || promptUsable) && (
+          <Tooltip title={DECIDE_URL
+            ? "Let the decision API (an LLM behind the Worker's /decide route) choose how each endpoint is shown: CRUD, action, chat or hidden."
+            : "Let Chrome's built-in AI (Gemini Nano, on-device through the Prompt API) choose how each endpoint is shown: CRUD, action, chat or hidden. Nothing leaves this browser."}>
             <span>
               <Switch
                 checked={aiLayout}
