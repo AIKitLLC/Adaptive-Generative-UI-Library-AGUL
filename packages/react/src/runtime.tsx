@@ -13,6 +13,10 @@ export interface AgulRuntime {
   routeBase: string;
   /** `fetch` with AGUL's auth headers and proxy applied — for streaming responses axios can't read incrementally. */
   fetch: (url: string, init?: RequestInit) => Promise<Response>;
+  /** Optional default page size for generated `ListView` tables. */
+  defaultPageSize?: number;
+  /** Optional SWR dedupe / freshness TTL in ms for list data & next-page prefetch. Default: 30_000. */
+  dataCacheTtlMs?: number;
 }
 
 const RuntimeContext = React.createContext<AgulRuntime>({
