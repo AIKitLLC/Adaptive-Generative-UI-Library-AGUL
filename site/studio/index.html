@@ -122,7 +122,7 @@ tr.clickable:hover td,tr.selected td{background:var(--accent-soft)}
 </head>
 <body>
   <div id="app"></div>
-  <script type="application/json" id="studio-ui-bootstrap">{"protocol":"a2ui/0.8","mode":"client_app","title":"AI Kit Studio","surfaceId":"studio-client-app","payload":"{\"surfaceUpdate\":{\"surfaceId\":\"studio-client-app\",\"components\":[{\"id\":\"app-root\",\"component\":{\"Column\":{\"children\":{\"explicitList\":[\"hero-card\",\"metrics-row\",\"quick-actions-card\"]}}}},{\"id\":\"hero-card\",\"component\":{\"Card\":{\"child\":\"hero-col\"}}},{\"id\":\"hero-col\",\"component\":{\"Column\":{\"children\":{\"explicitList\":[\"hero-title\",\"hero-sub\"]}}}},{\"id\":\"hero-title\",\"component\":{\"Text\":{\"usageHint\":\"h2\",\"text\":{\"literalString\":\"AI Kit Studio · Server-Generated Client\"}}}},{\"id\":\"hero-sub\",\"component\":{\"Text\":{\"usageHint\":\"caption\",\"text\":{\"literalString\":\"Full Web-parity compact workspace generated from Backend MCP v2 (A2UI v0.8 + AGUL + Dynamic Ops UI + 2-tier KV/RAM cache).\"}}}},{\"id\":\"metrics-row\",\"component\":{\"Grid\":{\"children\":{\"explicitList\":[\"m-orgs\",\"m-items\",\"m-projects\",\"m-cache\"]}}}},{\"id\":\"m-orgs\",\"component\":{\"Metric\":{\"label\":\"Organizations\",\"value\":{\"path\":\"/stats/orgs\"}}}},{\"id\":\"m-items\",\"component\":{\"Metric\":{\"label\":\"Work Items\",\"value\":{\"path\":\"/stats/workItems\"}}}},{\"id\":\"m-projects\",\"component\":{\"Metric\":{\"label\":\"Projects\",\"value\":{\"path\":\"/stats/projects\"}}}},{\"id\":\"m-cache\",\"component\":{\"Metric\":{\"label\":\"UI Cache\",\"value\":{\"path\":\"/stats/cacheMode\"}}}},{\"id\":\"quick-actions-card\",\"component\":{\"Card\":{\"child\":\"qa-col\"}}},{\"id\":\"qa-col\",\"component\":{\"Column\":{\"children\":{\"explicitList\":[\"qa-title\",\"qa-row\"]}}}},{\"id\":\"qa-title\",\"component\":{\"Text\":{\"usageHint\":\"h3\",\"text\":{\"literalString\":\"Quick Workspace Actions\"}}}},{\"id\":\"qa-row\",\"component\":{\"Row\":{\"children\":{\"explicitList\":[\"btn-wi\",\"btn-chats\",\"btn-proj\",\"btn-agents\",\"btn-kb\",\"btn-sch\",\"btn-ops\"]}}}},{\"id\":\"btn-wi\",\"component\":{\"Button\":{\"label\":\"Work Items\",\"primary\":true,\"action\":{\"name\":\"navigate\",\"context\":[{\"key\":\"view\",\"value\":{\"literalString\":\"work_items\"}}]}}}},{\"id\":\"btn-chats\",\"component\":{\"Button\":{\"label\":\"Chats\",\"action\":{\"name\":\"navigate\",\"context\":[{\"key\":\"view\",\"value\":{\"literalString\":\"chats\"}}]}}}},{\"id\":\"btn-proj\",\"component\":{\"Button\":{\"label\":\"Projects\",\"action\":{\"name\":\"navigate\",\"context\":[{\"key\":\"view\",\"value\":{\"literalString\":\"projects\"}}]}}}},{\"id\":\"btn-agents\",\"component\":{\"Button\":{\"label\":\"Agents\",\"action\":{\"name\":\"navigate\",\"context\":[{\"key\":\"view\",\"value\":{\"literalString\":\"agents\"}}]}}}},{\"id\":\"btn-kb\",\"component\":{\"Button\":{\"label\":\"Knowledge\",\"action\":{\"name\":\"navigate\",\"context\":[{\"key\":\"view\",\"value\":{\"literalString\":\"knowledge\"}}]}}}},{\"id\":\"btn-sch\",\"component\":{\"Button\":{\"label\":\"Schedules\",\"action\":{\"name\":\"navigate\",\"context\":[{\"key\":\"view\",\"value\":{\"literalString\":\"schedules\"}}]}}}},{\"id\":\"btn-ops\",\"component\":{\"Button\":{\"label\":\"Platform Ops\",\"action\":{\"name\":\"navigate\",\"context\":[{\"key\":\"view\",\"value\":{\"literalString\":\"ops\"}}]}}}}]}}\n{\"dataModelUpdate\":{\"surfaceId\":\"studio-client-app\",\"contents\":[{\"key\":\"stats\",\"valueMap\":[{\"key\":\"orgs\",\"valueString\":\"—\"},{\"key\":\"workItems\",\"valueString\":\"—\"},{\"key\":\"projects\",\"valueString\":\"—\"},{\"key\":\"schedules\",\"valueString\":\"—\"},{\"key\":\"cacheMode\",\"valueString\":\"KV + RAM\"}]}]}}\n{\"beginRendering\":{\"surfaceId\":\"studio-client-app\",\"root\":\"app-root\"}}","cacheKey":"6b7ca38e3194e916c6f018ff98a26e47","resourceUri":"studio://ui/cache/6b7ca38e3194e916c6f018ff98a26e47","preset":"studio_client","blueprint":{"source":"deterministic_seed","instructionId":"studio.ui.client.v1","version":0,"diffDigest":"seed-v1","publishedAt":null},"shell":null,"defaultCachePolicy":{"uiTtlSeconds":3600,"dataTtlSeconds":45,"staleWhileRevalidate":true,"preloadNextLevel":true,"preloadConcurrency":3,"defaultPageSize":20},"defaultHierarchy":{"showScopeBar":true,"showTreeNav":true,"preloadChildLevel":true,"tree":[{"id":"orgs","label":"Organizations","scopeKey":"org","children":[{"id":"projects","label":"Projects","scopeKey":"project","children":[{"id":"work_items","label":"Work Items"},{"id":"agents","label":"Agents"},{"id":"chats","label":"Chats \u0026 Inbox"},{"id":"knowledge","label":"Knowledge"},{"id":"schedules","label":"Schedules"}]},{"id":"fleet","label":"Fleet \u0026 Workers"},{"id":"mcp_servers","label":"MCP \u0026 Apps"}]}]},"compilerVersion":"11","themePresets":{"antigravity-dark":{"label":"Antigravity Dark","baseMode":"dark","tokens":{"bg":"#0b0d12","surface":"#12151d","elev":"#181c27","elev2":"#202536","border":"#232838","text":"#e6e9f2","muted":"#8f98ad","accent":"#6366f1","ok":"#10b981","warn":"#f59e0b","err":"#f43f5e","radius":"10px"}},"antigravity-light":{"label":"Antigravity Light","baseMode":"light","tokens":{"bg":"#f6f7fb","surface":"#ffffff","elev":"#f0f2f7","elev2":"#e6e9f2","border":"#e2e6ef","text":"#121621","muted":"#5b6477","accent":"#4f46e5","ok":"#059669","warn":"#d97706","err":"#e11d48","radius":"10px"}},"emerald-ops":{"label":"Emerald Ops","baseMode":"dark","tokens":{"bg":"#07110e","surface":"#0d1a16","elev":"#12241f","elev2":"#183029","border":"#1f3a32","text":"#e6f4ef","muted":"#89aba0","accent":"#10b981","ok":"#34d399","warn":"#fbbf24","err":"#fb7185","radius":"8px"}},"high-contrast":{"label":"High Contrast","baseMode":"dark","tokens":{"bg":"#000000","surface":"#0a0a0a","elev":"#141414","elev2":"#1f1f1f","border":"#52525b","text":"#ffffff","muted":"#d4d4d8","accent":"#38bdf8","ok":"#4ade80","warn":"#facc15","err":"#fb7185","radius":"6px"}}},"apiOrigin":"https://studio-api.ai-kit.net"}</script>
+  <script type="application/json" id="studio-ui-bootstrap">{"protocol":"a2ui/0.8","mode":"client_app","title":"AI Kit Studio","surfaceId":"studio-client-app","payload":"{\"surfaceUpdate\":{\"surfaceId\":\"studio-client-app\",\"components\":[{\"id\":\"app-root\",\"component\":{\"Column\":{\"children\":{\"explicitList\":[\"hero-card\",\"metrics-row\",\"quick-actions-card\"]}}}},{\"id\":\"hero-card\",\"component\":{\"Card\":{\"child\":\"hero-col\"}}},{\"id\":\"hero-col\",\"component\":{\"Column\":{\"children\":{\"explicitList\":[\"hero-title\",\"hero-sub\"]}}}},{\"id\":\"hero-title\",\"component\":{\"Text\":{\"usageHint\":\"h2\",\"text\":{\"literalString\":\"AI Kit Studio · Server-Generated Client\"}}}},{\"id\":\"hero-sub\",\"component\":{\"Text\":{\"usageHint\":\"caption\",\"text\":{\"literalString\":\"Full Web-parity compact workspace generated from Backend MCP v2 (A2UI v0.8 + AGUL + Dynamic Ops UI + 2-tier KV/RAM cache).\"}}}},{\"id\":\"metrics-row\",\"component\":{\"Grid\":{\"children\":{\"explicitList\":[\"m-orgs\",\"m-items\",\"m-projects\",\"m-cache\"]}}}},{\"id\":\"m-orgs\",\"component\":{\"Metric\":{\"label\":\"Organizations\",\"value\":{\"path\":\"/stats/orgs\"}}}},{\"id\":\"m-items\",\"component\":{\"Metric\":{\"label\":\"Work Items\",\"value\":{\"path\":\"/stats/workItems\"}}}},{\"id\":\"m-projects\",\"component\":{\"Metric\":{\"label\":\"Projects\",\"value\":{\"path\":\"/stats/projects\"}}}},{\"id\":\"m-cache\",\"component\":{\"Metric\":{\"label\":\"UI Cache\",\"value\":{\"path\":\"/stats/cacheMode\"}}}},{\"id\":\"quick-actions-card\",\"component\":{\"Card\":{\"child\":\"qa-col\"}}},{\"id\":\"qa-col\",\"component\":{\"Column\":{\"children\":{\"explicitList\":[\"qa-title\",\"qa-row\"]}}}},{\"id\":\"qa-title\",\"component\":{\"Text\":{\"usageHint\":\"h3\",\"text\":{\"literalString\":\"Quick Workspace Actions\"}}}},{\"id\":\"qa-row\",\"component\":{\"Row\":{\"children\":{\"explicitList\":[\"btn-wi\",\"btn-chats\",\"btn-proj\",\"btn-agents\",\"btn-kb\",\"btn-sch\",\"btn-ops\"]}}}},{\"id\":\"btn-wi\",\"component\":{\"Button\":{\"label\":\"Work Items\",\"primary\":true,\"action\":{\"name\":\"navigate\",\"context\":[{\"key\":\"view\",\"value\":{\"literalString\":\"work_items\"}}]}}}},{\"id\":\"btn-chats\",\"component\":{\"Button\":{\"label\":\"Chats\",\"action\":{\"name\":\"navigate\",\"context\":[{\"key\":\"view\",\"value\":{\"literalString\":\"chats\"}}]}}}},{\"id\":\"btn-proj\",\"component\":{\"Button\":{\"label\":\"Projects\",\"action\":{\"name\":\"navigate\",\"context\":[{\"key\":\"view\",\"value\":{\"literalString\":\"projects\"}}]}}}},{\"id\":\"btn-agents\",\"component\":{\"Button\":{\"label\":\"Agents\",\"action\":{\"name\":\"navigate\",\"context\":[{\"key\":\"view\",\"value\":{\"literalString\":\"agents\"}}]}}}},{\"id\":\"btn-kb\",\"component\":{\"Button\":{\"label\":\"Knowledge\",\"action\":{\"name\":\"navigate\",\"context\":[{\"key\":\"view\",\"value\":{\"literalString\":\"knowledge\"}}]}}}},{\"id\":\"btn-sch\",\"component\":{\"Button\":{\"label\":\"Schedules\",\"action\":{\"name\":\"navigate\",\"context\":[{\"key\":\"view\",\"value\":{\"literalString\":\"schedules\"}}]}}}},{\"id\":\"btn-ops\",\"component\":{\"Button\":{\"label\":\"Platform Ops\",\"action\":{\"name\":\"navigate\",\"context\":[{\"key\":\"view\",\"value\":{\"literalString\":\"ops\"}}]}}}}]}}\n{\"dataModelUpdate\":{\"surfaceId\":\"studio-client-app\",\"contents\":[{\"key\":\"stats\",\"valueMap\":[{\"key\":\"orgs\",\"valueString\":\"—\"},{\"key\":\"workItems\",\"valueString\":\"—\"},{\"key\":\"projects\",\"valueString\":\"—\"},{\"key\":\"schedules\",\"valueString\":\"—\"},{\"key\":\"cacheMode\",\"valueString\":\"KV + RAM\"}]}]}}\n{\"beginRendering\":{\"surfaceId\":\"studio-client-app\",\"root\":\"app-root\"}}","cacheKey":"7d483f125fe0c270f0de2c671be9cdb4","resourceUri":"studio://ui/cache/7d483f125fe0c270f0de2c671be9cdb4","preset":"studio_client","blueprint":{"source":"deterministic_seed","instructionId":"studio.ui.client.v1","version":0,"diffDigest":"seed-v1","publishedAt":null},"shell":null,"defaultCachePolicy":{"uiTtlSeconds":3600,"dataTtlSeconds":45,"staleWhileRevalidate":true,"preloadNextLevel":true,"preloadConcurrency":3,"defaultPageSize":20},"defaultHierarchy":{"showScopeBar":true,"showTreeNav":true,"preloadChildLevel":true,"tree":[{"id":"orgs","label":"Organizations","scopeKey":"org","children":[{"id":"projects","label":"Projects","scopeKey":"project","children":[{"id":"work_items","label":"Work Items"},{"id":"agents","label":"Agents"},{"id":"chats","label":"Chats \u0026 Inbox"},{"id":"knowledge","label":"Knowledge"},{"id":"schedules","label":"Schedules"}]},{"id":"fleet","label":"Fleet \u0026 Workers"},{"id":"mcp_servers","label":"MCP \u0026 Apps"}]}]},"compilerVersion":"12","themePresets":{"antigravity-dark":{"label":"Antigravity Dark","baseMode":"dark","tokens":{"bg":"#0b0d12","surface":"#12151d","elev":"#181c27","elev2":"#202536","border":"#232838","text":"#e6e9f2","muted":"#8f98ad","accent":"#6366f1","ok":"#10b981","warn":"#f59e0b","err":"#f43f5e","radius":"10px"}},"antigravity-light":{"label":"Antigravity Light","baseMode":"light","tokens":{"bg":"#f6f7fb","surface":"#ffffff","elev":"#f0f2f7","elev2":"#e6e9f2","border":"#e2e6ef","text":"#121621","muted":"#5b6477","accent":"#4f46e5","ok":"#059669","warn":"#d97706","err":"#e11d48","radius":"10px"}},"emerald-ops":{"label":"Emerald Ops","baseMode":"dark","tokens":{"bg":"#07110e","surface":"#0d1a16","elev":"#12241f","elev2":"#183029","border":"#1f3a32","text":"#e6f4ef","muted":"#89aba0","accent":"#10b981","ok":"#34d399","warn":"#fbbf24","err":"#fb7185","radius":"8px"}},"high-contrast":{"label":"High Contrast","baseMode":"dark","tokens":{"bg":"#000000","surface":"#0a0a0a","elev":"#141414","elev2":"#1f1f1f","border":"#52525b","text":"#ffffff","muted":"#d4d4d8","accent":"#38bdf8","ok":"#4ade80","warn":"#facc15","err":"#fb7185","radius":"6px"}}},"apiOrigin":"https://studio-api.ai-kit.net"}</script>
   <script>(function(){
 "use strict";
 const bootEl = document.getElementById("studio-ui-bootstrap");
@@ -139,14 +139,14 @@ return "Seed v" + (bp.version || 0);
 function initialDataState() {
 return {
 orgs: [], workItems: [], workItemsTotal: null, projects: [], projectsTotal: null, schedules: [], tools: [],
-chats: [], chatsLoaded: false, selectedChat: null, chatMessages: [], notifications: [],
-agents: [], agentsLoaded: false, currentAgent: null, skills: [], characteristics: [], memories: [],
+chats: [], chatsTotal: null, chatsLoaded: false, selectedChat: null, chatMessages: [], notifications: [],
+agents: [], agentsTotal: null, agentsLoaded: false, currentAgent: null, skills: [], characteristics: [], memories: [],
 kbs: [], kbsLoaded: false, selectedKb: null, kbDatasets: [], kbSearchResults: [], kbSelectedDataset: null, kbDatasetVersions: [],
 codingTasks: [], codingLoaded: false, codingDetail: null,
 fleetComputers: [], fleetTasks: [], fleetLoaded: false, selectedFleetTask: null, fleetTaskMessages: [],
 mcpServers: [], publicMcps: [], integrations: [], mcpLoaded: false, selectedMcpServer: null, mcpServerTools: [],
 opsOverview: null, uiBlueprintHistory: null, opsModelPlan: null, featureFlags: [], opsLoaded: false,
-projectAgents: safeDict(), projectAgentsList: safeDict(),
+projectAgents: safeDict(), projectAgentsList: safeDict(), projectScopes: safeDict(),
 selectedWorkItem: null, workItemUpdates: [], workItemMessages: [], workItemWhy: [],
 selectedProject: null, projectDetail: null,
 selectedOrg: null, orgDetail: null,
@@ -157,9 +157,9 @@ function initialUiState() {
 return {
 showNewWi: false, newWiProject: "", newWiAgent: "", newWiSeverity: "S2", newWiTitle: "", newWiSummary: "", newWiAutoStart: true,
 wiSearch: "", wiAnswer: "", wiStartPrompt: "",
-showNotifs: false, showNewChat: false, newChatTitle: "", newChatProject: "", newChatInit: "", chatSearch: "", chatDraft: "",
-showNewProj: false, newProjOrg: "", newProjTitle: "", newProjDesc: "", projSearch: "", projRoleFilter: "all", projOrgFilter: "all", projTab: "agents", projKbQuery: "",
-agentTab: "list", agentSearch: "", memQuery: "",
+showNotifs: false, showNewChat: false, newChatTitle: "", newChatProject: "", newChatInit: "", chatSearch: "", chatDraft: "", chatsScopeMode: "project",
+showNewProj: false, newProjOrg: "", newProjTitle: "", newProjDesc: "", projSearch: "", projRoleFilter: "all", projOrgFilter: "all", projTab: "agents", projKbQuery: "", projChatSearch: "", projAgentSearch: "",
+agentTab: "list", agentSearch: "", agentsScopeMode: "project", memQuery: "",
 showNewKb: false, newKbName: "", kbQuery: "", kbDocName: "", kbDocContent: "",
 showNewSch: false, newSchTitle: "", newSchFreq: "daily", newSchTime: "09:00", newSchDay: 1, newSchPrompt: "",
 showNewCoding: false, newCodeRepo: "", newCodeBranch: "main", newCodeType: "feature_implementation", newCodePrompt: "", newCodeChat: "",
@@ -1299,14 +1299,36 @@ return sc;
 function syncSurfaceStats() {
 const sid = state.activeSurfaceId;
 if (sid && state.surfaces[sid] && state.connected) {
+const wiCnt = getViewCount("work_items");
+const projCnt = getViewCount("projects");
 state.surfaces[sid].dataModel.stats = {
 orgs: String(state.data.orgs.length),
-workItems: String(state.data.workItems.length),
-projects: String(state.data.projectsTotal ?? state.data.projects.length),
+workItems: String(wiCnt !== null ? wiCnt : state.data.workItems.length),
+projects: String(projCnt !== null ? projCnt : state.data.projects.length),
 schedules: String(state.data.schedules.length),
 cacheMode: "KV + SWR (" + state.dataCache.size + " data / " + state.ramCache.size + " ui · " + getCachePolicy().dataTtlSeconds + "s)"
 };
 }
+}
+function updateStatusText() {
+if (!state.connected) return;
+if (state.scopeProjectId) {
+const ps = getActiveProjectScope();
+const title = getScopeProjectTitle(state.scopeProjectId);
+const parts = ["Connected", "Scope: " + title];
+if (ps && ps.loaded.workItems) parts.push((ps.workItemsTotal ?? ps.workItems.length) + " work items");
+if (ps && ps.loaded.agents) parts.push(ps.agents.length + " agents");
+if (ps && ps.loaded.chats) parts.push(ps.chats.length + " chats");
+if (parts.length === 2) parts.push("loading scoped resources...");
+state.status = parts.join(" · ");
+return;
+}
+const wiCnt = state.data.workItemsTotal ?? state.data.workItems.length;
+const projTotal = state.data.projectsTotal ?? state.data.projects.length;
+const projCountStr = state.scopeOrgId
+? scopedProjects().length + " org projects"
+: (projTotal > state.data.projects.length ? state.data.projects.length + "/" + projTotal + " projects" : projTotal + " projects");
+state.status = "Connected · " + state.data.orgs.length + " orgs · " + wiCnt + " work items · " + projCountStr + " · " + state.data.schedules.length + " schedules";
 }
 function applyPendingBlueprint() {
 const sc = state.pendingBlueprint;
@@ -1408,16 +1430,22 @@ async function loadWorkItemsPage(page, pageSize, silent) {
 const ps = getPageState("work_items");
 ps.page = Math.max(1, page || ps.page);
 ps.pageSize = pageSize || ps.pageSize;
-const offset = (ps.page - 1) * ps.pageSize;
-if (!silent) { beginLoad("Loading Work Items (page " + ps.page + ")..."); render(); }
+const query = { limit: 100, view: "compact" };
+if (state.scopeProjectId) query.project = state.scopeProjectId;
+if (!silent) { beginLoad("Loading Work Items..."); render(); }
 try {
-const res = await mcpExecute("get_work_items", { query: { limit: ps.pageSize, offset, view: "compact" } }, { view: "work_items" });
-state.data.workItems = extractArray(res.parsed, ["workItems", "items", "data"]);
-state.data.workItemsTotal = extractTotal(res.parsed, state.data.workItems.length);
-syncSurfaceStats();
-if (ps.page * ps.pageSize < (state.data.workItemsTotal || 0)) {
-mcpExecute("get_work_items", { query: { limit: ps.pageSize, offset: ps.page * ps.pageSize, view: "compact" } }, { view: "work_items" }).catch(() => {});
+const res = await mcpExecute("get_work_items", { query }, { view: "work_items" });
+const arr = extractArray(res.parsed, ["workItems", "items", "data"]);
+const tot = extractTotal(res.parsed, arr.length);
+if (state.scopeProjectId) {
+const sc = getProjectScopeData(state.scopeProjectId, true);
+if (sc) { sc.workItems = arr; sc.workItemsTotal = tot; sc.loaded.workItems = true; }
+} else {
+state.data.workItems = arr;
+state.data.workItemsTotal = tot;
 }
+syncSurfaceStats();
+updateStatusText();
 } catch (e) { if (!silent) state.error = e.message; }
 finally { if (!silent) endLoad(); render(); }
 }
@@ -1425,14 +1453,20 @@ async function loadProjectsPage(page, pageSize, silent) {
 const ps = getPageState("projects");
 ps.page = Math.max(1, page || ps.page);
 ps.pageSize = pageSize || ps.pageSize;
+const query = { limit: ps.pageSize, page: ps.page, filter: "all" };
+const effOrg = state.scopeOrgId || (state.ui.projOrgFilter !== "all" ? state.ui.projOrgFilter : "");
+if (effOrg && Number.isFinite(Number(effOrg)) && Number(effOrg) > 0) query.organizationId = Number(effOrg);
+const pq = state.ui.projSearch.trim();
+if (pq) query.search = pq;
 if (!silent) { beginLoad("Loading Projects (page " + ps.page + ")..."); render(); }
 try {
-const res = await mcpExecute("get_projects", { query: { limit: ps.pageSize, page: ps.page, filter: "all" } }, { view: "projects" });
+const res = await mcpExecute("get_projects", { query }, { view: "projects" });
 state.data.projects = extractArray(res.parsed, ["projects", "items", "data"]);
 state.data.projectsTotal = extractTotal(res.parsed, state.data.projects.length);
 syncSurfaceStats();
+updateStatusText();
 if (ps.page * ps.pageSize < (state.data.projectsTotal || 0)) {
-mcpExecute("get_projects", { query: { limit: ps.pageSize, page: ps.page + 1, filter: "all" } }, { view: "projects" }).catch(() => {});
+mcpExecute("get_projects", { query: Object.assign({}, query, { page: ps.page + 1 }) }, { view: "projects" }).catch(() => {});
 }
 } catch (e) { if (!silent) state.error = e.message; }
 finally { if (!silent) endLoad(); render(); }
@@ -1442,24 +1476,31 @@ if (!state.connected || !isSafeKey(vid) || state.preloadedViews.has(vid)) return
 state.preloadedViews.add(vid);
 try {
 if (vid === "chats" && !state.data.chatsLoaded) {
+const chPs = getPageState("chats");
 const [cRes, nRes] = await Promise.allSettled([
-mcpExecute("get_chat_sessions", {}, { view: "chats" }),
+mcpExecute("get_chat_sessions", { query: { page: chPs.page, limit: chPs.pageSize } }, { view: "chats" }),
 mcpExecute("get_notifications", {}, { view: "chats" })
 ]);
-if (cRes.status === "fulfilled") state.data.chats = extractArray(cRes.value.parsed, ["sessions", "chats", "items", "data"]);
+if (cRes.status === "fulfilled") {
+state.data.chats = extractArray(cRes.value.parsed, ["sessions", "chats", "items", "data"]);
+state.data.chatsTotal = extractTotal(cRes.value.parsed, state.data.chats.length);
+}
 if (nRes.status === "fulfilled") state.data.notifications = extractArray(nRes.value.parsed, ["notifications", "items", "data"]);
 state.data.chatsLoaded = true;
 } else if (vid === "agents" && !state.data.agentsLoaded) {
 const [listRes, curRes, skRes, chRes] = await Promise.allSettled([
-mcpExecute("get_agents_list", {}, { view: "agents" }),
-mcpExecute("get_agents_current", {}, { view: "agents" }),
-mcpExecute("get_agents_skills", {}, { view: "agents" }),
-mcpExecute("get_agents_characteristics", {}, { view: "agents" })
+mcpExecute("get_agent_management", { query: { limit: 100 } }, { view: "agents" }),
+mcpExecute("get_agent_management_current_agent", {}, { view: "agents" }),
+mcpExecute("get_agent_management_skills", { query: { pageSize: 25 } }, { view: "agents" }),
+mcpExecute("get_agent_management_characteristics", {}, { view: "agents" })
 ]);
-if (listRes.status === "fulfilled") state.data.agents = extractArray(listRes.value.parsed, ["agents", "items", "data"]);
+if (listRes.status === "fulfilled") {
+state.data.agents = extractArray(listRes.value.parsed, ["agents", "items", "data"]);
+state.data.agentsTotal = extractTotal(listRes.value.parsed, state.data.agents.length);
+}
 if (curRes.status === "fulfilled") state.data.currentAgent = curRes.value.parsed;
 if (skRes.status === "fulfilled") state.data.skills = extractArray(skRes.value.parsed, ["skills", "items", "data"]);
-if (chRes.status === "fulfilled") state.data.characteristics = extractArray(chRes.value.parsed, ["characteristics", "items", "data"]);
+if (chRes.status === "fulfilled") state.data.characteristics = extractArray(chRes.value.parsed, ["bases", "characteristics", "items", "data"]);
 state.data.agentsLoaded = true;
 } else if (vid === "knowledge" && !state.data.kbsLoaded) {
 const res = await mcpExecute("get_knowledge_bases", {}, { view: "knowledge" });
@@ -1540,12 +1581,10 @@ setTimeout(() => preloadNextLevelViews(viewId), 30);
 async function refreshAllData() {
 beginLoad("Syncing live Studio data via MCP v2..."); state.error = ""; state.status = "Syncing live Studio data via MCP v2..."; render();
 try {
-const wiPs = getPageState("work_items");
-const projPs = getPageState("projects");
 const [orgsRes, wiRes, projRes, schRes, uiCheckRes] = await Promise.allSettled([
 mcpExecute("get_organizations", {}, { view: "orgs", bypassCache: true }),
-mcpExecute("get_work_items", { query: { limit: wiPs.pageSize, offset: (wiPs.page - 1) * wiPs.pageSize, view: "compact" } }, { view: "work_items", bypassCache: true }),
-mcpExecute("get_projects", { query: { limit: projPs.pageSize, page: projPs.page, filter: "all" } }, { view: "projects", bypassCache: true }),
+mcpExecute("get_work_items", { query: { limit: 100, view: "compact" } }, { view: "work_items", bypassCache: true }),
+mcpExecute("get_projects", { query: { limit: 100, page: 1, filter: "all" } }, { view: "projects", bypassCache: true }),
 mcpExecute("get_schedules_list", {}, { view: "schedules", bypassCache: true }),
 mcpRpc("tools/call", {
 name: "studio_render_ui",
@@ -1573,10 +1612,10 @@ projRes.status === "rejected" ? "projects" : "",
 schRes.status === "rejected" ? "schedules" : ""
 ].filter(Boolean);
 if (failed.length) state.error = "Partial sync issue (" + failed.join(", ") + ")";
-const projCountStr = state.data.projectsTotal && state.data.projectsTotal > state.data.projects.length
-? state.data.projects.length + "/" + state.data.projectsTotal
-: String(state.data.projects.length);
-state.status = "Connected · " + state.data.orgs.length + " orgs · " + state.data.workItems.length + " work items · " + projCountStr + " projects · " + state.data.schedules.length + " schedules";
+updateStatusText();
+if (state.scopeProjectId) {
+setTimeout(() => preloadProjectChildren(state.scopeProjectId, true), 40);
+}
 setTimeout(() => preloadNextLevelViews(state.activeView), 60);
 } catch (err) { state.error = err.message || String(err); }
 finally { endLoad(); render(); }
@@ -1783,20 +1822,33 @@ await loadWorkItemDetail(wi);
 function renderWorkItemsView() {
 const wrap = el("div", "col");
 if (!state.connected) return renderNeedAuth("Work Items");
+const q = state.ui.wiSearch.trim().toLowerCase();
+const scopedList = scopedWorkItems();
+const items = scopedList.filter(i => {
+if (state.workItemFilter !== "all" && (i.state || i.status) !== state.workItemFilter) return false;
+if (q && !(String(i.title || "") + " " + String((i.project && i.project.title) || "")).toLowerCase().includes(q)) return false;
+return true;
+});
+const wiScopeTitle = state.scopeProjectId ? " · " + getScopeProjectTitle(state.scopeProjectId) : "";
+const wiCountLabel = items.length !== scopedList.length ? (items.length + " of " + scopedList.length) : String(scopedList.length);
 const hdr = el("div", "row");
-hdr.appendChild(el("div", "h2", "Work Items (" + state.data.workItems.length + ")"));
+hdr.appendChild(el("div", "h2", "Work Items" + wiScopeTitle + " (" + wiCountLabel + ")"));
 hdr.appendChild(el("div", "spacer"));
+const bRef = el("button", "btn sm", "↻");
+bRef.title = "Reload work items";
+bRef.addEventListener("click", () => loadWorkItemsPage(1));
 const bNew = el("button", state.ui.showNewWi ? "btn primary" : "btn", state.ui.showNewWi ? "Close Form" : "+ New Work Item");
 bNew.addEventListener("click", async () => {
 state.ui.showNewWi = !state.ui.showNewWi;
-if (state.ui.showNewWi && !state.ui.newWiProject && state.data.projects[0]) {
-state.ui.newWiProject = state.data.projects[0].publicId || "";
+if (state.ui.showNewWi && !state.ui.newWiProject) {
+state.ui.newWiProject = state.scopeProjectId || (state.data.projects[0] && state.data.projects[0].publicId) || "";
 }
 if (state.ui.showNewWi && state.ui.newWiProject) {
 await loadProjectAgentsList(state.ui.newWiProject);
 }
 render();
 });
+hdr.appendChild(bRef);
 hdr.appendChild(bNew);
 wrap.appendChild(hdr);
 if (state.ui.showNewWi) {
@@ -1880,16 +1932,9 @@ qInp.addEventListener("input", () => { state.ui.wiSearch = qInp.value; render();
 bar.appendChild(el("div", "spacer"));
 bar.appendChild(qInp);
 wrap.appendChild(bar);
-const q = state.ui.wiSearch.trim().toLowerCase();
-const isWiFiltered = state.workItemFilter !== "all" || Boolean(q) || Boolean(state.scopeOrgId) || Boolean(state.scopeProjectId);
-const items = scopedWorkItems().filter(i => {
-if (state.workItemFilter !== "all" && (i.state || i.status) !== state.workItemFilter) return false;
-if (q && !(String(i.title || "") + " " + String((i.project && i.project.title) || "")).toLowerCase().includes(q)) return false;
-return true;
-});
 const wiPs = getPageState("work_items");
-const wiDisplay = isWiFiltered ? items.slice((wiPs.page - 1) * wiPs.pageSize, wiPs.page * wiPs.pageSize) : items;
-const wiTotal = isWiFiltered ? items.length : Math.max(items.length, Number(state.data.workItemsTotal) || 0);
+const wiDisplay = items.slice((wiPs.page - 1) * wiPs.pageSize, wiPs.page * wiPs.pageSize);
+const wiTotal = items.length;
 const split = el("div", "split");
 const listCol = el("div", "col");
 if (!wiDisplay.length) {
@@ -1910,9 +1955,7 @@ c.addEventListener("click", () => loadWorkItemDetail(item));
 listCol.appendChild(c);
 }
 }
-listCol.appendChild(renderPaginationBar("work_items", wiTotal, {
-onChange: isWiFiltered ? undefined : (p, sz) => loadWorkItemsPage(p, sz)
-}));
+listCol.appendChild(renderPaginationBar("work_items", wiTotal));
 split.appendChild(listCol);
 const detCol = el("div", "col");
 const wi = state.data.selectedWorkItem;
@@ -1990,20 +2033,28 @@ split.appendChild(detCol);
 wrap.appendChild(split);
 return wrap;
 }
-async function loadChatSessions(force) {
+async function loadChatSessions(force, page, pageSize) {
 if (!state.connected) return;
-if (!force && state.data.chatsLoaded) return;
-state.loading = true; state.error = ""; render();
+if (!force && state.data.chatsLoaded && !page && !pageSize) return;
+const ps = getPageState("chats");
+if (page) ps.page = Math.max(1, page);
+if (pageSize) ps.pageSize = pageSize;
+beginLoad("Loading Chat Sessions (page " + ps.page + ")..."); state.error = ""; render();
 try {
 const [cRes, nRes] = await Promise.allSettled([
-mcpExecute("get_chat_sessions", {}),
-mcpExecute("get_notifications", {})
+mcpExecute("get_chat_sessions", { query: { page: ps.page, limit: ps.pageSize } }, { view: "chats", bypassCache: Boolean(force) }),
+mcpExecute("get_notifications", {}, { view: "chats", bypassCache: Boolean(force) })
 ]);
-state.data.chats = cRes.status === "fulfilled" ? extractArray(cRes.value.parsed, ["sessions", "chats", "items", "data"]) : [];
-state.data.notifications = nRes.status === "fulfilled" ? extractArray(nRes.value.parsed, ["notifications", "items", "data"]) : [];
+if (cRes.status === "fulfilled") {
+state.data.chats = extractArray(cRes.value.parsed, ["sessions", "chats", "items", "data"]);
+state.data.chatsTotal = extractTotal(cRes.value.parsed, state.data.chats.length);
+}
+if (nRes.status === "fulfilled") {
+state.data.notifications = extractArray(nRes.value.parsed, ["notifications", "items", "data"]);
+}
 state.data.chatsLoaded = true;
 } catch (e) { state.error = e.message; }
-finally { state.loading = false; render(); }
+finally { endLoad(); render(); }
 }
 async function openChatSession(session) {
 const sid = session.sessionId || session.agentDurableObjectId || session.id;
@@ -2019,19 +2070,48 @@ finally { state.loading = false; render(); }
 function renderChatsView() {
 const wrap = el("div", "col");
 if (!state.connected) return renderNeedAuth("Chat Sessions");
+const hasProjScope = Boolean(state.scopeProjectId);
+const useProjChats = hasProjScope && state.ui.chatsScopeMode !== "all";
+const activePs = hasProjScope ? getActiveProjectScope() : null;
+if (useProjChats && (!activePs || !activePs.loaded.chats) && !state.loading) {
+preloadProjectChildren(state.scopeProjectId, true);
+}
 if (!state.data.chatsLoaded && !state.loading) { loadChatSessions(false); }
+const projChats = activePs && activePs.loaded.chats ? activePs.chats : [];
+const projTitle = hasProjScope ? getScopeProjectTitle(state.scopeProjectId) : "";
+const allTotal = state.data.chatsTotal ?? state.data.chats.length;
+const hdrTitle = useProjChats
+? ("Chat Sessions · " + projTitle + " (" + (activePs && activePs.loaded.chats ? projChats.length : "…") + ")")
+: ("Chat Sessions (" + allTotal + ")");
 const hdr = el("div", "row");
-hdr.appendChild(el("div", "h2", "Chat Sessions (" + state.data.chats.length + ")"));
+hdr.appendChild(el("div", "h2", hdrTitle));
 hdr.appendChild(el("div", "spacer"));
 const unread = state.data.notifications.filter(n => !n.read && !n.isRead && !n.readAt).length;
 const bNotif = el("button", state.ui.showNotifs ? "btn primary" : "btn", "Notifications" + (unread ? " (" + unread + ")" : ""));
 bNotif.addEventListener("click", () => { state.ui.showNotifs = !state.ui.showNotifs; render(); });
 const bNew = el("button", state.ui.showNewChat ? "btn primary" : "btn", "+ New Chat");
-bNew.addEventListener("click", () => { state.ui.showNewChat = !state.ui.showNewChat; render(); });
+bNew.addEventListener("click", () => {
+state.ui.showNewChat = !state.ui.showNewChat;
+if (state.ui.showNewChat && !state.ui.newChatProject && state.scopeProjectId) state.ui.newChatProject = state.scopeProjectId;
+render();
+});
 const bRef = el("button", "btn sm", "↻");
-bRef.addEventListener("click", () => loadChatSessions(true));
+bRef.addEventListener("click", () => {
+if (useProjChats && state.scopeProjectId) preloadProjectChildren(state.scopeProjectId, true);
+else loadChatSessions(true);
+});
 hdr.appendChild(bNotif); hdr.appendChild(bNew); hdr.appendChild(bRef);
 wrap.appendChild(hdr);
+if (hasProjScope) {
+const scopeRow = el("div", "row");
+const bProj = el("button", useProjChats ? "btn sm primary" : "btn sm", "Project: " + projTitle + " (" + (activePs && activePs.loaded.chats ? projChats.length : "…") + ")");
+bProj.addEventListener("click", () => { state.ui.chatsScopeMode = "project"; getPageState("chats").page = 1; render(); });
+const bAll = el("button", !useProjChats ? "btn sm primary" : "btn sm", "All Chats (" + allTotal + ")");
+bAll.addEventListener("click", () => { state.ui.chatsScopeMode = "all"; getPageState("chats").page = 1; render(); });
+scopeRow.appendChild(bProj);
+scopeRow.appendChild(bAll);
+wrap.appendChild(scopeRow);
+}
 if (state.ui.showNotifs) {
 const nc = el("div", "card");
 const nr = el("div", "row");
@@ -2088,12 +2168,19 @@ wrap.appendChild(fc);
 }
 const split = el("div", "split");
 const lCol = el("div", "col");
-const qInp = el("input", "input"); qInp.id = "chat-search"; qInp.placeholder = "Search chats..."; qInp.value = state.ui.chatSearch;
-qInp.addEventListener("input", () => { state.ui.chatSearch = qInp.value; render(); });
+const qInp = el("input", "input"); qInp.id = "chat-search"; qInp.placeholder = useProjChats ? ("Search " + projChats.length + " project chats...") : "Search chats..."; qInp.value = state.ui.chatSearch;
+qInp.addEventListener("input", () => { state.ui.chatSearch = qInp.value; getPageState("chats").page = 1; render(); });
 lCol.appendChild(qInp);
 const cq = state.ui.chatSearch.trim().toLowerCase();
-const list = state.data.chats.filter(c => !cq || String(c.title || c.name || c.sessionId || "").toLowerCase().includes(cq));
-for (const c of list.slice(0, 30)) {
+const rawChats = useProjChats ? projChats : state.data.chats;
+const filteredChats = rawChats.filter(c => !cq || String(c.title || c.name || c.sessionId || "").toLowerCase().includes(cq));
+const chPs = getPageState("chats");
+const isClientPagedChats = useProjChats || Boolean(cq);
+const chatDisplay = isClientPagedChats
+? filteredChats.slice((chPs.page - 1) * chPs.pageSize, chPs.page * chPs.pageSize)
+: filteredChats;
+const chatTotal = isClientPagedChats ? filteredChats.length : Math.max(filteredChats.length, Number(state.data.chatsTotal) || 0);
+for (const c of chatDisplay) {
 const sid = c.sessionId || c.agentDurableObjectId || c.id;
 const isSel = state.data.selectedChat && (state.data.selectedChat.sessionId || state.data.selectedChat.id) === sid;
 const card = el("div", isSel ? "card clickable selected" : "card clickable");
@@ -2105,7 +2192,12 @@ card.appendChild(meta);
 card.addEventListener("click", () => openChatSession(c));
 lCol.appendChild(card);
 }
-if (!list.length) lCol.appendChild(el("div", "callout", "No chat sessions found."));
+if (!chatDisplay.length) {
+lCol.appendChild(el("div", "callout", useProjChats && (!activePs || !activePs.loaded.chats) ? "Loading project chats..." : "No chat sessions found."));
+}
+lCol.appendChild(renderPaginationBar("chats", chatTotal, {
+onChange: isClientPagedChats ? undefined : (p, sz) => loadChatSessions(true, p, sz)
+}));
 split.appendChild(lCol);
 const rCol = el("div", "col");
 const sc = state.data.selectedChat;
@@ -2173,21 +2265,50 @@ return list;
 } catch { return []; }
 }
 async function openProjectDetail(project) {
-const pid = project.publicId;
+const pid = project.publicId || project.id;
 if (!pid) return;
+const pidStr = String(pid);
+const prevPid = state.data.selectedProject && String(state.data.selectedProject.publicId || state.data.selectedProject.id || "");
+if (prevPid !== pidStr) {
+state.ui.projChatSearch = "";
+state.ui.projAgentSearch = "";
+if (state.pagination.proj_chats) state.pagination.proj_chats.page = 1;
+if (state.pagination.proj_agents) state.pagination.proj_agents.page = 1;
+}
+state.scopeProjectId = pidStr;
+state.ui.chatsScopeMode = "project";
+state.ui.agentsScopeMode = "project";
+if (project.organizationId !== undefined && project.organizationId !== null) {
+state.scopeOrgId = String(project.organizationId);
+state.ui.projOrgFilter = state.scopeOrgId;
+}
 if (state.projectDetailAbortCtrl) { try { state.projectDetailAbortCtrl.abort(); } catch {} }
 const abortCtrl = typeof AbortController !== "undefined" ? new AbortController() : null;
 state.projectDetailAbortCtrl = abortCtrl;
 const reqId = ++state.projectDetailReqId;
 state.error = "";
 state.data.selectedProject = project;
+const sc = getProjectScopeData(pidStr, true);
 const detail = {
-agents: [], chats: [], repos: [], cloudflare: [], githubSync: null, kbResults: [],
-pending: { agents: true, chats: true, repos: true, cf: true, gh: true },
+agents: sc && sc.loaded.agents ? sc.agents : [],
+chats: sc && sc.loaded.chats ? sc.chats : [],
+repos: sc && sc.loaded.repos ? sc.repos : [],
+cloudflare: sc && sc.loaded.cf ? sc.cloudflare : [],
+githubSync: sc && sc.loaded.gh ? sc.githubSync : null,
+kbResults: [],
+pending: {
+agents: !(sc && sc.loaded.agents),
+chats: !(sc && sc.loaded.chats),
+repos: !(sc && sc.loaded.repos),
+cf: !(sc && sc.loaded.cf),
+gh: !(sc && sc.loaded.gh)
+},
 errors: { agents: "", chats: "", repos: "", cf: "", gh: "" }
 };
 state.data.projectDetail = detail;
-beginLoad("Loading " + (project.title || pid) + "...");
+beginLoad("Loading " + (project.title || pidStr) + "...");
+syncSurfaceStats();
+updateStatusText();
 render();
 const isCurrent = () => state.projectDetailReqId === reqId && state.data.projectDetail === detail;
 const reqOpts = { timeoutMs: 12000, signal: abortCtrl ? abortCtrl.signal : undefined };
@@ -2197,32 +2318,51 @@ const loadSlice = (key, promise, onOk) => promise
 .finally(() => {
 if (isCurrent()) {
 detail.pending[key] = false;
+syncSurfaceStats();
+updateStatusText();
 render();
 }
 });
 try {
 await Promise.allSettled([
-loadSlice("agents", mcpExecute("get_projects_publicid_agents", { publicId: pid }, reqOpts), res => {
+loadSlice("agents", mcpExecute("get_projects_publicid_agents", { publicId: pidStr }, Object.assign({ view: "agents" }, reqOpts)), res => {
 detail.agents = extractArray(res.parsed, ["agents", "items", "data"]);
-state.data.projectAgentsList[pid] = detail.agents;
+state.data.projectAgentsList[pidStr] = detail.agents;
+if (sc) { sc.agents = detail.agents; sc.loaded.agents = true; }
 }),
-loadSlice("chats", mcpExecute("get_projects_publicid_chats", { publicId: pid }, reqOpts), res => {
+loadSlice("chats", mcpExecute("get_projects_publicid_chats", { publicId: pidStr }, Object.assign({ view: "chats" }, reqOpts)), res => {
 detail.chats = extractArray(res.parsed, ["chats", "sessions", "items", "data"]);
+if (sc) { sc.chats = detail.chats; sc.loaded.chats = true; }
 }),
-loadSlice("repos", mcpExecute("get_projects_publicid_repositories", { publicId: pid }, reqOpts), res => {
+loadSlice("repos", mcpExecute("get_projects_publicid_repositories", { publicId: pidStr }, Object.assign({ view: "projects" }, reqOpts)), res => {
 detail.repos = extractArray(res.parsed, ["repositories", "repos", "items", "data"]);
+if (sc) { sc.repos = detail.repos; sc.loaded.repos = true; }
 }),
-loadSlice("cf", mcpExecute("get_projects_publicid_cloudflare", { publicId: pid }, reqOpts), res => {
+loadSlice("cf", mcpExecute("get_projects_publicid_cloudflare", { publicId: pidStr }, Object.assign({ view: "projects" }, reqOpts)), res => {
 detail.cloudflare = extractArray(res.parsed, ["bindings", "accounts", "items", "data"]);
+if (sc) { sc.cloudflare = detail.cloudflare; sc.loaded.cf = true; }
 }),
-loadSlice("gh", mcpExecute("get_work_items_github_sync", { query: { project: pid } }, reqOpts), res => {
+loadSlice("gh", mcpExecute("get_work_items_github_sync", { query: { project: pidStr } }, Object.assign({ view: "work_items" }, reqOpts)), res => {
 detail.githubSync = res.parsed;
-})
+if (sc) { sc.githubSync = detail.githubSync; sc.loaded.gh = true; }
+}),
+mcpExecute("get_work_items", { query: { project: pidStr, limit: 100, view: "compact" } }, Object.assign({ view: "work_items" }, reqOpts)).then(res => {
+if (sc) {
+sc.workItems = extractArray(res.parsed, ["workItems", "items", "data"]);
+sc.workItemsTotal = extractTotal(res.parsed, sc.workItems.length);
+sc.loaded.workItems = true;
+syncSurfaceStats();
+updateStatusText();
+render();
+}
+}).catch(() => {})
 ]);
 } catch (e) { if (isCurrent()) state.error = e.message; }
 finally {
 if (state.projectDetailAbortCtrl === abortCtrl) state.projectDetailAbortCtrl = null;
 endLoad();
+syncSurfaceStats();
+updateStatusText();
 render();
 }
 }
@@ -2233,9 +2373,19 @@ const orgNameById = safeDict();
 for (const o of state.data.orgs) {
 if (o && o.id !== undefined && o.id !== null) orgNameById[String(o.id)] = o.name || o.slug || ("Org #" + o.id);
 }
-const totalLabel = state.data.projectsTotal && state.data.projectsTotal > state.data.projects.length
-? state.data.projects.length + " of " + state.data.projectsTotal
-: String(state.data.projects.length);
+const pq = state.ui.projSearch.trim().toLowerCase();
+const effOrgFilter = state.scopeOrgId || (state.ui.projOrgFilter !== "all" ? state.ui.projOrgFilter : "");
+const isProjFiltered = Boolean(pq) || state.ui.projRoleFilter !== "all" || Boolean(effOrgFilter);
+const filteredProjects = state.data.projects.filter(x => {
+if (pq && !String(x.title || "").toLowerCase().includes(pq)) return false;
+if (state.ui.projRoleFilter !== "all" && String(x.userRole || "").toLowerCase() !== state.ui.projRoleFilter) return false;
+if (effOrgFilter && String(x.organizationId ?? "") !== effOrgFilter) return false;
+return true;
+});
+const allProjTotal = Math.max(state.data.projects.length, Number(state.data.projectsTotal) || 0);
+const totalLabel = isProjFiltered
+? filteredProjects.length + " of " + allProjTotal
+: (allProjTotal > state.data.projects.length ? state.data.projects.length + " of " + allProjTotal : String(allProjTotal));
 const hdr = el("div", "row");
 hdr.appendChild(el("div", "h2", "Projects (" + totalLabel + ")"));
 hdr.appendChild(el("div", "spacer"));
@@ -2303,28 +2453,19 @@ opt.value = oid;
 if (state.ui.projOrgFilter === oid) opt.selected = true;
 orgSel.appendChild(opt);
 }
-orgSel.addEventListener("change", () => { state.ui.projOrgFilter = orgSel.value; render(); });
+orgSel.addEventListener("change", () => { setOrgScope(orgSel.value === "all" ? "" : orgSel.value); });
 filterRow.appendChild(orgSel);
 } else if (state.ui.projOrgFilter !== "all") {
 state.ui.projOrgFilter = "all";
 }
 lCol.appendChild(filterRow);
-const pq = state.ui.projSearch.trim().toLowerCase();
-const effOrgFilter = state.scopeOrgId || (state.ui.projOrgFilter !== "all" ? state.ui.projOrgFilter : "");
-const isProjFiltered = Boolean(pq) || state.ui.projRoleFilter !== "all" || Boolean(effOrgFilter);
-const filteredProjects = state.data.projects.filter(x => {
-if (pq && !String(x.title || "").toLowerCase().includes(pq)) return false;
-if (state.ui.projRoleFilter !== "all" && String(x.userRole || "").toLowerCase() !== state.ui.projRoleFilter) return false;
-if (effOrgFilter && String(x.organizationId ?? "") !== effOrgFilter) return false;
-return true;
-});
 const projPs = getPageState("projects");
-const projDisplay = isProjFiltered
+const hasAllProjectsLoaded = state.data.projects.length >= allProjTotal;
+const isClientPagedProjs = isProjFiltered || hasAllProjectsLoaded;
+const projDisplay = isClientPagedProjs
 ? filteredProjects.slice((projPs.page - 1) * projPs.pageSize, projPs.page * projPs.pageSize)
 : filteredProjects;
-const projTotal = isProjFiltered
-? filteredProjects.length
-: Math.max(filteredProjects.length, Number(state.data.projectsTotal) || 0);
+const projTotal = isClientPagedProjs ? filteredProjects.length : allProjTotal;
 for (const p of projDisplay) {
 const isSel = state.data.selectedProject && state.data.selectedProject.publicId === p.publicId;
 const c = el("div", isSel ? "card clickable selected" : "card clickable");
@@ -2335,17 +2476,14 @@ const oName = p.organizationId !== undefined && p.organizationId !== null ? orgN
 if (oName) top.appendChild(el("span", "badge muted", oName));
 c.appendChild(top);
 c.appendChild(el("div", "caption", String(p.description || p.publicId || "").slice(0, 120)));
-c.addEventListener("click", () => {
-if (p.publicId || p.id) state.scopeProjectId = String(p.publicId || p.id);
-openProjectDetail(p);
-});
+c.addEventListener("click", () => { openProjectDetail(p); });
 lCol.appendChild(c);
 }
 if (!projDisplay.length) {
 lCol.appendChild(el("div", "callout", "No projects match the current filter."));
 }
 lCol.appendChild(renderPaginationBar("projects", projTotal, {
-onChange: isProjFiltered ? undefined : (p, sz) => loadProjectsPage(p, sz)
+onChange: isClientPagedProjs ? undefined : (p, sz) => loadProjectsPage(p, sz)
 }));
 split.appendChild(lCol);
 const rCol = el("div", "col");
@@ -2374,16 +2512,35 @@ tabs.appendChild(b);
 card.appendChild(tabs);
 if (state.ui.projTab === "agents") {
 if (errs.agents) card.appendChild(el("div", "callout warn", "Could not load agents: " + errs.agents));
-for (const a of pd.agents) {
+if (pd.agents.length > 8) {
+const paInp = el("input", "input"); paInp.id = "proj-agent-search"; paInp.placeholder = "Filter " + pd.agents.length + " project agents..."; paInp.value = state.ui.projAgentSearch;
+paInp.addEventListener("input", () => { state.ui.projAgentSearch = paInp.value; getPageState("proj_agents").page = 1; render(); });
+card.appendChild(paInp);
+}
+const paq = state.ui.projAgentSearch.trim().toLowerCase();
+const paList = pd.agents.filter(a => !paq || String((a.agent && a.agent.agentName) || a.agentName || a.agentId || "").toLowerCase().includes(paq));
+const paPs = getPageState("proj_agents");
+const paSlice = paList.slice((paPs.page - 1) * paPs.pageSize, paPs.page * paPs.pageSize);
+for (const a of paSlice) {
 const r = el("div", "row");
 r.appendChild(el("span", a.role === "primary" ? "badge ok" : "badge muted", a.role || "agent"));
-r.appendChild(el("span", "", (a.agent && a.agent.agentName) || a.agentId));
+r.appendChild(el("span", "", (a.agent && a.agent.agentName) || a.agentName || a.agentId));
 card.appendChild(r);
 }
-if (!pd.agents.length && !errs.agents) card.appendChild(el("div", "caption", pend.agents ? "Loading agents..." : "No agents assigned."));
+if (!paList.length && !errs.agents) card.appendChild(el("div", "caption", pend.agents ? "Loading agents..." : "No agents match filter."));
+if (paList.length > 0) card.appendChild(renderPaginationBar("proj_agents", paList.length));
 } else if (state.ui.projTab === "chats") {
 if (errs.chats) card.appendChild(el("div", "callout warn", "Could not load chats: " + errs.chats));
-for (const ch of pd.chats.slice(0, 20)) {
+if (pd.chats.length > 8) {
+const pcInp = el("input", "input"); pcInp.id = "proj-chat-search"; pcInp.placeholder = "Search " + pd.chats.length + " project chats..."; pcInp.value = state.ui.projChatSearch;
+pcInp.addEventListener("input", () => { state.ui.projChatSearch = pcInp.value; getPageState("proj_chats").page = 1; render(); });
+card.appendChild(pcInp);
+}
+const pcq = state.ui.projChatSearch.trim().toLowerCase();
+const pcList = pd.chats.filter(ch => !pcq || String(ch.title || ch.sessionId || ch.id || "").toLowerCase().includes(pcq));
+const pcPs = getPageState("proj_chats");
+const pcSlice = pcList.slice((pcPs.page - 1) * pcPs.pageSize, pcPs.page * pcPs.pageSize);
+for (const ch of pcSlice) {
 const r = el("div", "row");
 r.appendChild(el("span", "", ch.title || ch.sessionId || ch.id));
 r.appendChild(el("div", "spacer"));
@@ -2392,7 +2549,8 @@ b.addEventListener("click", async () => { state.activeView = "chats"; await open
 r.appendChild(b);
 card.appendChild(r);
 }
-if (!pd.chats.length && !errs.chats) card.appendChild(el("div", "caption", pend.chats ? "Loading project chats..." : "No project chats yet."));
+if (!pcList.length && !errs.chats) card.appendChild(el("div", "caption", pend.chats ? "Loading project chats..." : "No project chats match filter."));
+if (pcList.length > 0) card.appendChild(renderPaginationBar("proj_chats", pcList.length));
 } else if (state.ui.projTab === "repos") {
 if (errs.repos) card.appendChild(el("div", "callout warn", "Could not load repositories: " + errs.repos));
 if (pd.githubSync) {
@@ -2446,35 +2604,59 @@ return wrap;
 async function loadAgentsView(force) {
 if (!state.connected) return;
 if (!force && state.data.agentsLoaded) return;
-state.loading = true; state.error = ""; render();
+beginLoad("Loading Agents..."); state.error = ""; render();
 try {
 const [listRes, curRes, skRes, chRes] = await Promise.allSettled([
-mcpExecute("get_agent_management", { query: { limit: 50 } }),
-mcpExecute("get_agent_management_current_agent", {}),
-mcpExecute("get_agent_management_skills", { query: { pageSize: 25 } }),
-mcpExecute("get_agent_management_characteristics", {})
+mcpExecute("get_agent_management", { query: { limit: 100 } }, { view: "agents", bypassCache: Boolean(force) }),
+mcpExecute("get_agent_management_current_agent", {}, { view: "agents", bypassCache: Boolean(force) }),
+mcpExecute("get_agent_management_skills", { query: { pageSize: 25 } }, { view: "agents", bypassCache: Boolean(force) }),
+mcpExecute("get_agent_management_characteristics", {}, { view: "agents", bypassCache: Boolean(force) })
 ]);
 state.data.agents = listRes.status === "fulfilled" ? extractArray(listRes.value.parsed, ["agents", "items", "data"]) : [];
+state.data.agentsTotal = listRes.status === "fulfilled" ? extractTotal(listRes.value.parsed, state.data.agents.length) : state.data.agents.length;
 state.data.currentAgent = curRes.status === "fulfilled" ? curRes.value.parsed : null;
 state.data.skills = skRes.status === "fulfilled" ? extractArray(skRes.value.parsed, ["skills", "items", "data"]) : [];
 state.data.characteristics = chRes.status === "fulfilled" ? extractArray(chRes.value.parsed, ["bases", "characteristics", "items", "data"]) : [];
 state.data.agentsLoaded = true;
 } catch (e) { state.error = e.message; }
-finally { state.loading = false; render(); }
+finally { endLoad(); render(); }
 }
 function renderAgentsView() {
 const wrap = el("div", "col");
 if (!state.connected) return renderNeedAuth("Agents & Characteristics");
+const hasProjScope = Boolean(state.scopeProjectId);
+const useProjAgents = hasProjScope && state.ui.agentsScopeMode !== "all";
+const activePs = hasProjScope ? getActiveProjectScope() : null;
+if (useProjAgents && (!activePs || !activePs.loaded.agents) && !state.loading) {
+preloadProjectChildren(state.scopeProjectId, true);
+}
 if (!state.data.agentsLoaded && !state.loading) { loadAgentsView(false); }
+const projAgents = activePs && activePs.loaded.agents ? activePs.agents : [];
+const projTitle = hasProjScope ? getScopeProjectTitle(state.scopeProjectId) : "";
+const allAgentsCount = state.data.agentsTotal ?? state.data.agents.length;
+const shownCount = useProjAgents ? (activePs && activePs.loaded.agents ? projAgents.length : "…") : allAgentsCount;
 const hdr = el("div", "row");
-hdr.appendChild(el("div", "h2", "Agents Studio (" + state.data.agents.length + ")"));
+hdr.appendChild(el("div", "h2", "Agents Studio" + (useProjAgents ? (" · " + projTitle) : "") + " (" + shownCount + ")"));
 hdr.appendChild(el("div", "spacer"));
 const bRef = el("button", "btn sm", "↻");
-bRef.addEventListener("click", () => loadAgentsView(true));
+bRef.addEventListener("click", () => {
+if (useProjAgents && state.scopeProjectId) preloadProjectChildren(state.scopeProjectId, true);
+else loadAgentsView(true);
+});
 hdr.appendChild(bRef);
 wrap.appendChild(hdr);
+if (hasProjScope) {
+const scopeRow = el("div", "row");
+const bProj = el("button", useProjAgents ? "btn sm primary" : "btn sm", "Project: " + projTitle + " (" + (activePs && activePs.loaded.agents ? projAgents.length : "…") + ")");
+bProj.addEventListener("click", () => { state.ui.agentsScopeMode = "project"; getPageState("agents").page = 1; render(); });
+const bAll = el("button", !useProjAgents ? "btn sm primary" : "btn sm", "All Agents (" + allAgentsCount + ")");
+bAll.addEventListener("click", () => { state.ui.agentsScopeMode = "all"; getPageState("agents").page = 1; render(); });
+scopeRow.appendChild(bProj);
+scopeRow.appendChild(bAll);
+wrap.appendChild(scopeRow);
+}
 const tabs = el("div", "tabs");
-for (const [id, lbl] of [["list", "Agents (" + state.data.agents.length + ")"], ["memories", "Memory Search"], ["skills", "Skills (" + state.data.skills.length + ")"], ["chars", "Characteristics (" + state.data.characteristics.length + ")"]]) {
+for (const [id, lbl] of [["list", "Agents (" + shownCount + ")"], ["memories", "Memory Search"], ["skills", "Skills (" + state.data.skills.length + ")"], ["chars", "Characteristics (" + state.data.characteristics.length + ")"]]) {
 const b = el("button", state.ui.agentTab === id ? "btn sm primary" : "btn sm", lbl);
 b.addEventListener("click", () => { state.ui.agentTab = id; render(); });
 tabs.appendChild(b);
@@ -2529,16 +2711,26 @@ wrap.appendChild(c);
 return wrap;
 }
 const qInp = el("input", "input"); qInp.id = "agent-search"; qInp.placeholder = "Filter agents by name..."; qInp.value = state.ui.agentSearch;
-qInp.addEventListener("input", () => { state.ui.agentSearch = qInp.value; render(); });
+qInp.addEventListener("input", () => { state.ui.agentSearch = qInp.value; getPageState("agents").page = 1; render(); });
 wrap.appendChild(qInp);
 const aq = state.ui.agentSearch.trim().toLowerCase();
+const rawAgents = useProjAgents ? projAgents : state.data.agents;
+const filteredAgents = rawAgents.filter(item => {
+const a = item.agent || item;
+const nm = String(a.agentName || a.name || item.agentId || "");
+return !aq || nm.toLowerCase().includes(aq);
+});
+const agPs = getPageState("agents");
+const agSlice = filteredAgents.slice((agPs.page - 1) * agPs.pageSize, agPs.page * agPs.pageSize);
 const g = el("div", "grid");
-for (const a of state.data.agents.filter(x => !aq || String(x.agentName || x.name || "").toLowerCase().includes(aq))) {
-const aid = a.agentId || a.agentIdentifier || a.id;
+for (const item of agSlice) {
+const a = item.agent || item;
+const aid = a.agentId || item.agentId || a.agentIdentifier || a.id;
 const c = el("div", "card");
 const top = el("div", "row");
 top.appendChild(el("div", "h3", a.agentName || a.name || String(aid)));
-top.appendChild(el("span", a.isActive === false ? "badge err" : "badge ok", a.isActive === false ? "inactive" : "active"));
+if (item.role) top.appendChild(el("span", item.role === "primary" ? "badge ok" : "badge muted", item.role));
+else top.appendChild(el("span", a.isActive === false ? "badge err" : "badge ok", a.isActive === false ? "inactive" : "active"));
 c.appendChild(top);
 c.appendChild(el("div", "caption", (a.model || a.llmModel || "Studio Agent") + " · chats: " + String(a.chatCount ?? a.instanceCount ?? "—")));
 const act = el("div", "row");
@@ -2555,7 +2747,12 @@ catch (e) { state.error = e.message; render(); }
 act.appendChild(bTog); act.appendChild(bCur); c.appendChild(act);
 g.appendChild(c);
 }
+if (!agSlice.length) {
+wrap.appendChild(el("div", "callout", useProjAgents && (!activePs || !activePs.loaded.agents) ? "Loading project agents..." : "No agents match filter."));
+} else {
 wrap.appendChild(g);
+}
+wrap.appendChild(renderPaginationBar("agents", filteredAgents.length));
 return wrap;
 }
 async function loadKnowledgeBases(force) {
@@ -3766,11 +3963,35 @@ showTreeNav: typeof h.showTreeNav === "boolean" ? h.showTreeNav : (DEFAULT_HIERA
 preloadChildLevel: typeof h.preloadChildLevel === "boolean" ? h.preloadChildLevel : (DEFAULT_HIERARCHY.preloadChildLevel !== false)
 };
 }
+function getProjectScopeData(publicId, create) {
+const pid = String(publicId || "");
+if (!isSafeKey(pid)) return null;
+if (!state.data.projectScopes[pid] && create) {
+state.data.projectScopes[pid] = {
+agents: [], chats: [], repos: [], cloudflare: [], githubSync: null,
+workItems: [], workItemsTotal: null,
+loaded: { agents: false, chats: false, repos: false, cf: false, gh: false, workItems: false }
+};
+}
+return state.data.projectScopes[pid] || null;
+}
+function getActiveProjectScope() {
+return state.scopeProjectId ? getProjectScopeData(state.scopeProjectId, false) : null;
+}
+function getScopeProjectTitle(publicId) {
+const pid = String(publicId || "");
+const p = state.data.projects.find(x => String(x.publicId || x.id) === pid) || state.data.selectedProject;
+return (p && (p.title || p.name)) || pid;
+}
 function scopedProjects() {
 if (!state.scopeOrgId) return state.data.projects;
 return state.data.projects.filter(p => String(p.organizationId ?? "") === state.scopeOrgId);
 }
 function scopedWorkItems() {
+if (state.scopeProjectId) {
+const ps = getActiveProjectScope();
+if (ps && ps.loaded.workItems) return ps.workItems;
+}
 return state.data.workItems.filter(i => {
 if (state.scopeProjectId) {
 const pid = (i.project && (i.project.publicId || i.project.id)) || i.projectId || "";
@@ -3783,16 +4004,72 @@ if (matchedProj && String(matchedProj.organizationId ?? "") !== state.scopeOrgId
 return true;
 });
 }
-function preloadProjectChildren(publicId) {
-if (!state.connected || !publicId || !getHierarchyConfig().preloadChildLevel) return;
+function preloadProjectChildren(publicId, force) {
+if (!state.connected || !publicId) return;
+if (!force && !getHierarchyConfig().preloadChildLevel) return;
 const pid = String(publicId);
+const sc = getProjectScopeData(pid, true);
+if (!sc) return;
+const baseOpts = force ? { bypassCache: true } : {};
+const finishSlice = () => {
+syncSurfaceStats();
+updateStatusText();
+render();
+};
 Promise.allSettled([
-mcpExecute("get_projects_publicid_agents", { publicId: pid }, { view: "agents" }),
-mcpExecute("get_projects_publicid_chats", { publicId: pid }, { view: "chats" }),
-mcpExecute("get_projects_publicid_repositories", { publicId: pid }, { view: "projects" }),
-mcpExecute("get_projects_publicid_cloudflare", { publicId: pid }, { view: "projects" }),
-mcpExecute("get_work_items_github_sync", { query: { project: pid } }, { view: "work_items" })
-]).then(() => { syncSurfaceStats(); }).catch(() => {});
+mcpExecute("get_work_items", { query: { project: pid, limit: 100, view: "compact" } }, Object.assign({ view: "work_items" }, baseOpts)).then(res => {
+sc.workItems = extractArray(res.parsed, ["workItems", "items", "data"]);
+sc.workItemsTotal = extractTotal(res.parsed, sc.workItems.length);
+sc.loaded.workItems = true;
+finishSlice();
+}),
+mcpExecute("get_projects_publicid_agents", { publicId: pid }, Object.assign({ view: "agents" }, baseOpts)).then(res => {
+sc.agents = extractArray(res.parsed, ["agents", "items", "data"]);
+sc.loaded.agents = true;
+state.data.projectAgentsList[pid] = sc.agents;
+if (state.data.selectedProject && String(state.data.selectedProject.publicId || state.data.selectedProject.id) === pid && state.data.projectDetail) {
+state.data.projectDetail.agents = sc.agents;
+state.data.projectDetail.pending.agents = false;
+}
+finishSlice();
+}),
+mcpExecute("get_projects_publicid_chats", { publicId: pid }, Object.assign({ view: "chats" }, baseOpts)).then(res => {
+sc.chats = extractArray(res.parsed, ["chats", "sessions", "items", "data"]);
+sc.loaded.chats = true;
+if (state.data.selectedProject && String(state.data.selectedProject.publicId || state.data.selectedProject.id) === pid && state.data.projectDetail) {
+state.data.projectDetail.chats = sc.chats;
+state.data.projectDetail.pending.chats = false;
+}
+finishSlice();
+}),
+mcpExecute("get_projects_publicid_repositories", { publicId: pid }, Object.assign({ view: "projects" }, baseOpts)).then(res => {
+sc.repos = extractArray(res.parsed, ["repositories", "repos", "items", "data"]);
+sc.loaded.repos = true;
+if (state.data.selectedProject && String(state.data.selectedProject.publicId || state.data.selectedProject.id) === pid && state.data.projectDetail) {
+state.data.projectDetail.repos = sc.repos;
+state.data.projectDetail.pending.repos = false;
+}
+finishSlice();
+}),
+mcpExecute("get_projects_publicid_cloudflare", { publicId: pid }, Object.assign({ view: "projects" }, baseOpts)).then(res => {
+sc.cloudflare = extractArray(res.parsed, ["bindings", "accounts", "items", "data"]);
+sc.loaded.cf = true;
+if (state.data.selectedProject && String(state.data.selectedProject.publicId || state.data.selectedProject.id) === pid && state.data.projectDetail) {
+state.data.projectDetail.cloudflare = sc.cloudflare;
+state.data.projectDetail.pending.cf = false;
+}
+finishSlice();
+}),
+mcpExecute("get_work_items_github_sync", { query: { project: pid } }, Object.assign({ view: "work_items" }, baseOpts)).then(res => {
+sc.githubSync = res.parsed;
+sc.loaded.gh = true;
+if (state.data.selectedProject && String(state.data.selectedProject.publicId || state.data.selectedProject.id) === pid && state.data.projectDetail) {
+state.data.projectDetail.githubSync = sc.githubSync;
+state.data.projectDetail.pending.gh = false;
+}
+finishSlice();
+})
+]).catch(() => {});
 }
 function setOrgScope(orgId) {
 const nextOrg = String(orgId || "");
@@ -3806,6 +4083,8 @@ state.scopeProjectId = "";
 }
 if (state.pagination.projects) state.pagination.projects.page = 1;
 if (state.pagination.work_items) state.pagination.work_items.page = 1;
+syncSurfaceStats();
+updateStatusText();
 render();
 if (nextOrg && getHierarchyConfig().preloadChildLevel && state.connected) {
 const oid = Number(nextOrg);
@@ -3822,6 +4101,8 @@ function setProjectScope(projectId) {
 const nextProj = String(projectId || "");
 state.scopeProjectId = nextProj;
 if (nextProj) {
+state.ui.chatsScopeMode = "project";
+state.ui.agentsScopeMode = "project";
 const found = state.data.projects.find(p => String(p.publicId || p.id) === nextProj);
 if (found && found.organizationId !== undefined && found.organizationId !== null) {
 state.scopeOrgId = String(found.organizationId);
@@ -3829,9 +4110,15 @@ state.ui.projOrgFilter = state.scopeOrgId;
 }
 }
 if (state.pagination.work_items) state.pagination.work_items.page = 1;
+if (state.pagination.chats) state.pagination.chats.page = 1;
+if (state.pagination.agents) state.pagination.agents.page = 1;
+if (state.pagination.proj_chats) state.pagination.proj_chats.page = 1;
+if (state.pagination.proj_agents) state.pagination.proj_agents.page = 1;
+syncSurfaceStats();
+updateStatusText();
 render();
 if (nextProj) {
-setTimeout(() => preloadProjectChildren(nextProj), 25);
+setTimeout(() => preloadProjectChildren(nextProj, true), 15);
 }
 }
 function renderScopeBar() {
@@ -3855,7 +4142,7 @@ bar.appendChild(el("span", "scope-sep", "›"));
 const availProjs = scopedProjects();
 const projSel = el("select", "select");
 projSel.title = "Level 2: Filter child resources by Project";
-const allProjOpt = el("option", "", "Project: All (" + availProjs.length + ")");
+const allProjOpt = el("option", "", "Project: All (" + (state.scopeOrgId ? availProjs.length : (state.data.projectsTotal ?? availProjs.length)) + ")");
 allProjOpt.value = "";
 if (!state.scopeProjectId) allProjOpt.selected = true;
 projSel.appendChild(allProjOpt);
@@ -3869,22 +4156,37 @@ projSel.appendChild(opt);
 projSel.addEventListener("change", () => setProjectScope(projSel.value));
 bar.appendChild(projSel);
 bar.appendChild(el("span", "scope-sep", "›"));
+const ps = getActiveProjectScope();
+const chipLabel = (cid, clbl, sliceKey) => {
+if (state.scopeProjectId && sliceKey) {
+if (!ps || !ps.loaded[sliceKey]) return clbl + " (…)";
+}
+const cnt = getViewCount(cid);
+return cnt !== null && cnt !== undefined ? (clbl + " (" + cnt + ")") : clbl;
+};
 const childChips = [
-["work_items", "Work Items", scopedWorkItems().length],
-["agents", "Agents", state.data.agents.length],
-["chats", "Chats", state.data.chats.length],
-["knowledge", "Knowledge", state.data.kbs.length],
-["schedules", "Schedules", state.data.schedules.length]
+["work_items", "Work Items", "workItems"],
+["agents", "Agents", "agents"],
+["chats", "Chats", "chats"],
+["knowledge", "Knowledge", ""],
+["schedules", "Schedules", ""]
 ];
-for (const [cid, clbl, cnt] of childChips) {
-const b = el("button", state.activeView === cid ? "btn sm primary" : "btn sm", cnt ? clbl + " (" + cnt + ")" : clbl);
+for (const [cid, clbl, sliceKey] of childChips) {
+const b = el("button", state.activeView === cid ? "btn sm primary" : "btn sm", chipLabel(cid, clbl, sliceKey));
 b.addEventListener("click", () => navigateToView(cid));
 bar.appendChild(b);
 }
 if (state.scopeOrgId || state.scopeProjectId) {
 bar.appendChild(el("div", "spacer"));
 const bClr = el("button", "btn sm", "Clear Scope");
-bClr.addEventListener("click", () => { state.scopeOrgId = ""; state.scopeProjectId = ""; state.ui.projOrgFilter = "all"; render(); });
+bClr.addEventListener("click", () => {
+state.scopeOrgId = "";
+state.scopeProjectId = "";
+state.ui.projOrgFilter = "all";
+syncSurfaceStats();
+updateStatusText();
+render();
+});
 bar.appendChild(bClr);
 }
 return bar;
@@ -3925,10 +4227,21 @@ renderHierarchyNodesInto(sb, node.children, depth + 1, renderedIds);
 }
 }
 function getViewCount(id) {
-if (id === "work_items") return scopedWorkItems().length || null;
-if (id === "chats") return state.data.chats.length || null;
+const ps = getActiveProjectScope();
+if (id === "work_items") {
+if (state.scopeProjectId) return ps && ps.loaded.workItems ? (ps.workItemsTotal ?? ps.workItems.length) : null;
+if (state.scopeOrgId) return scopedWorkItems().length;
+return (state.data.workItemsTotal ?? state.data.workItems.length) || null;
+}
+if (id === "chats") {
+if (state.scopeProjectId) return ps && ps.loaded.chats ? ps.chats.length : null;
+return (state.data.chatsTotal ?? state.data.chats.length) || null;
+}
 if (id === "projects") return (state.scopeOrgId ? scopedProjects().length : (state.data.projectsTotal ?? state.data.projects.length)) || null;
-if (id === "agents") return state.data.agents.length || null;
+if (id === "agents") {
+if (state.scopeProjectId) return ps && ps.loaded.agents ? ps.agents.length : null;
+return (state.data.agentsTotal ?? state.data.agents.length) || null;
+}
 if (id === "knowledge") return state.data.kbs.length || null;
 if (id === "schedules") return state.data.schedules.length || null;
 if (id === "orgs") return state.data.orgs.length || null;
