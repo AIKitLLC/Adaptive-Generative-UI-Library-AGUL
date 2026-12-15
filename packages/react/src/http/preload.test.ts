@@ -1,7 +1,12 @@
 import { describe, it, expect, beforeEach, vi } from 'vite-plus/test';
 import type { AxiosInstance } from 'axios';
 import type { MenuItem, Resource } from '@aikitstudio/agul-core';
-import { clearPreloadRegistry, preloadNextLevelResources, selectNextLevelResources } from './preload.js';
+import {
+  clearPreloadRegistry,
+  preloadChildResources,
+  preloadNextLevelResources,
+  selectNextLevelResources,
+} from './preload.js';
 import { toListPage } from './list-page.js';
 
 function makeResource(key: string, apiEndpoint: string, path: string): Resource {
@@ -110,5 +115,33 @@ describe('list-page & 1-hop next-level resource preloader', () => {
     });
     expect(second).toHaveLength(0);
     expect(getMock).toHaveBeenCalledTimes(3);
+  });
+
+  it('preloads 1-hop child resources of an opened parent record (org -> projects -> work-items)', async () => {
+    const orgs = {
+      ...makeResource('/orgs', '/orgs', '/orgs'),
+      idParam: 'orgId',
+      childKeys: ['/orgs/{orgId}/projects'],
+      childLinks: [
+        { parentKey: '/orgs', childKey: '/orgs/{orgId}/projects', label: 'Projects', paramMap: { orgId: 'id' } },
+      ],
+    } as Resource;
+    const projects = makeResource('/orgs/{orgId}/projects', '/orgs/{orgId}/projects', '/orgs/:orgId/projects');
+    const getMock = vi.fn(async (url: string) => ({ data: { items: [{ url }], total: 1 }, headers: {} }));
+    const http = { get: getMock } as unknown as AxiosInstance;
+    const mutated: string[] = [];
+
+    const loaded = await preloadChildResources({
+      parentResource: orgs,
+      parentRecord: { id: 'org-42', name: 'AI Kit' },
+      routeParams: { orgId: 'org-42' },
+      resources: [orgs, projects],
+      baseUrl: 'https://api.example.test',
+      http,
+      mutate: (k) => { mutated.push(k); },
+    });
+
+    expect(loaded).toEqual(['https://api.example.test/orgs/org-42/projects?_page=1&_limit=10']);
+    expect(mutated).toEqual(['https://api.example.test/orgs/org-42/projects?_page=1&_limit=10']);
   });
 });

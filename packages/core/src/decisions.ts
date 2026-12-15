@@ -1,6 +1,7 @@
 import type { HttpMethod, MenuItem, ParameterObject, ParsedAPI, ParsedEndpoint, SchemaObject } from './types.js';
 import { getRequestSchema, getResponseSchema } from './parser.js';
 import { buildMenu, buildResources, type Resource } from './resources.js';
+import { applyResourceHierarchy, type ResourceHierarchyNode } from './hierarchy.js';
 import { dereferenceSchema, findListRows } from './schema.js';
 import { canAccessEndpoint, type AccessGrants } from './security.js';
 import { streamFormatOf, type StreamFormat } from './stream-format.js';
@@ -465,6 +466,8 @@ export interface UiPlan {
   resources: Resource[];
   pages: OperationPage[];
   menu: MenuItem[];
+  /** Multi-level resource hierarchy tree (explicit config override or inferred from nested REST paths). */
+  hierarchy: ResourceHierarchyNode[];
 }
 
 /** Longest slug kept for a page path. Why: an operationId comes from the spec, which can be untrusted. */
@@ -496,6 +499,8 @@ function readSubmitLabel(endpoint: ParsedEndpoint): string | undefined {
 export interface PlanOptions {
   /** What the signed-in user may do; operations they can't call are left out of pages, buttons and menu. */
   grants?: AccessGrants;
+  /** Optional declarative multi-level hierarchy override (e.g. org -> projects -> work_items / agents). */
+  hierarchy?: readonly ResourceHierarchyNode[];
 }
 
 /** Turns decisions into resources (CRUD pages), operation pages (action/chat) and the menu. */
@@ -518,11 +523,12 @@ export function planUi(
     cachedHeuristic && cachedHeuristic.api === api && cachedHeuristic.nonCrudCount === nonCrud.size
       ? cachedHeuristic.resources
       : buildResources(api, { exclude: nonCrud });
-  const resources = options.grants
+  const gatedResources = options.grants
     ? rawResources
         .map((resource) => restrictResource(resource, allowed))
         .filter((resource): resource is Resource => !!resource)
     : rawResources;
+  const { resources, hierarchy } = applyResourceHierarchy(gatedResources, options.hierarchy);
   const used = new Set<string>();
   // dashes already tried per base path, so k ids with the same slug cost O(k), not O(k²); a base never
   // ends in '-' (slug trims it), so one base's suffixed path can't be another base
@@ -569,7 +575,7 @@ export function planUi(
     .map((group, index) => ({ group, rank: tagOrder.get(group.key) ?? api.tags.length + index }))
     .sort((a, b) => a.rank - b.rank)
     .map(({ group }) => group);
-  return { decisions, resources, pages, menu };
+  return { decisions, resources, pages, menu, hierarchy };
 }
 
 /** Drops the operations (and their pages) the user may not call; `undefined` when nothing is left. */

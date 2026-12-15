@@ -26,6 +26,7 @@ import {
   type OperationPage,
   type ParsedAPI,
   type Resource,
+  type ResourceHierarchyNode,
   type RouteConfig,
   type SchemaObject,
   type UiDecision,
@@ -109,6 +110,8 @@ export interface AGULRendererProps {
   preloadConcurrency?: number;
   /** Default page size for generated list views (e.g. 20). */
   defaultPageSize?: number;
+  /** Optional declarative multi-level resource hierarchy override (e.g. org -> projects -> other resources). */
+  hierarchy?: readonly ResourceHierarchyNode[];
   /** Called with the decisions in effect whenever they change. */
   onDecisions?: (decisions: Map<string, UiDecision>) => void;
   /** Called when spec processing fails */
@@ -158,6 +161,7 @@ function AGULApp({
   preloadNextLevel = true,
   preloadConcurrency = 3,
   defaultPageSize,
+  hierarchy,
   onDecisions,
   onError,
   onReady,
@@ -227,9 +231,10 @@ function AGULApp({
 
   const grants = useGrants(authorities, authState.grants);
   const heuristics = React.useMemo(() => (state.status === 'ready' ? heuristicDecisions(state.api) : undefined), [state]);
+  const stableHierarchy = useStableValue(hierarchy);
   const plan = React.useMemo<UiPlan | undefined>(
-    () => (state.status !== 'ready' ? undefined : planUi(state.api, decided.decisions ?? heuristics, { grants })),
-    [state, decided.decisions, heuristics, grants],
+    () => (state.status !== 'ready' ? undefined : planUi(state.api, decided.decisions ?? heuristics, { grants, hierarchy: stableHierarchy })),
+    [state, decided.decisions, heuristics, grants, stableHierarchy],
   );
   const onDecisionsRef = useLatest(onDecisions);
   React.useEffect(() => {
@@ -247,9 +252,12 @@ function AGULApp({
             fetch: agulFetch,
             defaultPageSize,
             dataCacheTtlMs,
+            resources: plan?.resources,
+            preloadNextLevel,
+            preloadConcurrency,
           }
         : null,
-    [state, http, routeBase, agulFetch, defaultPageSize, dataCacheTtlMs],
+    [state, http, routeBase, agulFetch, defaultPageSize, dataCacheTtlMs, plan?.resources, preloadNextLevel, preloadConcurrency],
   );
 
   // Parallel 1-hop preload of neighboring available resources as soon as the plan is ready.
