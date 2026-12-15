@@ -9,6 +9,7 @@ import type {
 import { getRequestSchema, getResponseSchema } from './parser.js';
 import { dereferenceSchema, findListRows, isPrimitiveSchema } from './schema.js';
 import { PATH_PARAM, trimTrailingSlashes } from './text.js';
+import type { ResolvedHierarchyLink } from './hierarchy.js';
 
 export interface ResourceOperation {
   method: HttpMethod;
@@ -49,6 +50,12 @@ export interface Resource {
   recordSchema?: SchemaObject;
   /** React Router paths of the generated pages. */
   paths: ResourcePaths;
+  /** Parent resource key when part of a multi-level hierarchy (inferred or configured). */
+  parentKey?: string;
+  /** Direct 1-hop child resource keys (e.g. projects under orgs, work-items under projects). */
+  childKeys?: string[];
+  /** Resolved 1-hop child resource links with display labels and parent-to-child param mappings. */
+  childLinks?: ResolvedHierarchyLink[];
 }
 
 interface EndpointGroup {

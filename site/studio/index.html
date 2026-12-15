@@ -109,6 +109,12 @@ tr.clickable:hover td,tr.selected td{background:var(--accent-soft)}
 [data-density="comfortable"] .nav-item{padding:8px 11px;font-size:13px}
 .telemetry{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:11px;color:var(--muted);flex-wrap:wrap}
 .kv-row{display:grid;grid-template-columns:130px 1fr;gap:6px;font-size:12px;padding:3px 0;border-bottom:1px solid var(--border)}
+.scopebar{display:flex;align-items:center;gap:6px;padding:6px 14px;border-bottom:1px solid var(--border);background:var(--surface);flex-wrap:wrap;font-size:12px}
+.scopebar .select{width:auto;min-width:130px;max-width:210px;padding:3px 8px;font-size:12px}
+.scope-sep{color:var(--muted);font-weight:700;user-select:none}
+.tree-row{display:flex;align-items:center;gap:2px}
+.tree-chevron{width:18px;height:22px;padding:0;border:none;background:transparent;color:var(--muted);cursor:pointer;font-size:10px;flex-shrink:0;border-radius:4px}
+.tree-chevron:hover{background:var(--elev2);color:var(--text)}
 .mobile-nav{display:none;align-items:center;gap:8px;padding:6px 12px;border-bottom:1px solid var(--border);background:var(--surface)}
 @media (max-width:860px){.split{grid-template-columns:1fr}}
 @media (max-width:720px){.app{grid-template-rows:auto 1fr auto}.app.has-mobile-nav{grid-template-rows:auto auto 1fr auto}.topbar{flex-wrap:wrap;padding:6px 10px;gap:5px;overflow-x:visible}.topbar .spacer{display:none}.topbar .btn,.topbar .pill{padding:3px 7px;font-size:11px;max-width:100%}.topbar .pill{overflow:hidden;text-overflow:ellipsis}.topbar .btn.icon{width:26px;height:26px}.body{grid-template-columns:1fr}.sidebar{display:none}.mobile-nav{display:flex}}
@@ -116,7 +122,7 @@ tr.clickable:hover td,tr.selected td{background:var(--accent-soft)}
 </head>
 <body>
   <div id="app"></div>
-  <script type="application/json" id="studio-ui-bootstrap">{"protocol":"a2ui/0.8","mode":"client_app","title":"AI Kit Studio","surfaceId":"studio-client-app","payload":"{\"surfaceUpdate\":{\"surfaceId\":\"studio-client-app\",\"components\":[{\"id\":\"app-root\",\"component\":{\"Column\":{\"children\":{\"explicitList\":[\"hero-card\",\"metrics-row\",\"quick-actions-card\"]}}}},{\"id\":\"hero-card\",\"component\":{\"Card\":{\"child\":\"hero-col\"}}},{\"id\":\"hero-col\",\"component\":{\"Column\":{\"children\":{\"explicitList\":[\"hero-title\",\"hero-sub\"]}}}},{\"id\":\"hero-title\",\"component\":{\"Text\":{\"usageHint\":\"h2\",\"text\":{\"literalString\":\"AI Kit Studio · Server-Generated Client\"}}}},{\"id\":\"hero-sub\",\"component\":{\"Text\":{\"usageHint\":\"caption\",\"text\":{\"literalString\":\"Full Web-parity compact workspace generated from Backend MCP v2 (A2UI v0.8 + AGUL + Dynamic Ops UI + 2-tier KV/RAM cache).\"}}}},{\"id\":\"metrics-row\",\"component\":{\"Grid\":{\"children\":{\"explicitList\":[\"m-orgs\",\"m-items\",\"m-projects\",\"m-cache\"]}}}},{\"id\":\"m-orgs\",\"component\":{\"Metric\":{\"label\":\"Organizations\",\"value\":{\"path\":\"/stats/orgs\"}}}},{\"id\":\"m-items\",\"component\":{\"Metric\":{\"label\":\"Work Items\",\"value\":{\"path\":\"/stats/workItems\"}}}},{\"id\":\"m-projects\",\"component\":{\"Metric\":{\"label\":\"Projects\",\"value\":{\"path\":\"/stats/projects\"}}}},{\"id\":\"m-cache\",\"component\":{\"Metric\":{\"label\":\"UI Cache\",\"value\":{\"path\":\"/stats/cacheMode\"}}}},{\"id\":\"quick-actions-card\",\"component\":{\"Card\":{\"child\":\"qa-col\"}}},{\"id\":\"qa-col\",\"component\":{\"Column\":{\"children\":{\"explicitList\":[\"qa-title\",\"qa-row\"]}}}},{\"id\":\"qa-title\",\"component\":{\"Text\":{\"usageHint\":\"h3\",\"text\":{\"literalString\":\"Quick Workspace Actions\"}}}},{\"id\":\"qa-row\",\"component\":{\"Row\":{\"children\":{\"explicitList\":[\"btn-wi\",\"btn-chats\",\"btn-proj\",\"btn-agents\",\"btn-kb\",\"btn-sch\",\"btn-ops\"]}}}},{\"id\":\"btn-wi\",\"component\":{\"Button\":{\"label\":\"Work Items\",\"primary\":true,\"action\":{\"name\":\"navigate\",\"context\":[{\"key\":\"view\",\"value\":{\"literalString\":\"work_items\"}}]}}}},{\"id\":\"btn-chats\",\"component\":{\"Button\":{\"label\":\"Chats\",\"action\":{\"name\":\"navigate\",\"context\":[{\"key\":\"view\",\"value\":{\"literalString\":\"chats\"}}]}}}},{\"id\":\"btn-proj\",\"component\":{\"Button\":{\"label\":\"Projects\",\"action\":{\"name\":\"navigate\",\"context\":[{\"key\":\"view\",\"value\":{\"literalString\":\"projects\"}}]}}}},{\"id\":\"btn-agents\",\"component\":{\"Button\":{\"label\":\"Agents\",\"action\":{\"name\":\"navigate\",\"context\":[{\"key\":\"view\",\"value\":{\"literalString\":\"agents\"}}]}}}},{\"id\":\"btn-kb\",\"component\":{\"Button\":{\"label\":\"Knowledge\",\"action\":{\"name\":\"navigate\",\"context\":[{\"key\":\"view\",\"value\":{\"literalString\":\"knowledge\"}}]}}}},{\"id\":\"btn-sch\",\"component\":{\"Button\":{\"label\":\"Schedules\",\"action\":{\"name\":\"navigate\",\"context\":[{\"key\":\"view\",\"value\":{\"literalString\":\"schedules\"}}]}}}},{\"id\":\"btn-ops\",\"component\":{\"Button\":{\"label\":\"Platform Ops\",\"action\":{\"name\":\"navigate\",\"context\":[{\"key\":\"view\",\"value\":{\"literalString\":\"ops\"}}]}}}}]}}\n{\"dataModelUpdate\":{\"surfaceId\":\"studio-client-app\",\"contents\":[{\"key\":\"stats\",\"valueMap\":[{\"key\":\"orgs\",\"valueString\":\"—\"},{\"key\":\"workItems\",\"valueString\":\"—\"},{\"key\":\"projects\",\"valueString\":\"—\"},{\"key\":\"schedules\",\"valueString\":\"—\"},{\"key\":\"cacheMode\",\"valueString\":\"KV + RAM\"}]}]}}\n{\"beginRendering\":{\"surfaceId\":\"studio-client-app\",\"root\":\"app-root\"}}","cacheKey":"0b7746877d81357b181082cd3135efa6","resourceUri":"studio://ui/cache/0b7746877d81357b181082cd3135efa6","preset":"studio_client","blueprint":{"source":"deterministic_seed","instructionId":"studio.ui.client.v1","version":0,"diffDigest":"seed-v1","publishedAt":null},"shell":null,"defaultCachePolicy":{"uiTtlSeconds":3600,"dataTtlSeconds":45,"staleWhileRevalidate":true,"preloadNextLevel":true,"preloadConcurrency":3,"defaultPageSize":20},"compilerVersion":"10","themePresets":{"antigravity-dark":{"label":"Antigravity Dark","baseMode":"dark","tokens":{"bg":"#0b0d12","surface":"#12151d","elev":"#181c27","elev2":"#202536","border":"#232838","text":"#e6e9f2","muted":"#8f98ad","accent":"#6366f1","ok":"#10b981","warn":"#f59e0b","err":"#f43f5e","radius":"10px"}},"antigravity-light":{"label":"Antigravity Light","baseMode":"light","tokens":{"bg":"#f6f7fb","surface":"#ffffff","elev":"#f0f2f7","elev2":"#e6e9f2","border":"#e2e6ef","text":"#121621","muted":"#5b6477","accent":"#4f46e5","ok":"#059669","warn":"#d97706","err":"#e11d48","radius":"10px"}},"emerald-ops":{"label":"Emerald Ops","baseMode":"dark","tokens":{"bg":"#07110e","surface":"#0d1a16","elev":"#12241f","elev2":"#183029","border":"#1f3a32","text":"#e6f4ef","muted":"#89aba0","accent":"#10b981","ok":"#34d399","warn":"#fbbf24","err":"#fb7185","radius":"8px"}},"high-contrast":{"label":"High Contrast","baseMode":"dark","tokens":{"bg":"#000000","surface":"#0a0a0a","elev":"#141414","elev2":"#1f1f1f","border":"#52525b","text":"#ffffff","muted":"#d4d4d8","accent":"#38bdf8","ok":"#4ade80","warn":"#facc15","err":"#fb7185","radius":"6px"}}},"apiOrigin":"https://studio-api.ai-kit.net"}</script>
+  <script type="application/json" id="studio-ui-bootstrap">{"protocol":"a2ui/0.8","mode":"client_app","title":"AI Kit Studio","surfaceId":"studio-client-app","payload":"{\"surfaceUpdate\":{\"surfaceId\":\"studio-client-app\",\"components\":[{\"id\":\"app-root\",\"component\":{\"Column\":{\"children\":{\"explicitList\":[\"hero-card\",\"metrics-row\",\"quick-actions-card\"]}}}},{\"id\":\"hero-card\",\"component\":{\"Card\":{\"child\":\"hero-col\"}}},{\"id\":\"hero-col\",\"component\":{\"Column\":{\"children\":{\"explicitList\":[\"hero-title\",\"hero-sub\"]}}}},{\"id\":\"hero-title\",\"component\":{\"Text\":{\"usageHint\":\"h2\",\"text\":{\"literalString\":\"AI Kit Studio · Server-Generated Client\"}}}},{\"id\":\"hero-sub\",\"component\":{\"Text\":{\"usageHint\":\"caption\",\"text\":{\"literalString\":\"Full Web-parity compact workspace generated from Backend MCP v2 (A2UI v0.8 + AGUL + Dynamic Ops UI + 2-tier KV/RAM cache).\"}}}},{\"id\":\"metrics-row\",\"component\":{\"Grid\":{\"children\":{\"explicitList\":[\"m-orgs\",\"m-items\",\"m-projects\",\"m-cache\"]}}}},{\"id\":\"m-orgs\",\"component\":{\"Metric\":{\"label\":\"Organizations\",\"value\":{\"path\":\"/stats/orgs\"}}}},{\"id\":\"m-items\",\"component\":{\"Metric\":{\"label\":\"Work Items\",\"value\":{\"path\":\"/stats/workItems\"}}}},{\"id\":\"m-projects\",\"component\":{\"Metric\":{\"label\":\"Projects\",\"value\":{\"path\":\"/stats/projects\"}}}},{\"id\":\"m-cache\",\"component\":{\"Metric\":{\"label\":\"UI Cache\",\"value\":{\"path\":\"/stats/cacheMode\"}}}},{\"id\":\"quick-actions-card\",\"component\":{\"Card\":{\"child\":\"qa-col\"}}},{\"id\":\"qa-col\",\"component\":{\"Column\":{\"children\":{\"explicitList\":[\"qa-title\",\"qa-row\"]}}}},{\"id\":\"qa-title\",\"component\":{\"Text\":{\"usageHint\":\"h3\",\"text\":{\"literalString\":\"Quick Workspace Actions\"}}}},{\"id\":\"qa-row\",\"component\":{\"Row\":{\"children\":{\"explicitList\":[\"btn-wi\",\"btn-chats\",\"btn-proj\",\"btn-agents\",\"btn-kb\",\"btn-sch\",\"btn-ops\"]}}}},{\"id\":\"btn-wi\",\"component\":{\"Button\":{\"label\":\"Work Items\",\"primary\":true,\"action\":{\"name\":\"navigate\",\"context\":[{\"key\":\"view\",\"value\":{\"literalString\":\"work_items\"}}]}}}},{\"id\":\"btn-chats\",\"component\":{\"Button\":{\"label\":\"Chats\",\"action\":{\"name\":\"navigate\",\"context\":[{\"key\":\"view\",\"value\":{\"literalString\":\"chats\"}}]}}}},{\"id\":\"btn-proj\",\"component\":{\"Button\":{\"label\":\"Projects\",\"action\":{\"name\":\"navigate\",\"context\":[{\"key\":\"view\",\"value\":{\"literalString\":\"projects\"}}]}}}},{\"id\":\"btn-agents\",\"component\":{\"Button\":{\"label\":\"Agents\",\"action\":{\"name\":\"navigate\",\"context\":[{\"key\":\"view\",\"value\":{\"literalString\":\"agents\"}}]}}}},{\"id\":\"btn-kb\",\"component\":{\"Button\":{\"label\":\"Knowledge\",\"action\":{\"name\":\"navigate\",\"context\":[{\"key\":\"view\",\"value\":{\"literalString\":\"knowledge\"}}]}}}},{\"id\":\"btn-sch\",\"component\":{\"Button\":{\"label\":\"Schedules\",\"action\":{\"name\":\"navigate\",\"context\":[{\"key\":\"view\",\"value\":{\"literalString\":\"schedules\"}}]}}}},{\"id\":\"btn-ops\",\"component\":{\"Button\":{\"label\":\"Platform Ops\",\"action\":{\"name\":\"navigate\",\"context\":[{\"key\":\"view\",\"value\":{\"literalString\":\"ops\"}}]}}}}]}}\n{\"dataModelUpdate\":{\"surfaceId\":\"studio-client-app\",\"contents\":[{\"key\":\"stats\",\"valueMap\":[{\"key\":\"orgs\",\"valueString\":\"—\"},{\"key\":\"workItems\",\"valueString\":\"—\"},{\"key\":\"projects\",\"valueString\":\"—\"},{\"key\":\"schedules\",\"valueString\":\"—\"},{\"key\":\"cacheMode\",\"valueString\":\"KV + RAM\"}]}]}}\n{\"beginRendering\":{\"surfaceId\":\"studio-client-app\",\"root\":\"app-root\"}}","cacheKey":"6b7ca38e3194e916c6f018ff98a26e47","resourceUri":"studio://ui/cache/6b7ca38e3194e916c6f018ff98a26e47","preset":"studio_client","blueprint":{"source":"deterministic_seed","instructionId":"studio.ui.client.v1","version":0,"diffDigest":"seed-v1","publishedAt":null},"shell":null,"defaultCachePolicy":{"uiTtlSeconds":3600,"dataTtlSeconds":45,"staleWhileRevalidate":true,"preloadNextLevel":true,"preloadConcurrency":3,"defaultPageSize":20},"defaultHierarchy":{"showScopeBar":true,"showTreeNav":true,"preloadChildLevel":true,"tree":[{"id":"orgs","label":"Organizations","scopeKey":"org","children":[{"id":"projects","label":"Projects","scopeKey":"project","children":[{"id":"work_items","label":"Work Items"},{"id":"agents","label":"Agents"},{"id":"chats","label":"Chats \u0026 Inbox"},{"id":"knowledge","label":"Knowledge"},{"id":"schedules","label":"Schedules"}]},{"id":"fleet","label":"Fleet \u0026 Workers"},{"id":"mcp_servers","label":"MCP \u0026 Apps"}]}]},"compilerVersion":"11","themePresets":{"antigravity-dark":{"label":"Antigravity Dark","baseMode":"dark","tokens":{"bg":"#0b0d12","surface":"#12151d","elev":"#181c27","elev2":"#202536","border":"#232838","text":"#e6e9f2","muted":"#8f98ad","accent":"#6366f1","ok":"#10b981","warn":"#f59e0b","err":"#f43f5e","radius":"10px"}},"antigravity-light":{"label":"Antigravity Light","baseMode":"light","tokens":{"bg":"#f6f7fb","surface":"#ffffff","elev":"#f0f2f7","elev2":"#e6e9f2","border":"#e2e6ef","text":"#121621","muted":"#5b6477","accent":"#4f46e5","ok":"#059669","warn":"#d97706","err":"#e11d48","radius":"10px"}},"emerald-ops":{"label":"Emerald Ops","baseMode":"dark","tokens":{"bg":"#07110e","surface":"#0d1a16","elev":"#12241f","elev2":"#183029","border":"#1f3a32","text":"#e6f4ef","muted":"#89aba0","accent":"#10b981","ok":"#34d399","warn":"#fbbf24","err":"#fb7185","radius":"8px"}},"high-contrast":{"label":"High Contrast","baseMode":"dark","tokens":{"bg":"#000000","surface":"#0a0a0a","elev":"#141414","elev2":"#1f1f1f","border":"#52525b","text":"#ffffff","muted":"#d4d4d8","accent":"#38bdf8","ok":"#4ade80","warn":"#facc15","err":"#fb7185","radius":"6px"}}},"apiOrigin":"https://studio-api.ai-kit.net"}</script>
   <script>(function(){
 "use strict";
 const bootEl = document.getElementById("studio-ui-bootstrap");
@@ -216,6 +222,9 @@ dataCache: new Map(),
 inFlightReads: new Map(),
 preloadedViews: new Set(),
 pagination: safeDict(),
+scopeOrgId: "",
+scopeProjectId: "",
+treeExpanded: Object.assign(safeDict(), { orgs: true, projects: true }),
 lastCacheBadge: formatBlueprintTag(BOOT.blueprint) + " · KV · " + (BOOT.cacheKey || "").slice(0, 8),
 surfaces: safeDict(),
 activeSurfaceId: BOOT.surfaceId || "",
@@ -637,6 +646,8 @@ state.ramCache.clear();
 state.dataCache.clear();
 state.inFlightReads.clear();
 state.preloadedViews.clear();
+state.scopeOrgId = "";
+state.scopeProjectId = "";
 state.data = initialDataState();
 state.ui = initialUiState();
 document.title = BOOT.title || "AI Kit Studio";
@@ -852,6 +863,8 @@ state.ramCache.clear();
 if (state.dataCache) state.dataCache.clear();
 if (state.inFlightReads) state.inFlightReads.clear();
 if (state.preloadedViews) state.preloadedViews.clear();
+state.scopeOrgId = "";
+state.scopeProjectId = "";
 state.data = initialDataState();
 state.ui = initialUiState();
 writeWindowBinding(state.activeProfileId);
@@ -1868,8 +1881,8 @@ bar.appendChild(el("div", "spacer"));
 bar.appendChild(qInp);
 wrap.appendChild(bar);
 const q = state.ui.wiSearch.trim().toLowerCase();
-const isWiFiltered = state.workItemFilter !== "all" || Boolean(q);
-const items = state.data.workItems.filter(i => {
+const isWiFiltered = state.workItemFilter !== "all" || Boolean(q) || Boolean(state.scopeOrgId) || Boolean(state.scopeProjectId);
+const items = scopedWorkItems().filter(i => {
 if (state.workItemFilter !== "all" && (i.state || i.status) !== state.workItemFilter) return false;
 if (q && !(String(i.title || "") + " " + String((i.project && i.project.title) || "")).toLowerCase().includes(q)) return false;
 return true;
@@ -2297,11 +2310,12 @@ state.ui.projOrgFilter = "all";
 }
 lCol.appendChild(filterRow);
 const pq = state.ui.projSearch.trim().toLowerCase();
-const isProjFiltered = Boolean(pq) || state.ui.projRoleFilter !== "all" || state.ui.projOrgFilter !== "all";
+const effOrgFilter = state.scopeOrgId || (state.ui.projOrgFilter !== "all" ? state.ui.projOrgFilter : "");
+const isProjFiltered = Boolean(pq) || state.ui.projRoleFilter !== "all" || Boolean(effOrgFilter);
 const filteredProjects = state.data.projects.filter(x => {
 if (pq && !String(x.title || "").toLowerCase().includes(pq)) return false;
 if (state.ui.projRoleFilter !== "all" && String(x.userRole || "").toLowerCase() !== state.ui.projRoleFilter) return false;
-if (state.ui.projOrgFilter !== "all" && String(x.organizationId ?? "") !== state.ui.projOrgFilter) return false;
+if (effOrgFilter && String(x.organizationId ?? "") !== effOrgFilter) return false;
 return true;
 });
 const projPs = getPageState("projects");
@@ -2321,7 +2335,10 @@ const oName = p.organizationId !== undefined && p.organizationId !== null ? orgN
 if (oName) top.appendChild(el("span", "badge muted", oName));
 c.appendChild(top);
 c.appendChild(el("div", "caption", String(p.description || p.publicId || "").slice(0, 120)));
-c.addEventListener("click", () => openProjectDetail(p));
+c.addEventListener("click", () => {
+if (p.publicId || p.id) state.scopeProjectId = String(p.publicId || p.id);
+openProjectDetail(p);
+});
 lCol.appendChild(c);
 }
 if (!projDisplay.length) {
@@ -3712,10 +3729,205 @@ const surface = state.surfaces[state.activeSurfaceId] || Object.values(state.sur
 if (surface && surface.rootId) return renderA2uiNode(surface, surface.rootId);
 return el("div", "callout", "No A2UI surface loaded yet.");
 }
+const DEFAULT_HIERARCHY = BOOT.defaultHierarchy || {
+showScopeBar: true,
+showTreeNav: true,
+preloadChildLevel: true,
+tree: [
+{
+id: "orgs",
+label: "Organizations",
+scopeKey: "org",
+children: [
+{
+id: "projects",
+label: "Projects",
+scopeKey: "project",
+children: [
+{ id: "work_items", label: "Work Items" },
+{ id: "agents", label: "Agents" },
+{ id: "chats", label: "Chats & Inbox" },
+{ id: "knowledge", label: "Knowledge" },
+{ id: "schedules", label: "Schedules" }
+]
+},
+{ id: "fleet", label: "Fleet & Workers" },
+{ id: "mcp_servers", label: "MCP & Apps" }
+]
+}
+]
+};
+function getHierarchyConfig() {
+const h = (state.shell && state.shell.hierarchy) || {};
+return {
+tree: Array.isArray(h.tree) && h.tree.length ? h.tree : DEFAULT_HIERARCHY.tree,
+showScopeBar: typeof h.showScopeBar === "boolean" ? h.showScopeBar : (DEFAULT_HIERARCHY.showScopeBar !== false),
+showTreeNav: typeof h.showTreeNav === "boolean" ? h.showTreeNav : (DEFAULT_HIERARCHY.showTreeNav !== false),
+preloadChildLevel: typeof h.preloadChildLevel === "boolean" ? h.preloadChildLevel : (DEFAULT_HIERARCHY.preloadChildLevel !== false)
+};
+}
+function scopedProjects() {
+if (!state.scopeOrgId) return state.data.projects;
+return state.data.projects.filter(p => String(p.organizationId ?? "") === state.scopeOrgId);
+}
+function scopedWorkItems() {
+return state.data.workItems.filter(i => {
+if (state.scopeProjectId) {
+const pid = (i.project && (i.project.publicId || i.project.id)) || i.projectId || "";
+if (String(pid) !== state.scopeProjectId) return false;
+} else if (state.scopeOrgId) {
+const pid = (i.project && (i.project.publicId || i.project.id)) || i.projectId || "";
+const matchedProj = state.data.projects.find(p => String(p.publicId || p.id) === String(pid));
+if (matchedProj && String(matchedProj.organizationId ?? "") !== state.scopeOrgId) return false;
+}
+return true;
+});
+}
+function preloadProjectChildren(publicId) {
+if (!state.connected || !publicId || !getHierarchyConfig().preloadChildLevel) return;
+const pid = String(publicId);
+Promise.allSettled([
+mcpExecute("get_projects_publicid_agents", { publicId: pid }, { view: "agents" }),
+mcpExecute("get_projects_publicid_chats", { publicId: pid }, { view: "chats" }),
+mcpExecute("get_projects_publicid_repositories", { publicId: pid }, { view: "projects" }),
+mcpExecute("get_projects_publicid_cloudflare", { publicId: pid }, { view: "projects" }),
+mcpExecute("get_work_items_github_sync", { query: { project: pid } }, { view: "work_items" })
+]).then(() => { syncSurfaceStats(); }).catch(() => {});
+}
+function setOrgScope(orgId) {
+const nextOrg = String(orgId || "");
+state.scopeOrgId = nextOrg;
+state.ui.projOrgFilter = nextOrg || "all";
+if (state.scopeProjectId) {
+const curProj = state.data.projects.find(p => String(p.publicId || p.id) === state.scopeProjectId);
+if (nextOrg && curProj && String(curProj.organizationId ?? "") !== nextOrg) {
+state.scopeProjectId = "";
+}
+}
+if (state.pagination.projects) state.pagination.projects.page = 1;
+if (state.pagination.work_items) state.pagination.work_items.page = 1;
+render();
+if (nextOrg && getHierarchyConfig().preloadChildLevel && state.connected) {
+const oid = Number(nextOrg);
+if (Number.isFinite(oid) && oid > 0) {
+Promise.allSettled([
+mcpExecute("get_fleet_organizations_organizationid_computers", { organizationId: oid }, { view: "fleet" }),
+mcpExecute("get_fleet_organizations_organizationid_tasks", { organizationId: oid }, { view: "fleet" })
+]).catch(() => {});
+}
+setTimeout(() => preloadNextLevelViews("projects"), 30);
+}
+}
+function setProjectScope(projectId) {
+const nextProj = String(projectId || "");
+state.scopeProjectId = nextProj;
+if (nextProj) {
+const found = state.data.projects.find(p => String(p.publicId || p.id) === nextProj);
+if (found && found.organizationId !== undefined && found.organizationId !== null) {
+state.scopeOrgId = String(found.organizationId);
+state.ui.projOrgFilter = state.scopeOrgId;
+}
+}
+if (state.pagination.work_items) state.pagination.work_items.page = 1;
+render();
+if (nextProj) {
+setTimeout(() => preloadProjectChildren(nextProj), 25);
+}
+}
+function renderScopeBar() {
+const bar = el("div", "scopebar");
+const orgSel = el("select", "select");
+orgSel.title = "Level 1: Filter workspace by Organization";
+const allOrgOpt = el("option", "", "Org: All (" + state.data.orgs.length + ")");
+allOrgOpt.value = "";
+if (!state.scopeOrgId) allOrgOpt.selected = true;
+orgSel.appendChild(allOrgOpt);
+for (const o of state.data.orgs) {
+const oid = String(o.id ?? "");
+const opt = el("option", "", "Org: " + (o.name || o.slug || ("#" + oid)));
+opt.value = oid;
+if (state.scopeOrgId === oid) opt.selected = true;
+orgSel.appendChild(opt);
+}
+orgSel.addEventListener("change", () => setOrgScope(orgSel.value));
+bar.appendChild(orgSel);
+bar.appendChild(el("span", "scope-sep", "›"));
+const availProjs = scopedProjects();
+const projSel = el("select", "select");
+projSel.title = "Level 2: Filter child resources by Project";
+const allProjOpt = el("option", "", "Project: All (" + availProjs.length + ")");
+allProjOpt.value = "";
+if (!state.scopeProjectId) allProjOpt.selected = true;
+projSel.appendChild(allProjOpt);
+for (const p of availProjs) {
+const pid = String(p.publicId || p.id || "");
+const opt = el("option", "", "Project: " + (p.title || pid));
+opt.value = pid;
+if (state.scopeProjectId === pid) opt.selected = true;
+projSel.appendChild(opt);
+}
+projSel.addEventListener("change", () => setProjectScope(projSel.value));
+bar.appendChild(projSel);
+bar.appendChild(el("span", "scope-sep", "›"));
+const childChips = [
+["work_items", "Work Items", scopedWorkItems().length],
+["agents", "Agents", state.data.agents.length],
+["chats", "Chats", state.data.chats.length],
+["knowledge", "Knowledge", state.data.kbs.length],
+["schedules", "Schedules", state.data.schedules.length]
+];
+for (const [cid, clbl, cnt] of childChips) {
+const b = el("button", state.activeView === cid ? "btn sm primary" : "btn sm", cnt ? clbl + " (" + cnt + ")" : clbl);
+b.addEventListener("click", () => navigateToView(cid));
+bar.appendChild(b);
+}
+if (state.scopeOrgId || state.scopeProjectId) {
+bar.appendChild(el("div", "spacer"));
+const bClr = el("button", "btn sm", "Clear Scope");
+bClr.addEventListener("click", () => { state.scopeOrgId = ""; state.scopeProjectId = ""; state.ui.projOrgFilter = "all"; render(); });
+bar.appendChild(bClr);
+}
+return bar;
+}
+function renderHierarchyNodesInto(sb, nodes, depth, renderedIds) {
+for (const node of nodes) {
+if (!node || !ALLOWED_VIEWS.has(node.id)) continue;
+renderedIds.add(node.id);
+const hasKids = Array.isArray(node.children) && node.children.length > 0;
+const expanded = hasKids ? (state.treeExpanded[node.id] !== false) : false;
+const row = el("div", "tree-row");
+row.style.paddingLeft = (depth * 12) + "px";
+if (hasKids) {
+const ch = el("button", "tree-chevron", expanded ? "▾" : "▸");
+ch.title = expanded ? "Collapse level" : "Expand level";
+ch.addEventListener("click", e => {
+e.stopPropagation();
+state.treeExpanded[node.id] = !expanded;
+render();
+});
+row.appendChild(ch);
+} else {
+const pad = el("span", "tree-chevron", depth > 0 ? "·" : "");
+pad.style.textAlign = "center";
+row.appendChild(pad);
+}
+const b = el("button", state.activeView === node.id ? "nav-item active" : "nav-item");
+b.style.flex = "1";
+b.appendChild(el("span", "", node.label || node.id));
+const cnt = getViewCount(node.id);
+if (cnt) b.appendChild(el("span", "nav-count", String(cnt)));
+b.addEventListener("click", () => { navigateToView(node.id); });
+row.appendChild(b);
+sb.appendChild(row);
+if (hasKids && expanded) {
+renderHierarchyNodesInto(sb, node.children, depth + 1, renderedIds);
+}
+}
+}
 function getViewCount(id) {
-if (id === "work_items") return state.data.workItems.length || null;
+if (id === "work_items") return scopedWorkItems().length || null;
 if (id === "chats") return state.data.chats.length || null;
-if (id === "projects") return (state.data.projectsTotal ?? state.data.projects.length) || null;
+if (id === "projects") return (state.scopeOrgId ? scopedProjects().length : (state.data.projectsTotal ?? state.data.projects.length)) || null;
 if (id === "agents") return state.data.agents.length || null;
 if (id === "knowledge") return state.data.kbs.length || null;
 if (id === "schedules") return state.data.schedules.length || null;
@@ -3996,6 +4208,33 @@ app.appendChild(mNav);
 const bodyWrap = el("div", isClientApp ? "body" : "body compact-only");
 if (isClientApp) {
 const sb = el("aside", "sidebar");
+const hCfg = getHierarchyConfig();
+if (hCfg.showTreeNav && Array.isArray(hCfg.tree) && hCfg.tree.length) {
+const renderedIds = new Set();
+const bOv = el("button", state.activeView === "overview" ? "nav-item active" : "nav-item");
+bOv.appendChild(el("span", "", "Overview"));
+bOv.addEventListener("click", () => { navigateToView("overview"); });
+sb.appendChild(bOv);
+renderedIds.add("overview");
+sb.appendChild(el("div", "nav-section", "Workspace Tree"));
+renderHierarchyNodesInto(sb, hCfg.tree, 0, renderedIds);
+const remaining = [];
+for (const [, items] of sections) {
+for (const it of items) {
+if (!renderedIds.has(it[0])) { renderedIds.add(it[0]); remaining.push(it); }
+}
+}
+if (remaining.length) {
+sb.appendChild(el("div", "nav-section", "Platform & Tools"));
+for (const [id, label, count] of remaining) {
+const b = el("button", state.activeView === id ? "nav-item active" : "nav-item");
+b.appendChild(el("span", "", label));
+if (count) b.appendChild(el("span", "nav-count", String(count)));
+b.addEventListener("click", () => { navigateToView(id); });
+sb.appendChild(b);
+}
+}
+} else {
 for (const [secTitle, items] of sections) {
 sb.appendChild(el("div", "nav-section", secTitle));
 for (const [id, label, count] of items) {
@@ -4004,6 +4243,7 @@ b.appendChild(el("span", "", label));
 if (count) b.appendChild(el("span", "nav-count", String(count)));
 b.addEventListener("click", () => { navigateToView(id); });
 sb.appendChild(b);
+}
 }
 }
 bodyWrap.appendChild(sb);
@@ -4052,6 +4292,9 @@ const bClose = el("button", "btn", "Close");
 bClose.addEventListener("click", () => { state.showFeedback = false; render(); });
 fb.appendChild(fbInp); fb.appendChild(bSend); fb.appendChild(bClose);
 mainCol.appendChild(fb);
+}
+if (isClientApp && state.connected && getHierarchyConfig().showScopeBar) {
+mainCol.appendChild(renderScopeBar());
 }
 const main = el("main", "main");
 const container = el("div", "container");

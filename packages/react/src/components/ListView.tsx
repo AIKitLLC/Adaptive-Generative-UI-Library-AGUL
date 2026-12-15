@@ -1,5 +1,5 @@
 import React from 'react';
-import { Table, Button, Space, Popconfirm, Card, Input, Select, Alert, Empty, Tooltip, Pagination, Segmented, type TableColumnsType, App } from 'antd';
+import { Table, Button, Space, Popconfirm, Card, Input, Select, Alert, Empty, Tooltip, Pagination, Segmented, Breadcrumb, type TableColumnsType, App } from 'antd';
 import { EyeOutlined, EditOutlined, DeleteOutlined, PlusOutlined, SearchOutlined, ReloadOutlined } from '@ant-design/icons';
 import { useParams } from 'react-router-dom';
 import useSWR, { useSWRConfig } from 'swr';
@@ -9,6 +9,7 @@ import {
   buildPathParamsFromRecord,
   buildRouterPath,
   getDefaultListQueryState,
+  getResourceAncestors,
   isPrimitiveSchema,
   parseListQueryBindings,
   planRows,
@@ -59,7 +60,11 @@ function compareValues(a: unknown, b: unknown): number {
 
 export const ListView: React.FC<ListViewProps> = ({ resource }) => {
   const list = resource.list!;
-  const { baseUrl, http, defaultPageSize, dataCacheTtlMs = 30_000 } = useAgulRuntime();
+  const { baseUrl, http, resources = [], defaultPageSize, dataCacheTtlMs = 30_000 } = useAgulRuntime();
+  const ancestors = React.useMemo(
+    () => (resource.parentKey && resources.length ? getResourceAncestors(resource.key, resources) : []),
+    [resource.parentKey, resource.key, resources],
+  );
   const { mutate: globalMutate } = useSWRConfig();
   const navigate = useAgulNavigate();
   const revalidate = useRevalidateList(resource);
@@ -333,6 +338,32 @@ export const ListView: React.FC<ListViewProps> = ({ resource }) => {
 
   return (
     <Card data-testid="agul-list-view" title={resource.label} extra={createButton}>
+      {ancestors.length > 1 && (
+        <Breadcrumb
+          style={{ marginBottom: 12 }}
+          data-testid="agul-list-breadcrumb"
+          items={ancestors.map((anc, idx) => {
+            const isLast = idx === ancestors.length - 1;
+            const path = anc.paths.list ? buildRouterPath(anc.paths.list, routeParams) : undefined;
+            return {
+              title:
+                !isLast && path && !path.includes(':') ? (
+                  <a
+                    href={path}
+                    onClick={(e) => {
+                      e.preventDefault();
+                      navigate(path);
+                    }}
+                  >
+                    {anc.label}
+                  </a>
+                ) : (
+                  anc.label
+                ),
+            };
+          })}
+        />
+      )}
       <Space wrap style={{ marginBottom: 16 }}>
         <Input
           allowClear

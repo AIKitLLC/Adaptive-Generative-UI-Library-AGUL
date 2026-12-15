@@ -50,7 +50,13 @@ export { readStream, extractChunkText } from './http/stream.js';
 export { clearSpecCache } from './http/spec-cache.js';
 export { toListPage, fetchListPage } from './http/list-page.js';
 export type { ListPage, ListRow } from './http/list-page.js';
-export { preloadNextLevelResources, selectNextLevelResources, clearPreloadRegistry } from './http/preload.js';
+export {
+  preloadNextLevelResources,
+  preloadChildResources,
+  resolveChildParams,
+  selectNextLevelResources,
+  clearPreloadRegistry,
+} from './http/preload.js';
 export type { PreloadResourcesOptions } from './http/preload.js';
 export { ListView } from './components/ListView.js';
 export { DetailView } from './components/DetailView.js';
@@ -73,6 +79,9 @@ export {
   getRequestSchema,
   buildResources,
   buildMenu,
+  inferResourceHierarchy,
+  applyResourceHierarchy,
+  getResourceAncestors,
   planUi,
   heuristicDecisions,
   resolveDecisions,
@@ -113,6 +122,8 @@ export type {
   Resource,
   ResourceOperation,
   ResourcePaths,
+  ResourceHierarchyNode,
+  ResolvedHierarchyLink,
   UiKind,
   UiDecision,
   UiDecisionProvider,

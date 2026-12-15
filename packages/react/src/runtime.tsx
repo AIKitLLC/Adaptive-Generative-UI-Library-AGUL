@@ -17,6 +17,12 @@ export interface AgulRuntime {
   defaultPageSize?: number;
   /** Optional SWR dedupe / freshness TTL in ms for list data & next-page prefetch. Default: 30_000. */
   dataCacheTtlMs?: number;
+  /** All planned resources in the active app (used for multi-level breadcrumbs and child drill-down). */
+  resources?: readonly Resource[];
+  /** Whether 1-hop child/adjacent preloading is enabled (default true). */
+  preloadNextLevel?: boolean;
+  /** Max concurrent preload requests (default 3). */
+  preloadConcurrency?: number;
 }
 
 const RuntimeContext = React.createContext<AgulRuntime>({
