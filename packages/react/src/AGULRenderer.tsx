@@ -36,6 +36,7 @@ import { AppLayout } from './components/AppLayout.js';
 import { ListView } from './components/ListView.js';
 import { createAgulFetch, createAgulHttp, withProxy, type AgulAuthConfig, type GetAuthHeaders } from './http/client.js';
 import { fetchSpecWithCache } from './http/spec-cache.js';
+import { preloadNextLevelResources } from './http/preload.js';
 import { useAuthController, type AgulAuthOptions } from './auth/controller.js';
 import { AgulAuthProvider, AuthMenu, SignInModal, SignInPanel } from './auth/AuthUi.js';
 import { PluginProvider } from './plugins/PluginContext.js';
@@ -98,6 +99,16 @@ export interface AGULRendererProps {
   decisionProvider?: UiDecisionProvider | UiDecisionProvider[];
   /** Cache provider decisions in localStorage per spec (default true). */
   cacheDecisions?: boolean;
+  /** TTL in ms for fetched OpenAPI specs in LRU + IndexedDB cache (default 300_000 = 5 min). */
+  specCacheTtlMs?: number;
+  /** TTL in ms for SWR data deduplication and preloaded resource freshness (default 30_000 = 30s). */
+  dataCacheTtlMs?: number;
+  /** Preload page-1 data for 1-hop neighboring available resources in parallel (default true). */
+  preloadNextLevel?: boolean;
+  /** Max parallel preload requests when `preloadNextLevel` is enabled (default 3). */
+  preloadConcurrency?: number;
+  /** Default page size for generated list views (e.g. 20). */
+  defaultPageSize?: number;
   /** Called with the decisions in effect whenever they change. */
   onDecisions?: (decisions: Map<string, UiDecision>) => void;
   /** Called when spec processing fails */
@@ -142,13 +153,18 @@ function AGULApp({
   plugins = [],
   decisionProvider,
   cacheDecisions = true,
+  specCacheTtlMs,
+  dataCacheTtlMs = 30_000,
+  preloadNextLevel = true,
+  preloadConcurrency = 3,
+  defaultPageSize,
   onDecisions,
   onError,
   onReady,
   embedded,
 }: Omit<AGULRendererProps, 'basename' | 'primaryColor'> & { embedded: boolean }) {
   const routeBase = useMountPath(embedded);
-  const { search } = useLocation();
+  const { pathname, search } = useLocation();
 
   const auth = React.useRef<AgulAuthConfig>({ token, getAuthHeaders });
   const proxy = useLatest(proxyUrl);
@@ -161,7 +177,7 @@ function AGULApp({
 
   const stableSpec = useStableValue(spec);
   const stableSchema = useStableValue(jsonSchema);
-  const fetched = useFetchedSpec(specUrl, proxyUrl);
+  const fetched = useFetchedSpec(specUrl, proxyUrl, specCacheTtlMs);
 
   const state = React.useMemo<ModelState>(() => {
     try {
@@ -223,10 +239,56 @@ function AGULApp({
   const runtime = React.useMemo<AgulRuntime | null>(
     () =>
       state.status === 'ready'
-        ? { baseUrl: state.api.baseUrl, schemas: state.api.schemas, http, routeBase, fetch: agulFetch }
+        ? {
+            baseUrl: state.api.baseUrl,
+            schemas: state.api.schemas,
+            http,
+            routeBase,
+            fetch: agulFetch,
+            defaultPageSize,
+            dataCacheTtlMs,
+          }
         : null,
-    [state, http, routeBase, agulFetch],
+    [state, http, routeBase, agulFetch, defaultPageSize, dataCacheTtlMs],
   );
+
+  // Parallel 1-hop preload of neighboring available resources as soon as the plan is ready.
+  React.useEffect(() => {
+    if (!preloadNextLevel || state.status !== 'ready' || !plan || authState.required) return;
+    if (plan.resources.length <= 1) return;
+    const controller = new AbortController();
+    const activeRelPath = routeBase && pathname.startsWith(routeBase) ? pathname.slice(routeBase.length) || '/' : pathname;
+    const timer = setTimeout(() => {
+      void preloadNextLevelResources({
+        baseUrl: state.api.baseUrl,
+        http,
+        resources: plan.resources,
+        menu: plan.menu,
+        activePathname: activeRelPath,
+        mutate,
+        ttlMs: dataCacheTtlMs,
+        concurrency: preloadConcurrency,
+        defaultPageSize,
+        signal: controller.signal,
+      });
+    }, 50);
+    return () => {
+      clearTimeout(timer);
+      controller.abort();
+    };
+  }, [
+    preloadNextLevel,
+    preloadConcurrency,
+    dataCacheTtlMs,
+    defaultPageSize,
+    state,
+    plan,
+    authState.required,
+    routeBase,
+    pathname,
+    http,
+    mutate,
+  ]);
 
   const defaultPath = React.useMemo(
     () => plan?.menu.flatMap((group) => group.children ?? []).find((item) => !item.params)?.key,
@@ -507,7 +569,11 @@ type FetchState =
   | { status: 'error'; error: Error }
   | { status: 'ready'; url: string; spec: Record<string, unknown> };
 
-function useFetchedSpec(specUrl: string | undefined, proxyUrl: string | undefined): FetchState {
+function useFetchedSpec(
+  specUrl: string | undefined,
+  proxyUrl: string | undefined,
+  ttlMs?: number,
+): FetchState {
   const [state, setState] = React.useState<FetchState>({ status: 'loading' });
 
   React.useEffect(() => {
@@ -516,6 +582,7 @@ function useFetchedSpec(specUrl: string | undefined, proxyUrl: string | undefine
     setState({ status: 'loading' });
 
     fetchSpecWithCache(withProxy(specUrl, proxyUrl), parseSpecText, {
+      ttlMs,
       onWarmHit: (warmSpec) => {
         if (!cancelled) setState({ status: 'ready', url: specUrl, spec: warmSpec });
       },
@@ -526,7 +593,7 @@ function useFetchedSpec(specUrl: string | undefined, proxyUrl: string | undefine
     return () => {
       cancelled = true;
     };
-  }, [specUrl, proxyUrl]);
+  }, [specUrl, proxyUrl, ttlMs]);
 
   return state.status === 'ready' && state.url !== specUrl ? { status: 'loading' } : state;
 }

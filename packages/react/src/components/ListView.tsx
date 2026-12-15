@@ -2,7 +2,7 @@ import React from 'react';
 import { Table, Button, Space, Popconfirm, Card, Input, Select, Alert, Empty, Tooltip, Pagination, Segmented, type TableColumnsType, App } from 'antd';
 import { EyeOutlined, EditOutlined, DeleteOutlined, PlusOutlined, SearchOutlined, ReloadOutlined } from '@ant-design/icons';
 import { useParams } from 'react-router-dom';
-import useSWR from 'swr';
+import useSWR, { useSWRConfig } from 'swr';
 import {
   buildApiUrl,
   buildListApiUrl,
@@ -20,21 +20,18 @@ import {
 } from '@aikitstudio/agul-core';
 import { useAgulNavigate, useAgulRuntime, useRevalidateList } from '../runtime.js';
 import { describeApiError } from '../http/errors.js';
-import { formatLabel, unwrapList } from './format.js';
+import { fetchListPage, type ListRow } from '../http/list-page.js';
+import { prefetchListPage } from '../http/preload.js';
+import { formatLabel } from './format.js';
 import { renderValue } from './values.js';
 import { CardGrid } from './present/CardGrid.js';
 import { TimelineView } from './present/TimelineView.js';
 
-type Row = Record<string, unknown>;
+type Row = ListRow;
 type ListMode = 'table' | 'cards' | 'timeline';
 
 interface ListViewProps {
   resource: Resource;
-}
-
-interface ListPage {
-  rows: Row[];
-  total?: number;
 }
 
 const MAX_COLUMNS = 6;
@@ -42,20 +39,6 @@ const SEARCH_DEBOUNCE_MS = 300;
 
 /** List state per list (resource + path params), kept for the session so "back" returns to the same page. */
 const rememberedState = new Map<string, ListQueryState>();
-
-function toListPage(body: unknown, totalHeader: unknown, rowsPath: string[] = []): ListPage {
-  const located = rowsPath.reduce<unknown>(
-    (node, key) => (node && typeof node === 'object' ? (node as Row)[key] : undefined),
-    body,
-  );
-  const rows = Array.isArray(located) ? located : unwrapList(body);
-  const envelope = body && typeof body === 'object' ? (body as Row) : {};
-  const total = Number(totalHeader ?? envelope.total ?? envelope.totalCount ?? envelope.count);
-  return {
-    rows: rows.filter((row): row is Row => !!row && typeof row === 'object'),
-    total: Number.isFinite(total) ? total : undefined,
-  };
-}
 
 function useDebounced<T>(value: T, delay: number): T {
   const [debounced, setDebounced] = React.useState(value);
@@ -76,7 +59,8 @@ function compareValues(a: unknown, b: unknown): number {
 
 export const ListView: React.FC<ListViewProps> = ({ resource }) => {
   const list = resource.list!;
-  const { baseUrl, http } = useAgulRuntime();
+  const { baseUrl, http, defaultPageSize, dataCacheTtlMs = 30_000 } = useAgulRuntime();
+  const { mutate: globalMutate } = useSWRConfig();
   const navigate = useAgulNavigate();
   const revalidate = useRevalidateList(resource);
   const routeParams = useParams();
@@ -91,9 +75,12 @@ export const ListView: React.FC<ListViewProps> = ({ resource }) => {
   const filterBindings = queryBindings.filter((b) => b.role === 'filter');
 
   const stateKey = `${resource.key}|${JSON.stringify(routeParams)}`;
-  const [queryState, setQueryState] = React.useState<ListQueryState>(
-    () => rememberedState.get(stateKey) ?? getDefaultListQueryState(queryBindings),
-  );
+  const [queryState, setQueryState] = React.useState<ListQueryState>(() => {
+    const saved = rememberedState.get(stateKey);
+    if (saved) return saved;
+    const defaults = getDefaultListQueryState(queryBindings);
+    return defaultPageSize ? { ...defaults, pageSize: defaultPageSize } : defaults;
+  });
   React.useEffect(() => {
     rememberedState.set(stateKey, queryState);
   }, [stateKey, queryState]);
@@ -108,8 +95,8 @@ export const ListView: React.FC<ListViewProps> = ({ resource }) => {
   const listUrl = buildListApiUrl(baseUrl, list.apiEndpoint, queryBindings, effectiveState, routeParams);
   const { data, error, isLoading, isValidating, mutate } = useSWR(
     listUrl,
-    (url: string) => http.get(url).then((res) => toListPage(res.data, res.headers['x-total-count'], list.rowsPath)),
-    { keepPreviousData: true },
+    (url: string) => fetchListPage(http, url, list.rowsPath),
+    { keepPreviousData: true, dedupingInterval: dataCacheTtlMs },
   );
 
   const rows = React.useMemo(
@@ -141,6 +128,45 @@ export const ListView: React.FC<ListViewProps> = ({ resource }) => {
         rows.length +
         (rows.length === queryState.pageSize ? 1 : 0)
     : filteredRows.length;
+
+  // Background prefetch page + 1 into SWR for server-paginated lists so "Next Page" renders at 0 ms.
+  React.useEffect(() => {
+    if (!hasServerPagination || !data || isLoading) return;
+    if (effectiveState.page * effectiveState.pageSize >= total) return;
+    const nextState: ListQueryState = { ...effectiveState, page: effectiveState.page + 1 };
+    const nextUrl = buildListApiUrl(baseUrl, list.apiEndpoint, queryBindings, nextState, routeParams);
+    if (nextUrl === listUrl) return;
+    const controller = new AbortController();
+    const timer = setTimeout(() => {
+      void prefetchListPage({
+        url: nextUrl,
+        http,
+        rowsPath: list.rowsPath,
+        mutate: globalMutate,
+        ttlMs: dataCacheTtlMs,
+        signal: controller.signal,
+      });
+    }, 60);
+    return () => {
+      clearTimeout(timer);
+      controller.abort();
+    };
+  }, [
+    hasServerPagination,
+    data,
+    isLoading,
+    effectiveState,
+    total,
+    baseUrl,
+    list.apiEndpoint,
+    list.rowsPath,
+    queryBindings,
+    routeParams,
+    listUrl,
+    http,
+    globalMutate,
+    dataCacheTtlMs,
+  ]);
 
   const deleteRecord = React.useCallback(
     async (record: Row) => {
@@ -282,9 +308,16 @@ export const ListView: React.FC<ListViewProps> = ({ resource }) => {
     pageSize: queryState.pageSize,
     total,
     showSizeChanger: true,
-    showTotal: (count: number) => `Total ${count} items`,
+    pageSizeOptions: ['10', '20', '50', '100'],
+    showQuickJumper: total > queryState.pageSize * 2,
+    showTotal: (count: number, range: [number, number]) =>
+      count > 0 ? `${range[0]}–${range[1]} of ${count} items` : 'Total 0 items',
     onChange: (page: number, pageSize?: number) =>
-      setQueryState((current) => ({ ...current, page, pageSize: pageSize ?? current.pageSize })),
+      setQueryState((current) => ({
+        ...current,
+        page: pageSize && pageSize !== current.pageSize ? 1 : page,
+        pageSize: pageSize ?? current.pageSize,
+      })),
   };
 
   const updateQueryState = (patch: Partial<ListQueryState>) => {
