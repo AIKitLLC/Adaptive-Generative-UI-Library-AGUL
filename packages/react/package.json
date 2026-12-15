@@ -32,6 +32,10 @@
     "./assistant-ui": {
       "types": "./dist/assistant-ui/index.d.ts",
       "import": "./dist/assistant-ui/index.js"
+    },
+    "./analytics": {
+      "types": "./dist/analytics/index.d.ts",
+      "import": "./dist/analytics/index.js"
     }
   },
   "files": [
