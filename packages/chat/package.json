@@ -1,6 +1,6 @@
 {
   "name": "@aikitstudio/agul-chat",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Headless chat state for AGUL: messages, tool calls and approvals from any streaming backend",
   "license": "MIT",
   "type": "module",
