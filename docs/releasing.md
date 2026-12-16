@@ -36,7 +36,7 @@ It runs only when asked:
    Each field is case-sensitive. A new configuration must publish successfully within 2 days, or it expires.
 
    The repository moved from `tuannx/Adaptive-Generative-UI-Library` to `AIKitLLC/Adaptive-Generative-UI-Library-AGUL`.
-   All four packages (`core`, `chat`, `react`, `mcp`) are configured for `AIKitLLC/Adaptive-Generative-UI-Library-AGUL` (verified in run `49128477615`).
+   All four packages (`core`, `chat`, `react`, `mcp`) are configured for `AIKitLLC/Adaptive-Generative-UI-Library-AGUL` (confirmed in [#66](https://github.com/AIKitLLC/Adaptive-Generative-UI-Library-AGUL/issues/66)); publish and provenance for `core`, `react` and `mcp` were verified in [run 49128477615](https://github.com/AIKitLLC/Adaptive-Generative-UI-Library-AGUL/actions/runs/49128477615).
 
 3. **Lock it down (optional):** package Settings → Publishing access → "Require two-factor authentication
    and disallow tokens". Trusted publishing keeps working. Revoke any npm tokens you no longer need.
@@ -74,7 +74,7 @@ or start the workflow by hand.
 
 ## Notes
 
-- **Provenance:** npm adds Sigstore provenance automatically with trusted publishing (verified live in run `49128477615`).
+- **Provenance:** npm adds Sigstore provenance automatically with trusted publishing (verified live for `core`, `react` and `mcp` in [run 49128477615](https://github.com/AIKitLLC/Adaptive-Generative-UI-Library-AGUL/actions/runs/49128477615)).
 - **`[skip ci]`:** GitHub skips push-triggered workflows when the pushed commit's message contains
   `[skip ci]`. Tag a commit without it (a PR merge commit), or use the manual run.
 - **`repository.url`** in each `package.json` must point at this repository, or the OIDC publish fails.
