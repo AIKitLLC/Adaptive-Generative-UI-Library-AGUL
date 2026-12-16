@@ -122,7 +122,7 @@ tr.clickable:hover td,tr.selected td{background:var(--accent-soft)}
 </head>
 <body>
   <div id="app"></div>
-  <script type="application/json" id="studio-ui-bootstrap">{"protocol":"a2ui/0.8","mode":"client_app","title":"AI Kit Studio","surfaceId":"studio-client-app","payload":"{\"surfaceUpdate\":{\"surfaceId\":\"studio-client-app\",\"components\":[{\"id\":\"app-root\",\"component\":{\"Column\":{\"children\":{\"explicitList\":[\"hero-card\",\"metrics-row\",\"quick-actions-card\"]}}}},{\"id\":\"hero-card\",\"component\":{\"Card\":{\"child\":\"hero-col\"}}},{\"id\":\"hero-col\",\"component\":{\"Column\":{\"children\":{\"explicitList\":[\"hero-title\",\"hero-sub\"]}}}},{\"id\":\"hero-title\",\"component\":{\"Text\":{\"usageHint\":\"h2\",\"text\":{\"literalString\":\"AI Kit Studio · Server-Generated Client\"}}}},{\"id\":\"hero-sub\",\"component\":{\"Text\":{\"usageHint\":\"caption\",\"text\":{\"literalString\":\"Full Web-parity compact workspace generated from Backend MCP v2 (A2UI v0.8 + AGUL + Dynamic Ops UI + 2-tier KV/RAM cache).\"}}}},{\"id\":\"metrics-row\",\"component\":{\"Grid\":{\"children\":{\"explicitList\":[\"m-orgs\",\"m-items\",\"m-projects\",\"m-cache\"]}}}},{\"id\":\"m-orgs\",\"component\":{\"Metric\":{\"label\":\"Organizations\",\"value\":{\"path\":\"/stats/orgs\"}}}},{\"id\":\"m-items\",\"component\":{\"Metric\":{\"label\":\"Work Items\",\"value\":{\"path\":\"/stats/workItems\"}}}},{\"id\":\"m-projects\",\"component\":{\"Metric\":{\"label\":\"Projects\",\"value\":{\"path\":\"/stats/projects\"}}}},{\"id\":\"m-cache\",\"component\":{\"Metric\":{\"label\":\"UI Cache\",\"value\":{\"path\":\"/stats/cacheMode\"}}}},{\"id\":\"quick-actions-card\",\"component\":{\"Card\":{\"child\":\"qa-col\"}}},{\"id\":\"qa-col\",\"component\":{\"Column\":{\"children\":{\"explicitList\":[\"qa-title\",\"qa-row\"]}}}},{\"id\":\"qa-title\",\"component\":{\"Text\":{\"usageHint\":\"h3\",\"text\":{\"literalString\":\"Quick Workspace Actions\"}}}},{\"id\":\"qa-row\",\"component\":{\"Row\":{\"children\":{\"explicitList\":[\"btn-wi\",\"btn-chats\",\"btn-proj\",\"btn-agents\",\"btn-kb\",\"btn-sch\",\"btn-ops\"]}}}},{\"id\":\"btn-wi\",\"component\":{\"Button\":{\"label\":\"Work Items\",\"primary\":true,\"action\":{\"name\":\"navigate\",\"context\":[{\"key\":\"view\",\"value\":{\"literalString\":\"work_items\"}}]}}}},{\"id\":\"btn-chats\",\"component\":{\"Button\":{\"label\":\"Chats\",\"action\":{\"name\":\"navigate\",\"context\":[{\"key\":\"view\",\"value\":{\"literalString\":\"chats\"}}]}}}},{\"id\":\"btn-proj\",\"component\":{\"Button\":{\"label\":\"Projects\",\"action\":{\"name\":\"navigate\",\"context\":[{\"key\":\"view\",\"value\":{\"literalString\":\"projects\"}}]}}}},{\"id\":\"btn-agents\",\"component\":{\"Button\":{\"label\":\"Agents\",\"action\":{\"name\":\"navigate\",\"context\":[{\"key\":\"view\",\"value\":{\"literalString\":\"agents\"}}]}}}},{\"id\":\"btn-kb\",\"component\":{\"Button\":{\"label\":\"Knowledge\",\"action\":{\"name\":\"navigate\",\"context\":[{\"key\":\"view\",\"value\":{\"literalString\":\"knowledge\"}}]}}}},{\"id\":\"btn-sch\",\"component\":{\"Button\":{\"label\":\"Schedules\",\"action\":{\"name\":\"navigate\",\"context\":[{\"key\":\"view\",\"value\":{\"literalString\":\"schedules\"}}]}}}},{\"id\":\"btn-ops\",\"component\":{\"Button\":{\"label\":\"Platform Ops\",\"action\":{\"name\":\"navigate\",\"context\":[{\"key\":\"view\",\"value\":{\"literalString\":\"ops\"}}]}}}}]}}\n{\"dataModelUpdate\":{\"surfaceId\":\"studio-client-app\",\"contents\":[{\"key\":\"stats\",\"valueMap\":[{\"key\":\"orgs\",\"valueString\":\"—\"},{\"key\":\"workItems\",\"valueString\":\"—\"},{\"key\":\"projects\",\"valueString\":\"—\"},{\"key\":\"schedules\",\"valueString\":\"—\"},{\"key\":\"cacheMode\",\"valueString\":\"KV + RAM\"}]}]}}\n{\"beginRendering\":{\"surfaceId\":\"studio-client-app\",\"root\":\"app-root\"}}","cacheKey":"7d483f125fe0c270f0de2c671be9cdb4","resourceUri":"studio://ui/cache/7d483f125fe0c270f0de2c671be9cdb4","preset":"studio_client","blueprint":{"source":"deterministic_seed","instructionId":"studio.ui.client.v1","version":0,"diffDigest":"seed-v1","publishedAt":null},"shell":null,"defaultCachePolicy":{"uiTtlSeconds":3600,"dataTtlSeconds":45,"staleWhileRevalidate":true,"preloadNextLevel":true,"preloadConcurrency":3,"defaultPageSize":20},"defaultHierarchy":{"showScopeBar":true,"showTreeNav":true,"preloadChildLevel":true,"tree":[{"id":"orgs","label":"Organizations","scopeKey":"org","children":[{"id":"projects","label":"Projects","scopeKey":"project","children":[{"id":"work_items","label":"Work Items"},{"id":"agents","label":"Agents"},{"id":"chats","label":"Chats \u0026 Inbox"},{"id":"knowledge","label":"Knowledge"},{"id":"schedules","label":"Schedules"}]},{"id":"fleet","label":"Fleet \u0026 Workers"},{"id":"mcp_servers","label":"MCP \u0026 Apps"}]}]},"compilerVersion":"12","themePresets":{"antigravity-dark":{"label":"Antigravity Dark","baseMode":"dark","tokens":{"bg":"#0b0d12","surface":"#12151d","elev":"#181c27","elev2":"#202536","border":"#232838","text":"#e6e9f2","muted":"#8f98ad","accent":"#6366f1","ok":"#10b981","warn":"#f59e0b","err":"#f43f5e","radius":"10px"}},"antigravity-light":{"label":"Antigravity Light","baseMode":"light","tokens":{"bg":"#f6f7fb","surface":"#ffffff","elev":"#f0f2f7","elev2":"#e6e9f2","border":"#e2e6ef","text":"#121621","muted":"#5b6477","accent":"#4f46e5","ok":"#059669","warn":"#d97706","err":"#e11d48","radius":"10px"}},"emerald-ops":{"label":"Emerald Ops","baseMode":"dark","tokens":{"bg":"#07110e","surface":"#0d1a16","elev":"#12241f","elev2":"#183029","border":"#1f3a32","text":"#e6f4ef","muted":"#89aba0","accent":"#10b981","ok":"#34d399","warn":"#fbbf24","err":"#fb7185","radius":"8px"}},"high-contrast":{"label":"High Contrast","baseMode":"dark","tokens":{"bg":"#000000","surface":"#0a0a0a","elev":"#141414","elev2":"#1f1f1f","border":"#52525b","text":"#ffffff","muted":"#d4d4d8","accent":"#38bdf8","ok":"#4ade80","warn":"#facc15","err":"#fb7185","radius":"6px"}}},"apiOrigin":"https://studio-api.ai-kit.net"}</script>
+  <script type="application/json" id="studio-ui-bootstrap">{"protocol":"a2ui/0.8","mode":"client_app","title":"AI Kit Studio","surfaceId":"studio-client-app","payload":"{\"surfaceUpdate\":{\"surfaceId\":\"studio-client-app\",\"components\":[{\"id\":\"app-root\",\"component\":{\"Column\":{\"children\":{\"explicitList\":[\"hero-card\",\"metrics-row\",\"quick-actions-card\"]}}}},{\"id\":\"hero-card\",\"component\":{\"Card\":{\"child\":\"hero-col\"}}},{\"id\":\"hero-col\",\"component\":{\"Column\":{\"children\":{\"explicitList\":[\"hero-title\",\"hero-sub\"]}}}},{\"id\":\"hero-title\",\"component\":{\"Text\":{\"usageHint\":\"h2\",\"text\":{\"literalString\":\"AI Kit Studio · Server-Generated Client\"}}}},{\"id\":\"hero-sub\",\"component\":{\"Text\":{\"usageHint\":\"caption\",\"text\":{\"literalString\":\"Full Web-parity compact workspace generated from Backend MCP v2 (A2UI v0.8 + AGUL + Dynamic Ops UI + 2-tier KV/RAM cache).\"}}}},{\"id\":\"metrics-row\",\"component\":{\"Grid\":{\"children\":{\"explicitList\":[\"m-orgs\",\"m-items\",\"m-projects\",\"m-cache\"]}}}},{\"id\":\"m-orgs\",\"component\":{\"Metric\":{\"label\":\"Organizations\",\"value\":{\"path\":\"/stats/orgs\"}}}},{\"id\":\"m-items\",\"component\":{\"Metric\":{\"label\":\"Work Items\",\"value\":{\"path\":\"/stats/workItems\"}}}},{\"id\":\"m-projects\",\"component\":{\"Metric\":{\"label\":\"Projects\",\"value\":{\"path\":\"/stats/projects\"}}}},{\"id\":\"m-cache\",\"component\":{\"Metric\":{\"label\":\"UI Cache\",\"value\":{\"path\":\"/stats/cacheMode\"}}}},{\"id\":\"quick-actions-card\",\"component\":{\"Card\":{\"child\":\"qa-col\"}}},{\"id\":\"qa-col\",\"component\":{\"Column\":{\"children\":{\"explicitList\":[\"qa-title\",\"qa-row\"]}}}},{\"id\":\"qa-title\",\"component\":{\"Text\":{\"usageHint\":\"h3\",\"text\":{\"literalString\":\"Quick Workspace Actions\"}}}},{\"id\":\"qa-row\",\"component\":{\"Row\":{\"children\":{\"explicitList\":[\"btn-wi\",\"btn-chats\",\"btn-proj\",\"btn-agents\",\"btn-kb\",\"btn-sch\",\"btn-ops\"]}}}},{\"id\":\"btn-wi\",\"component\":{\"Button\":{\"label\":\"Work Items\",\"primary\":true,\"action\":{\"name\":\"navigate\",\"context\":[{\"key\":\"view\",\"value\":{\"literalString\":\"work_items\"}}]}}}},{\"id\":\"btn-chats\",\"component\":{\"Button\":{\"label\":\"Chats\",\"action\":{\"name\":\"navigate\",\"context\":[{\"key\":\"view\",\"value\":{\"literalString\":\"chats\"}}]}}}},{\"id\":\"btn-proj\",\"component\":{\"Button\":{\"label\":\"Projects\",\"action\":{\"name\":\"navigate\",\"context\":[{\"key\":\"view\",\"value\":{\"literalString\":\"projects\"}}]}}}},{\"id\":\"btn-agents\",\"component\":{\"Button\":{\"label\":\"Agents\",\"action\":{\"name\":\"navigate\",\"context\":[{\"key\":\"view\",\"value\":{\"literalString\":\"agents\"}}]}}}},{\"id\":\"btn-kb\",\"component\":{\"Button\":{\"label\":\"Knowledge\",\"action\":{\"name\":\"navigate\",\"context\":[{\"key\":\"view\",\"value\":{\"literalString\":\"knowledge\"}}]}}}},{\"id\":\"btn-sch\",\"component\":{\"Button\":{\"label\":\"Schedules\",\"action\":{\"name\":\"navigate\",\"context\":[{\"key\":\"view\",\"value\":{\"literalString\":\"schedules\"}}]}}}},{\"id\":\"btn-ops\",\"component\":{\"Button\":{\"label\":\"Platform Ops\",\"action\":{\"name\":\"navigate\",\"context\":[{\"key\":\"view\",\"value\":{\"literalString\":\"ops\"}}]}}}}]}}\n{\"dataModelUpdate\":{\"surfaceId\":\"studio-client-app\",\"contents\":[{\"key\":\"stats\",\"valueMap\":[{\"key\":\"orgs\",\"valueString\":\"—\"},{\"key\":\"workItems\",\"valueString\":\"—\"},{\"key\":\"projects\",\"valueString\":\"—\"},{\"key\":\"schedules\",\"valueString\":\"—\"},{\"key\":\"cacheMode\",\"valueString\":\"KV + RAM\"}]}]}}\n{\"beginRendering\":{\"surfaceId\":\"studio-client-app\",\"root\":\"app-root\"}}","cacheKey":"1e59310df723bc160786aba188a90f35","resourceUri":"studio://ui/cache/1e59310df723bc160786aba188a90f35","preset":"studio_client","blueprint":{"source":"deterministic_seed","instructionId":"studio.ui.client.v1","version":0,"diffDigest":"seed-v1","publishedAt":null},"shell":null,"defaultCachePolicy":{"uiTtlSeconds":3600,"dataTtlSeconds":45,"staleWhileRevalidate":true,"preloadNextLevel":true,"preloadConcurrency":3,"defaultPageSize":20},"defaultHierarchy":{"showScopeBar":true,"showTreeNav":true,"preloadChildLevel":true,"tree":[{"id":"orgs","label":"Organizations","scopeKey":"org","children":[{"id":"projects","label":"Projects","scopeKey":"project","children":[{"id":"work_items","label":"Work Items"},{"id":"agents","label":"Agents"},{"id":"chats","label":"Chats \u0026 Inbox"},{"id":"knowledge","label":"Knowledge"},{"id":"schedules","label":"Schedules"}]},{"id":"fleet","label":"Fleet \u0026 Workers"},{"id":"mcp_servers","label":"MCP \u0026 Apps"}]}]},"compilerVersion":"13","themePresets":{"antigravity-dark":{"label":"Antigravity Dark","baseMode":"dark","tokens":{"bg":"#0b0d12","surface":"#12151d","elev":"#181c27","elev2":"#202536","border":"#232838","text":"#e6e9f2","muted":"#8f98ad","accent":"#6366f1","ok":"#10b981","warn":"#f59e0b","err":"#f43f5e","radius":"10px"}},"antigravity-light":{"label":"Antigravity Light","baseMode":"light","tokens":{"bg":"#f6f7fb","surface":"#ffffff","elev":"#f0f2f7","elev2":"#e6e9f2","border":"#e2e6ef","text":"#121621","muted":"#5b6477","accent":"#4f46e5","ok":"#059669","warn":"#d97706","err":"#e11d48","radius":"10px"}},"emerald-ops":{"label":"Emerald Ops","baseMode":"dark","tokens":{"bg":"#07110e","surface":"#0d1a16","elev":"#12241f","elev2":"#183029","border":"#1f3a32","text":"#e6f4ef","muted":"#89aba0","accent":"#10b981","ok":"#34d399","warn":"#fbbf24","err":"#fb7185","radius":"8px"}},"high-contrast":{"label":"High Contrast","baseMode":"dark","tokens":{"bg":"#000000","surface":"#0a0a0a","elev":"#141414","elev2":"#1f1f1f","border":"#52525b","text":"#ffffff","muted":"#d4d4d8","accent":"#38bdf8","ok":"#4ade80","warn":"#facc15","err":"#fb7185","radius":"6px"}}},"apiOrigin":"https://studio-api.ai-kit.net"}</script>
   <script>(function(){
 "use strict";
 const bootEl = document.getElementById("studio-ui-bootstrap");
@@ -139,13 +139,13 @@ return "Seed v" + (bp.version || 0);
 function initialDataState() {
 return {
 orgs: [], workItems: [], workItemsTotal: null, projects: [], projectsTotal: null, schedules: [], tools: [],
-chats: [], chatsTotal: null, chatsLoaded: false, selectedChat: null, chatMessages: [], notifications: [],
-agents: [], agentsTotal: null, agentsLoaded: false, currentAgent: null, skills: [], characteristics: [], memories: [],
-kbs: [], kbsLoaded: false, selectedKb: null, kbDatasets: [], kbSearchResults: [], kbSelectedDataset: null, kbDatasetVersions: [],
-codingTasks: [], codingLoaded: false, codingDetail: null,
-fleetComputers: [], fleetTasks: [], fleetLoaded: false, selectedFleetTask: null, fleetTaskMessages: [],
-mcpServers: [], publicMcps: [], integrations: [], mcpLoaded: false, selectedMcpServer: null, mcpServerTools: [],
-opsOverview: null, uiBlueprintHistory: null, opsModelPlan: null, featureFlags: [], opsLoaded: false,
+chats: [], chatsTotal: null, chatsLoaded: false, chatsAttempted: false, selectedChat: null, chatMessages: [], notifications: [],
+agents: [], agentsTotal: null, agentsLoaded: false, agentsAttempted: false, currentAgent: null, skills: [], characteristics: [], memories: [],
+kbs: [], kbsLoaded: false, kbsAttempted: false, selectedKb: null, kbDatasets: [], kbSearchResults: [], kbSelectedDataset: null, kbDatasetVersions: [],
+codingTasks: [], codingLoaded: false, codingAttempted: false, codingDetail: null,
+fleetComputers: [], fleetTasks: [], fleetLoaded: false, fleetAttempted: false, selectedFleetTask: null, fleetTaskMessages: [],
+mcpServers: [], publicMcps: [], integrations: [], mcpLoaded: false, mcpAttempted: false, selectedMcpServer: null, mcpServerTools: [],
+opsOverview: null, uiBlueprintHistory: null, opsModelPlan: null, featureFlags: [], opsLoaded: false, opsAttempted: false,
 projectAgents: safeDict(), projectAgentsList: safeDict(), projectScopes: safeDict(),
 selectedWorkItem: null, workItemUpdates: [], workItemMessages: [], workItemWhy: [],
 selectedProject: null, projectDetail: null,
@@ -198,6 +198,8 @@ activeAccountLabel: "",
 endpoint: BOOT.apiOrigin ? BOOT.apiOrigin + "/mcp/v2" : "https://studio-api.ai-kit.net/mcp/v2",
 token: "",
 connected: false,
+sessionEpoch: 0,
+sessionAbortCtrl: null,
 loading: false,
 loadingCount: 0,
 loadingLabel: "",
@@ -206,6 +208,7 @@ projectDetailAbortCtrl: null,
 authPending: false,
 authReqId: 0,
 authAbortCtrl: null,
+authFocusCleanup: null,
 verifyUrl: "",
 pollTimer: null,
 showFeedback: false,
@@ -363,8 +366,9 @@ state.loading = false;
 state.loadingLabel = "";
 }
 }
-function cancelOneClickSignIn() {
+function cancelOneClickSignIn(silent) {
 state.authReqId += 1;
+if (state.authFocusCleanup) { try { state.authFocusCleanup(); } catch {} state.authFocusCleanup = null; }
 if (state.authAbortCtrl) { try { state.authAbortCtrl.abort(); } catch {} state.authAbortCtrl = null; }
 if (state.pollTimer) { clearTimeout(state.pollTimer); state.pollTimer = null; }
 state.authPending = false;
@@ -372,8 +376,14 @@ state.verifyUrl = "";
 state.loadingCount = 0;
 state.loading = false;
 state.loadingLabel = "";
+if (silent !== true) {
 state.status = "Sign-in cancelled";
 render();
+}
+}
+function restartOneClickSignIn() {
+cancelOneClickSignIn(true);
+startOneClickSignIn();
 }
 async function startOneClickSignIn() {
 if (state.authPending) {
@@ -445,6 +455,9 @@ break;
 }
 if (!isCurrentAuth()) { finishStartLoad(); return; }
 if (!startRes || !startRes.ok || !startBody.device_code || !startBody.verification_uri) {
+if (startRes && startRes.status === 429) {
+throw new Error("Too many sign-in attempts — wait a moment and click 'Sign in with Studio' again.");
+}
 if ((startRes && startRes.status === 503) || startBody.error === "temporarily_unavailable") {
 throw new Error("Studio sign-in gate was temporarily busy (cold start or rate limit) after retries. Wait a few seconds and click 'Sign in with Studio' again.");
 }
@@ -454,66 +467,168 @@ const verifiedUri = validateVerifyUrl(startBody.verification_uri, origin);
 if (!verifiedUri) throw new Error("Refused untrusted OAuth verification_uri from server.");
 state.verifyUrl = verifiedUri;
 finishStartLoad();
-state.status = "Approve 1-click in the opened Studio tab — connecting automatically...";
-render();
 try { window.open(verifiedUri, "_blank", "noopener,noreferrer"); } catch {}
-const intervalMs = Math.max(2000, (Number(startBody.interval) || 3) * 1000);
+state.status = "Approve 1-click in the opened Studio tab (or click 'Open Approval Link' below if your browser blocked the popup)...";
+render();
+const baseIntervalMs = Math.max(2000, (Number(startBody.interval) || 3) * 1000);
+let currentIntervalMs = baseIntervalMs;
 const deadline = Date.now() + Math.max(60000, (Number(startBody.expires_in) || 300) * 1000);
-const pollOnce = async () => {
+const maxTransientPollErrors = 6;
+let transientPollErrors = 0;
+let pollInFlight = false;
+let nextPollAt = Date.now() + currentIntervalMs;
+const detachPollListeners = () => {
+if (state.authFocusCleanup) { try { state.authFocusCleanup(); } catch {} state.authFocusCleanup = null; }
+};
+const scheduleNextPoll = (delayMs) => {
 if (!isCurrentAuth()) return;
+const clampedDelay = Math.max(250, delayMs);
+nextPollAt = Date.now() + clampedDelay;
+if (state.pollTimer) clearTimeout(state.pollTimer);
+state.pollTimer = setTimeout(pollOnce, clampedDelay);
+};
+const pollOnce = async () => {
+if (!isCurrentAuth() || pollInFlight) return;
 if (Date.now() > deadline) {
+detachPollListeners();
 state.authPending = false; state.verifyUrl = ""; state.pollTimer = null;
 state.error = "Approval link expired. Click 'Sign in with Studio' to try again.";
 render();
 return;
 }
+pollInFlight = true;
+const pollCtrl = typeof AbortController !== "undefined" ? new AbortController() : null;
+state.authAbortCtrl = pollCtrl;
+let pollReqTimer = null;
+if (pollCtrl) pollReqTimer = setTimeout(() => { try { pollCtrl.abort(); } catch {} }, 10000);
+let pollRes = null;
+let pollBody = {};
 try {
-const pollRes = await fetch(origin + "/oauth/cloud/poll", {
+try {
+pollRes = await fetch(origin + "/oauth/cloud/poll", {
 method: "POST",
 headers: { "Content-Type": "application/json" },
-body: JSON.stringify({ device_code: startBody.device_code, code_verifier: pkce.verifier })
+body: JSON.stringify({ device_code: startBody.device_code, code_verifier: pkce.verifier }),
+signal: pollCtrl ? pollCtrl.signal : undefined
 });
+pollBody = await pollRes.json().catch(() => ({}));
+} catch (netErr) {
 if (!isCurrentAuth()) return;
-const pollBody = await pollRes.json().catch(() => ({}));
+transientPollErrors += 1;
+if (transientPollErrors <= maxTransientPollErrors) {
+const backoff = Math.min(12000, Math.round(currentIntervalMs * Math.pow(1.5, transientPollErrors - 1)));
+state.status = "Waiting for Studio approval (reconnecting " + transientPollErrors + "/" + maxTransientPollErrors + ")...";
+render();
+scheduleNextPoll(backoff);
+return;
+}
+throw netErr;
+} finally {
+if (pollReqTimer) clearTimeout(pollReqTimer);
+if (state.authAbortCtrl === pollCtrl) state.authAbortCtrl = null;
+pollInFlight = false;
+}
 if (!isCurrentAuth()) return;
 if (pollRes.ok && pollBody.access_token) {
 const accessTok = pollBody.access_token;
+const refreshTok = typeof pollBody.refresh_token === "string" ? pollBody.refresh_token : "";
+const oauthClientId = typeof startBody.client_id === "string" ? startBody.client_id : "";
+detachPollListeners();
 state.authPending = false;
 state.verifyUrl = "";
 state.pollTimer = null;
 try { window.focus(); } catch {}
+const oauthEpoch = advanceSessionEpoch();
 let meta = { id: "", label: state.authLabelInput.trim() || parseAccountHintFromToken(accessTok), accountName: parseAccountHintFromToken(accessTok) };
 if (state.authRememberLocal && canUseEncryptedVault()) {
 try {
-const saved = await saveProfileToLocalVault(accessTok, state.authLabelInput, "oauth");
+const saved = await saveProfileToLocalVault(accessTok, state.authLabelInput, "oauth", {
+refreshToken: refreshTok,
+clientId: oauthClientId
+});
+if (oauthEpoch !== state.sessionEpoch) return;
 if (saved) meta = saved;
 } catch {}
 }
 state.authLabelInput = "";
 state.showAuthDrawer = false;
-await activateAccountInThisWindow(accessTok, meta);
-showToast("Connected this window (" + meta.label + ")");
+try {
+const activated = await activateAccountInThisWindow(accessTok, meta, oauthEpoch);
+if (activated) showToast("Connected this window (" + meta.label + ")");
+} catch (actErr) {
+if (oauthEpoch === state.sessionEpoch) {
+state.error = actErr && actErr.message ? actErr.message : String(actErr);
+state.status = "Sign-in failed";
+state.loading = false;
+render();
+}
+}
 return;
 }
 if (pollBody.error === "authorization_pending") {
-state.pollTimer = setTimeout(pollOnce, intervalMs);
+transientPollErrors = 0;
+scheduleNextPoll(currentIntervalMs);
 return;
+}
+if (pollBody.error === "slow_down") {
+transientPollErrors = 0;
+currentIntervalMs = Math.min(15000, currentIntervalMs + 2000);
+scheduleNextPoll(currentIntervalMs);
+return;
+}
+if (pollRes.status === 429 || pollRes.status >= 500 || pollBody.error === "temporarily_unavailable") {
+transientPollErrors += 1;
+if (transientPollErrors <= maxTransientPollErrors) {
+const retryAfterSec = Number(pollRes.headers && pollRes.headers.get ? pollRes.headers.get("Retry-After") : 0);
+const retryDelay = Number.isFinite(retryAfterSec) && retryAfterSec > 0
+? Math.min(20000, Math.max(currentIntervalMs, retryAfterSec * 1000))
+: Math.min(12000, Math.round(currentIntervalMs * Math.pow(1.5, transientPollErrors - 1)));
+state.status = "Waiting for Studio approval (retrying " + transientPollErrors + "/" + maxTransientPollErrors + ")...";
+render();
+scheduleNextPoll(retryDelay);
+return;
+}
 }
 throw new Error(pollBody.error_description || pollBody.error || "Sign-in declined");
 } catch (err) {
 if (!isCurrentAuth()) return;
+detachPollListeners();
 state.authPending = false; state.verifyUrl = ""; state.pollTimer = null;
-state.error = err.message || String(err);
+state.error = err && err.message ? err.message : String(err);
 state.status = "Sign-in failed";
 render();
 }
 };
-state.pollTimer = setTimeout(pollOnce, intervalMs);
+const onTabResume = () => {
+if (!isCurrentAuth() || pollInFlight) return;
+if (typeof document !== "undefined" && document.hidden) return;
+const remaining = nextPollAt - Date.now();
+if (remaining <= 0) {
+if (state.pollTimer) { clearTimeout(state.pollTimer); state.pollTimer = null; }
+pollOnce();
+} else {
+scheduleNextPoll(remaining);
+}
+};
+if (typeof window !== "undefined" && window.addEventListener) {
+window.addEventListener("focus", onTabResume);
+if (typeof document !== "undefined" && document.addEventListener) {
+document.addEventListener("visibilitychange", onTabResume);
+}
+state.authFocusCleanup = () => {
+window.removeEventListener("focus", onTabResume);
+if (typeof document !== "undefined" && document.removeEventListener) {
+document.removeEventListener("visibilitychange", onTabResume);
+}
+};
+}
+scheduleNextPoll(currentIntervalMs);
 } catch (err) {
 finishStartLoad();
 if (state.authReqId !== myReqId) return;
+if (state.authFocusCleanup) { try { state.authFocusCleanup(); } catch {} state.authFocusCleanup = null; }
 state.authPending = false;
-state.error = err.message || String(err);
+state.error = err && err.message ? err.message : String(err);
 state.status = "Could not start 1-click sign-in";
 render();
 }
@@ -622,34 +737,59 @@ if (isSafeRadiusVal(state.customRadius)) base.tokens[modeKey].radius = { $value:
 }
 return base;
 }
-function signOut() {
-cancelOneClickSignIn();
-writeWindowBinding("");
+function advanceSessionEpoch() {
+state.sessionEpoch += 1;
+if (state.sessionAbortCtrl) { try { state.sessionAbortCtrl.abort(); } catch {} }
+state.sessionAbortCtrl = typeof AbortController !== "undefined" ? new AbortController() : null;
+return state.sessionEpoch;
+}
+function resetSessionSurfaceState() {
 if (state.projectDetailAbortCtrl) { try { state.projectDetailAbortCtrl.abort(); } catch {} state.projectDetailAbortCtrl = null; }
 state.projectDetailReqId += 1;
 state.loadingCount = 0;
 state.loading = false;
 state.loadingLabel = "";
+state.pendingBlueprint = null;
+state.shellUpgradeVersion = "";
+state.showFeedback = false;
+state.feedbackText = "";
+state.feedbackNotice = "";
+state.ramCache.clear();
+if (state.dataCache) state.dataCache.clear();
+if (state.inFlightReads) state.inFlightReads.clear();
+if (state.preloadedViews) state.preloadedViews.clear();
+state.scopeOrgId = "";
+state.scopeProjectId = "";
+state.surfaces = safeDict();
+state.activeSurfaceId = BOOT.surfaceId || "";
+state.blueprint = BOOT.blueprint || null;
+state.data = initialDataState();
+state.ui = initialUiState();
+if (BOOT.protocol === "a2ui/0.8" && BOOT.payload) ingestA2uiJsonl(BOOT.payload);
+applyShellConfig(BOOT.shell, false);
+}
+function scheduleViewLoad(fn) {
+if (typeof queueMicrotask === "function") {
+queueMicrotask(() => { try { fn(); } catch {} });
+} else {
+Promise.resolve().then(() => { try { fn(); } catch {} });
+}
+}
+function signOut() {
+cancelOneClickSignIn();
+advanceSessionEpoch();
+writeWindowBinding("");
 state.token = "";
 state.connected = false;
 state.activeProfileId = "";
 state.activeAccountLabel = "";
 state.authKeyInput = "";
-state.pendingBlueprint = null;
-state.shellUpgradeVersion = "";
 state.showPalette = false;
 state.showTheme = false;
 state.showAuthDrawer = false;
 state.toast = "";
 if (state.toastTimer) { clearTimeout(state.toastTimer); state.toastTimer = null; }
-state.ramCache.clear();
-state.dataCache.clear();
-state.inFlightReads.clear();
-state.preloadedViews.clear();
-state.scopeOrgId = "";
-state.scopeProjectId = "";
-state.data = initialDataState();
-state.ui = initialUiState();
+resetSessionSurfaceState();
 document.title = BOOT.title || "AI Kit Studio";
 state.status = "Signed out this window · Click 'Sign in with Studio' or switch saved account";
 render();
@@ -716,14 +856,17 @@ const freshKey = await window.crypto.subtle.generateKey({ name: "AES-GCM", lengt
 return await new Promise((resolve, reject) => {
 const tx = db.transaction(VAULT_STORE_NAME, "readwrite");
 const store = tx.objectStore(VAULT_STORE_NAME);
+let committedKey = freshKey;
 const checkReq = store.get(VAULT_KEY_ID);
 checkReq.onsuccess = () => {
-if (checkReq.result) { resolve(checkReq.result); return; }
+if (checkReq.result) { committedKey = checkReq.result; return; }
 const putReq = store.put(freshKey, VAULT_KEY_ID);
-putReq.onsuccess = () => resolve(freshKey);
 putReq.onerror = () => reject(putReq.error);
 };
 checkReq.onerror = () => reject(checkReq.error);
+tx.oncomplete = () => resolve(committedKey);
+tx.onerror = () => reject(tx.error || new Error("IndexedDB vault transaction failed"));
+tx.onabort = () => reject(tx.error || new Error("IndexedDB vault transaction aborted"));
 });
 } finally {
 db.close();
@@ -732,38 +875,53 @@ db.close();
 function vaultOriginAad() {
 return new TextEncoder().encode("aikit-studio-vault:" + apiOriginFromEndpoint());
 }
-async function encryptSecretToken(plainToken) {
+async function encryptSecretToken(plainToken, extras) {
 const key = await getOrCreateVaultKey(true);
 if (!key) return null;
 const iv = new Uint8Array(12);
 window.crypto.getRandomValues(iv);
-const encoded = new TextEncoder().encode(JSON.stringify({ token: plainToken }));
+const payload = { token: plainToken };
+if (extras && typeof extras.refreshToken === "string" && extras.refreshToken) payload.refreshToken = extras.refreshToken;
+if (extras && typeof extras.clientId === "string" && extras.clientId) payload.clientId = extras.clientId;
+const encoded = new TextEncoder().encode(JSON.stringify(payload));
 const cipherBuf = await window.crypto.subtle.encrypt({ name: "AES-GCM", iv, additionalData: vaultOriginAad() }, key, encoded);
 return { iv: bytesToB64(iv), ct: bytesToB64(new Uint8Array(cipherBuf)) };
 }
-async function decryptSecretToken(enc) {
-if (!enc || typeof enc.iv !== "string" || typeof enc.ct !== "string") return "";
+async function decryptSecretPayload(enc) {
+if (!enc || typeof enc.iv !== "string" || typeof enc.ct !== "string") return null;
 const key = await getOrCreateVaultKey(false);
-if (!key) return "";
+if (!key) return null;
 const iv = b64ToBytes(enc.iv);
 const ct = b64ToBytes(enc.ct);
 const plainBuf = await window.crypto.subtle.decrypt({ name: "AES-GCM", iv, additionalData: vaultOriginAad() }, key, ct);
 const parsed = JSON.parse(new TextDecoder().decode(plainBuf));
-return parsed && typeof parsed.token === "string" ? parsed.token : "";
+if (!parsed || typeof parsed.token !== "string" || !parsed.token) return null;
+return {
+token: parsed.token,
+refreshToken: typeof parsed.refreshToken === "string" ? parsed.refreshToken : "",
+clientId: typeof parsed.clientId === "string" ? parsed.clientId : ""
+};
 }
-function readRawVaultProfiles() {
+async function decryptSecretToken(enc) {
+const payload = await decryptSecretPayload(enc);
+return payload ? payload.token : "";
+}
+function readAllVaultProfiles() {
 try {
 const raw = window.localStorage.getItem(VAULT_PROFILES_KEY);
 if (!raw) return [];
 const arr = JSON.parse(raw);
 if (!Array.isArray(arr)) return [];
-const curOrigin = apiOriginFromEndpoint();
-return arr.filter(p => p && typeof p === "object" && typeof p.id === "string" && p.apiOrigin === curOrigin && p.enc && typeof p.enc.ct === "string").slice(0, 12);
+return arr.filter(p => p && typeof p === "object" && typeof p.id === "string" && typeof p.apiOrigin === "string" && p.enc && typeof p.enc.ct === "string").slice(0, 24);
 } catch { return []; }
 }
-function writeRawVaultProfiles(list) {
+function readRawVaultProfiles() {
+const curOrigin = apiOriginFromEndpoint();
+return readAllVaultProfiles().filter(p => p.apiOrigin === curOrigin).slice(0, 12);
+}
+function writeAllVaultProfiles(list) {
 try {
-window.localStorage.setItem(VAULT_PROFILES_KEY, JSON.stringify(list.slice(0, 12)));
+window.localStorage.setItem(VAULT_PROFILES_KEY, JSON.stringify(list.slice(0, 24)));
 } catch {}
 }
 function readWindowBinding() {
@@ -811,29 +969,114 @@ method: p.method === "access_key" ? "access_key" : "oauth",
 savedAt: String(p.savedAt || "")
 }));
 }
-async function saveProfileToLocalVault(plainToken, label, method) {
+async function saveProfileToLocalVault(plainToken, label, method, extras) {
 if (!canUseEncryptedVault()) return null;
-const enc = await encryptSecretToken(plainToken);
+const enc = await encryptSecretToken(plainToken, extras);
 if (!enc) return null;
 const accountName = parseAccountHintFromToken(plainToken);
 const cleanLabel = String(label || "").trim().slice(0, 32) || accountName;
 const id = (window.crypto.randomUUID ? window.crypto.randomUUID() : ("p-" + Date.now() + "-" + Math.random().toString(36).slice(2, 8)));
-const all = readRawVaultProfiles();
-const filtered = all.filter(p => !(p.label === cleanLabel && p.accountName === accountName));
-filtered.unshift({
+const curOrigin = apiOriginFromEndpoint();
+const all = readAllVaultProfiles();
+const otherOrigins = all.filter(p => p.apiOrigin !== curOrigin);
+const sameOrigin = all.filter(p => p.apiOrigin === curOrigin && !(p.label === cleanLabel && p.accountName === accountName)).slice(0, 11);
+sameOrigin.unshift({
 id,
 label: cleanLabel,
 accountName,
-apiOrigin: apiOriginFromEndpoint(),
+apiOrigin: curOrigin,
 method: method === "access_key" ? "access_key" : "oauth",
 savedAt: new Date().toISOString(),
 enc
 });
-writeRawVaultProfiles(filtered);
+writeAllVaultProfiles(sameOrigin.concat(otherOrigins));
 refreshSavedProfilesList();
 return { id, label: cleanLabel, accountName };
 }
-async function activateAccountInThisWindow(plainToken, meta) {
+async function updateVaultProfileSecret(profileId, plainToken, extras) {
+if (!profileId || !canUseEncryptedVault()) return;
+const enc = await encryptSecretToken(plainToken, extras);
+if (!enc) return;
+const curOrigin = apiOriginFromEndpoint();
+const all = readAllVaultProfiles();
+let changed = false;
+const updated = all.map(p => {
+if (p.apiOrigin === curOrigin && p.id === profileId) {
+changed = true;
+return Object.assign({}, p, { enc, savedAt: new Date().toISOString() });
+}
+return p;
+});
+if (changed) {
+writeAllVaultProfiles(updated);
+refreshSavedProfilesList();
+}
+}
+async function refreshOAuthAccessToken(refreshToken, clientId, signal) {
+if (!refreshToken || !clientId) return null;
+const form = new URLSearchParams({
+grant_type: "refresh_token",
+refresh_token: refreshToken,
+client_id: clientId
+});
+const res = await fetch(apiOriginFromEndpoint() + "/oauth/token", {
+method: "POST",
+headers: { "Content-Type": "application/x-www-form-urlencoded" },
+body: form.toString(),
+signal
+});
+if (!res.ok) return null;
+const body = await res.json().catch(() => ({}));
+if (!body || typeof body.access_token !== "string" || !body.access_token) return null;
+return {
+token: body.access_token,
+refreshToken: typeof body.refresh_token === "string" && body.refresh_token ? body.refresh_token : refreshToken,
+clientId
+};
+}
+function isUnauthorizedRpcError(err) {
+const msg = err && err.message ? String(err.message) : String(err || "");
+return /HTTP 401\b/.test(msg);
+}
+async function activateSavedVaultProfile(target, epoch) {
+const secret = await decryptSecretPayload(target.enc);
+if (epoch !== state.sessionEpoch) return false;
+if (!secret || !secret.token) {
+throw new Error("Could not decrypt local profile (vault key reset). Please sign in again.");
+}
+try {
+return await activateAccountInThisWindow(secret.token, target, epoch);
+} catch (err) {
+if (epoch !== state.sessionEpoch) return false;
+if (!isUnauthorizedRpcError(err) || !secret.refreshToken || !secret.clientId) throw err;
+state.status = "Refreshing Studio session...";
+state.loading = true;
+render();
+const refreshSignal = state.sessionAbortCtrl ? state.sessionAbortCtrl.signal : undefined;
+const refreshed = await refreshOAuthAccessToken(secret.refreshToken, secret.clientId, refreshSignal).catch(() => null);
+if (epoch !== state.sessionEpoch) return false;
+if (!refreshed || !refreshed.token) {
+state.loading = false;
+throw err;
+}
+try {
+await updateVaultProfileSecret(target.id, refreshed.token, {
+refreshToken: refreshed.refreshToken,
+clientId: refreshed.clientId
+});
+} catch {}
+if (epoch !== state.sessionEpoch) return false;
+return await activateAccountInThisWindow(refreshed.token, target, epoch);
+}
+}
+async function activateAccountInThisWindow(plainToken, meta, existingEpoch) {
+cancelOneClickSignIn(true);
+if (existingEpoch !== undefined && existingEpoch !== state.sessionEpoch) return false;
+const epoch = existingEpoch !== undefined ? existingEpoch : advanceSessionEpoch();
+resetSessionSurfaceState();
+state.connected = false;
+state.activeProfileId = "";
+state.activeAccountLabel = "";
 state.loading = true;
 state.error = "";
 state.status = "Connecting to MCP v2...";
@@ -846,56 +1089,55 @@ capabilities: {},
 clientInfo: { name: "aikit-studio-html-client", version: "2.0.0" }
 });
 } catch (err) {
+if (epoch !== state.sessionEpoch) return false;
 state.token = "";
 state.connected = false;
 state.activeProfileId = "";
 state.activeAccountLabel = "";
 state.loading = false;
+resetSessionSurfaceState();
 writeWindowBinding("");
 document.title = BOOT.title || "AI Kit Studio";
 throw err;
 }
+if (epoch !== state.sessionEpoch) return false;
 state.connected = true;
 state.activeProfileId = (meta && meta.id) || "";
 state.activeAccountLabel = (meta && (meta.label || meta.accountName)) || parseAccountHintFromToken(plainToken);
-state.pendingBlueprint = null;
-state.ramCache.clear();
-if (state.dataCache) state.dataCache.clear();
-if (state.inFlightReads) state.inFlightReads.clear();
-if (state.preloadedViews) state.preloadedViews.clear();
-state.scopeOrgId = "";
-state.scopeProjectId = "";
-state.data = initialDataState();
-state.ui = initialUiState();
 writeWindowBinding(state.activeProfileId);
 document.title = "● " + state.activeAccountLabel + " · " + (BOOT.title || "AI Kit Studio");
 await refreshAllData();
+if (epoch !== state.sessionEpoch) return false;
 if (state.connected && (!state.activeAccountLabel || state.activeAccountLabel === "Studio Account") && state.data.orgs[0] && state.data.orgs[0].name) {
 state.activeAccountLabel = String(state.data.orgs[0].name).slice(0, 32);
 document.title = "● " + state.activeAccountLabel + " · " + (BOOT.title || "AI Kit Studio");
 render();
 }
+return true;
 }
 async function switchWindowToSavedProfile(profileId) {
+cancelOneClickSignIn(true);
 const all = readRawVaultProfiles();
 const target = all.find(p => p.id === profileId);
 if (!target) { state.error = "Saved local profile not found."; render(); return; }
+const switchEpoch = advanceSessionEpoch();
 state.loading = true; state.error = ""; render();
 try {
-const plainToken = await decryptSecretToken(target.enc);
-if (!plainToken) throw new Error("Could not decrypt local profile (vault key reset). Please sign in again.");
 state.showAuthDrawer = false;
-await activateAccountInThisWindow(plainToken, target);
-showToast("Window switched to " + (target.label || target.accountName));
+const activated = await activateSavedVaultProfile(target, switchEpoch);
+if (activated) showToast("Window switched to " + (target.label || target.accountName));
 } catch (e) {
+if (switchEpoch === state.sessionEpoch) {
 state.error = e.message || String(e);
 state.loading = false;
 render();
 }
 }
+}
 function removeSavedProfile(profileId) {
-const next = readRawVaultProfiles().filter(p => p.id !== profileId);
-writeRawVaultProfiles(next);
+const curOrigin = apiOriginFromEndpoint();
+const next = readAllVaultProfiles().filter(p => !(p.apiOrigin === curOrigin && p.id === profileId));
+writeAllVaultProfiles(next);
 refreshSavedProfilesList();
 if (state.activeProfileId === profileId) {
 signOut();
@@ -921,6 +1163,7 @@ signOut();
 showToast("Cleared encrypted local vault");
 }
 async function connectWithAccessKey() {
+cancelOneClickSignIn(true);
 const rawKey = String(state.authKeyInput || "").trim().replace(/^Bearer\s+/i, "");
 const label = String(state.authLabelInput || "").trim();
 state.authKeyInput = "";
@@ -929,44 +1172,73 @@ state.error = "Please paste a valid Studio Access Key / Bearer token.";
 render();
 return;
 }
+const authEpoch = advanceSessionEpoch();
+const probeSignal = state.sessionAbortCtrl ? state.sessionAbortCtrl.signal : undefined;
 state.loading = true; state.error = ""; state.status = "Verifying Access Key against MCP v2..."; render();
 try {
 const probe = await fetch(state.endpoint, {
 method: "POST",
+signal: probeSignal,
 headers: {
 "Content-Type": "application/json",
 "Accept": "application/json, text/event-stream",
 "Authorization": "Bearer " + rawKey
 },
-body: JSON.stringify({ jsonrpc: "2.0", id: state.rpcId++, method: "tools/list", params: {} })
+body: JSON.stringify({
+jsonrpc: "2.0",
+id: state.rpcId++,
+method: "initialize",
+params: { protocolVersion: "2025-03-26", capabilities: {}, clientInfo: { name: "aikit-studio-html-client", version: "2.0.0" } }
+})
 });
+if (authEpoch !== state.sessionEpoch) return;
 if (probe.status === 401 || probe.status === 403) {
 throw new Error("Access Key rejected by server (HTTP " + probe.status + ").");
 }
 if (!probe.ok) {
 throw new Error("MCP endpoint returned HTTP " + probe.status + ".");
 }
+const probeCt = probe.headers.get("content-type") || "";
+let probeJson = null;
+if (probeCt.includes("text/event-stream")) {
+const rawSse = await probe.text();
+const dataLine = rawSse.split(/\r?\n/).find(l => l.startsWith("data:"));
+if (dataLine) probeJson = JSON.parse(dataLine.slice(5).trim());
+} else {
+probeJson = await probe.json();
+}
+if (authEpoch !== state.sessionEpoch) return;
+if (!probeJson || probeJson.error) {
+throw new Error((probeJson && probeJson.error && probeJson.error.message) || "MCP initialize rejected Access Key.");
+}
 let meta = { id: "", label: label || parseAccountHintFromToken(rawKey), accountName: parseAccountHintFromToken(rawKey) };
 if (state.authRememberLocal && canUseEncryptedVault()) {
 const saved = await saveProfileToLocalVault(rawKey, label, "access_key");
+if (authEpoch !== state.sessionEpoch) return;
 if (saved) meta = saved;
 }
 state.authLabelInput = "";
 state.showAuthDrawer = false;
-await activateAccountInThisWindow(rawKey, meta);
-showToast("Connected this window (" + meta.label + ")");
+const activated = await activateAccountInThisWindow(rawKey, meta, authEpoch);
+if (activated) showToast("Connected this window (" + meta.label + ")");
 } catch (e) {
+if (authEpoch === state.sessionEpoch) {
 state.error = e.message || String(e);
 state.loading = false;
 render();
+}
 }
 }
 async function restoreWindowSessionOnBoot() {
 state.windowId = initStableWindowId();
 refreshSavedProfilesList();
 window.addEventListener("storage", e => {
-if (e.key === VAULT_PROFILES_KEY) {
+if (e.key === VAULT_PROFILES_KEY || e.key === null) {
 refreshSavedProfilesList();
+if (state.connected && state.activeProfileId && !state.savedProfiles.some(p => p.id === state.activeProfileId)) {
+signOut();
+return;
+}
 render();
 }
 });
@@ -975,12 +1247,13 @@ const binding = readWindowBinding();
 if (!binding || !binding.profileId || binding.apiOrigin !== apiOriginFromEndpoint()) { render(); return; }
 const match = readRawVaultProfiles().find(p => p.id === binding.profileId);
 if (!match) { writeWindowBinding(""); render(); return; }
+const bootEpoch = advanceSessionEpoch();
 try {
-const plainToken = await decryptSecretToken(match.enc);
-if (!plainToken) { writeWindowBinding(""); render(); return; }
-await activateAccountInThisWindow(plainToken, match);
+await activateSavedVaultProfile(match, bootEpoch);
 } catch {
+if (bootEpoch !== state.sessionEpoch) return;
 writeWindowBinding("");
+state.loading = false;
 state.status = "Saved session expired · Click 'Sign in with Studio' or choose another account";
 render();
 }
@@ -1059,8 +1332,8 @@ modeRow.appendChild(remLbl);
 box.appendChild(modeRow);
 if (state.authTab === "oauth") {
 const oRow = el("div", "row");
-const bGo = el("button", "btn primary", state.authPending ? "Restart OAuth Approval..." : "Sign in with Studio (OAuth)");
-bGo.addEventListener("click", startOneClickSignIn);
+const bGo = el("button", "btn primary", state.authPending ? "Restart OAuth Approval" : "Sign in with Studio (OAuth)");
+bGo.addEventListener("click", state.authPending ? restartOneClickSignIn : startOneClickSignIn);
 oRow.appendChild(bGo);
 oRow.appendChild(el("span", "caption", "Tip for 2nd account: click OAuth, then copy the approval link into an Incognito window / 2nd browser profile so cookies don't overlap."));
 box.appendChild(oRow);
@@ -1088,9 +1361,11 @@ if (!state.token.trim()) {
 startOneClickSignIn();
 throw new Error("Opening 1-click Studio approval in browser...");
 }
+const reqEpoch = state.sessionEpoch;
 const t0 = performance.now();
 const timeoutMs = (opts && Number(opts.timeoutMs)) || 15000;
 const extSignal = opts && opts.signal ? opts.signal : null;
+const sessionSignal = state.sessionAbortCtrl ? state.sessionAbortCtrl.signal : null;
 const ctrl = typeof AbortController !== "undefined" ? new AbortController() : null;
 let timedOut = false;
 let timer = null;
@@ -1098,6 +1373,10 @@ const onExtAbort = () => { if (ctrl) { try { ctrl.abort(); } catch {} } };
 if (extSignal) {
 if (extSignal.aborted) onExtAbort();
 else extSignal.addEventListener("abort", onExtAbort, { once: true });
+}
+if (sessionSignal) {
+if (sessionSignal.aborted) onExtAbort();
+else sessionSignal.addEventListener("abort", onExtAbort, { once: true });
 }
 if (ctrl && timeoutMs > 0) {
 timer = setTimeout(() => { timedOut = true; try { ctrl.abort(); } catch {} }, timeoutMs);
@@ -1135,7 +1414,9 @@ throw err;
 } finally {
 if (timer) clearTimeout(timer);
 if (extSignal) { try { extSignal.removeEventListener("abort", onExtAbort); } catch {} }
+if (sessionSignal) { try { sessionSignal.removeEventListener("abort", onExtAbort); } catch {} }
 }
+if (reqEpoch !== state.sessionEpoch) throw new Error("Session switched");
 if (json.error) throw new Error(json.error.message || "MCP RPC error");
 return { result: json.result, ms };
 }
@@ -1473,6 +1754,7 @@ finally { if (!silent) endLoad(); render(); }
 }
 async function preloadSingleView(vid) {
 if (!state.connected || !isSafeKey(vid) || state.preloadedViews.has(vid)) return;
+const epoch = state.sessionEpoch;
 state.preloadedViews.add(vid);
 try {
 if (vid === "chats" && !state.data.chatsLoaded) {
@@ -1481,12 +1763,14 @@ const [cRes, nRes] = await Promise.allSettled([
 mcpExecute("get_chat_sessions", { query: { page: chPs.page, limit: chPs.pageSize } }, { view: "chats" }),
 mcpExecute("get_notifications", {}, { view: "chats" })
 ]);
+if (epoch !== state.sessionEpoch) return;
 if (cRes.status === "fulfilled") {
 state.data.chats = extractArray(cRes.value.parsed, ["sessions", "chats", "items", "data"]);
 state.data.chatsTotal = extractTotal(cRes.value.parsed, state.data.chats.length);
 }
 if (nRes.status === "fulfilled") state.data.notifications = extractArray(nRes.value.parsed, ["notifications", "items", "data"]);
-state.data.chatsLoaded = true;
+state.data.chatsAttempted = true;
+if (cRes.status === "fulfilled" || nRes.status === "fulfilled") state.data.chatsLoaded = true;
 } else if (vid === "agents" && !state.data.agentsLoaded) {
 const [listRes, curRes, skRes, chRes] = await Promise.allSettled([
 mcpExecute("get_agent_management", { query: { limit: 100 } }, { view: "agents" }),
@@ -1494,6 +1778,7 @@ mcpExecute("get_agent_management_current_agent", {}, { view: "agents" }),
 mcpExecute("get_agent_management_skills", { query: { pageSize: 25 } }, { view: "agents" }),
 mcpExecute("get_agent_management_characteristics", {}, { view: "agents" })
 ]);
+if (epoch !== state.sessionEpoch) return;
 if (listRes.status === "fulfilled") {
 state.data.agents = extractArray(listRes.value.parsed, ["agents", "items", "data"]);
 state.data.agentsTotal = extractTotal(listRes.value.parsed, state.data.agents.length);
@@ -1501,14 +1786,19 @@ state.data.agentsTotal = extractTotal(listRes.value.parsed, state.data.agents.le
 if (curRes.status === "fulfilled") state.data.currentAgent = curRes.value.parsed;
 if (skRes.status === "fulfilled") state.data.skills = extractArray(skRes.value.parsed, ["skills", "items", "data"]);
 if (chRes.status === "fulfilled") state.data.characteristics = extractArray(chRes.value.parsed, ["bases", "characteristics", "items", "data"]);
-state.data.agentsLoaded = true;
+state.data.agentsAttempted = true;
+if (listRes.status === "fulfilled" || curRes.status === "fulfilled") state.data.agentsLoaded = true;
 } else if (vid === "knowledge" && !state.data.kbsLoaded) {
 const res = await mcpExecute("get_knowledge_bases", {}, { view: "knowledge" });
+if (epoch !== state.sessionEpoch) return;
 state.data.kbs = extractArray(res.parsed, ["knowledgeBases", "items", "data"]);
+state.data.kbsAttempted = true;
 state.data.kbsLoaded = true;
 } else if (vid === "code_mode" && !state.data.codingLoaded) {
 const res = await mcpExecute("get_coding_mode_tasks", {}, { view: "code_mode" });
+if (epoch !== state.sessionEpoch) return;
 state.data.codingTasks = extractArray(res.parsed, ["tasks", "items", "data"]);
+state.data.codingAttempted = true;
 state.data.codingLoaded = true;
 } else if (vid === "mcp_servers" && !state.data.mcpLoaded) {
 const [myRes, pubRes, intRes] = await Promise.allSettled([
@@ -1516,32 +1806,39 @@ mcpExecute("get_mcp_servers", {}, { view: "mcp_servers" }),
 mcpExecute("get_mcp_servers_public_mcps", {}, { view: "mcp_servers" }),
 mcpExecute("get_integrations_integration", {}, { view: "mcp_servers" })
 ]);
+if (epoch !== state.sessionEpoch) return;
 if (myRes.status === "fulfilled") state.data.mcpServers = extractArray(myRes.value.parsed, ["servers", "mcpServers", "items", "data"]);
 if (pubRes.status === "fulfilled") state.data.publicMcps = extractArray(pubRes.value.parsed, ["servers", "mcps", "items", "data"]);
 if (intRes.status === "fulfilled") state.data.integrations = extractArray(intRes.value.parsed, ["integrations", "items", "data"]);
-state.data.mcpLoaded = true;
+state.data.mcpAttempted = true;
+if (myRes.status === "fulfilled" || pubRes.status === "fulfilled" || intRes.status === "fulfilled") state.data.mcpLoaded = true;
 } else if (vid === "fleet" && !state.data.fleetLoaded && state.data.orgs[0] && state.data.orgs[0].id !== undefined) {
 const oid = Number(state.data.orgs[0].id);
 const [cRes, tRes] = await Promise.allSettled([
 mcpExecute("get_fleet_organizations_organizationid_computers", { organizationId: oid }, { view: "fleet" }),
 mcpExecute("get_fleet_organizations_organizationid_tasks", { organizationId: oid }, { view: "fleet" })
 ]);
+if (epoch !== state.sessionEpoch) return;
 if (cRes.status === "fulfilled") state.data.fleetComputers = extractArray(cRes.value.parsed, ["computers", "items", "data"]);
 if (tRes.status === "fulfilled") state.data.fleetTasks = extractArray(tRes.value.parsed, ["tasks", "items", "data"]);
-state.data.fleetLoaded = true;
+state.data.fleetAttempted = true;
+if (cRes.status === "fulfilled" || tRes.status === "fulfilled") state.data.fleetLoaded = true;
 } else if (vid === "ops" && !state.data.opsLoaded) {
 const [ovRes, uiRes] = await Promise.allSettled([
 mcpExecute("get_ops_overview", {}, { view: "ops" }),
 mcpExecute("get_ops_instructions_id", { id: "studio.ui.client.v1" }, { view: "ops" })
 ]);
+if (epoch !== state.sessionEpoch) return;
 if (ovRes.status === "fulfilled") state.data.opsOverview = ovRes.value.parsed;
 if (uiRes.status === "fulfilled") state.data.uiBlueprintHistory = uiRes.value.parsed;
-state.data.opsLoaded = true;
+state.data.opsAttempted = true;
+if (ovRes.status === "fulfilled" || uiRes.status === "fulfilled") state.data.opsLoaded = true;
 }
+if (epoch !== state.sessionEpoch) return;
 syncSurfaceStats();
 render();
 } catch {
-state.preloadedViews.delete(vid);
+if (epoch === state.sessionEpoch) state.preloadedViews.delete(vid);
 }
 }
 function preloadNextLevelViews(activeVid) {
@@ -1579,6 +1876,7 @@ render();
 setTimeout(() => preloadNextLevelViews(viewId), 30);
 }
 async function refreshAllData() {
+const epoch = state.sessionEpoch;
 beginLoad("Syncing live Studio data via MCP v2..."); state.error = ""; state.status = "Syncing live Studio data via MCP v2..."; render();
 try {
 const [orgsRes, wiRes, projRes, schRes, uiCheckRes] = await Promise.allSettled([
@@ -1591,6 +1889,7 @@ name: "studio_render_ui",
 arguments: { preset: "studio_client", mode: "client_app", format: "json" }
 })
 ]);
+if (epoch !== state.sessionEpoch) return;
 state.data.orgs = orgsRes.status === "fulfilled" ? extractArray(orgsRes.value.parsed, ["organizations", "items", "data"]) : [];
 state.data.workItems = wiRes.status === "fulfilled" ? extractArray(wiRes.value.parsed, ["workItems", "items", "data"]) : [];
 state.data.workItemsTotal = wiRes.status === "fulfilled" ? extractTotal(wiRes.value.parsed, state.data.workItems.length) : state.data.workItems.length;
@@ -1614,11 +1913,14 @@ schRes.status === "rejected" ? "schedules" : ""
 if (failed.length) state.error = "Partial sync issue (" + failed.join(", ") + ")";
 updateStatusText();
 if (state.scopeProjectId) {
-setTimeout(() => preloadProjectChildren(state.scopeProjectId, true), 40);
+const scopePid = state.scopeProjectId;
+setTimeout(() => { if (epoch === state.sessionEpoch) preloadProjectChildren(scopePid, true); }, 40);
 }
-setTimeout(() => preloadNextLevelViews(state.activeView), 60);
-} catch (err) { state.error = err.message || String(err); }
-finally { endLoad(); render(); }
+setTimeout(() => { if (epoch === state.sessionEpoch) preloadNextLevelViews(state.activeView); }, 60);
+} catch (err) {
+if (epoch === state.sessionEpoch) state.error = err.message || String(err);
+}
+finally { if (epoch === state.sessionEpoch) { endLoad(); render(); } }
 }
 const MAX_RENDER_DEPTH = 32;
 function renderA2uiNode(surface, compId, visited, depth) {
@@ -1779,12 +2081,14 @@ c.appendChild(b);
 return c;
 }
 async function loadWorkItemDetail(item) {
+const epoch = state.sessionEpoch;
 state.loading = true; state.error = ""; render();
 try {
 const [detRes, msgRes] = await Promise.allSettled([
 mcpExecute("get_work_items_id", { id: item.id }),
 mcpExecute("get_work_items_id_messages", { id: item.id })
 ]);
+if (epoch !== state.sessionEpoch) return;
 const full = detRes.status === "fulfilled" && detRes.value.parsed && detRes.value.parsed.item ? detRes.value.parsed.item : item;
 state.data.selectedWorkItem = full;
 state.data.workItemUpdates = detRes.status === "fulfilled" && detRes.value.parsed && Array.isArray(detRes.value.parsed.updates) ? detRes.value.parsed.updates : [];
@@ -1792,12 +2096,13 @@ state.data.workItemMessages = msgRes.status === "fulfilled" ? extractArray(msgRe
 const projId = full.project && full.project.id;
 if (projId) {
 const whyRes = await mcpExecute("get_work_items_why", { query: { project: projId } }).catch(() => null);
+if (epoch !== state.sessionEpoch) return;
 state.data.workItemWhy = whyRes ? extractArray(whyRes.parsed, ["notes", "items", "data"]) : [];
 } else {
 state.data.workItemWhy = [];
 }
-} catch (e) { state.error = e.message; }
-finally { state.loading = false; render(); }
+} catch (e) { if (epoch === state.sessionEpoch) state.error = e.message; }
+finally { if (epoch === state.sessionEpoch) { state.loading = false; render(); } }
 }
 async function runWorkItemAction(action, payload) {
 const wi = state.data.selectedWorkItem;
@@ -2035,7 +2340,9 @@ return wrap;
 }
 async function loadChatSessions(force, page, pageSize) {
 if (!state.connected) return;
-if (!force && state.data.chatsLoaded && !page && !pageSize) return;
+if (!force && (state.data.chatsLoaded || state.data.chatsAttempted) && !page && !pageSize) return;
+const epoch = state.sessionEpoch;
+state.data.chatsAttempted = true;
 const ps = getPageState("chats");
 if (page) ps.page = Math.max(1, page);
 if (pageSize) ps.pageSize = pageSize;
@@ -2045,6 +2352,7 @@ const [cRes, nRes] = await Promise.allSettled([
 mcpExecute("get_chat_sessions", { query: { page: ps.page, limit: ps.pageSize } }, { view: "chats", bypassCache: Boolean(force) }),
 mcpExecute("get_notifications", {}, { view: "chats", bypassCache: Boolean(force) })
 ]);
+if (epoch !== state.sessionEpoch) return;
 if (cRes.status === "fulfilled") {
 state.data.chats = extractArray(cRes.value.parsed, ["sessions", "chats", "items", "data"]);
 state.data.chatsTotal = extractTotal(cRes.value.parsed, state.data.chats.length);
@@ -2053,19 +2361,21 @@ if (nRes.status === "fulfilled") {
 state.data.notifications = extractArray(nRes.value.parsed, ["notifications", "items", "data"]);
 }
 state.data.chatsLoaded = true;
-} catch (e) { state.error = e.message; }
-finally { endLoad(); render(); }
+} catch (e) { if (epoch === state.sessionEpoch) state.error = e.message; }
+finally { if (epoch === state.sessionEpoch) { endLoad(); render(); } }
 }
 async function openChatSession(session) {
 const sid = session.sessionId || session.agentDurableObjectId || session.id;
 if (!sid) return;
+const epoch = state.sessionEpoch;
 state.loading = true; state.error = ""; render();
 try {
 const res = await mcpExecute("get_chat_sessions_sessionid_messages", { sessionId: String(sid) });
+if (epoch !== state.sessionEpoch) return;
 state.data.selectedChat = session;
 state.data.chatMessages = extractArray(res.parsed, ["messages", "items", "data"]);
-} catch (e) { state.error = e.message; }
-finally { state.loading = false; render(); }
+} catch (e) { if (epoch === state.sessionEpoch) state.error = e.message; }
+finally { if (epoch === state.sessionEpoch) { state.loading = false; render(); } }
 }
 function renderChatsView() {
 const wrap = el("div", "col");
@@ -2073,10 +2383,13 @@ if (!state.connected) return renderNeedAuth("Chat Sessions");
 const hasProjScope = Boolean(state.scopeProjectId);
 const useProjChats = hasProjScope && state.ui.chatsScopeMode !== "all";
 const activePs = hasProjScope ? getActiveProjectScope() : null;
-if (useProjChats && (!activePs || !activePs.loaded.chats) && !state.loading) {
-preloadProjectChildren(state.scopeProjectId, true);
+if (useProjChats && (!activePs || (!activePs.loaded.chats && !activePs.attempted.chats && !activePs.inFlight)) && !state.loading) {
+const pid = state.scopeProjectId;
+scheduleViewLoad(() => preloadProjectChildren(pid, false));
 }
-if (!state.data.chatsLoaded && !state.loading) { loadChatSessions(false); }
+if (!state.data.chatsLoaded && !state.data.chatsAttempted && !state.loading) {
+scheduleViewLoad(() => loadChatSessions(false));
+}
 const projChats = activePs && activePs.loaded.chats ? activePs.chats : [];
 const projTitle = hasProjScope ? getScopeProjectTitle(state.scopeProjectId) : "";
 const allTotal = state.data.chatsTotal ?? state.data.chats.length;
@@ -2310,7 +2623,8 @@ beginLoad("Loading " + (project.title || pidStr) + "...");
 syncSurfaceStats();
 updateStatusText();
 render();
-const isCurrent = () => state.projectDetailReqId === reqId && state.data.projectDetail === detail;
+const epoch = state.sessionEpoch;
+const isCurrent = () => epoch === state.sessionEpoch && state.projectDetailReqId === reqId && state.data.projectDetail === detail;
 const reqOpts = { timeoutMs: 12000, signal: abortCtrl ? abortCtrl.signal : undefined };
 const loadSlice = (key, promise, onOk) => promise
 .then(res => { if (isCurrent()) onOk(res); })
@@ -2347,7 +2661,7 @@ detail.githubSync = res.parsed;
 if (sc) { sc.githubSync = detail.githubSync; sc.loaded.gh = true; }
 }),
 mcpExecute("get_work_items", { query: { project: pidStr, limit: 100, view: "compact" } }, Object.assign({ view: "work_items" }, reqOpts)).then(res => {
-if (sc) {
+if (isCurrent() && sc) {
 sc.workItems = extractArray(res.parsed, ["workItems", "items", "data"]);
 sc.workItemsTotal = extractTotal(res.parsed, sc.workItems.length);
 sc.loaded.workItems = true;
@@ -2360,10 +2674,12 @@ render();
 } catch (e) { if (isCurrent()) state.error = e.message; }
 finally {
 if (state.projectDetailAbortCtrl === abortCtrl) state.projectDetailAbortCtrl = null;
+if (epoch === state.sessionEpoch) {
 endLoad();
 syncSurfaceStats();
 updateStatusText();
 render();
+}
 }
 }
 function renderProjectsView() {
@@ -2603,7 +2919,9 @@ return wrap;
 }
 async function loadAgentsView(force) {
 if (!state.connected) return;
-if (!force && state.data.agentsLoaded) return;
+if (!force && (state.data.agentsLoaded || state.data.agentsAttempted)) return;
+const epoch = state.sessionEpoch;
+state.data.agentsAttempted = true;
 beginLoad("Loading Agents..."); state.error = ""; render();
 try {
 const [listRes, curRes, skRes, chRes] = await Promise.allSettled([
@@ -2612,14 +2930,15 @@ mcpExecute("get_agent_management_current_agent", {}, { view: "agents", bypassCac
 mcpExecute("get_agent_management_skills", { query: { pageSize: 25 } }, { view: "agents", bypassCache: Boolean(force) }),
 mcpExecute("get_agent_management_characteristics", {}, { view: "agents", bypassCache: Boolean(force) })
 ]);
+if (epoch !== state.sessionEpoch) return;
 state.data.agents = listRes.status === "fulfilled" ? extractArray(listRes.value.parsed, ["agents", "items", "data"]) : [];
 state.data.agentsTotal = listRes.status === "fulfilled" ? extractTotal(listRes.value.parsed, state.data.agents.length) : state.data.agents.length;
 state.data.currentAgent = curRes.status === "fulfilled" ? curRes.value.parsed : null;
 state.data.skills = skRes.status === "fulfilled" ? extractArray(skRes.value.parsed, ["skills", "items", "data"]) : [];
 state.data.characteristics = chRes.status === "fulfilled" ? extractArray(chRes.value.parsed, ["bases", "characteristics", "items", "data"]) : [];
 state.data.agentsLoaded = true;
-} catch (e) { state.error = e.message; }
-finally { endLoad(); render(); }
+} catch (e) { if (epoch === state.sessionEpoch) state.error = e.message; }
+finally { if (epoch === state.sessionEpoch) { endLoad(); render(); } }
 }
 function renderAgentsView() {
 const wrap = el("div", "col");
@@ -2627,10 +2946,13 @@ if (!state.connected) return renderNeedAuth("Agents & Characteristics");
 const hasProjScope = Boolean(state.scopeProjectId);
 const useProjAgents = hasProjScope && state.ui.agentsScopeMode !== "all";
 const activePs = hasProjScope ? getActiveProjectScope() : null;
-if (useProjAgents && (!activePs || !activePs.loaded.agents) && !state.loading) {
-preloadProjectChildren(state.scopeProjectId, true);
+if (useProjAgents && (!activePs || (!activePs.loaded.agents && !activePs.attempted.agents && !activePs.inFlight)) && !state.loading) {
+const pid = state.scopeProjectId;
+scheduleViewLoad(() => preloadProjectChildren(pid, false));
 }
-if (!state.data.agentsLoaded && !state.loading) { loadAgentsView(false); }
+if (!state.data.agentsLoaded && !state.data.agentsAttempted && !state.loading) {
+scheduleViewLoad(() => loadAgentsView(false));
+}
 const projAgents = activePs && activePs.loaded.agents ? activePs.agents : [];
 const projTitle = hasProjScope ? getScopeProjectTitle(state.scopeProjectId) : "";
 const allAgentsCount = state.data.agentsTotal ?? state.data.agents.length;
@@ -2757,27 +3079,34 @@ return wrap;
 }
 async function loadKnowledgeBases(force) {
 if (!state.connected) return;
-if (!force && state.data.kbsLoaded) return;
+if (!force && (state.data.kbsLoaded || state.data.kbsAttempted)) return;
+const epoch = state.sessionEpoch;
+state.data.kbsAttempted = true;
 state.loading = true; state.error = ""; render();
 try {
 const res = await mcpExecute("get_knowledge_bases", {});
+if (epoch !== state.sessionEpoch) return;
 state.data.kbs = extractArray(res.parsed, ["knowledgeBases", "items", "data"]);
 state.data.kbsLoaded = true;
-} catch (e) { state.error = e.message; }
-finally { state.loading = false; render(); }
+} catch (e) { if (epoch === state.sessionEpoch) state.error = e.message; }
+finally { if (epoch === state.sessionEpoch) { state.loading = false; render(); } }
 }
 async function openKbDetail(kb) {
+const epoch = state.sessionEpoch;
 state.loading = true; state.error = ""; state.data.selectedKb = kb; state.data.kbSearchResults = []; render();
 try {
 const res = await mcpExecute("get_knowledge_bases_id_datasets", { id: String(kb.id) });
+if (epoch !== state.sessionEpoch) return;
 state.data.kbDatasets = extractArray(res.parsed, ["datasets", "items", "data"]);
-} catch (e) { state.error = e.message; }
-finally { state.loading = false; render(); }
+} catch (e) { if (epoch === state.sessionEpoch) state.error = e.message; }
+finally { if (epoch === state.sessionEpoch) { state.loading = false; render(); } }
 }
 function renderKnowledgeView() {
 const wrap = el("div", "col");
 if (!state.connected) return renderNeedAuth("Knowledge Bases & Vector Search");
-if (!state.data.kbsLoaded && !state.loading) { loadKnowledgeBases(false); }
+if (!state.data.kbsLoaded && !state.data.kbsAttempted && !state.loading) {
+scheduleViewLoad(() => loadKnowledgeBases(false));
+}
 const hdr = el("div", "row");
 hdr.appendChild(el("div", "h2", "Knowledge Bases (" + state.data.kbs.length + ")"));
 hdr.appendChild(el("div", "spacer"));
@@ -3068,19 +3397,24 @@ return wrap;
 }
 async function loadCodingTasks(force) {
 if (!state.connected) return;
-if (!force && state.data.codingLoaded) return;
+if (!force && (state.data.codingLoaded || state.data.codingAttempted)) return;
+const epoch = state.sessionEpoch;
+state.data.codingAttempted = true;
 state.loading = true; state.error = ""; render();
 try {
 const res = await mcpExecute("get_coding_mode_tasks", {});
+if (epoch !== state.sessionEpoch) return;
 state.data.codingTasks = extractArray(res.parsed, ["tasks", "items", "data"]);
 state.data.codingLoaded = true;
-} catch (e) { state.error = e.message; }
-finally { state.loading = false; render(); }
+} catch (e) { if (epoch === state.sessionEpoch) state.error = e.message; }
+finally { if (epoch === state.sessionEpoch) { state.loading = false; render(); } }
 }
 function renderCodingModeView() {
 const wrap = el("div", "col");
 if (!state.connected) return renderNeedAuth("Coding Mode");
-if (!state.data.codingLoaded && !state.loading) { loadCodingTasks(false); }
+if (!state.data.codingLoaded && !state.data.codingAttempted && !state.loading) {
+scheduleViewLoad(() => loadCodingTasks(false));
+}
 const hdr = el("div", "row");
 hdr.appendChild(el("div", "h2", "Coding Mode Tasks (" + state.data.codingTasks.length + ")"));
 hdr.appendChild(el("div", "spacer"));
@@ -3168,12 +3502,14 @@ r.appendChild(bCan);
 c.appendChild(r);
 c.appendChild(el("div", "caption", String(t.prompt || "").slice(0, 180)));
 c.addEventListener("click", async () => {
+const epoch = state.sessionEpoch;
 state.loading = true; state.error = ""; render();
 try {
 const dRes = await mcpExecute("get_coding_mode_tasks_taskid", { taskId: tid });
+if (epoch !== state.sessionEpoch) return;
 state.data.codingDetail = (dRes.parsed && (dRes.parsed.task || dRes.parsed.data || dRes.parsed)) || t;
-} catch (e) { state.error = e.message; state.data.codingDetail = t; }
-finally { state.loading = false; render(); }
+} catch (e) { if (epoch === state.sessionEpoch) { state.error = e.message; state.data.codingDetail = t; } }
+finally { if (epoch === state.sessionEpoch) { state.loading = false; render(); } }
 });
 lCol.appendChild(c);
 }
@@ -3193,23 +3529,28 @@ split.appendChild(rCol);
 wrap.appendChild(split);
 return wrap;
 }
-async function loadFleetForOrg(orgNumericId) {
+async function loadFleetForOrg(orgNumericId, force) {
 if (!state.connected || !orgNumericId) return;
 const oid = String(orgNumericId);
+if (!force && state.ui.fleetOrgId === oid && (state.data.fleetLoaded || state.data.fleetAttempted)) return;
+const epoch = state.sessionEpoch;
+state.data.fleetAttempted = true;
 state.loading = true; state.error = ""; state.ui.fleetOrgId = oid; state.data.selectedFleetTask = null; state.data.fleetTaskMessages = []; render();
 try {
 const [cRes, tRes] = await Promise.allSettled([
 mcpExecute("get_fleet_organizations_organizationid_computers", { organizationId: oid }),
 mcpExecute("get_fleet_organizations_organizationid_tasks", { organizationId: oid })
 ]);
+if (epoch !== state.sessionEpoch) return;
 state.data.fleetComputers = cRes.status === "fulfilled" ? extractArray(cRes.value.parsed, ["computers", "items", "data"]) : [];
 state.data.fleetTasks = tRes.status === "fulfilled" ? extractArray(tRes.value.parsed, ["tasks", "items", "data"]) : [];
 state.data.fleetLoaded = true;
-} catch (e) { state.error = e.message; }
-finally { state.loading = false; render(); }
+} catch (e) { if (epoch === state.sessionEpoch) state.error = e.message; }
+finally { if (epoch === state.sessionEpoch) { state.loading = false; render(); } }
 }
 async function openFleetTask(task) {
 if (!state.ui.fleetOrgId || !task) return;
+const epoch = state.sessionEpoch;
 state.loading = true; state.error = ""; state.data.selectedFleetTask = task; render();
 try {
 const mRes = await mcpExecute("get_fleet_organizations_organizationid_tasks_taskid_messages", {
@@ -3217,15 +3558,19 @@ organizationId: String(state.ui.fleetOrgId),
 taskId: String(task.id || task.taskId),
 query: { limit: 50 }
 });
+if (epoch !== state.sessionEpoch) return;
 state.data.fleetTaskMessages = extractArray(mRes.parsed, ["messages", "items", "data"]);
-} catch (e) { state.error = e.message; }
-finally { state.loading = false; render(); }
+} catch (e) { if (epoch === state.sessionEpoch) state.error = e.message; }
+finally { if (epoch === state.sessionEpoch) { state.loading = false; render(); } }
 }
 function renderFleetView() {
 const wrap = el("div", "col");
 if (!state.connected) return renderNeedAuth("Fleet Computers & Tasks");
 if (!state.ui.fleetOrgId && state.data.orgs[0] && state.data.orgs[0].id !== undefined) state.ui.fleetOrgId = String(state.data.orgs[0].id);
-if (!state.data.fleetLoaded && state.ui.fleetOrgId && !state.loading) { loadFleetForOrg(state.ui.fleetOrgId); }
+if (!state.data.fleetLoaded && !state.data.fleetAttempted && state.ui.fleetOrgId && !state.loading) {
+const oid = state.ui.fleetOrgId;
+scheduleViewLoad(() => loadFleetForOrg(oid, false));
+}
 const hdr = el("div", "row");
 hdr.appendChild(el("div", "h2", "Fleet Computers & Tasks"));
 hdr.appendChild(el("div", "spacer"));
@@ -3236,9 +3581,9 @@ const opt = el("option", "", (o.name || o.slug) + " (#" + o.id + ")"); opt.value
 if (state.ui.fleetOrgId === String(o.id)) opt.selected = true;
 oSel.appendChild(opt);
 }
-oSel.addEventListener("change", () => loadFleetForOrg(oSel.value));
+oSel.addEventListener("change", () => loadFleetForOrg(oSel.value, true));
 const bRef = el("button", "btn sm", "↻");
-bRef.addEventListener("click", () => loadFleetForOrg(state.ui.fleetOrgId));
+bRef.addEventListener("click", () => loadFleetForOrg(state.ui.fleetOrgId, true));
 hdr.appendChild(oSel); hdr.appendChild(bRef);
 wrap.appendChild(hdr);
 wrap.appendChild(el("div", "h3", "Computers (" + state.data.fleetComputers.length + ")"));
@@ -3312,7 +3657,9 @@ return wrap;
 }
 async function loadMcpServers(force) {
 if (!state.connected) return;
-if (!force && state.data.mcpLoaded) return;
+if (!force && (state.data.mcpLoaded || state.data.mcpAttempted)) return;
+const epoch = state.sessionEpoch;
+state.data.mcpAttempted = true;
 state.loading = true; state.error = ""; render();
 try {
 const [myRes, pubRes, intRes] = await Promise.allSettled([
@@ -3320,17 +3667,20 @@ mcpExecute("get_mcp_servers", {}),
 mcpExecute("get_mcp_servers_public_mcps", {}),
 mcpExecute("get_integrations_integration", {})
 ]);
+if (epoch !== state.sessionEpoch) return;
 state.data.mcpServers = myRes.status === "fulfilled" ? extractArray(myRes.value.parsed, ["servers", "mcpServers", "items", "data"]) : [];
 state.data.publicMcps = pubRes.status === "fulfilled" ? extractArray(pubRes.value.parsed, ["servers", "mcpServers", "items", "data"]) : [];
 state.data.integrations = intRes.status === "fulfilled" ? extractArray(intRes.value.parsed, ["integrations", "items", "data"]) : [];
 state.data.mcpLoaded = true;
-} catch (e) { state.error = e.message; }
-finally { state.loading = false; render(); }
+} catch (e) { if (epoch === state.sessionEpoch) state.error = e.message; }
+finally { if (epoch === state.sessionEpoch) { state.loading = false; render(); } }
 }
 function renderMcpServersView() {
 const wrap = el("div", "col");
 if (!state.connected) return renderNeedAuth("MCP Servers & Integrations");
-if (!state.data.mcpLoaded && !state.loading) { loadMcpServers(false); }
+if (!state.data.mcpLoaded && !state.data.mcpAttempted && !state.loading) {
+scheduleViewLoad(() => loadMcpServers(false));
+}
 const hdr = el("div", "row");
 hdr.appendChild(el("div", "h2", "MCP Servers & Integrations"));
 hdr.appendChild(el("div", "spacer"));
@@ -3367,12 +3717,14 @@ c.appendChild(top);
 c.appendChild(el("div", "caption", String(s.description || s.url || s.endpoint || "").slice(0, 140)));
 if (state.ui.mcpTab !== "integrations" && Number.isInteger(Number(s.id))) {
 c.addEventListener("click", async () => {
+const epoch = state.sessionEpoch;
 state.loading = true; state.error = ""; state.data.selectedMcpServer = s; render();
 try {
 const tRes = await mcpExecute("get_mcp_servers_id_tools", { id: Number(s.id), query: { limit: 30 } });
+if (epoch !== state.sessionEpoch) return;
 state.data.mcpServerTools = extractArray(tRes.parsed, ["tools", "items", "data"]);
-} catch (e) { state.error = e.message; }
-finally { state.loading = false; render(); }
+} catch (e) { if (epoch === state.sessionEpoch) state.error = e.message; }
+finally { if (epoch === state.sessionEpoch) { state.loading = false; render(); } }
 });
 }
 g.appendChild(c);
@@ -3392,7 +3744,9 @@ return wrap;
 }
 async function loadOpsView(force) {
 if (!state.connected) return;
-if (!force && state.data.opsLoaded) return;
+if (!force && (state.data.opsLoaded || state.data.opsAttempted)) return;
+const epoch = state.sessionEpoch;
+state.data.opsAttempted = true;
 state.loading = true; state.error = ""; render();
 try {
 const [ovRes, uiRes, modRes, flgRes] = await Promise.allSettled([
@@ -3401,18 +3755,21 @@ mcpExecute("get_ops_instructions_instructionid", { instructionId: "studio.ui.cli
 mcpExecute("get_ops_model_config_plan_preview", {}),
 mcpExecute("get_admin_feature_flags", {})
 ]);
+if (epoch !== state.sessionEpoch) return;
 state.data.opsOverview = ovRes.status === "fulfilled" ? ovRes.value.parsed : null;
 state.data.uiBlueprintHistory = uiRes.status === "fulfilled" ? uiRes.value.parsed : null;
 state.data.opsModelPlan = modRes.status === "fulfilled" ? modRes.value.parsed : null;
 state.data.featureFlags = flgRes.status === "fulfilled" ? extractArray(flgRes.value.parsed, ["flags", "featureFlags", "items", "data"]) : [];
 state.data.opsLoaded = true;
-} catch (e) { state.error = e.message; }
-finally { state.loading = false; render(); }
+} catch (e) { if (epoch === state.sessionEpoch) state.error = e.message; }
+finally { if (epoch === state.sessionEpoch) { state.loading = false; render(); } }
 }
 function renderOpsView() {
 const wrap = el("div", "col");
 if (!state.connected) return renderNeedAuth("Platform Ops & Dynamic UI");
-if (!state.data.opsLoaded && !state.loading) { loadOpsView(false); }
+if (!state.data.opsLoaded && !state.data.opsAttempted && !state.loading) {
+scheduleViewLoad(() => loadOpsView(false));
+}
 const hdr = el("div", "row");
 hdr.appendChild(el("div", "h2", "Platform Ops & Dynamic UI (studio_admin)"));
 hdr.appendChild(el("div", "spacer"));
@@ -3873,6 +4230,7 @@ await mcpExecute("post_ops_instructions", {
 body: { instructionId: "studio.ui.client.v1", vars: [], text: { en: wrapped, vi: wrapped } }
 });
 state.data.opsLoaded = false;
+state.data.opsAttempted = false;
 showToast("Saved studio.ui.client.v1 Ops Draft (A2UI + W3C DTCG Shell)!");
 state.feedbackNotice = "Saved new studio.ui.client.v1 Ops Draft (with current Theme/Density Shell)! Preview it in Platform Ops or publish at studio.ai-kit.net/ops.";
 state.activeView = "ops";
@@ -3970,7 +4328,9 @@ if (!state.data.projectScopes[pid] && create) {
 state.data.projectScopes[pid] = {
 agents: [], chats: [], repos: [], cloudflare: [], githubSync: null,
 workItems: [], workItemsTotal: null,
-loaded: { agents: false, chats: false, repos: false, cf: false, gh: false, workItems: false }
+loaded: { agents: false, chats: false, repos: false, cf: false, gh: false, workItems: false },
+attempted: { agents: false, chats: false, repos: false, cf: false, gh: false, workItems: false },
+inFlight: false
 };
 }
 return state.data.projectScopes[pid] || null;
@@ -4007,23 +4367,35 @@ return true;
 function preloadProjectChildren(publicId, force) {
 if (!state.connected || !publicId) return;
 if (!force && !getHierarchyConfig().preloadChildLevel) return;
+const epoch = state.sessionEpoch;
 const pid = String(publicId);
 const sc = getProjectScopeData(pid, true);
 if (!sc) return;
+if (sc.inFlight && !force) return;
+sc.inFlight = true;
+sc.attempted.workItems = true;
+sc.attempted.agents = true;
+sc.attempted.chats = true;
+sc.attempted.repos = true;
+sc.attempted.cf = true;
+sc.attempted.gh = true;
 const baseOpts = force ? { bypassCache: true } : {};
 const finishSlice = () => {
+if (epoch !== state.sessionEpoch) return;
 syncSurfaceStats();
 updateStatusText();
 render();
 };
 Promise.allSettled([
 mcpExecute("get_work_items", { query: { project: pid, limit: 100, view: "compact" } }, Object.assign({ view: "work_items" }, baseOpts)).then(res => {
+if (epoch !== state.sessionEpoch) return;
 sc.workItems = extractArray(res.parsed, ["workItems", "items", "data"]);
 sc.workItemsTotal = extractTotal(res.parsed, sc.workItems.length);
 sc.loaded.workItems = true;
 finishSlice();
 }),
 mcpExecute("get_projects_publicid_agents", { publicId: pid }, Object.assign({ view: "agents" }, baseOpts)).then(res => {
+if (epoch !== state.sessionEpoch) return;
 sc.agents = extractArray(res.parsed, ["agents", "items", "data"]);
 sc.loaded.agents = true;
 state.data.projectAgentsList[pid] = sc.agents;
@@ -4034,6 +4406,7 @@ state.data.projectDetail.pending.agents = false;
 finishSlice();
 }),
 mcpExecute("get_projects_publicid_chats", { publicId: pid }, Object.assign({ view: "chats" }, baseOpts)).then(res => {
+if (epoch !== state.sessionEpoch) return;
 sc.chats = extractArray(res.parsed, ["chats", "sessions", "items", "data"]);
 sc.loaded.chats = true;
 if (state.data.selectedProject && String(state.data.selectedProject.publicId || state.data.selectedProject.id) === pid && state.data.projectDetail) {
@@ -4043,6 +4416,7 @@ state.data.projectDetail.pending.chats = false;
 finishSlice();
 }),
 mcpExecute("get_projects_publicid_repositories", { publicId: pid }, Object.assign({ view: "projects" }, baseOpts)).then(res => {
+if (epoch !== state.sessionEpoch) return;
 sc.repos = extractArray(res.parsed, ["repositories", "repos", "items", "data"]);
 sc.loaded.repos = true;
 if (state.data.selectedProject && String(state.data.selectedProject.publicId || state.data.selectedProject.id) === pid && state.data.projectDetail) {
@@ -4052,6 +4426,7 @@ state.data.projectDetail.pending.repos = false;
 finishSlice();
 }),
 mcpExecute("get_projects_publicid_cloudflare", { publicId: pid }, Object.assign({ view: "projects" }, baseOpts)).then(res => {
+if (epoch !== state.sessionEpoch) return;
 sc.cloudflare = extractArray(res.parsed, ["bindings", "accounts", "items", "data"]);
 sc.loaded.cf = true;
 if (state.data.selectedProject && String(state.data.selectedProject.publicId || state.data.selectedProject.id) === pid && state.data.projectDetail) {
@@ -4061,6 +4436,7 @@ state.data.projectDetail.pending.cf = false;
 finishSlice();
 }),
 mcpExecute("get_work_items_github_sync", { query: { project: pid } }, Object.assign({ view: "work_items" }, baseOpts)).then(res => {
+if (epoch !== state.sessionEpoch) return;
 sc.githubSync = res.parsed;
 sc.loaded.gh = true;
 if (state.data.selectedProject && String(state.data.selectedProject.publicId || state.data.selectedProject.id) === pid && state.data.projectDetail) {
@@ -4069,9 +4445,12 @@ state.data.projectDetail.pending.gh = false;
 }
 finishSlice();
 })
-]).catch(() => {});
+]).catch(() => {}).finally(() => {
+if (epoch === state.sessionEpoch) sc.inFlight = false;
+});
 }
 function setOrgScope(orgId) {
+const epoch = state.sessionEpoch;
 const nextOrg = String(orgId || "");
 state.scopeOrgId = nextOrg;
 state.ui.projOrgFilter = nextOrg || "all";
@@ -4094,10 +4473,11 @@ mcpExecute("get_fleet_organizations_organizationid_computers", { organizationId:
 mcpExecute("get_fleet_organizations_organizationid_tasks", { organizationId: oid }, { view: "fleet" })
 ]).catch(() => {});
 }
-setTimeout(() => preloadNextLevelViews("projects"), 30);
+setTimeout(() => { if (epoch === state.sessionEpoch) preloadNextLevelViews("projects"); }, 30);
 }
 }
 function setProjectScope(projectId) {
+const epoch = state.sessionEpoch;
 const nextProj = String(projectId || "");
 state.scopeProjectId = nextProj;
 if (nextProj) {
@@ -4118,7 +4498,7 @@ syncSurfaceStats();
 updateStatusText();
 render();
 if (nextProj) {
-setTimeout(() => preloadProjectChildren(nextProj, true), 15);
+setTimeout(() => { if (epoch === state.sessionEpoch) preloadProjectChildren(nextProj, true); }, 15);
 }
 }
 function renderScopeBar() {
@@ -4423,7 +4803,25 @@ modal.appendChild(list);
 bd.appendChild(modal);
 return bd;
 }
+let renderInProgress = false;
+let renderQueued = false;
 function render() {
+if (renderInProgress) {
+renderQueued = true;
+return;
+}
+renderInProgress = true;
+try {
+renderNow();
+} finally {
+renderInProgress = false;
+if (renderQueued) {
+renderQueued = false;
+scheduleViewLoad(render);
+}
+}
+}
+function renderNow() {
 const activeEl = document.activeElement;
 const focusId = activeEl && activeEl.id ? activeEl.id : "";
 const selStart = activeEl && typeof activeEl.selectionStart === "number" ? activeEl.selectionStart : null;
@@ -4576,11 +4974,14 @@ try { await navigator.clipboard.writeText(safeVerifyHref); showToast("Copied app
 catch { state.error = "Clipboard blocked — right-click 'Open Approval Link' and Copy Link Address."; render(); }
 });
 dr.appendChild(a); dr.appendChild(bCopy);
+const bRestart = el("button", "btn", "Restart");
+bRestart.addEventListener("click", restartOneClickSignIn);
+dr.appendChild(bRestart);
 } else {
 dr.appendChild(el("span", "caption", state.status || "Starting 1-click Studio approval..."));
 }
 const bCancel = el("button", "btn", "Cancel");
-bCancel.addEventListener("click", cancelOneClickSignIn);
+bCancel.addEventListener("click", () => cancelOneClickSignIn(false));
 dr.appendChild(bCancel);
 mainCol.appendChild(dr);
 }
