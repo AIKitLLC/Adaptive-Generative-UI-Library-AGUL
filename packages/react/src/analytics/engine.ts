@@ -167,6 +167,8 @@ export function createJsAnalyticsEngine(dataset: ColumnarDataset): AgulAnalytics
     buildPkIndex(keyCol) {
       const kIdx = resolveColIndex(keyCol, names);
       const keys = columns[kIdx];
+      // Match rul-sqlite-wasm: a NaN primary key is rejected at index build time.
+      if (keys.includes(Number.NaN)) throw new Error('NaN primary key');
       let sorted = true;
       for (let i = 1; i < rowCount; i++) {
         if (keys[i - 1] > keys[i]) {
@@ -257,6 +259,9 @@ export function createJsAnalyticsEngine(dataset: ColumnarDataset): AgulAnalytics
       const vIdx = resolveColIndex(valueCol, names);
       const g = columns[gIdx];
       const v = columns[vIdx];
+      // Match rul-sqlite-wasm: NaN is not a valid group key (do not rely on
+      // the JS Map grouping it, which would make results depend on row count).
+      if (g.includes(Number.NaN)) throw new Error('NaN group key');
       const map = new Map<number, [number, number]>();
       for (let i = 0; i < rowCount; i++) {
         const key = g[i] === 0 ? 0 : g[i];
