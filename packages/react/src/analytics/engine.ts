@@ -308,14 +308,23 @@ async function loadWasmModule(moduleUrl: string, binaryUrl?: string): Promise<Ru
   const cacheKey = `${moduleUrl}|${binaryUrl ?? ''}`;
   let pending = loadedModules.get(cacheKey);
   if (!pending) {
-    pending = (async () => {
+    const pendingModule = (async () => {
       const mod = (await import(/* @vite-ignore */ moduleUrl)) as RulSqliteWasmModuleLike;
       if (typeof mod.default === 'function') {
         await mod.default(binaryUrl);
       }
       return mod;
     })();
-    loadedModules.set(cacheKey, pending);
+    // Never retain a rejected load forever: a transient CSP/network/init failure
+    // must not disable WASM acceleration for the rest of the page session.
+    // Keep successful loads cached (the common path); evict only this entry on failure.
+    pendingModule.catch(() => {
+      if (loadedModules.get(cacheKey) === pendingModule) {
+        loadedModules.delete(cacheKey);
+      }
+    });
+    loadedModules.set(cacheKey, pendingModule);
+    pending = pendingModule;
   }
   return pending;
 }
