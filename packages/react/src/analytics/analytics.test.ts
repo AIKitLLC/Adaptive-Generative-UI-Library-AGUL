@@ -63,6 +63,37 @@ describe('@aikitstudio/agul-react/analytics', () => {
     expect(fallback.sum('amount')).toBe(5050);
   });
 
+  it('evicts a rejected WASM load and retries the same module URL after a transient failure', async () => {
+    const ds = columnarizeRows([{ id: 1, amount: 2 }], ['id', 'amount']);
+    const moduleSource = `
+      let attempts = 0;
+      export default async function initialize() {
+        attempts += 1;
+        if (attempts === 1) throw new Error('transient wasm init failure');
+      }
+      export class Engine {
+        create_table() {}
+        add_column() {}
+      }
+    `;
+    const wasmModuleUrl = `data:text/javascript,${encodeURIComponent(moduleSource)}`;
+
+    const first = await createAdaptiveAnalyticsEngine(ds, {
+      forceBackend: 'rul-sqlite-wasm',
+      wasmModuleUrl,
+    });
+    expect(first.backend).toBe('js');
+    first.dispose();
+
+    const second = await createAdaptiveAnalyticsEngine(ds, {
+      forceBackend: 'rul-sqlite-wasm',
+      wasmModuleUrl,
+    });
+    expect(second.backend).toBe('rul-sqlite-wasm');
+    second.dispose();
+  });
+
+
   it('achieves exact numerical parity between JS and real rul-sqlite-wasm when pkg-node is present', async () => {
     const candidatePath = process.env.RUL_SQLITE_WASM_NODE ?? '/tmp/rul-sqlite-f8/wasm/pkg-node/rul_sqlite_wasm.js';
     if (!existsSync(candidatePath)) return;
