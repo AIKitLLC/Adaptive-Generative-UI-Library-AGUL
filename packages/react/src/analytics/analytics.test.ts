@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vite-plus/test';
-import { existsSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import {
   columnarizeRows,
@@ -133,3 +133,33 @@ describe('@aikitstudio/agul-react/analytics', () => {
     wasm.dispose();
   });
 });
+
+  it('rejects NaN group and primary keys consistently below and at wasmThreshold', async () => {
+    const wasmModuleUrl = new URL('../../../../apps/demo/public/wasm/rul_sqlite_wasm.js', import.meta.url).href;
+    const wasmBinary = readFileSync(new URL('../../../../apps/demo/public/wasm/rul_sqlite_wasm_bg.wasm', import.meta.url));
+    const wasmModule = (await import(/* @vite-ignore */ wasmModuleUrl)) as RulSqliteWasmModuleLike;
+    await wasmModule.default?.(wasmBinary);
+
+    for (const rowCount of [9_999, 10_000]) {
+      const ids = new Float64Array(rowCount);
+      const groups = new Float64Array(rowCount);
+      const amounts = new Float64Array(rowCount).fill(1);
+      for (let i = 1; i < rowCount; i++) {
+        ids[i] = i;
+        groups[i] = i % 7;
+      }
+      ids[0] = Number.NaN;
+      groups[0] = Number.NaN;
+      const ds = {
+        names: ['id', 'group', 'amount'],
+        columns: [ids, groups, amounts],
+        dictionaries: {},
+        rowCount,
+      };
+      const eng = await createAdaptiveAnalyticsEngine(ds, { wasmThreshold: 10_000, wasmModule });
+      expect(eng.backend).toBe(rowCount < 10_000 ? 'js' : 'rul-sqlite-wasm');
+      expect(() => eng.groupBy('group', 'amount')).toThrow('NaN group key');
+      expect(() => eng.buildPkIndex('id')).toThrow('NaN primary key');
+      eng.dispose();
+    }
+  });
