@@ -1,0 +1,855 @@
+{
+  "metadata": {
+    "date": "2026-12-29",
+    "isoTimestamp": "2026-12-29T17:48:21.040Z",
+    "commitSha": "8fc5d6c",
+    "branch": "feat/rul-sqlite-compression",
+    "nodeVersion": "v26.15.1",
+    "machine": {
+      "cpuModel": "Apple M5 Pro",
+      "cpuCores": 18,
+      "totalMemGb": 48,
+      "platform": "darwin 27.3.0 arm64"
+    }
+  },
+  "payloadMatrix": {
+    "s1LongReply": {
+      "name": "S1 Long Reply (512 KB Markdown)",
+      "rawBytes": 524336,
+      "rows": [
+        {
+          "profileId": "off",
+          "label": "mode: off (baseline)",
+          "codecUsed": "raw",
+          "rawBytes": 524336,
+          "compressedBytes": 524352,
+          "ratio": 1,
+          "savingsPct": 0,
+          "encP50Ms": 0.845,
+          "encP99Ms": 1.528,
+          "encMbPerSec": 591.77,
+          "decP50Ms": 0.917,
+          "decP99Ms": 1.406,
+          "decMbPerSec": 545.31
+        },
+        {
+          "profileId": "none",
+          "label": "profile: none",
+          "codecUsed": "raw",
+          "rawBytes": 524336,
+          "compressedBytes": 524352,
+          "ratio": 1,
+          "savingsPct": 0,
+          "encP50Ms": 0.859,
+          "encP99Ms": 1.002,
+          "encMbPerSec": 582.13,
+          "decP50Ms": 0.849,
+          "decP99Ms": 0.918,
+          "decMbPerSec": 588.98
+        },
+        {
+          "profileId": "fast-lz4",
+          "label": "profile: fast (LZ4 browser/sync)",
+          "codecUsed": "lz4",
+          "rawBytes": 524336,
+          "compressedBytes": 22335,
+          "ratio": 23.48,
+          "savingsPct": 95.74,
+          "encP50Ms": 1.143,
+          "encP99Ms": 1.269,
+          "encMbPerSec": 437.49,
+          "decP50Ms": 0.913,
+          "decP99Ms": 0.951,
+          "decMbPerSec": 547.7
+        },
+        {
+          "profileId": "fast-zstd",
+          "label": "profile: fast (Zstd L1)",
+          "codecUsed": "zstd",
+          "rawBytes": 524336,
+          "compressedBytes": 5595,
+          "ratio": 93.72,
+          "savingsPct": 98.93,
+          "encP50Ms": 0.563,
+          "encP99Ms": 0.998,
+          "encMbPerSec": 888.18,
+          "decP50Ms": 0.482,
+          "decP99Ms": 0.997,
+          "decMbPerSec": 1037.44
+        },
+        {
+          "profileId": "balanced-lz4",
+          "label": "profile: balanced (LZ4 browser/sync)",
+          "codecUsed": "lz4",
+          "rawBytes": 524336,
+          "compressedBytes": 22335,
+          "ratio": 23.48,
+          "savingsPct": 95.74,
+          "encP50Ms": 0.639,
+          "encP99Ms": 0.759,
+          "encMbPerSec": 782.54,
+          "decP50Ms": 0.441,
+          "decP99Ms": 0.499,
+          "decMbPerSec": 1133.89
+        },
+        {
+          "profileId": "balanced-zstd",
+          "label": "profile: balanced (Zstd L3)",
+          "codecUsed": "zstd",
+          "rawBytes": 524336,
+          "compressedBytes": 6752,
+          "ratio": 77.66,
+          "savingsPct": 98.71,
+          "encP50Ms": 0.534,
+          "encP99Ms": 0.643,
+          "encMbPerSec": 936.42,
+          "decP50Ms": 0.443,
+          "decP99Ms": 0.462,
+          "decMbPerSec": 1128.77
+        },
+        {
+          "profileId": "balanced-rulz",
+          "label": "profile: balanced (RULZ chunked Zstd L3)",
+          "codecUsed": "rulz",
+          "rawBytes": 524336,
+          "compressedBytes": 11014,
+          "ratio": 47.61,
+          "savingsPct": 97.9,
+          "encP50Ms": 0.581,
+          "encP99Ms": 1.069,
+          "encMbPerSec": 860.66,
+          "decP50Ms": 0.546,
+          "decP99Ms": 0.7,
+          "decMbPerSec": 915.83
+        },
+        {
+          "profileId": "max-transfer",
+          "label": "profile: max-transfer (RULZ Zstd L19)",
+          "codecUsed": "rulz",
+          "rawBytes": 524336,
+          "compressedBytes": 6410,
+          "ratio": 81.8,
+          "savingsPct": 98.78,
+          "encP50Ms": 199.949,
+          "encP99Ms": 214.619,
+          "encMbPerSec": 2.5,
+          "decP50Ms": 0.527,
+          "decP99Ms": 0.635,
+          "decMbPerSec": 948.85
+        },
+        {
+          "profileId": "ultra",
+          "label": "profile: ultra (RULZ Zstd L22)",
+          "codecUsed": "rulz",
+          "rawBytes": 524336,
+          "compressedBytes": 6410,
+          "ratio": 81.8,
+          "savingsPct": 98.78,
+          "encP50Ms": 249.23,
+          "encP99Ms": 254.055,
+          "encMbPerSec": 2.01,
+          "decP50Ms": 0.55,
+          "decP99Ms": 0.585,
+          "decMbPerSec": 909.17
+        }
+      ]
+    },
+    "s2MultiFileDiffs": {
+      "name": "S2 Multi-File Edit (500 Diffs)",
+      "rawBytes": 1091171,
+      "rows": [
+        {
+          "profileId": "off",
+          "label": "mode: off (baseline)",
+          "codecUsed": "raw",
+          "rawBytes": 1091171,
+          "compressedBytes": 1091187,
+          "ratio": 1,
+          "savingsPct": 0,
+          "encP50Ms": 0.74,
+          "encP99Ms": 2.149,
+          "encMbPerSec": 1406.25,
+          "decP50Ms": 0.751,
+          "decP99Ms": 1.775,
+          "decMbPerSec": 1385.65
+        },
+        {
+          "profileId": "none",
+          "label": "profile: none",
+          "codecUsed": "raw",
+          "rawBytes": 1091171,
+          "compressedBytes": 1091187,
+          "ratio": 1,
+          "savingsPct": 0,
+          "encP50Ms": 0.783,
+          "encP99Ms": 0.835,
+          "encMbPerSec": 1329.02,
+          "decP50Ms": 0.754,
+          "decP99Ms": 0.86,
+          "decMbPerSec": 1380.13
+        },
+        {
+          "profileId": "fast-lz4",
+          "label": "profile: fast (LZ4 browser/sync)",
+          "codecUsed": "lz4",
+          "rawBytes": 1091171,
+          "compressedBytes": 109784,
+          "ratio": 9.94,
+          "savingsPct": 89.94,
+          "encP50Ms": 1.529,
+          "encP99Ms": 2.237,
+          "encMbPerSec": 680.59,
+          "decP50Ms": 1.172,
+          "decP99Ms": 1.658,
+          "decMbPerSec": 887.9
+        },
+        {
+          "profileId": "fast-zstd",
+          "label": "profile: fast (Zstd L1)",
+          "codecUsed": "zstd",
+          "rawBytes": 1091171,
+          "compressedBytes": 27444,
+          "ratio": 39.76,
+          "savingsPct": 97.48,
+          "encP50Ms": 1.051,
+          "encP99Ms": 1.201,
+          "encMbPerSec": 990.13,
+          "decP50Ms": 1.024,
+          "decP99Ms": 1.455,
+          "decMbPerSec": 1016.23
+        },
+        {
+          "profileId": "balanced-lz4",
+          "label": "profile: balanced (LZ4 browser/sync)",
+          "codecUsed": "lz4",
+          "rawBytes": 1091171,
+          "compressedBytes": 109784,
+          "ratio": 9.94,
+          "savingsPct": 89.94,
+          "encP50Ms": 1.411,
+          "encP99Ms": 1.552,
+          "encMbPerSec": 737.51,
+          "decP50Ms": 1.11,
+          "decP99Ms": 1.219,
+          "decMbPerSec": 937.5
+        },
+        {
+          "profileId": "balanced-zstd",
+          "label": "profile: balanced (Zstd L3)",
+          "codecUsed": "zstd",
+          "rawBytes": 1091171,
+          "compressedBytes": 27078,
+          "ratio": 40.3,
+          "savingsPct": 97.52,
+          "encP50Ms": 1.095,
+          "encP99Ms": 1.193,
+          "encMbPerSec": 950.34,
+          "decP50Ms": 0.949,
+          "decP99Ms": 1.44,
+          "decMbPerSec": 1096.55
+        },
+        {
+          "profileId": "balanced-rulz",
+          "label": "profile: balanced (RULZ chunked Zstd L3)",
+          "codecUsed": "rulz",
+          "rawBytes": 1091171,
+          "compressedBytes": 36038,
+          "ratio": 30.28,
+          "savingsPct": 96.7,
+          "encP50Ms": 1.217,
+          "encP99Ms": 1.744,
+          "encMbPerSec": 855.07,
+          "decP50Ms": 1.056,
+          "decP99Ms": 1.246,
+          "decMbPerSec": 985.44
+        },
+        {
+          "profileId": "max-transfer",
+          "label": "profile: max-transfer (RULZ Zstd L19)",
+          "codecUsed": "rulz",
+          "rawBytes": 1091171,
+          "compressedBytes": 21587,
+          "ratio": 50.55,
+          "savingsPct": 98.02,
+          "encP50Ms": 385.328,
+          "encP99Ms": 398.648,
+          "encMbPerSec": 2.7,
+          "decP50Ms": 1.093,
+          "decP99Ms": 1.442,
+          "decMbPerSec": 952.08
+        },
+        {
+          "profileId": "ultra",
+          "label": "profile: ultra (RULZ Zstd L22)",
+          "codecUsed": "rulz",
+          "rawBytes": 1091171,
+          "compressedBytes": 21587,
+          "ratio": 50.55,
+          "savingsPct": 98.02,
+          "encP50Ms": 903.854,
+          "encP99Ms": 923.282,
+          "encMbPerSec": 1.15,
+          "decP50Ms": 1.051,
+          "decP99Ms": 1.195,
+          "decMbPerSec": 990.13
+        }
+      ]
+    },
+    "s3ToolStorm": {
+      "name": "S3 Tool Storm (10k Tools JSON)",
+      "rawBytes": 2086198,
+      "rows": [
+        {
+          "profileId": "off",
+          "label": "mode: off (baseline)",
+          "codecUsed": "raw",
+          "rawBytes": 2086198,
+          "compressedBytes": 2086214,
+          "ratio": 1,
+          "savingsPct": 0,
+          "encP50Ms": 1.411,
+          "encP99Ms": 1.43,
+          "encMbPerSec": 1410.03,
+          "decP50Ms": 1.39,
+          "decP99Ms": 1.393,
+          "decMbPerSec": 1431.33
+        },
+        {
+          "profileId": "none",
+          "label": "profile: none",
+          "codecUsed": "raw",
+          "rawBytes": 2086198,
+          "compressedBytes": 2086214,
+          "ratio": 1,
+          "savingsPct": 0,
+          "encP50Ms": 1.404,
+          "encP99Ms": 1.761,
+          "encMbPerSec": 1417.06,
+          "decP50Ms": 1.362,
+          "decP99Ms": 1.44,
+          "decMbPerSec": 1460.76
+        },
+        {
+          "profileId": "fast-lz4",
+          "label": "profile: fast (LZ4 browser/sync)",
+          "codecUsed": "lz4",
+          "rawBytes": 2086198,
+          "compressedBytes": 193938,
+          "ratio": 10.76,
+          "savingsPct": 90.7,
+          "encP50Ms": 2.721,
+          "encP99Ms": 3.001,
+          "encMbPerSec": 731.18,
+          "decP50Ms": 2.125,
+          "decP99Ms": 2.249,
+          "decMbPerSec": 936.26
+        },
+        {
+          "profileId": "fast-zstd",
+          "label": "profile: fast (Zstd L1)",
+          "codecUsed": "zstd",
+          "rawBytes": 2086198,
+          "compressedBytes": 87191,
+          "ratio": 23.93,
+          "savingsPct": 95.82,
+          "encP50Ms": 2.268,
+          "encP99Ms": 2.454,
+          "encMbPerSec": 877.23,
+          "decP50Ms": 2.012,
+          "decP99Ms": 2.616,
+          "decMbPerSec": 988.84
+        },
+        {
+          "profileId": "balanced-lz4",
+          "label": "profile: balanced (LZ4 browser/sync)",
+          "codecUsed": "lz4",
+          "rawBytes": 2086198,
+          "compressedBytes": 193938,
+          "ratio": 10.76,
+          "savingsPct": 90.7,
+          "encP50Ms": 2.782,
+          "encP99Ms": 2.865,
+          "encMbPerSec": 715.15,
+          "decP50Ms": 2.081,
+          "decP99Ms": 2.144,
+          "decMbPerSec": 956.06
+        },
+        {
+          "profileId": "balanced-zstd",
+          "label": "profile: balanced (Zstd L3)",
+          "codecUsed": "zstd",
+          "rawBytes": 2086198,
+          "compressedBytes": 94717,
+          "ratio": 22.03,
+          "savingsPct": 95.46,
+          "encP50Ms": 2.216,
+          "encP99Ms": 2.354,
+          "encMbPerSec": 897.81,
+          "decP50Ms": 1.91,
+          "decP99Ms": 2.097,
+          "decMbPerSec": 1041.65
+        },
+        {
+          "profileId": "balanced-rulz",
+          "label": "profile: balanced (RULZ chunked Zstd L3)",
+          "codecUsed": "rulz",
+          "rawBytes": 2086198,
+          "compressedBytes": 109314,
+          "ratio": 19.08,
+          "savingsPct": 94.76,
+          "encP50Ms": 2.575,
+          "encP99Ms": 2.832,
+          "encMbPerSec": 772.64,
+          "decP50Ms": 2.086,
+          "decP99Ms": 2.209,
+          "decMbPerSec": 953.76
+        },
+        {
+          "profileId": "max-transfer",
+          "label": "profile: max-transfer (RULZ Zstd L19)",
+          "codecUsed": "rulz",
+          "rawBytes": 2086198,
+          "compressedBytes": 51055,
+          "ratio": 40.86,
+          "savingsPct": 97.55,
+          "encP50Ms": 641.014,
+          "encP99Ms": 652.189,
+          "encMbPerSec": 3.1,
+          "decP50Ms": 1.89,
+          "decP99Ms": 1.932,
+          "decMbPerSec": 1052.67
+        },
+        {
+          "profileId": "ultra",
+          "label": "profile: ultra (RULZ Zstd L22)",
+          "codecUsed": "rulz",
+          "rawBytes": 2086198,
+          "compressedBytes": 51055,
+          "ratio": 40.86,
+          "savingsPct": 97.55,
+          "encP50Ms": 1011.386,
+          "encP99Ms": 1043.936,
+          "encMbPerSec": 1.97,
+          "decP50Ms": 1.907,
+          "decP99Ms": 2.009,
+          "decMbPerSec": 1043.29
+        }
+      ]
+    },
+    "s4MultiAgent": {
+      "name": "S4 Multi-Agent (20 Agent Histories)",
+      "rawBytes": 239241,
+      "rows": [
+        {
+          "profileId": "off",
+          "label": "mode: off (baseline)",
+          "codecUsed": "raw",
+          "rawBytes": 239241,
+          "compressedBytes": 239257,
+          "ratio": 1,
+          "savingsPct": -0.01,
+          "encP50Ms": 0.152,
+          "encP99Ms": 0.17,
+          "encMbPerSec": 1501.04,
+          "decP50Ms": 0.153,
+          "decP99Ms": 0.157,
+          "decMbPerSec": 1491.23
+        },
+        {
+          "profileId": "none",
+          "label": "profile: none",
+          "codecUsed": "raw",
+          "rawBytes": 239241,
+          "compressedBytes": 239257,
+          "ratio": 1,
+          "savingsPct": -0.01,
+          "encP50Ms": 0.158,
+          "encP99Ms": 0.19,
+          "encMbPerSec": 1444.04,
+          "decP50Ms": 0.156,
+          "decP99Ms": 0.164,
+          "decMbPerSec": 1462.55
+        },
+        {
+          "profileId": "fast-lz4",
+          "label": "profile: fast (LZ4 browser/sync)",
+          "codecUsed": "lz4",
+          "rawBytes": 239241,
+          "compressedBytes": 15574,
+          "ratio": 15.36,
+          "savingsPct": 93.49,
+          "encP50Ms": 0.533,
+          "encP99Ms": 3.689,
+          "encMbPerSec": 428.06,
+          "decP50Ms": 0.226,
+          "decP99Ms": 0.257,
+          "decMbPerSec": 1009.55
+        },
+        {
+          "profileId": "fast-zstd",
+          "label": "profile: fast (Zstd L1)",
+          "codecUsed": "zstd",
+          "rawBytes": 239241,
+          "compressedBytes": 3438,
+          "ratio": 69.59,
+          "savingsPct": 98.56,
+          "encP50Ms": 0.217,
+          "encP99Ms": 0.246,
+          "encMbPerSec": 1051.42,
+          "decP50Ms": 0.194,
+          "decP99Ms": 0.201,
+          "decMbPerSec": 1176.07
+        },
+        {
+          "profileId": "balanced-lz4",
+          "label": "profile: balanced (LZ4 browser/sync)",
+          "codecUsed": "lz4",
+          "rawBytes": 239241,
+          "compressedBytes": 15574,
+          "ratio": 15.36,
+          "savingsPct": 93.49,
+          "encP50Ms": 0.418,
+          "encP99Ms": 0.427,
+          "encMbPerSec": 545.83,
+          "decP50Ms": 0.218,
+          "decP99Ms": 0.228,
+          "decMbPerSec": 1046.6
+        },
+        {
+          "profileId": "balanced-zstd",
+          "label": "profile: balanced (Zstd L3)",
+          "codecUsed": "zstd",
+          "rawBytes": 239241,
+          "compressedBytes": 3467,
+          "ratio": 69.01,
+          "savingsPct": 98.55,
+          "encP50Ms": 0.252,
+          "encP99Ms": 0.337,
+          "encMbPerSec": 905.39,
+          "decP50Ms": 0.221,
+          "decP99Ms": 0.234,
+          "decMbPerSec": 1032.39
+        },
+        {
+          "profileId": "balanced-rulz",
+          "label": "profile: balanced (RULZ chunked Zstd L3)",
+          "codecUsed": "rulz",
+          "rawBytes": 239241,
+          "compressedBytes": 5886,
+          "ratio": 40.65,
+          "savingsPct": 97.54,
+          "encP50Ms": 0.251,
+          "encP99Ms": 0.268,
+          "encMbPerSec": 909,
+          "decP50Ms": 0.218,
+          "decP99Ms": 0.242,
+          "decMbPerSec": 1046.6
+        },
+        {
+          "profileId": "max-transfer",
+          "label": "profile: max-transfer (RULZ Zstd L19)",
+          "codecUsed": "rulz",
+          "rawBytes": 239241,
+          "compressedBytes": 3164,
+          "ratio": 75.61,
+          "savingsPct": 98.68,
+          "encP50Ms": 36.974,
+          "encP99Ms": 37.231,
+          "encMbPerSec": 6.17,
+          "decP50Ms": 0.26,
+          "decP99Ms": 0.396,
+          "decMbPerSec": 877.53
+        },
+        {
+          "profileId": "ultra",
+          "label": "profile: ultra (RULZ Zstd L22)",
+          "codecUsed": "rulz",
+          "rawBytes": 239241,
+          "compressedBytes": 2848,
+          "ratio": 84,
+          "savingsPct": 98.81,
+          "encP50Ms": 73.571,
+          "encP99Ms": 74.134,
+          "encMbPerSec": 3.1,
+          "decP50Ms": 0.273,
+          "decP99Ms": 0.292,
+          "decMbPerSec": 835.74
+        }
+      ]
+    }
+  },
+  "s2ToolBench": {
+    "toolCount": 500,
+    "rawBytes": 1090670,
+    "compressedBytes": 332954,
+    "ratio": 3.28,
+    "encP50Ms": 0.009,
+    "encP99Ms": 0.045,
+    "decP50Ms": 0.005,
+    "decP99Ms": 0.019
+  },
+  "adaptiveResults": [
+    {
+      "linkMbps": 5,
+      "selectedProfile": "max-transfer",
+      "zstdLevel": 19,
+      "codecUsed": "zstd",
+      "ratio": 82.11,
+      "rawWireMs": 838.94,
+      "totalWithCompressionMs": 215.22,
+      "netSpeedup": 3.9
+    },
+    {
+      "linkMbps": 50,
+      "selectedProfile": "balanced",
+      "zstdLevel": 6,
+      "codecUsed": "zstd",
+      "ratio": 80.01,
+      "rawWireMs": 83.89,
+      "totalWithCompressionMs": 2.86,
+      "netSpeedup": 29.33
+    },
+    {
+      "linkMbps": 250,
+      "selectedProfile": "fast",
+      "zstdLevel": 1,
+      "codecUsed": "lz4",
+      "ratio": 23.48,
+      "rawWireMs": 16.78,
+      "totalWithCompressionMs": 1.76,
+      "netSpeedup": 9.53
+    },
+    {
+      "linkMbps": 1000,
+      "selectedProfile": "fast",
+      "zstdLevel": 1,
+      "codecUsed": "lz4",
+      "ratio": 23.48,
+      "rawWireMs": 4.19,
+      "totalWithCompressionMs": 1.21,
+      "netSpeedup": 3.46
+    }
+  ],
+  "s6ColdArchiveBench": {
+    "off": {
+      "label": "off (uncompressed archive)",
+      "archivedMessages": 224,
+      "pages": 112,
+      "rawBytes": 304878,
+      "compressedBytes": 306670,
+      "ratio": 0.99,
+      "totalEncodeMs": 0.65,
+      "hydratePageP50Ms": 0.008,
+      "hydratePageP99Ms": 0.076,
+      "liveHeapDeltaMb": 0.17
+    },
+    "fastLz4": {
+      "label": "fast (LZ4 browser-safe)",
+      "archivedMessages": 224,
+      "pages": 112,
+      "rawBytes": 304878,
+      "compressedBytes": 37462,
+      "ratio": 8.14,
+      "totalEncodeMs": 0.74,
+      "hydratePageP50Ms": 0.007,
+      "hydratePageP99Ms": 0.033,
+      "liveHeapDeltaMb": 0.06
+    },
+    "balancedZstd": {
+      "label": "balanced (Zstd L3)",
+      "archivedMessages": 224,
+      "pages": 112,
+      "rawBytes": 304878,
+      "compressedBytes": 29992,
+      "ratio": 10.17,
+      "totalEncodeMs": 1.6,
+      "hydratePageP50Ms": 0.01,
+      "hydratePageP99Ms": 0.061,
+      "liveHeapDeltaMb": 0.07
+    },
+    "balancedRulz": {
+      "label": "balanced (RULZ chunked Zstd L3)",
+      "archivedMessages": 224,
+      "pages": 112,
+      "rawBytes": 304878,
+      "compressedBytes": 32680,
+      "ratio": 9.33,
+      "totalEncodeMs": 1.46,
+      "hydratePageP50Ms": 0.012,
+      "hydratePageP99Ms": 0.068,
+      "liveHeapDeltaMb": 0.06
+    }
+  },
+  "localStorageBench": {
+    "quotaChars": 5242880,
+    "raw": {
+      "label": "off (raw JSON localStorage)",
+      "turnsFitted": 2450,
+      "messagesFitted": 4900,
+      "storedChars": 5198481,
+      "rawBytesAtCap": 5198481,
+      "ratio": 1,
+      "saveAtCapMs": 2.65,
+      "loadAtCapMs": 4.98
+    },
+    "lz4": {
+      "label": "fast (LZ4 AGUC1 localStorage)",
+      "turnsFitted": 75250,
+      "messagesFitted": 150500,
+      "storedChars": 5242822,
+      "rawBytesAtCap": 160355231,
+      "ratio": 30.59,
+      "saveAtCapMs": 370.57,
+      "loadAtCapMs": 302.77
+    },
+    "capacityMultiplier": 30.71,
+    "legacyJsonCompatOk": true
+  },
+  "analyticsBench": {
+    "rowsPerColumn": 100000,
+    "columns": [
+      {
+        "column": "timestamps (monotonic +jitter)",
+        "rows": 100000,
+        "rawBytes": 800000,
+        "compressedBytes": 102079,
+        "ratio": 7.84,
+        "codecs": {
+          "delta": 98
+        },
+        "encMs": 61.273,
+        "encMbPerSec": 12.45,
+        "decMs": 3.741,
+        "decMbPerSec": 203.94,
+        "streamAggMs": 2.387,
+        "streamCount": 100000
+      },
+      {
+        "column": "counters (stepped ints)",
+        "rows": 100000,
+        "rawBytes": 800000,
+        "compressedBytes": 30579,
+        "ratio": 26.16,
+        "codecs": {
+          "gorilla": 98
+        },
+        "encMs": 11.262,
+        "encMbPerSec": 67.74,
+        "decMs": 3.067,
+        "decMbPerSec": 248.76,
+        "streamAggMs": 2.044,
+        "streamCount": 100000
+      },
+      {
+        "column": "telemetry (smooth f64)",
+        "rows": 100000,
+        "rawBytes": 800000,
+        "compressedBytes": 273320,
+        "ratio": 2.93,
+        "codecs": {
+          "lz4": 98
+        },
+        "encMs": 67.605,
+        "encMbPerSec": 11.29,
+        "decMs": 2.599,
+        "decMbPerSec": 293.55,
+        "streamAggMs": 1.212,
+        "streamCount": 100000
+      },
+      {
+        "column": "sparse (mostly zeros)",
+        "rows": 100000,
+        "rawBytes": 800000,
+        "compressedBytes": 6478,
+        "ratio": 123.49,
+        "codecs": {
+          "lz4": 98
+        },
+        "encMs": 8.297,
+        "encMbPerSec": 91.95,
+        "decMs": 0.838,
+        "decMbPerSec": 910.43,
+        "streamAggMs": 1.046,
+        "streamCount": 100000
+      },
+      {
+        "column": "random (incompressible f64)",
+        "rows": 100000,
+        "rawBytes": 800000,
+        "compressedBytes": 725829,
+        "ratio": 1.1,
+        "codecs": {
+          "gorilla": 98
+        },
+        "encMs": 125.642,
+        "encMbPerSec": 6.07,
+        "decMs": 56.118,
+        "decMbPerSec": 13.6,
+        "streamAggMs": 54.953,
+        "streamCount": 100000
+      }
+    ],
+    "rulb1Snapshot": {
+      "rawBytes": 3200000,
+      "packedBytes": 413552,
+      "ratio": 7.74,
+      "packMs": 134.127,
+      "packMbPerSec": 22.75,
+      "unpackMs": 5.287,
+      "unpackMbPerSec": 577.22,
+      "filteredStreamingMatches": 59992
+    }
+  },
+  "securityChecks": {
+    "passed": 6,
+    "total": 6,
+    "results": [
+      {
+        "check": "aguc-crc32c-1bit-tamper-rejected",
+        "passed": true
+      },
+      {
+        "check": "aguc-zip-bomb-cap-rejected",
+        "passed": true
+      },
+      {
+        "check": "rulz-zip-bomb-cap-rejected",
+        "passed": true
+      },
+      {
+        "check": "incompressible-non-expansion-bailout",
+        "passed": true
+      },
+      {
+        "check": "rulb1-crc32c-1bit-tamper-rejected",
+        "passed": true
+      },
+      {
+        "check": "rulb1-zip-bomb-cap-rejected",
+        "passed": true
+      }
+    ]
+  },
+  "bundleIsolation": [
+    {
+      "name": "@aikitstudio/agul-chat (root — untouched)",
+      "minKb": 33.53,
+      "gzipKb": 11.13
+    },
+    {
+      "name": "@aikitstudio/agul-chat/compress (opt-in subpath)",
+      "minKb": 27.61,
+      "gzipKb": 9.08
+    },
+    {
+      "name": "@aikitstudio/agul-react (ChatView — untouched)",
+      "minKb": 98.87,
+      "gzipKb": 35.5
+    },
+    {
+      "name": "@aikitstudio/agul-react/analytics (opt-in subpath)",
+      "minKb": 17.25,
+      "gzipKb": 6.62
+    }
+  ]
+}
