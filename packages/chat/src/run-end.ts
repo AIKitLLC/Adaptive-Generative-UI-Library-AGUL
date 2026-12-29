@@ -1,3 +1,4 @@
+import { getStateIndex, syncToolIndex, transferStateIndex } from './index-store.js';
 import {
   TERMINAL_TOOL_STATES,
   TOOL_EXPIRED_TEXT,
@@ -26,15 +27,28 @@ const askingTool = (part: ChatPart) =>
 
 /** A finished or failed run leaves no text still streaming, so a UI never shows a caret forever. */
 export function closeOpenText(state: ChatState): ChatState {
-  if (!state.messages.some((message) => message.parts.some(openText))) return state;
-  return {
-    ...state,
-    messages: state.messages.map((message) =>
-      message.parts.some(openText)
-        ? { ...message, parts: message.parts.map((part) => (openText(part) ? { ...(part as TextPart | ReasoningPart), done: true } : part)) }
-        : message,
-    ),
-  };
+  const idx = getStateIndex(state);
+  if (idx.openTextMsgs.size === 0) return state;
+
+  let messages: ChatMessage[] | undefined;
+  for (const m of idx.openTextMsgs) {
+    const message = state.messages[m];
+    if (!message || !message.parts.some(openText)) continue;
+    if (!messages) messages = state.messages.slice();
+    const nextParts = message.parts.map((part) => (openText(part) ? { ...(part as TextPart | ReasoningPart), done: true } : part));
+    const nextMsg: ChatMessage = { ...message, parts: nextParts };
+    const pMap = idx.partIndexByMsg.get(message);
+    if (pMap) {
+      idx.partIndexByMsg.delete(message);
+      idx.partIndexByMsg.set(nextMsg, pMap);
+    }
+    messages[m] = nextMsg;
+  }
+  idx.openTextMsgs.clear();
+  if (!messages) return state;
+  const nextState: ChatState = { ...state, messages };
+  transferStateIndex(state, nextState, idx);
+  return nextState;
 }
 
 /** An unanswered approval never ran, so it ends as `expired`, never as a failure of the step itself. */
@@ -54,8 +68,31 @@ function closeParts(message: ChatMessage, match: (part: ChatPart) => boolean, er
  * cancelled). An answer the server already has is left for the server to finish.
  */
 export function expireApprovals(state: ChatState): ChatState {
-  if (!state.messages.some((message) => message.parts.some(askingTool))) return state;
-  return { ...state, messages: state.messages.map((message) => closeParts(message, askingTool, TOOL_EXPIRED_TEXT, 'expired')) };
+  const idx = getStateIndex(state);
+  if (idx.askingTools.size === 0) return state;
+  if (!state.messages.some((message) => message.parts.some(askingTool))) {
+    idx.askingTools.clear();
+    return state;
+  }
+  const messages = state.messages.map((message, m) => {
+    const nextMsg = closeParts(message, askingTool, TOOL_EXPIRED_TEXT, 'expired');
+    if (nextMsg !== message) {
+      const pMap = idx.partIndexByMsg.get(message);
+      if (pMap) {
+        idx.partIndexByMsg.delete(message);
+        idx.partIndexByMsg.set(nextMsg, pMap);
+      }
+      for (let p = 0; p < nextMsg.parts.length; p += 1) {
+        const part = nextMsg.parts[p]!;
+        if (part.type === 'tool') syncToolIndex(idx, m, p, part);
+      }
+    }
+    return nextMsg;
+  });
+  idx.askingTools.clear();
+  const nextState: ChatState = { ...state, messages };
+  transferStateIndex(state, nextState, idx);
+  return nextState;
 }
 
 /**
@@ -65,22 +102,45 @@ export function expireApprovals(state: ChatState): ChatState {
  * one when the user stopped before anything arrived, so the turn keeps a record of the stop.
  */
 export function closeTurn(state: ChatState, errorText: string, endReason: Exclude<ToolEndReason, 'expired'>, keepAnswered = false): ChatState {
+  const idx = getStateIndex(state);
   const stop = endReason === 'stopped';
   const closing = keepAnswered ? (part: ChatPart) => openTool(part) && !(part.type === 'tool' && part.state === 'approval-responded') : openTool;
-  const start = turnStart(state.messages);
+  const start = idx.turnStartIdx;
   let lastAssistant = -1;
-  state.messages.forEach((message, index) => {
-    if (index >= start && message.role === 'assistant') lastAssistant = index;
-  });
-  const messages = state.messages.map((message, index) => {
-    if (index < start) return message;
+  for (let index = start; index < state.messages.length; index += 1) {
+    if (state.messages[index]!.role === 'assistant') lastAssistant = index;
+  }
+  let changed = false;
+  const messages = state.messages.slice();
+  for (let index = start; index < messages.length; index += 1) {
+    const message = messages[index]!;
     const closed = closeParts(message, closing, errorText, endReason);
-    return stop && index === lastAssistant ? { ...closed, stopped: true } : closed;
-  });
+    const nextMsg = stop && index === lastAssistant ? { ...closed, stopped: true } : closed;
+    if (nextMsg !== message) {
+      changed = true;
+      messages[index] = nextMsg;
+      const pMap = idx.partIndexByMsg.get(message);
+      if (pMap) {
+        idx.partIndexByMsg.delete(message);
+        idx.partIndexByMsg.set(nextMsg, pMap);
+      }
+      for (let p = 0; p < nextMsg.parts.length; p += 1) {
+        const part = nextMsg.parts[p]!;
+        if (part.type === 'tool') syncToolIndex(idx, index, p, part);
+      }
+    }
+  }
   if (stop && lastAssistant === -1) {
     const userId = start > 0 ? state.messages[start - 1]!.id : 'turn';
-    messages.push({ id: `${userId}:stopped`, role: 'assistant', parts: [], stopped: true });
+    const stoppedMsg: ChatMessage = { id: `${userId}:stopped`, role: 'assistant', parts: [], stopped: true };
+    const newIdx = messages.length;
+    messages.push(stoppedMsg);
+    idx.msgById.set(stoppedMsg.id, newIdx);
+    idx.partIndexByMsg.set(stoppedMsg, new Map());
+    changed = true;
   }
-  const changed = messages.length !== state.messages.length || messages.some((message, index) => message !== state.messages[index]);
-  return changed ? { ...state, messages } : state;
+  if (!changed) return state;
+  const nextState: ChatState = { ...state, messages };
+  transferStateIndex(state, nextState, idx);
+  return nextState;
 }

@@ -60,13 +60,19 @@ export async function readStream(response: Response, framing: StreamFraming, han
   };
 
   const handleLine = (line: string): boolean => {
-    if (framing === 'ndjson') return line.trim() ? emit(line.trim()) : false;
-    if (line === '') {
-      const done = eventData.length > 0 && emit(eventData.join('\n'));
-      eventData = [];
-      return done;
+    if (framing === 'ndjson') {
+      const trimmed = line.trim();
+      return trimmed ? emit(trimmed) : false;
     }
-    if (line.startsWith('data:')) eventData.push(line.slice(5).replace(/^ /, ''));
+    if (line === '') {
+      if (eventData.length === 0) return false;
+      const joined = eventData.length === 1 ? eventData[0]! : eventData.join('\n');
+      eventData.length = 0;
+      return emit(joined);
+    }
+    if (line.startsWith('data:')) {
+      eventData.push(line.charCodeAt(5) === 32 ? line.slice(6) : line.slice(5));
+    }
     return false;
   };
 
@@ -78,16 +84,24 @@ export async function readStream(response: Response, framing: StreamFraming, han
       continue;
     }
     buffer += value;
-    const lines = buffer.split(/\r?\n/);
-    buffer = lines.pop() ?? '';
-    for (const line of lines) {
-      if (handleLine(line)) {
+    // Index-based line scan avoids regex split() array allocations per chunk
+    let start = 0;
+    let nl = buffer.indexOf('\n', start);
+    while (nl !== -1) {
+      const lineEnd = nl > start && buffer.charCodeAt(nl - 1) === 13 ? nl - 1 : nl;
+      if (handleLine(buffer.slice(start, lineEnd))) {
         await reader.cancel();
         return end;
       }
+      start = nl + 1;
+      nl = buffer.indexOf('\n', start);
     }
+    buffer = start === 0 ? buffer : buffer.slice(start);
   }
 
-  if (!(buffer && handleLine(buffer)) && eventData.length > 0) emit(eventData.join('\n'));
+  if (buffer.endsWith('\r')) buffer = buffer.slice(0, -1);
+  if (!(buffer && handleLine(buffer)) && eventData.length > 0) {
+    emit(eventData.length === 1 ? eventData[0]! : eventData.join('\n'));
+  }
   return end;
 }
