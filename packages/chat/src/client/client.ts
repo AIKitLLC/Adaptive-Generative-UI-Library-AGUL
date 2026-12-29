@@ -84,6 +84,56 @@ const BATCHABLE_STREAM_ACTIONS = new Set<ChatAction['type']>([
 ]);
 
 /**
+ * Shared module-level rAF coordinator so multiple concurrent ChatClients (e.g. 20 parallel agents)
+ * coalesce all frame flushes into a single browser animation frame with zero interleaved reflows.
+ */
+const FRAME_FLUSH_BUDGET_MS = 3;
+const MAX_CLIENTS_PER_FRAME = 4;
+const sharedFrameQueue: Array<() => void> = [];
+const sharedFrameSet = new Set<() => void>();
+let sharedRafId: number | null = null;
+
+function runSharedFrame(): void {
+  sharedRafId = null;
+  const start = typeof performance !== 'undefined' ? performance.now() : 0;
+  let processed = 0;
+  while (sharedFrameQueue.length > 0) {
+    const fn = sharedFrameQueue.shift()!;
+    sharedFrameSet.delete(fn);
+    fn();
+    processed += 1;
+    // Time-slice across frames when many concurrent ChatClients flush at once (e.g. 20 parallel agents)
+    if (
+      sharedFrameQueue.length > 0 &&
+      (processed >= MAX_CLIENTS_PER_FRAME ||
+        (typeof performance !== 'undefined' && performance.now() - start >= FRAME_FLUSH_BUDGET_MS))
+    ) {
+      sharedRafId = requestAnimationFrame(runSharedFrame);
+      return;
+    }
+  }
+}
+
+function enqueueSharedFrame(fn: () => void): void {
+  if (sharedFrameSet.has(fn)) return;
+  sharedFrameSet.add(fn);
+  sharedFrameQueue.push(fn);
+  if (sharedRafId === null) {
+    sharedRafId = requestAnimationFrame(runSharedFrame);
+  }
+}
+
+function dequeueSharedFrame(fn: () => void): void {
+  if (!sharedFrameSet.delete(fn)) return;
+  const idx = sharedFrameQueue.indexOf(fn);
+  if (idx !== -1) sharedFrameQueue.splice(idx, 1);
+  if (sharedFrameQueue.length === 0 && sharedRafId !== null) {
+    if (typeof cancelAnimationFrame === 'function') cancelAnimationFrame(sharedRafId);
+    sharedRafId = null;
+  }
+}
+
+/**
  * Answers a continuation run carries: the user's answers in the latest reply that have not reached the server.
  * Only the latest reply counts, so an old card can never send an answer after the user moved on.
  */
@@ -123,23 +173,15 @@ export function createChatClient(options: ChatClientOptions): ChatClient {
   const listeners = new Set<() => void>();
 
   let pendingQueue: ChatAction[] = [];
-  let frameHandle: number | null = null;
 
   const notify = () => {
     for (const listener of listeners) listener();
   };
 
-  const cancelFrame = () => {
-    if (frameHandle !== null) {
-      if (typeof cancelAnimationFrame === 'function') cancelAnimationFrame(frameHandle);
-      frameHandle = null;
-    }
-  };
-
   const save = () => void options.history?.save(state.messages);
 
   const flushQueue = (shouldNotify: boolean) => {
-    cancelFrame();
+    dequeueSharedFrame(onSharedFrame);
     if (pendingQueue.length === 0) return;
     const batch = pendingQueue;
     pendingQueue = [];
@@ -149,12 +191,16 @@ export function createChatClient(options: ChatClientOptions): ChatClient {
     if (shouldNotify) notify();
   };
 
+  const onSharedFrame = () => {
+    flushQueue(true);
+  };
+
+  const cancelFrame = () => {
+    dequeueSharedFrame(onSharedFrame);
+  };
+
   const scheduleFrame = () => {
-    if (frameHandle !== null) return;
-    frameHandle = requestAnimationFrame(() => {
-      frameHandle = null;
-      flushQueue(true);
-    });
+    enqueueSharedFrame(onSharedFrame);
   };
 
   const dispatch = (action: ChatAction) => {

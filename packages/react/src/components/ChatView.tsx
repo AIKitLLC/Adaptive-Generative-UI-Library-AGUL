@@ -9,6 +9,51 @@ import { renderSchemaFields, schemaDefaults } from './FormView.js';
 import { MessageList } from './chat/MessageList.js';
 import { chatAccept, chatBody, chatFetch, chatProtocol, replyTextOf, sessionOf, settingsSchema } from './chat/chat-request.js';
 
+interface ChatComposerProps {
+  draft: string;
+  busy: boolean;
+  onDraftChange: (value: string) => void;
+  onSend: () => void;
+  onStop: () => void;
+}
+
+const ChatComposer = React.memo(function ChatComposer({ draft, busy, onDraftChange, onSend, onStop }: ChatComposerProps) {
+  return (
+    <Space.Compact style={{ width: '100%' }}>
+      <Input.TextArea
+        value={draft}
+        data-testid="agul-chat-input"
+        placeholder="Type a message"
+        aria-label="Message"
+        autoSize={{ minRows: 1, maxRows: 6 }}
+        onChange={(event) => onDraftChange(event.target.value)}
+        onKeyDown={(event) => {
+          if (event.key === 'Escape' && busy) {
+            event.preventDefault();
+            onStop();
+          }
+        }}
+        onPressEnter={(event) => {
+          if (!event.shiftKey) {
+            event.preventDefault();
+            onSend();
+          }
+        }}
+      />
+      {/* one button that changes, so keyboard focus stays on it when a reply starts and ends */}
+      <Button
+        type={busy ? 'default' : 'primary'}
+        icon={busy ? <StopOutlined /> : <SendOutlined />}
+        onClick={busy ? onStop : onSend}
+        data-testid={busy ? 'agul-chat-stop' : 'agul-chat-send'}
+        style={{ height: 'auto', minHeight: 40 }}
+      >
+        {busy ? 'Stop' : 'Send'}
+      </Button>
+    </Space.Compact>
+  );
+});
+
 /**
  * Conversation UI over a chat endpoint, on the agul-chat client: plain message-in / reply-out endpoints (SSE,
  * NDJSON, text or JSON), AG-UI agents and AI SDK streams, with tool calls and approvals shown as they happen.
@@ -37,16 +82,32 @@ export function ChatView({ page }: { page: OperationPage }) {
       if (session) sessionRef.current = session;
     },
     replyText: (payload) => replyTextOf(payload, binding.replyPath),
+    compactHistory: { maxMessages: 24, maxTotalChars: 1_000_000 },
   });
   const busy = chat.status === 'submitted' || chat.status === 'streaming';
-  const { stop } = chat;
+  const { stop, respondApproval, retry, send: chatSend, reset: chatReset } = chat;
   // leaving the page stops a reply that is still running
   React.useEffect(() => stop, [stop]);
 
-  const send = async () => {
-    const text = draft.trim();
+  const handleAnswer = React.useCallback(
+    (approvalId: string, approved: boolean) => {
+      void respondApproval(approvalId, approved);
+    },
+    [respondApproval],
+  );
+  const handleRetry = React.useCallback(() => {
+    void retry();
+  }, [retry]);
+
+  const draftRef = React.useRef(draft);
+  draftRef.current = draft;
+  const busyRef = React.useRef(busy);
+  busyRef.current = busy;
+
+  const send = React.useCallback(async () => {
+    const text = draftRef.current.trim();
     if (!text) return;
-    if (busy) {
+    if (busyRef.current) {
       setWarning('Still replying — wait for the answer to finish or press Stop');
       return;
     }
@@ -60,14 +121,39 @@ export function ChatView({ page }: { page: OperationPage }) {
     }
     setDraft('');
     setWarning(null);
-    await chat.send(text);
-  };
+    await chatSend(text);
+  }, [extra, settings, chatSend]);
 
-  const reset = () => {
+  const handleSend = React.useCallback(() => {
+    void send();
+  }, [send]);
+
+  const reset = React.useCallback(() => {
     sessionRef.current = undefined;
     setWarning(null);
-    chat.reset();
-  };
+    chatReset();
+  }, [chatReset]);
+
+  const emptyText = React.useMemo(
+    () => (
+      <span data-testid="agul-chat-empty">
+        {page.summary || page.description ? (
+          <>
+            {page.summary}
+            {page.summary && page.description && <br />}
+            {page.description}
+          </>
+        ) : (
+          'Start the conversation'
+        )}
+        <br />
+        <span data-testid="agul-chat-keys" style={{ fontSize: 12 }}>
+          Enter to send, Shift+Enter for a new line, Esc to stop
+        </span>
+      </span>
+    ),
+    [page.summary, page.description],
+  );
 
   return (
     <Card
@@ -102,63 +188,14 @@ export function ChatView({ page }: { page: OperationPage }) {
         messages={chat.messages}
         status={chat.status}
         error={chat.error}
-        emptyText={
-          // the summary names the agent; the description is usually the hint on what to ask, so show both
-          <span data-testid="agul-chat-empty">
-            {page.summary || page.description ? (
-              <>
-                {page.summary}
-                {page.summary && page.description && <br />}
-                {page.description}
-              </>
-            ) : (
-              'Start the conversation'
-            )}
-            <br />
-            {/* the keyboard help once, here, where a phone's narrow placeholder would cut it off */}
-            <span data-testid="agul-chat-keys" style={{ fontSize: 12 }}>
-              Enter to send, Shift+Enter for a new line, Esc to stop
-            </span>
-          </span>
-        }
-        onAnswer={(approvalId, approved) => void chat.respondApproval(approvalId, approved)}
-        onRetry={() => void chat.retry()}
+        emptyText={emptyText}
+        onAnswer={handleAnswer}
+        onRetry={handleRetry}
       />
 
       {warning && <Alert type="warning" showIcon title={warning} closable={{ onClose: () => setWarning(null) }} />}
 
-      <Space.Compact style={{ width: '100%' }}>
-        <Input.TextArea
-          value={draft}
-          data-testid="agul-chat-input"
-          placeholder="Type a message"
-          aria-label="Message"
-          autoSize={{ minRows: 1, maxRows: 6 }}
-          onChange={(event) => setDraft(event.target.value)}
-          onKeyDown={(event) => {
-            if (event.key === 'Escape' && busy) {
-              event.preventDefault();
-              chat.stop();
-            }
-          }}
-          onPressEnter={(event) => {
-            if (!event.shiftKey) {
-              event.preventDefault();
-              void send();
-            }
-          }}
-        />
-        {/* one button that changes, so keyboard focus stays on it when a reply starts and ends */}
-        <Button
-          type={busy ? 'default' : 'primary'}
-          icon={busy ? <StopOutlined /> : <SendOutlined />}
-          onClick={busy ? chat.stop : () => void send()}
-          data-testid={busy ? 'agul-chat-stop' : 'agul-chat-send'}
-          style={{ height: 'auto', minHeight: 40 }}
-        >
-          {busy ? 'Stop' : 'Send'}
-        </Button>
-      </Space.Compact>
+      <ChatComposer draft={draft} busy={busy} onDraftChange={setDraft} onSend={handleSend} onStop={stop} />
     </Card>
   );
 }
