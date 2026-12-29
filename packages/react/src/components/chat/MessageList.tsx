@@ -36,6 +36,10 @@ export interface MessageListProps {
   emptyText: ReactNode;
   onAnswer: (approvalId: string, approved: boolean) => void;
   onRetry?: () => void;
+  /** True when older turns exist in an external cold archive (e.g. `createColdTurnArchive`) beyond `messages`. */
+  hasEarlier?: boolean;
+  /** Lazily hydrates older archived turns when the reader scrolls to the top or presses "Show earlier messages". */
+  onLoadEarlier?: () => void | Promise<void>;
 }
 
 /** Announces a run once it ends, derived synchronously in the same commit to avoid a post-paint double render. */
@@ -50,11 +54,35 @@ function useAnnouncement(messages: ChatMessage[], status: ChatStatus, error?: Ch
 
 /**
  * The conversation. Virtualizes long histories (>16 messages) so DOM node count stays O(viewport)
- * across 10M-token marathons while allowing on-demand expansion when scrolling up.
+ * across 10M-token marathons while allowing on-demand expansion and optional cold-archive hydration
+ * when scrolling up.
  */
-export const MessageList = React.memo(function MessageList({ messages, status, error, emptyText, onAnswer, onRetry }: MessageListProps) {
+export const MessageList = React.memo(function MessageList({
+  messages,
+  status,
+  error,
+  emptyText,
+  onAnswer,
+  onRetry,
+  hasEarlier,
+  onLoadEarlier,
+}: MessageListProps) {
   const busy = status === 'submitted' || status === 'streaming';
-  const [windowSize, setWindowSize] = React.useState(DEFAULT_VISIBLE_WINDOW);
+  const firstId = messages[0]?.id;
+  const [windowState, setWindowState] = React.useState({
+    size: DEFAULT_VISIBLE_WINDOW,
+    firstId,
+  });
+  if (firstId !== windowState.firstId) {
+    const prevFirst = windowState.firstId;
+    const isPrepend =
+      prevFirst !== undefined && firstId !== undefined && messages.some((m) => m.id === prevFirst);
+    setWindowState({
+      size: isPrepend ? Math.max(windowState.size, messages.length) : windowState.size,
+      firstId,
+    });
+  }
+  const windowSize = windowState.size;
 
   // O(1)-amortized reverse scan without allocating a reversed copy of `messages`
   let userTurn: string | undefined;
@@ -73,24 +101,65 @@ export const MessageList = React.memo(function MessageList({ messages, status, e
 
   const hiddenCount = messages.length > VIRTUALIZE_THRESHOLD ? Math.max(0, messages.length - windowSize) : 0;
   const visibleMessages = hiddenCount > 0 ? messages.slice(hiddenCount) : messages;
+  const canLoadExternal = hiddenCount === 0 && Boolean(hasEarlier && onLoadEarlier);
 
-  const pagingRef = React.useRef({ hiddenCount, total: messages.length });
-  pagingRef.current.hiddenCount = hiddenCount;
-  pagingRef.current.total = messages.length;
+  const pagingRef = React.useRef({
+    loadingExternal: false,
+    prependAnchorHeight: 0,
+    firstId: undefined as string | undefined,
+  });
+
+  // Preserve viewport anchor only when older archived turns are prepended at the top (zero DOM reads during streaming)
+  React.useLayoutEffect(() => {
+    const p = pagingRef.current;
+    const prevFirst = p.firstId;
+    p.firstId = firstId;
+    if (p.prependAnchorHeight > 0 && prevFirst !== undefined && firstId !== prevFirst) {
+      const box = listRef.current;
+      const delta = box ? box.scrollHeight - p.prependAnchorHeight : 0;
+      p.prependAnchorHeight = 0;
+      if (box && delta > 0) box.scrollTop += delta;
+    }
+  }, [firstId, listRef]);
+
+  const totalMessages = messages.length;
+  const triggerLoadEarlier = React.useCallback(() => {
+    if (hiddenCount > 0) {
+      setWindowState((prev) => ({ ...prev, size: Math.min(totalMessages, prev.size + DEFAULT_VISIBLE_WINDOW) }));
+      return;
+    }
+    const p = pagingRef.current;
+    if (canLoadExternal && onLoadEarlier && !p.loadingExternal) {
+      const box = listRef.current;
+      p.prependAnchorHeight = box ? box.scrollHeight : 0;
+      p.loadingExternal = true;
+      try {
+        const result = onLoadEarlier();
+        if (result && typeof (result as PromiseLike<void>).then === 'function') {
+          void Promise.resolve(result)
+            .catch(() => {
+              pagingRef.current.prependAnchorHeight = 0;
+            })
+            .finally(() => {
+              pagingRef.current.loadingExternal = false;
+            });
+        } else {
+          p.loadingExternal = false;
+        }
+      } catch {
+        p.prependAnchorHeight = 0;
+        p.loadingExternal = false;
+      }
+    }
+  }, [hiddenCount, totalMessages, canLoadExternal, onLoadEarlier, listRef]);
 
   const handleScroll = React.useCallback(() => {
     onScroll();
     const box = listRef.current;
-    if (box && pagingRef.current.hiddenCount > 0 && box.scrollTop < 120) {
-      const total = pagingRef.current.total;
-      setWindowSize((prev) => Math.min(total, prev + DEFAULT_VISIBLE_WINDOW));
+    if (box && box.scrollTop < 120 && (hiddenCount > 0 || canLoadExternal)) {
+      triggerLoadEarlier();
     }
-  }, [onScroll, listRef]);
-
-  const handleLoadEarlier = React.useCallback(() => {
-    const total = pagingRef.current.total;
-    setWindowSize((prev) => Math.min(total, prev + DEFAULT_VISIBLE_WINDOW));
-  }, []);
+  }, [onScroll, listRef, hiddenCount, canLoadExternal, triggerLoadEarlier]);
 
   return (
     <div style={WRAPPER_STYLE}>
@@ -108,9 +177,9 @@ export const MessageList = React.memo(function MessageList({ messages, status, e
           <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description={emptyText} />
         ) : (
           <>
-            {hiddenCount > 0 && (
-              <Button size="small" type="dashed" data-testid="agul-chat-load-earlier" onClick={handleLoadEarlier}>
-                Show earlier messages ({hiddenCount} hidden)
+            {(hiddenCount > 0 || canLoadExternal) && (
+              <Button size="small" type="dashed" data-testid="agul-chat-load-earlier" onClick={triggerLoadEarlier}>
+                {hiddenCount > 0 ? `Show earlier messages (${hiddenCount} hidden)` : 'Show earlier messages'}
               </Button>
             )}
             {visibleMessages.map((message) => (
