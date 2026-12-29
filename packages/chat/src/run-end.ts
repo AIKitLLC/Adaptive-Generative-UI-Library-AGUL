@@ -10,6 +10,7 @@ import {
   type ToolEndReason,
   type ToolPart,
 } from './model.js';
+import { forEachPart, partMap } from './parts-list.js';
 
 /** Messages after the last user message: the reply that a run end applies to. */
 export function turnStart(messages: ChatMessage[]): number {
@@ -19,7 +20,8 @@ export function turnStart(messages: ChatMessage[]): number {
   return 0;
 }
 
-const openText = (part: ChatPart) => (part.type === 'text' || part.type === 'reasoning') && !part.done;
+const openText = (part: ChatPart): part is TextPart | ReasoningPart =>
+  (part.type === 'text' || part.type === 'reasoning') && !part.done;
 const openTool = (part: ChatPart) => part.type === 'tool' && !TERMINAL_TOOL_STATES.includes(part.state);
 /** An approval still asked for, or answered but never sent: either way the server never acted on it. */
 const askingTool = (part: ChatPart) =>
@@ -33,16 +35,17 @@ export function closeOpenText(state: ChatState): ChatState {
   let messages: ChatMessage[] | undefined;
   for (const m of idx.openTextMsgs) {
     const message = state.messages[m];
-    if (!message || !message.parts.some(openText)) continue;
-    if (!messages) messages = state.messages.slice();
-    const nextParts = message.parts.map((part) => (openText(part) ? { ...(part as TextPart | ReasoningPart), done: true } : part));
-    const nextMsg: ChatMessage = { ...message, parts: nextParts };
-    const pMap = idx.partIndexByMsg.get(message);
-    if (pMap) {
-      idx.partIndexByMsg.delete(message);
-      idx.partIndexByMsg.set(nextMsg, pMap);
+    if (!message) continue;
+    const nextParts = partMap(message.parts, (part) => {
+      if (!openText(part)) return part;
+      // Flatten deep V8 ConsString trees once a streamed text/reasoning part completes
+      if (part.text.length >= 1024) part.text.indexOf('\uFFFF');
+      return { ...part, done: true };
+    });
+    if (nextParts !== message.parts) {
+      if (!messages) messages = state.messages.slice();
+      messages[m] = { ...message, parts: nextParts };
     }
-    messages[m] = nextMsg;
   }
   idx.openTextMsgs.clear();
   if (!messages) return state;
@@ -51,15 +54,16 @@ export function closeOpenText(state: ChatState): ChatState {
   return nextState;
 }
 
-/** An unanswered approval never ran, so it ends as `expired`, never as a failure of the step itself. */
 function closeTool(part: ToolPart, errorText: string, endReason: ToolEndReason): ToolPart {
-  if (part.state === 'approval-requested' || endReason === 'expired') return { ...part, state: 'output-error', errorText: TOOL_EXPIRED_TEXT, endReason: 'expired' };
+  if (part.state === 'approval-requested' || endReason === 'expired') {
+    return { ...part, state: 'output-error', errorText: TOOL_EXPIRED_TEXT, endReason: 'expired' };
+  }
   return { ...part, state: 'output-error', errorText, endReason };
 }
 
 function closeParts(message: ChatMessage, match: (part: ChatPart) => boolean, errorText: string, endReason: ToolEndReason): ChatMessage {
-  if (!message.parts.some(match)) return message;
-  return { ...message, parts: message.parts.map((part) => (part.type === 'tool' && match(part) ? closeTool(part, errorText, endReason) : part)) };
+  const nextParts = partMap(message.parts, (part) => (part.type === 'tool' && match(part) ? closeTool(part, errorText, endReason) : part));
+  return nextParts === message.parts ? message : { ...message, parts: nextParts };
 }
 
 /**
@@ -70,26 +74,20 @@ function closeParts(message: ChatMessage, match: (part: ChatPart) => boolean, er
 export function expireApprovals(state: ChatState): ChatState {
   const idx = getStateIndex(state);
   if (idx.askingTools.size === 0) return state;
-  if (!state.messages.some((message) => message.parts.some(askingTool))) {
-    idx.askingTools.clear();
-    return state;
-  }
-  const messages = state.messages.map((message, m) => {
+  let messages: ChatMessage[] | undefined;
+  for (let m = 0; m < state.messages.length; m += 1) {
+    const message = state.messages[m]!;
     const nextMsg = closeParts(message, askingTool, TOOL_EXPIRED_TEXT, 'expired');
     if (nextMsg !== message) {
-      const pMap = idx.partIndexByMsg.get(message);
-      if (pMap) {
-        idx.partIndexByMsg.delete(message);
-        idx.partIndexByMsg.set(nextMsg, pMap);
-      }
-      for (let p = 0; p < nextMsg.parts.length; p += 1) {
-        const part = nextMsg.parts[p]!;
+      if (!messages) messages = state.messages.slice();
+      messages[m] = nextMsg;
+      forEachPart(nextMsg.parts, (part, p) => {
         if (part.type === 'tool') syncToolIndex(idx, m, p, part);
-      }
+      });
     }
-    return nextMsg;
-  });
+  }
   idx.askingTools.clear();
+  if (!messages) return state;
   const nextState: ChatState = { ...state, messages };
   transferStateIndex(state, nextState, idx);
   return nextState;
@@ -119,15 +117,9 @@ export function closeTurn(state: ChatState, errorText: string, endReason: Exclud
     if (nextMsg !== message) {
       changed = true;
       messages[index] = nextMsg;
-      const pMap = idx.partIndexByMsg.get(message);
-      if (pMap) {
-        idx.partIndexByMsg.delete(message);
-        idx.partIndexByMsg.set(nextMsg, pMap);
-      }
-      for (let p = 0; p < nextMsg.parts.length; p += 1) {
-        const part = nextMsg.parts[p]!;
+      forEachPart(nextMsg.parts, (part, p) => {
         if (part.type === 'tool') syncToolIndex(idx, index, p, part);
-      }
+      });
     }
   }
   if (stop && lastAssistant === -1) {
@@ -136,7 +128,7 @@ export function closeTurn(state: ChatState, errorText: string, endReason: Exclud
     const newIdx = messages.length;
     messages.push(stoppedMsg);
     idx.msgById.set(stoppedMsg.id, newIdx);
-    idx.partIndexByMsg.set(stoppedMsg, new Map());
+    idx.partMaps[newIdx] = undefined;
     changed = true;
   }
   if (!changed) return state;

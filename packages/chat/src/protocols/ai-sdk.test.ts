@@ -206,7 +206,20 @@ describe('AI SDK decoder, other chunks', () => {
 
   it('starts one run for several start chunks and drops malformed chunks', () => {
     const decode = createAiSdkDecoder({ messageId: 'm' });
-    const actions = [{ type: 'start' }, { type: 'start' }, null, 'x', { type: 'text-delta', id: 't' }, { type: 'tool-approval-response', approvalId: 'a', approved: 'yes' }, { type: 'data-' }, { type: 'message-metadata', messageMetadata: {} }].flatMap((chunk) => decode(chunk));
+    const actions = [
+      { type: 'start' },
+      { type: 'start' },
+      null,
+      'x',
+      { type: 'text-delta', id: 't' },
+      { type: 'tool-approval-response', approvalId: 'a', approved: 'yes' },
+      { type: 'data-' },
+      { type: 'message-metadata', messageMetadata: {} },
+      { type: 'toString' },
+      { type: 'valueOf' },
+      { type: '__proto__' },
+      { type: 'constructor' },
+    ].flatMap((chunk) => decode(chunk));
     expect(actions.filter((action) => action.type === 'run-start')).toHaveLength(1);
     expect(actions.map((action) => action.type)).toEqual(['run-start', 'message-start', 'message-start']);
   });

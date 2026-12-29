@@ -220,4 +220,75 @@ describe('@aikitstudio/agul-markdown', () => {
     const elapsedMs = performance.now() - t0;
     expect(elapsedMs).toBeLessThan(2000);
   });
+
+  it('blocks entity-, control-, unicode-, and backslash-obfuscated URLs and strips hostile custom-tag attributes', () => {
+    const blockedUrls = [
+      'javascript&#58;alert(1)',
+      'javascript&#x3a;alert(1)',
+      'javascript&colon;alert(1)',
+      '&#106;avascript:alert(1)',
+      '&#x6A;avascript:alert(1)',
+      'java\tscript:alert(1)',
+      'java\nscript:alert(1)',
+      'java\u200bscript:alert(1)',
+      '\u202ejavascript:alert(1)',
+      '/\\evil.com/phish',
+      '\\\\evil.com/phish',
+      'file:///etc/passwd',
+      'blob:https://evil.test/1',
+    ];
+    for (const u of blockedUrls) {
+      expect(sanitizeUrl(u), `expected blocked: ${u}`).toBeNull();
+    }
+    expect(sanitizeUrl('https://ok.test/a?x=1&y=2#top')).toBe('https://ok.test/a?x=1&y=2#top');
+    expect(sanitizeUrl('./docs/guide.md')).toBe('./docs/guide.md');
+    expect(sanitizeUrl('../up.md')).toBe('../up.md');
+    expect(sanitizeUrl('#section-1')).toBe('#section-1');
+
+    // Custom tag attribute hygiene
+    const blocks = parseFull(
+      '<artifact id="a1" onclick="alert(1)" onerror="alert(2)" onload="alert(3)" style="color:red" __proto__="x" constructor="y" prototype="z" href="javascript:alert(1)">ok</artifact>',
+      { backend: 'wasm' },
+    );
+    const art = blocks.find((b) => b.kind === 'custom-tag');
+    expect(art?.kind).toBe('custom-tag');
+    if (art?.kind === 'custom-tag') {
+      expect(art.attrs).toEqual({ id: 'a1' });
+      expect(Object.hasOwn(art.attrs, 'onclick')).toBe(false);
+      expect(Object.hasOwn(art.attrs, 'onerror')).toBe(false);
+      expect(Object.hasOwn(art.attrs, 'onload')).toBe(false);
+      expect(Object.hasOwn(art.attrs, 'constructor')).toBe(false);
+      expect(Object.hasOwn(art.attrs, 'prototype')).toBe(false);
+      expect(Object.hasOwn(art.attrs, 'href')).toBe(false);
+    }
+  });
+
+  it('keeps parseInline strictly O(N) on unclosed delimiters and preserves table/list snapshot immutability', () => {
+    const t0 = performance.now();
+    const nodes = parseInline('['.repeat(6000) + '`'.repeat(1000));
+    expect(nodes.length).toBeGreaterThan(0);
+    expect(performance.now() - t0).toBeLessThan(100);
+
+    // Multi-push snapshot immutability for streaming tables & lists
+    const parser = new IncrementalMarkdownParser({ backend: 'wasm' });
+    parser.push('| A | B |\n|---|---|\n| 1 | 2 |\n');
+    const midTable = parser.getBlocks()[0];
+    expect(midTable?.kind).toBe('table');
+    const midRows = midTable?.kind === 'table' ? midTable.rows : [];
+    expect(midRows).toHaveLength(1);
+
+    parser.push('| 3 | 4 |\n| 5 | 6 |\n\n');
+    const finalTable = parser.getBlocks()[0];
+    expect(midRows).toHaveLength(1);
+    expect(finalTable?.kind === 'table' && finalTable.rows).toHaveLength(3);
+  });
+
+  it('preserves multi-byte UTF-8 incremental equivalence across WASM and JS', () => {
+    const utf8Doc = '# Tiêu đề 🚀\n\nNội dung **đậm** và [liên kết](https://example.com) — 日本語テスト\n\n- mục 1 ✨\n- mục 2 ệ\n';
+    const fullWasm = parseFull(utf8Doc, { backend: 'wasm' });
+    const fullJs = parseFull(utf8Doc, { backend: 'js' });
+    expect(fullWasm).toEqual(fullJs);
+    expect(parseIncremental(randomSplit(utf8Doc, 77, 3), { backend: 'wasm' })).toEqual(fullWasm);
+    expect(parseIncremental(randomSplit(utf8Doc, 77, 3), { backend: 'js' })).toEqual(fullJs);
+  });
 });

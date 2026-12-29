@@ -104,4 +104,28 @@ describe('useAgulChat in a live render', () => {
     expect(seen).toHaveLength(renders);
     expect(client.getState().messages).toHaveLength(2);
   });
+
+  it('forwards compactHistory through liveOptions so long multi-turn sessions stay bounded', async () => {
+    const server = fakeFetch([
+      sse([{ delta: 'a'.repeat(100) }]),
+      sse([{ delta: 'b'.repeat(100) }]),
+      sse([{ delta: 'c'.repeat(100) }]),
+      sse([{ delta: 'd'.repeat(100) }]),
+    ]);
+    const seen: UseAgulChatResult[] = [];
+    mount(
+      createElement(probe(seen), {
+        input: {
+          url,
+          fetch: server.fetch,
+          coalesceFrames: false,
+          compactHistory: { maxMessages: 4, maxTotalChars: 250 },
+        },
+      }),
+    );
+    for (let i = 0; i < 4; i += 1) {
+      await act(() => seen.at(-1)!.send(`turn ${i}`));
+    }
+    expect(seen.at(-1)!.messages.length).toBeLessThanOrEqual(4);
+  });
 });

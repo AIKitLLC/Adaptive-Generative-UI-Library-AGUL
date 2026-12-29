@@ -45,14 +45,18 @@ export function createAgUiDecoder(): (event: unknown) => ChatAction[] {
   /** A chunk run ends when any other kind of event arrives. */
   function closeChunks(keep?: 'text' | 'tool' | 'reasoning'): ChatAction[] {
     const out: ChatAction[] = [];
-    if (keep !== 'text' && chunkText) out.push({ type: 'text-end', messageId: hostOf(chunkText), partId: chunkText });
-    if (keep !== 'tool' && chunkTool) out.push({ type: 'tool-input', toolCallId: chunkTool });
+    if (keep !== 'text' && chunkText) {
+      out.push({ type: 'text-end', messageId: hostOf(chunkText), partId: chunkText });
+      chunkText = undefined;
+    }
+    if (keep !== 'tool' && chunkTool) {
+      out.push({ type: 'tool-input', toolCallId: chunkTool });
+      chunkTool = undefined;
+    }
     if (keep !== 'reasoning' && chunkReasoning) {
       out.push({ type: 'reasoning-end', messageId: replyId(), partId: chunkReasoning });
+      chunkReasoning = undefined;
     }
-    if (keep !== 'text') chunkText = undefined;
-    if (keep !== 'tool') chunkTool = undefined;
-    if (keep !== 'reasoning') chunkReasoning = undefined;
     return out;
   }
 
@@ -74,16 +78,33 @@ export function createAgUiDecoder(): (event: unknown) => ChatAction[] {
 
   function decode(event: AgUiEvent): ChatAction[] {
     switch (event.type) {
+      case 'TEXT_MESSAGE_CONTENT':
+        return event.delta ? [{ type: 'text-delta', messageId: hostOf(event.messageId), partId: event.messageId, delta: event.delta }] : [];
+      case 'TOOL_CALL_ARGS':
+        return [{ type: 'tool-input-delta', toolCallId: event.toolCallId, delta: event.delta }];
+      case 'TOOL_CALL_START':
+        return [{ type: 'tool-start', messageId: replyId(), toolCallId: event.toolCallId, toolName: event.toolCallName }];
+      case 'TOOL_CALL_END':
+        return [{ type: 'tool-input', toolCallId: event.toolCallId }];
+      case 'TOOL_CALL_RESULT':
+        return [{ type: 'tool-output', toolCallId: event.toolCallId, output: event.content }];
       case 'RUN_STARTED':
         runId = event.runId;
         reply = undefined;
         return [{ type: 'run-start', runId: event.runId }];
       case 'RUN_FINISHED': {
         const outcome = event.outcome;
-        const interrupts = outcome?.type === 'interrupt' && Array.isArray(outcome.interrupts) ? outcome.interrupts.filter((item) => str(item?.id)) : [];
-        // a cancelled run was stopped by whoever ran it: the reply is cut short, like a user stop
         if (outcome?.type === 'cancelled') return [{ type: 'run-abort' }];
-        return [...interrupts.map(interrupt), { type: 'run-finish' }];
+        if (outcome?.type === 'interrupt' && Array.isArray(outcome.interrupts)) {
+          const out: ChatAction[] = [];
+          for (let i = 0; i < outcome.interrupts.length; i += 1) {
+            const item = outcome.interrupts[i];
+            if (item && str(item.id)) out.push(interrupt(item));
+          }
+          out.push({ type: 'run-finish' });
+          return out;
+        }
+        return [{ type: 'run-finish' }];
       }
       case 'RUN_ERROR':
         return [
@@ -96,8 +117,6 @@ export function createAgUiDecoder(): (event: unknown) => ChatAction[] {
         ];
       case 'TEXT_MESSAGE_START':
         return [startText(event.messageId, event.role)];
-      case 'TEXT_MESSAGE_CONTENT':
-        return event.delta ? [{ type: 'text-delta', messageId: hostOf(event.messageId), partId: event.messageId, delta: event.delta }] : [];
       case 'TEXT_MESSAGE_END':
         return [{ type: 'text-end', messageId: hostOf(event.messageId), partId: event.messageId }];
       case 'TEXT_MESSAGE_CHUNK': {
@@ -112,12 +131,6 @@ export function createAgUiDecoder(): (event: unknown) => ChatAction[] {
         if (event.delta) out.push({ type: 'text-delta', messageId: hostOf(id), partId: id, delta: event.delta });
         return out;
       }
-      case 'TOOL_CALL_START':
-        return [{ type: 'tool-start', messageId: replyId(), toolCallId: event.toolCallId, toolName: event.toolCallName }];
-      case 'TOOL_CALL_ARGS':
-        return [{ type: 'tool-input-delta', toolCallId: event.toolCallId, delta: event.delta }];
-      case 'TOOL_CALL_END':
-        return [{ type: 'tool-input', toolCallId: event.toolCallId }];
       case 'TOOL_CALL_CHUNK': {
         const id = event.toolCallId ?? chunkTool;
         if (!id) return [];
@@ -131,8 +144,6 @@ export function createAgUiDecoder(): (event: unknown) => ChatAction[] {
         if (event.delta) out.push({ type: 'tool-input-delta', toolCallId: id, delta: event.delta });
         return out;
       }
-      case 'TOOL_CALL_RESULT':
-        return [{ type: 'tool-output', toolCallId: event.toolCallId, output: event.content }];
       case 'REASONING_MESSAGE_START':
         return [];
       case 'REASONING_MESSAGE_CONTENT':
@@ -154,39 +165,51 @@ export function createAgUiDecoder(): (event: unknown) => ChatAction[] {
   }
 
   return (raw: unknown): ChatAction[] => {
-    if (raw === null || typeof raw !== 'object' || !str((raw as { type?: unknown }).type)) return [];
-    const event = raw as AgUiEvent;
-    const kind = event.type === 'TEXT_MESSAGE_CHUNK' ? 'text' : event.type === 'TOOL_CALL_CHUNK' ? 'tool' : event.type === 'REASONING_MESSAGE_CHUNK' ? 'reasoning' : undefined;
+    if (raw === null || typeof raw !== 'object') return [];
+    const rec = raw as Record<string, unknown>;
+    const type = rec.type;
+    if (typeof type !== 'string') return [];
+
+    // Fast zero-alloc path when no *_CHUNK sequence is currently open (>99.9% of events)
+    if (chunkText === undefined && chunkTool === undefined && chunkReasoning === undefined) {
+      if (!wellFormed(rec, type)) return [];
+      return decode(raw as AgUiEvent);
+    }
+
+    const kind =
+      type === 'TEXT_MESSAGE_CHUNK'
+        ? 'text'
+        : type === 'TOOL_CALL_CHUNK'
+          ? 'tool'
+          : type === 'REASONING_MESSAGE_CHUNK'
+            ? 'reasoning'
+            : undefined;
     const closed = closeChunks(kind);
-    if (!wellFormed(raw as Record<string, unknown>)) return closed;
-    return [...closed, ...decode(event)];
+    if (!wellFormed(rec, type)) return closed;
+    const decoded = decode(raw as AgUiEvent);
+    if (closed.length === 0) return decoded;
+    for (let i = 0; i < decoded.length; i += 1) closed.push(decoded[i]!);
+    return closed;
   };
 }
 
-/** Events this decoder reads, with the fields that must be strings. A malformed event is dropped. */
-const REQUIRED: Record<string, readonly string[]> = {
-  RUN_STARTED: ['runId'],
-  RUN_FINISHED: [],
-  RUN_ERROR: [],
-  TEXT_MESSAGE_START: ['messageId'],
-  TEXT_MESSAGE_CONTENT: ['messageId', 'delta'],
-  TEXT_MESSAGE_END: ['messageId'],
-  TEXT_MESSAGE_CHUNK: [],
-  TOOL_CALL_START: ['toolCallId', 'toolCallName'],
-  TOOL_CALL_ARGS: ['toolCallId', 'delta'],
-  TOOL_CALL_END: ['toolCallId'],
-  TOOL_CALL_CHUNK: [],
-  TOOL_CALL_RESULT: ['toolCallId'],
-  REASONING_MESSAGE_START: ['messageId'],
-  REASONING_MESSAGE_CONTENT: ['messageId', 'delta'],
-  REASONING_MESSAGE_END: ['messageId'],
-  REASONING_MESSAGE_CHUNK: [],
-  CUSTOM: ['name'],
-};
+/** Events this decoder reads, with the fields that must be strings. Null-safe Map avoids Object.prototype hits. */
+const REQUIRED = new Map<string, readonly string[]>(
+  'RUN_STARTED:runId;RUN_FINISHED:;RUN_ERROR:;TEXT_MESSAGE_START:messageId;TEXT_MESSAGE_CONTENT:messageId,delta;TEXT_MESSAGE_END:messageId;TEXT_MESSAGE_CHUNK:;TOOL_CALL_START:toolCallId,toolCallName;TOOL_CALL_ARGS:toolCallId,delta;TOOL_CALL_END:toolCallId;TOOL_CALL_CHUNK:;TOOL_CALL_RESULT:toolCallId;REASONING_MESSAGE_START:messageId;REASONING_MESSAGE_CONTENT:messageId,delta;REASONING_MESSAGE_END:messageId;REASONING_MESSAGE_CHUNK:;CUSTOM:name'
+    .split(';')
+    .map((entry) => {
+      const [k, v] = entry.split(':') as [string, string];
+      return [k, v ? v.split(',') : []] as const;
+    }),
+);
 
-function wellFormed(event: Record<string, unknown>): boolean {
-  const fields = REQUIRED[event.type as string];
-  return fields !== undefined && fields.every((field) => str(event[field]));
+function wellFormed(event: Record<string, unknown>, type: string): boolean {
+  const fields = REQUIRED.get(type);
+  if (fields === undefined) return false;
+  for (let i = 0; i < fields.length; i += 1) {
+    if (typeof event[fields[i]!] !== 'string') return false;
+  }
+  return true;
 }
 
 /**

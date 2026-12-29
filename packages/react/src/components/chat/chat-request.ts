@@ -1,9 +1,19 @@
-import { streamFraming, type ChatBinding, type OperationPage, type SchemaObject, type StreamFormat } from '@aikitstudio/agul-core';
+import type { ChatBinding, OperationPage, SchemaObject, StreamFormat } from '@aikitstudio/agul-core';
 import { defaultBody, plainHistory, type ChatProtocol, type ChatTurn } from '@aikitstudio/agul-chat';
-import { extractChunkText, readPath } from '../../http/stream.js';
+import { extractChunkText, readPath } from '@aikitstudio/agul-chat/text';
 import { describeApiError, responseError } from '../../http/errors.js';
 
 // How a chat page from an OpenAPI operation talks to its endpoint: what it sends and how it reads the answer.
+
+/** Join a base URL and API path without dropping the base path (mirrors `@aikitstudio/agul-core`'s `joinUrl`). */
+export function chatApiUrl(baseUrl: string, apiEndpoint: string): string {
+  if (!baseUrl) return apiEndpoint;
+  let end = baseUrl.length;
+  while (end > 0 && baseUrl.charCodeAt(end - 1) === 47) end -= 1;
+  let start = 0;
+  while (start < apiEndpoint.length && apiEndpoint.charCodeAt(start) === 47) start += 1;
+  return `${baseUrl.slice(0, end)}/${apiEndpoint.slice(start)}`;
+}
 
 /**
  * The reply protocol to fix on the client. AG-UI and the AI SDK stream must be declared (AG-UI over SSE looks
@@ -14,7 +24,9 @@ export function chatProtocol(stream: StreamFormat): ChatProtocol | undefined {
 }
 
 export function chatAccept(stream: StreamFormat): string {
-  return streamFraming(stream) === 'sse' ? 'text/event-stream' : 'application/json, text/plain, */*';
+  return stream === 'sse' || stream === 'ag-ui' || stream === 'ai-sdk'
+    ? 'text/event-stream'
+    : 'application/json, text/plain, */*';
 }
 
 /** Request fields each protocol fills itself (AG-UI `RunAgentInput`, the AI SDK chat request). */

@@ -11,6 +11,24 @@ import { visuallyHidden } from './visually-hidden.js';
 const VIRTUALIZE_THRESHOLD = 16;
 const DEFAULT_VISIBLE_WINDOW = 12;
 
+const WRAPPER_STYLE: React.CSSProperties = { position: 'relative' };
+const SCROLL_BOX_STYLE: React.CSSProperties = {
+  minHeight: 280,
+  maxHeight: '55vh',
+  overflowY: 'auto',
+  display: 'flex',
+  flexDirection: 'column',
+  gap: 12,
+  padding: 4,
+  contain: 'content',
+};
+const JUMP_BTN_STYLE: React.CSSProperties = {
+  position: 'absolute',
+  bottom: 8,
+  left: '50%',
+  transform: 'translateX(-50%)',
+};
+
 export interface MessageListProps {
   messages: ChatMessage[];
   status: ChatStatus;
@@ -20,22 +38,18 @@ export interface MessageListProps {
   onRetry?: () => void;
 }
 
-/** Announces a run once it ends, so a screen reader hears the reply as a whole and not token by token. */
+/** Announces a run once it ends, derived synchronously in the same commit to avoid a post-paint double render. */
 function useAnnouncement(messages: ChatMessage[], status: ChatStatus, error?: ChatError) {
-  const [text, setText] = React.useState('');
-  const before = React.useRef(status);
-  React.useEffect(() => {
-    // only a change of status ends a run; new tokens alone announce nothing
-    if (before.current === status) return;
-    const said = runAnnouncement(before.current, status, messages, error);
-    before.current = status;
-    if (said) setText(said);
-  }, [status, messages, error]);
-  return text;
+  const [state, setState] = React.useState({ status, text: '' });
+  if (state.status !== status) {
+    const said = runAnnouncement(state.status, status, messages, error);
+    setState({ status, text: said ?? state.text });
+  }
+  return state.text;
 }
 
 /**
- * The conversation. Virtualizes long histories (>24 messages) so DOM node count stays O(viewport)
+ * The conversation. Virtualizes long histories (>16 messages) so DOM node count stays O(viewport)
  * across 10M-token marathons while allowing on-demand expansion when scrolling up.
  */
 export const MessageList = React.memo(function MessageList({ messages, status, error, emptyText, onAnswer, onRetry }: MessageListProps) {
@@ -60,16 +74,26 @@ export const MessageList = React.memo(function MessageList({ messages, status, e
   const hiddenCount = messages.length > VIRTUALIZE_THRESHOLD ? Math.max(0, messages.length - windowSize) : 0;
   const visibleMessages = hiddenCount > 0 ? messages.slice(hiddenCount) : messages;
 
+  const pagingRef = React.useRef({ hiddenCount, total: messages.length });
+  pagingRef.current.hiddenCount = hiddenCount;
+  pagingRef.current.total = messages.length;
+
   const handleScroll = React.useCallback(() => {
     onScroll();
     const box = listRef.current;
-    if (box && hiddenCount > 0 && box.scrollTop < 120) {
-      setWindowSize((prev) => Math.min(messages.length, prev + DEFAULT_VISIBLE_WINDOW));
+    if (box && pagingRef.current.hiddenCount > 0 && box.scrollTop < 120) {
+      const total = pagingRef.current.total;
+      setWindowSize((prev) => Math.min(total, prev + DEFAULT_VISIBLE_WINDOW));
     }
-  }, [onScroll, listRef, hiddenCount, messages.length]);
+  }, [onScroll, listRef]);
+
+  const handleLoadEarlier = React.useCallback(() => {
+    const total = pagingRef.current.total;
+    setWindowSize((prev) => Math.min(total, prev + DEFAULT_VISIBLE_WINDOW));
+  }, []);
 
   return (
-    <div style={{ position: 'relative' }}>
+    <div style={WRAPPER_STYLE}>
       <div
         ref={listRef}
         onScroll={handleScroll}
@@ -78,19 +102,14 @@ export const MessageList = React.memo(function MessageList({ messages, status, e
         aria-label="Conversation"
         aria-live="off"
         aria-busy={busy || undefined}
-        style={{ minHeight: 280, maxHeight: '55vh', overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: 12, padding: 4, contain: 'content' }}
+        style={SCROLL_BOX_STYLE}
       >
         {messages.length === 0 && !failed ? (
           <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description={emptyText} />
         ) : (
           <>
             {hiddenCount > 0 && (
-              <Button
-                size="small"
-                type="dashed"
-                data-testid="agul-chat-load-earlier"
-                onClick={() => setWindowSize((prev) => Math.min(messages.length, prev + DEFAULT_VISIBLE_WINDOW))}
-              >
+              <Button size="small" type="dashed" data-testid="agul-chat-load-earlier" onClick={handleLoadEarlier}>
                 Show earlier messages ({hiddenCount} hidden)
               </Button>
             )}
@@ -129,7 +148,7 @@ export const MessageList = React.memo(function MessageList({ messages, status, e
           icon={<ArrowDownOutlined />}
           onClick={jump}
           data-testid="agul-chat-new-messages"
-          style={{ position: 'absolute', bottom: 8, left: '50%', transform: 'translateX(-50%)' }}
+          style={JUMP_BTN_STYLE}
         >
           New messages
         </Button>

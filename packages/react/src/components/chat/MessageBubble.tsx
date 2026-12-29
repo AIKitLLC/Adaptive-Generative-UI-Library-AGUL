@@ -1,14 +1,49 @@
 import React, { type ReactNode } from 'react';
-import { Avatar, Button, Collapse } from 'antd';
+import { Button, Collapse } from 'antd';
 import { ReloadOutlined, RobotOutlined, UserOutlined } from '@ant-design/icons';
 import type { ChatMessage, ChatRole, ToolPart } from '@aikitstudio/agul-chat';
-import { useChatColors } from './chat-colors.js';
+import { ChatColorsContext, useChatColors } from './chat-colors.js';
 import { ErrorLine } from './ErrorLine.js';
 import { MarkdownContent } from './MarkdownContent.js';
 import { Muted } from './Muted.js';
 import { ToolCallCard } from './ToolCallCard.js';
 
 const MAX_INLINE_TOOLS = 20;
+
+const ROW_STYLE_MINE: React.CSSProperties = { display: 'flex', gap: 8, flexDirection: 'row-reverse' };
+const ROW_STYLE_THEIRS: React.CSSProperties = { display: 'flex', gap: 8, flexDirection: 'row' };
+const AVATAR_STYLE: React.CSSProperties = {
+  width: 24,
+  height: 24,
+  borderRadius: '50%',
+  background: 'rgba(0,0,0,0.25)',
+  color: '#fff',
+  fontSize: 14,
+  display: 'inline-flex',
+  alignItems: 'center',
+  justifyContent: 'center',
+  flexShrink: 0,
+};
+const BUBBLE_BASE_STYLE: React.CSSProperties = {
+  maxWidth: '75%',
+  minWidth: 0,
+  padding: '8px 12px',
+  borderRadius: 12,
+  whiteSpace: 'pre-wrap',
+  display: 'flex',
+  flexDirection: 'column',
+  gap: 8,
+};
+const RUN_ERROR_STYLE: React.CSSProperties = { display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 8 };
+
+/** Lightweight zero-ResizeObserver circular avatar matching antd `Avatar size="small"`. */
+const BubbleAvatar = React.memo(function BubbleAvatar({ mine }: { mine: boolean }) {
+  return (
+    <span aria-hidden style={AVATAR_STYLE}>
+      {mine ? <UserOutlined /> : <RobotOutlined />}
+    </span>
+  );
+});
 
 export interface BubbleProps {
   role: ChatRole;
@@ -18,40 +53,41 @@ export interface BubbleProps {
   busy?: boolean;
 }
 
-/** The row and bubble every message sits in. The test ids are the ones ChatView always had. */
-export const Bubble = React.memo(function Bubble({ role, children, error, busy }: BubbleProps) {
+function BubbleFrame({ role, children, busy, background }: BubbleProps & { background: string }) {
   const mine = role === 'user';
-  const { bubble } = useChatColors();
+  const bubbleStyle = React.useMemo(() => ({ ...BUBBLE_BASE_STYLE, background }), [background]);
   return (
     <div
       data-testid={`agul-chat-message-${mine ? 'user' : 'assistant'}`}
       aria-busy={busy || undefined}
-      style={{ display: 'flex', gap: 8, flexDirection: mine ? 'row-reverse' : 'row' }}
+      style={mine ? ROW_STYLE_MINE : ROW_STYLE_THEIRS}
     >
-      <Avatar size="small" icon={mine ? <UserOutlined /> : <RobotOutlined />} />
-      <div
-        style={{
-          maxWidth: '75%',
-          minWidth: 0,
-          padding: '8px 12px',
-          borderRadius: 12,
-          whiteSpace: 'pre-wrap',
-          display: 'flex',
-          flexDirection: 'column',
-          gap: 8,
-          background: bubble[error ? 'error' : mine ? 'mine' : 'theirs'],
-        }}
-      >
-        {children}
-      </div>
+      <BubbleAvatar mine={mine} />
+      <div style={bubbleStyle}>{children}</div>
     </div>
   );
+}
+
+function StandaloneBubble(props: BubbleProps) {
+  const { bubble } = useChatColors();
+  const mine = props.role === 'user';
+  return <BubbleFrame {...props} background={bubble[props.error ? 'error' : mine ? 'mine' : 'theirs']} />;
+}
+
+/** The row and bubble every message sits in. The test ids are the ones ChatView always had. */
+export const Bubble = React.memo(function Bubble(props: BubbleProps) {
+  const ctx = React.useContext(ChatColorsContext);
+  if (ctx) {
+    const mine = props.role === 'user';
+    return <BubbleFrame {...props} background={ctx.bubble[props.error ? 'error' : mine ? 'mine' : 'theirs']} />;
+  }
+  return <StandaloneBubble {...props} />;
 });
 
 /** The failure of a run with its way out, so a failed send is one press from trying again. */
 export const RunError = React.memo(function RunError({ text, onRetry }: { text: string; onRetry?: () => void }) {
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 8 }}>
+    <div style={RUN_ERROR_STYLE}>
       <ErrorLine testId="agul-chat-error">{text}</ErrorLine>
       {onRetry && (
         <Button icon={<ReloadOutlined />} onClick={onRetry} data-testid="agul-chat-retry">
@@ -83,6 +119,15 @@ export const MessageBubble = React.memo(function MessageBubble({ message, errorT
 
   const { renderedParts, hiddenToolCount } = React.useMemo(() => {
     const rawParts = message.parts;
+    // Fast path for single text-part messages (99% of streaming frames)
+    if (rawParts.length === 1 && rawParts[0]!.type === 'text') {
+      const part = rawParts[0]!;
+      return {
+        renderedParts: part.text ? [<MarkdownContent key={`t-${part.id}-0`} text={part.text} done={part.done} />] : [],
+        hiddenToolCount: 0,
+      };
+    }
+
     let totalTools = 0;
     for (let i = 0; i < rawParts.length; i += 1) {
       if (rawParts[i]!.type === 'tool') totalTools += 1;

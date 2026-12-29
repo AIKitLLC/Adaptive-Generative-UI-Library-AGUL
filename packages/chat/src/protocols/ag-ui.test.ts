@@ -148,7 +148,20 @@ describe('AG-UI decoder', () => {
       { type: 'RAW', event: { anything: true } },
     ]);
     expect(ignored.flatMap((event) => decode(event))).toEqual([]);
-    expect([null, 'text', 42, {}, { type: 'TEXT_MESSAGE_CONTENT', delta: 'no id' }, { type: 'NEW_EVENT_V2' }].flatMap((event) => decode(event))).toEqual([]);
+    expect(
+      [
+        null,
+        'text',
+        42,
+        {},
+        { type: 'TEXT_MESSAGE_CONTENT', delta: 'no id' },
+        { type: 'NEW_EVENT_V2' },
+        { type: 'toString' },
+        { type: 'valueOf' },
+        { type: '__proto__' },
+        { type: 'constructor' },
+      ].flatMap((event) => decode(event)),
+    ).toEqual([]);
   });
 
   it('answers an approval with a resume entry', () => {

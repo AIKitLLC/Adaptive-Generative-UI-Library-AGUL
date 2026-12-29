@@ -1,4 +1,5 @@
 import type { ChatMessage, ChatPart, ChatState, ToolPart } from './model.js';
+import { forEachPart } from './parts-list.js';
 
 export interface ToolLocation {
   msgIdx: number;
@@ -11,11 +12,12 @@ export interface ToolLocation {
  *
  * Uses linear single-owner transfer: when `chatReducer(state, action)` advances a tip state,
  * ownership of the index moves in O(1) to the returned `nextState` with zero map cloning.
- * If caller branches off an older historical `ChatState`, `getStateIndex` rebuilds lazily.
+ * Per-message part maps are indexed by `msgIdx` (lazily built only when `parts.length > 4`),
+ * avoiding WeakMap ephemeron churn on every streaming delta.
  */
 export interface StateIndex {
   msgById: Map<string, number>;
-  partIndexByMsg: WeakMap<ChatMessage, Map<string, number>>;
+  partMaps: Array<Map<string, number> | undefined>;
   toolLoc: Map<string, ToolLocation>;
   approvalToTool: Map<string, string>;
   turnStartIdx: number;
@@ -40,11 +42,10 @@ export function partKey(part: ChatPart): string | undefined {
 
 export function buildPartIndex(message: ChatMessage): Map<string, number> {
   const map = new Map<string, number>();
-  const parts = message.parts;
-  for (let i = 0; i < parts.length; i += 1) {
-    const key = partKey(parts[i]!);
+  forEachPart(message.parts, (part, i) => {
+    const key = partKey(part);
     if (key !== undefined && !map.has(key)) map.set(key, i);
-  }
+  });
   return map;
 }
 
@@ -54,45 +55,38 @@ function isAskingTool(part: ToolPart): boolean {
 
 export function buildStateIndex(state: ChatState): StateIndex {
   const msgById = new Map<string, number>();
-  const partIndexByMsg = new WeakMap<ChatMessage, Map<string, number>>();
+  const messages = state.messages;
+  const partMaps: Array<Map<string, number> | undefined> = [];
   const toolLoc = new Map<string, ToolLocation>();
   const approvalToTool = new Map<string, string>();
   const openTextMsgs = new Set<number>();
   const askingTools = new Set<string>();
   let turnStartIdx = 0;
 
-  const messages = state.messages;
   for (let m = 0; m < messages.length; m += 1) {
     const msg = messages[m]!;
     msgById.set(msg.id, m);
     if (msg.role === 'user') turnStartIdx = m + 1;
 
-    const pMap = new Map<string, number>();
-    const parts = msg.parts;
-    for (let p = 0; p < parts.length; p += 1) {
-      const part = parts[p]!;
-      const key = partKey(part);
-      if (key !== undefined && !pMap.has(key)) pMap.set(key, p);
-
+    const pMap = msg.parts.length > 4 ? new Map<string, number>() : undefined;
+    forEachPart(msg.parts, (part, p) => {
+      if (pMap) {
+        const key = partKey(part);
+        if (key !== undefined && !pMap.has(key)) pMap.set(key, p);
+      }
       if ((part.type === 'text' || part.type === 'reasoning') && !part.done) {
         openTextMsgs.add(m);
       } else if (part.type === 'tool') {
-        // Later turns overwrite earlier reused toolCallId, matching findToolPart's reverse-scan semantics
         toolLoc.set(part.toolCallId, { msgIdx: m, partIdx: p });
-        if (part.approval?.id !== undefined) {
-          approvalToTool.set(part.approval.id, part.toolCallId);
-        }
-        if (isAskingTool(part)) {
-          askingTools.add(part.toolCallId);
-        } else {
-          askingTools.delete(part.toolCallId);
-        }
+        if (part.approval?.id !== undefined) approvalToTool.set(part.approval.id, part.toolCallId);
+        if (isAskingTool(part)) askingTools.add(part.toolCallId);
+        else if (askingTools.size > 0) askingTools.delete(part.toolCallId);
       }
-    }
-    partIndexByMsg.set(msg, pMap);
+    });
+    partMaps[m] = pMap;
   }
 
-  return { msgById, partIndexByMsg, toolLoc, approvalToTool, turnStartIdx, openTextMsgs, askingTools };
+  return { msgById, partMaps, toolLoc, approvalToTool, turnStartIdx, openTextMsgs, askingTools };
 }
 
 /** Retrieves (or lazily builds) the O(1) index for `state`. */
@@ -116,18 +110,12 @@ export function transferStateIndex(prev: ChatState, next: ChatState, idx: StateI
   }
 }
 
-export function attachStateIndex(state: ChatState, idx: StateIndex): void {
-  stateIndexes.set(state, idx);
-}
-
 export function syncToolIndex(idx: StateIndex, msgIdx: number, partIdx: number, part: ToolPart): void {
-  idx.toolLoc.set(part.toolCallId, { msgIdx, partIdx });
-  if (part.approval?.id !== undefined) {
-    idx.approvalToTool.set(part.approval.id, part.toolCallId);
+  const existing = idx.toolLoc.get(part.toolCallId);
+  if (!existing || existing.msgIdx !== msgIdx || existing.partIdx !== partIdx) {
+    idx.toolLoc.set(part.toolCallId, { msgIdx, partIdx });
   }
-  if (isAskingTool(part)) {
-    idx.askingTools.add(part.toolCallId);
-  } else {
-    idx.askingTools.delete(part.toolCallId);
-  }
+  if (part.approval?.id !== undefined) idx.approvalToTool.set(part.approval.id, part.toolCallId);
+  if (isAskingTool(part)) idx.askingTools.add(part.toolCallId);
+  else if (idx.askingTools.size > 0) idx.askingTools.delete(part.toolCallId);
 }

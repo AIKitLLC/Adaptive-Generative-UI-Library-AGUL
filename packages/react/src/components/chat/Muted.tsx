@@ -1,13 +1,36 @@
-import type { ReactNode } from 'react';
-import { Typography } from 'antd';
-import { useChatColors } from './chat-colors.js';
+import React, { type ReactNode } from 'react';
+import { ChatColorsContext, useChatColors } from './chat-colors.js';
 
-/** Secondary text that stays readable on a bubble fill (antd's description grey is about 3.3:1 there). */
-export function Muted({ children, italic, small, testId }: { children: ReactNode; italic?: boolean; small?: boolean; testId?: string }) {
-  const { muted } = useChatColors();
+interface MutedProps {
+  children: ReactNode;
+  italic?: boolean;
+  small?: boolean;
+  testId?: string;
+}
+
+function MutedSpan({ children, italic, small, testId, color }: MutedProps & { color: string }) {
   return (
-    <Typography.Text italic={italic} data-testid={testId} style={{ color: muted, fontSize: small ? 12 : undefined }}>
+    <span
+      data-testid={testId}
+      style={{
+        color,
+        fontSize: small ? 12 : undefined,
+        fontStyle: italic ? 'italic' : undefined,
+      }}
+    >
       {children}
-    </Typography.Text>
+    </span>
   );
 }
+
+function StandaloneMuted(props: MutedProps) {
+  const { muted } = useChatColors();
+  return <MutedSpan {...props} color={muted} />;
+}
+
+/** Secondary text that stays readable on a bubble fill (antd's description grey is about 3.3:1 there). */
+export const Muted = React.memo(function Muted(props: MutedProps) {
+  const ctx = React.useContext(ChatColorsContext);
+  if (ctx) return <MutedSpan {...props} color={ctx.muted} />;
+  return <StandaloneMuted {...props} />;
+});

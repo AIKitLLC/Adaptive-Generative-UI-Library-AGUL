@@ -70,6 +70,7 @@ let fallbackIds = 0;
 const defaultId = () => globalThis.crypto?.randomUUID?.() ?? `chat-${Date.now().toString(36)}-${(fallbackIds += 1)}`;
 
 const BATCHABLE_STREAM_ACTIONS = new Set<ChatAction['type']>([
+  'message-start',
   'text-delta',
   'text-end',
   'reasoning-delta',
@@ -87,9 +88,8 @@ const BATCHABLE_STREAM_ACTIONS = new Set<ChatAction['type']>([
  * Shared module-level rAF coordinator so multiple concurrent ChatClients (e.g. 20 parallel agents)
  * coalesce all frame flushes into a single browser animation frame with zero interleaved reflows.
  */
-const FRAME_FLUSH_BUDGET_MS = 3;
+const FRAME_FLUSH_BUDGET_MS = 2.5;
 const MAX_CLIENTS_PER_FRAME = 4;
-const sharedFrameQueue: Array<() => void> = [];
 const sharedFrameSet = new Set<() => void>();
 let sharedRafId: number | null = null;
 
@@ -97,14 +97,12 @@ function runSharedFrame(): void {
   sharedRafId = null;
   const start = typeof performance !== 'undefined' ? performance.now() : 0;
   let processed = 0;
-  while (sharedFrameQueue.length > 0) {
-    const fn = sharedFrameQueue.shift()!;
+  for (const fn of sharedFrameSet) {
     sharedFrameSet.delete(fn);
     fn();
     processed += 1;
-    // Time-slice across frames when many concurrent ChatClients flush at once (e.g. 20 parallel agents)
     if (
-      sharedFrameQueue.length > 0 &&
+      sharedFrameSet.size > 0 &&
       (processed >= MAX_CLIENTS_PER_FRAME ||
         (typeof performance !== 'undefined' && performance.now() - start >= FRAME_FLUSH_BUDGET_MS))
     ) {
@@ -117,17 +115,12 @@ function runSharedFrame(): void {
 function enqueueSharedFrame(fn: () => void): void {
   if (sharedFrameSet.has(fn)) return;
   sharedFrameSet.add(fn);
-  sharedFrameQueue.push(fn);
-  if (sharedRafId === null) {
-    sharedRafId = requestAnimationFrame(runSharedFrame);
-  }
+  if (sharedRafId === null) sharedRafId = requestAnimationFrame(runSharedFrame);
 }
 
 function dequeueSharedFrame(fn: () => void): void {
   if (!sharedFrameSet.delete(fn)) return;
-  const idx = sharedFrameQueue.indexOf(fn);
-  if (idx !== -1) sharedFrameQueue.splice(idx, 1);
-  if (sharedFrameQueue.length === 0 && sharedRafId !== null) {
+  if (sharedFrameSet.size === 0 && sharedRafId !== null) {
     if (typeof cancelAnimationFrame === 'function') cancelAnimationFrame(sharedRafId);
     sharedRafId = null;
   }
@@ -203,9 +196,14 @@ export function createChatClient(options: ChatClientOptions): ChatClient {
     enqueueSharedFrame(onSharedFrame);
   };
 
-  const dispatch = (action: ChatAction) => {
-    // Coalesce high-frequency streaming deltas into one commit per animation frame once already streaming
-    if (useFrameCoalescing && state.status === 'streaming' && BATCHABLE_STREAM_ACTIONS.has(action.type)) {
+  const dispatch = (action: ChatAction, suppressNotify = false) => {
+    // Coalesce high-frequency streaming deltas into one commit per animation frame once already streaming,
+    // and defer empty `message-start` while submitted so it merges with the first content delta.
+    if (
+      useFrameCoalescing &&
+      ((state.status === 'streaming' && BATCHABLE_STREAM_ACTIONS.has(action.type)) ||
+        (state.status === 'submitted' && action.type === 'message-start'))
+    ) {
       pendingQueue.push(action);
       scheduleFrame();
       return;
@@ -221,7 +219,7 @@ export function createChatClient(options: ChatClientOptions): ChatClient {
     if (next === state) return;
     state = next;
     if (state.status !== 'streaming' && state.status !== 'submitted') save();
-    notify();
+    if (!suppressNotify) notify();
   };
 
   const ready = Promise.resolve(options.history?.load() ?? [])
@@ -312,7 +310,8 @@ export function createChatClient(options: ChatClientOptions): ChatClient {
       await ready;
       if (!text.trim()) return;
       stop();
-      dispatch({ type: 'user-message', id: createId(), text });
+      // Merge `user-message` and immediate `run-start` into one subscriber notification
+      dispatch({ type: 'user-message', id: createId(), text }, true);
       await request(text, unsent());
     },
     stop,

@@ -1,3 +1,4 @@
+import React from 'react';
 import { Button, Space, Tag, Typography } from 'antd';
 import { CheckOutlined, CloseOutlined } from '@ant-design/icons';
 import type { ToolPart } from '@aikitstudio/agul-chat';
@@ -5,12 +6,14 @@ import { ErrorLine } from './ErrorLine.js';
 import { Muted } from './Muted.js';
 import { useExpired } from './use-expired.js';
 
+const APPROVAL_WRAP_STYLE: React.CSSProperties = { display: 'flex', flexDirection: 'column', gap: 8 };
+
 /**
  * Asks the user to approve one tool call. It shows why the server asks; the arguments are on the tool card
  * around it, so nobody approves blind. Nothing is approved without a press here, and the two buttons weigh the
  * same: the server flagged this step for a human, so the card must not lean toward yes.
  */
-export function ApprovalCard({ tool, onAnswer }: { tool: ToolPart; onAnswer: (approved: boolean) => void }) {
+export const ApprovalCard = React.memo(function ApprovalCard({ tool, onAnswer }: { tool: ToolPart; onAnswer: (approved: boolean) => void }) {
   const approval = tool.approval!;
   const timedOut = useExpired(approval.expiresAt);
 
@@ -29,7 +32,7 @@ export function ApprovalCard({ tool, onAnswer }: { tool: ToolPart; onAnswer: (ap
     );
   }
   return (
-    <div data-testid="agul-chat-approval" style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+    <div data-testid="agul-chat-approval" style={APPROVAL_WRAP_STYLE}>
       <Typography.Text strong>{approval.requestReason ?? 'This action needs your approval'}</Typography.Text>
       {/* an interrupt can name a call the stream never showed; say so rather than let the user approve blind */}
       {!tool.toolName && tool.input === undefined && !tool.inputText && (
@@ -47,4 +50,4 @@ export function ApprovalCard({ tool, onAnswer }: { tool: ToolPart; onAnswer: (ap
       </Space>
     </div>
   );
-}
+});

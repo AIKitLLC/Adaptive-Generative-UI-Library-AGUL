@@ -11,6 +11,28 @@ const LARGE_PAYLOAD_THRESHOLD = 2048;
 const DIFF_WINDOW_LINES = 60;
 const DIFF_LINE_HEIGHT = 18;
 
+const TOOL_CARD_STYLES = { body: { display: 'flex', flexDirection: 'column' as const, gap: 8 } };
+const PRE_STYLE: React.CSSProperties = {
+  margin: 0,
+  whiteSpace: 'pre-wrap',
+  wordBreak: 'break-word',
+  fontSize: 12,
+  maxHeight: 240,
+  overflow: 'auto',
+};
+const VIRT_PRE_STYLE: React.CSSProperties = {
+  maxHeight: 240,
+  overflow: 'auto',
+  fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace',
+  fontSize: 12,
+  lineHeight: `${DIFF_LINE_HEIGHT}px`,
+};
+const DIFF_ADD_STYLE: React.CSSProperties = { whiteSpace: 'pre', background: 'rgba(46, 160, 67, 0.14)' };
+const DIFF_DEL_STYLE: React.CSSProperties = { whiteSpace: 'pre', background: 'rgba(248, 81, 73, 0.14)' };
+const DIFF_PLAIN_STYLE: React.CSSProperties = { whiteSpace: 'pre' };
+const ARGUMENTS_LABEL = <Muted small>Arguments</Muted>;
+const RESULT_LABEL = <Muted small>Result</Muted>;
+
 const json = (value: unknown) => (typeof value === 'string' ? value : JSON.stringify(value, null, 2));
 
 /**
@@ -23,7 +45,7 @@ const VirtualizedPre = React.memo(function VirtualizedPre({ value, testId }: { v
 
   if (!lines || lines.length <= DIFF_WINDOW_LINES) {
     return (
-      <pre data-testid={testId} style={{ margin: 0, whiteSpace: 'pre-wrap', wordBreak: 'break-word', fontSize: 12, maxHeight: 240, overflow: 'auto' }}>
+      <pre data-testid={testId} style={PRE_STYLE}>
         {value}
       </pre>
     );
@@ -39,21 +61,19 @@ const VirtualizedPre = React.memo(function VirtualizedPre({ value, testId }: { v
     <div
       data-testid={testId}
       onScroll={(e) => setScrollTop(e.currentTarget.scrollTop)}
-      style={{ maxHeight: 240, overflow: 'auto', fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace', fontSize: 12, lineHeight: `${DIFF_LINE_HEIGHT}px` }}
+      style={VIRT_PRE_STYLE}
     >
       <div style={{ paddingTop: topPad, paddingBottom: bottomPad }}>
         {lines.slice(startLine, endLine).map((line, i) => (
           <div
             key={startLine + i}
-            style={{
-              whiteSpace: 'pre',
-              background:
-                line.startsWith('+') && !line.startsWith('+++')
-                  ? 'rgba(46, 160, 67, 0.14)'
-                  : line.startsWith('-') && !line.startsWith('---')
-                    ? 'rgba(248, 81, 73, 0.14)'
-                    : undefined,
-            }}
+            style={
+              line.startsWith('+') && !line.startsWith('+++')
+                ? DIFF_ADD_STYLE
+                : line.startsWith('-') && !line.startsWith('---')
+                  ? DIFF_DEL_STYLE
+                  : DIFF_PLAIN_STYLE
+            }
           >
             {line || ' '}
           </div>
@@ -106,7 +126,7 @@ export const ToolCallCard = React.memo(function ToolCallCard({
         ? [
             {
               key: 'input',
-              label: <Muted small>Arguments</Muted>,
+              label: ARGUMENTS_LABEL,
               forceRender: !inputIsLarge,
               children: argsText ? <VirtualizedPre value={argsText} testId="agul-chat-tool-input" /> : null,
             },
@@ -116,7 +136,7 @@ export const ToolCallCard = React.memo(function ToolCallCard({
         ? [
             {
               key: 'output',
-              label: <Muted small>Result</Muted>,
+              label: RESULT_LABEL,
               forceRender: !compact,
               children: outputText ? <VirtualizedPre value={outputText} testId="agul-chat-tool-output" /> : null,
             },
@@ -133,6 +153,10 @@ export const ToolCallCard = React.memo(function ToolCallCard({
     [onAnswer, tool.approval],
   );
 
+  const handleCollapseChange = React.useCallback((keys: string | string[]) => {
+    setOpenKeys(Array.isArray(keys) ? keys.map(String) : [String(keys)]);
+  }, []);
+
   const quietEnd = tool.endReason === 'expired' || tool.endReason === 'stopped';
   return (
     <Card
@@ -145,7 +169,7 @@ export const ToolCallCard = React.memo(function ToolCallCard({
         </span>
       }
       extra={<Tag color={status.color}>{status.text}</Tag>}
-      styles={{ body: { display: 'flex', flexDirection: 'column', gap: 8 } }}
+      styles={TOOL_CARD_STYLES}
     >
       {summary && <Muted small testId="agul-chat-tool-summary">{summary}</Muted>}
       {details.length > 0 && (
@@ -153,7 +177,7 @@ export const ToolCallCard = React.memo(function ToolCallCard({
           size="small"
           ghost
           activeKey={openKeys}
-          onChange={(keys) => setOpenKeys(Array.isArray(keys) ? keys.map(String) : [String(keys)])}
+          onChange={handleCollapseChange}
           items={details}
         />
       )}

@@ -1,5 +1,5 @@
 import type { ChatAction } from './actions.js';
-import { getStateIndex, syncToolIndex, transferStateIndex } from './index-store.js';
+import { buildPartIndex, getStateIndex, syncToolIndex, transferStateIndex, type StateIndex } from './index-store.js';
 import {
   initialChatState,
   TOOL_RUN_FAILED_TEXT,
@@ -16,63 +16,126 @@ import {
   appendPartToMessage,
   findToolPart,
   findToolPartByApproval,
-  replaceToolPart,
   updateMessage,
   upsertPartByKey,
 } from './messages.js';
+import { partAt, partPush, partSet } from './parts-list.js';
 import { closeOpenText, closeTurn, expireApprovals } from './run-end.js';
-import { moveTool, parseToolInput } from './tools.js';
+import { canMoveTo, moveTool, parseToolInput } from './tools.js';
 
-function appendText<P extends TextPart | ReasoningPart>(
-  state: ChatState,
-  messageId: string,
-  key: string,
-  create: () => P,
-  delta: string,
-): ChatState {
-  const idx = getStateIndex(state);
-  const msgIdx = idx.msgById.get(messageId);
-  if (msgIdx === undefined) {
-    const part = create();
-    const first = part.done ? part : ({ ...part, text: part.text + delta } as P);
-    return appendPartToMessage(state, messageId, first, 'assistant');
+function resolveMsgIdx(messages: ChatMessage[], idx: StateIndex, messageId: string): number | undefined {
+  const lastIdx = messages.length - 1;
+  return lastIdx >= 0 && messages[lastIdx]!.id === messageId ? lastIdx : idx.msgById.get(messageId);
+}
+
+function findTextPartIdx(
+  idx: StateIndex,
+  msgIdx: number,
+  parts: ChatPart[],
+  kind: 'text' | 'reasoning',
+  partId: string,
+): number {
+  const len = parts.length;
+  if (len === 0) return -1;
+  const last = partAt(parts, len - 1)!;
+  if (last.type === kind && last.id === partId) return len - 1;
+  if (len <= 4) {
+    for (let i = 0; i < len - 1; i += 1) {
+      const p = parts[i]!;
+      if (p.type === kind && p.id === partId) return i;
+    }
+    return -1;
   }
-  const msg = state.messages[msgIdx]!;
-  const nextMsg = upsertPartByKey(idx, msgIdx, msg, key, (part) => (part.done ? part : ({ ...part, text: part.text + delta } as P)), create);
-  if (nextMsg === msg) return state;
-  const messages = state.messages.slice();
-  messages[msgIdx] = nextMsg;
+  const pMap = (idx.partMaps[msgIdx] ??= buildPartIndex({ id: '', role: 'assistant', parts }));
+  return pMap.get(`${kind === 'text' ? 't:' : 'r:'}${partId}`) ?? -1;
+}
+
+function replaceMsg(state: ChatState, idx: StateIndex, msgIdx: number, nextMsg: ChatMessage): ChatState {
+  const msgs = state.messages;
+  const len = msgs.length;
+  const messages = len === 1 ? [nextMsg] : len === 2 ? (msgIdx === 0 ? [nextMsg, msgs[1]!] : [msgs[0]!, nextMsg]) : msgs.slice();
+  if (len > 2) messages[msgIdx] = nextMsg;
   const nextState: ChatState = { ...state, messages };
   transferStateIndex(state, nextState, idx);
   return nextState;
 }
 
-function endText<P extends TextPart | ReasoningPart>(
-  state: ChatState,
-  messageId: string,
-  key: string,
-  create: () => P,
-): ChatState {
-  const idx = getStateIndex(state);
-  const msgIdx = idx.msgById.get(messageId);
-  if (msgIdx === undefined) {
-    return appendPartToMessage(state, messageId, { ...create(), done: true }, 'assistant');
-  }
-  const msg = state.messages[msgIdx]!;
-  const nextMsg = upsertPartByKey(idx, msgIdx, msg, key, (part) => (part.done ? part : ({ ...part, done: true } as P)), create);
-  if (nextMsg === msg) return state;
-  const messages = state.messages.slice();
-  messages[msgIdx] = nextMsg;
-  const nextState: ChatState = { ...state, messages };
-  transferStateIndex(state, nextState, idx);
-  return nextState;
+/**
+ * Amortized O(N) V8 ConsString flattening at power-of-2 length boundaries (>= 64 KB)
+ * prevents 1M-token single-reply streams from retaining 40+ MB of ConsString tree nodes.
+ */
+function concatFlat(prev: string, delta: string): string {
+  const next = prev + delta;
+  if (next.length >= 65_536 && Math.clz32(prev.length) !== Math.clz32(next.length)) next.indexOf('\uFFFF');
+  return next;
 }
 
-function changeTool(state: ChatState, toolCallId: string, change: (part: ToolPart) => ToolPart): ChatState {
-  const found = findToolPart(state, toolCallId);
-  if (!found) return state;
-  const next = change(found.part);
-  return next === found.part ? state : replaceToolPart(state, toolCallId, next);
+function applyToolUpdate(
+  prev: ToolPart,
+  action: Extract<ChatAction, { type: 'tool-input-delta' | 'tool-input' | 'tool-output' | 'tool-error' | 'tool-denied' }>,
+): ToolPart {
+  switch (action.type) {
+    case 'tool-input-delta':
+      return prev.state === 'input-streaming' ? { ...prev, inputText: concatFlat(prev.inputText, action.delta) } : prev;
+    case 'tool-input':
+      return canMoveTo(prev.state, 'input-available')
+        ? { ...prev, input: action.input !== undefined ? action.input : parseToolInput(prev.inputText), state: 'input-available' }
+        : prev;
+    case 'tool-output': {
+      const target = prev.state === 'approval-responded' && prev.approval?.approved === false ? 'output-denied' : 'output-available';
+      return canMoveTo(prev.state, target) ? { ...prev, output: action.output, state: target } : prev;
+    }
+    case 'tool-error':
+      return canMoveTo(prev.state, 'output-error')
+        ? action.input !== undefined
+          ? { ...prev, errorText: action.errorText, input: action.input, state: 'output-error' }
+          : { ...prev, errorText: action.errorText, state: 'output-error' }
+        : prev;
+    case 'tool-denied':
+      return canMoveTo(prev.state, 'output-denied') ? { ...prev, state: 'output-denied' } : prev;
+  }
+}
+
+function updateTextPart(state: ChatState, messageId: string, partId: string, kind: 'text' | 'reasoning', delta: string | null): ChatState {
+  const idx = getStateIndex(state);
+  const msgIdx = resolveMsgIdx(state.messages, idx, messageId);
+  if (msgIdx === undefined) {
+    return appendPartToMessage(state, messageId, { type: kind, id: partId, text: delta ?? '', done: delta === null }, 'assistant');
+  }
+  const msg = state.messages[msgIdx]!;
+  const partIdx = findTextPartIdx(idx, msgIdx, msg.parts, kind, partId);
+  let nextParts: ChatPart[];
+  if (partIdx === -1) {
+    nextParts = partPush(msg.parts, { type: kind, id: partId, text: delta ?? '', done: delta === null });
+    idx.partMaps[msgIdx]?.set(`${kind === 'text' ? 't:' : 'r:'}${partId}`, nextParts.length - 1);
+    if (delta !== null) idx.openTextMsgs.add(msgIdx);
+  } else {
+    const existing = partAt(msg.parts, partIdx) as TextPart | ReasoningPart;
+    if (existing.done) return state;
+    if (delta === null && existing.text.length >= 1024) existing.text.indexOf('\uFFFF');
+    nextParts = partSet(msg.parts, partIdx, {
+      type: kind,
+      id: partId,
+      text: delta === null ? existing.text : concatFlat(existing.text, delta),
+      done: delta === null,
+    });
+  }
+  return replaceMsg(state, idx, msgIdx, { ...msg, parts: nextParts });
+}
+
+/** Fused single-lookup O(1) tool mutation using structural-sharing chunked parts. */
+function updateToolDirect(state: ChatState, toolCallId: string, change: (part: ToolPart) => ToolPart): ChatState {
+  const idx = getStateIndex(state);
+  const loc = idx.toolLoc.get(toolCallId);
+  if (!loc) return state;
+  const msg = state.messages[loc.msgIdx];
+  const prevPart = msg ? partAt(msg.parts, loc.partIdx) : undefined;
+  if (!msg || !prevPart || prevPart.type !== 'tool' || prevPart.toolCallId !== toolCallId) return state;
+  const nextPart = change(prevPart);
+  if (nextPart === prevPart) return state;
+  const nextParts = partSet(msg.parts, loc.partIdx, nextPart);
+  syncToolIndex(idx, loc.msgIdx, loc.partIdx, nextPart);
+  return replaceMsg(state, idx, loc.msgIdx, { ...msg, parts: nextParts });
 }
 
 function expired(part: ToolPart, at: number | undefined): boolean {
@@ -80,13 +143,6 @@ function expired(part: ToolPart, at: number | undefined): boolean {
   return at !== undefined && !Number.isNaN(until) && at >= until;
 }
 
-function inThisTurn(state: ChatState, toolCallId: string): boolean {
-  const idx = getStateIndex(state);
-  const loc = idx.toolLoc.get(toolCallId);
-  return loc !== undefined && loc.msgIdx >= idx.turnStartIdx;
-}
-
-/** Actions that do not put anything of the reply on screen, so they never move `submitted` to `streaming`. */
 const NOT_CONTENT = new Set<ChatAction['type']>([
   'reset',
   'user-message',
@@ -102,7 +158,7 @@ const NOT_CONTENT = new Set<ChatAction['type']>([
 /** Pure: same state and action in, same state out. Actions that do not fit the current state are ignored. */
 export function chatReducer(state: ChatState, action: ChatAction): ChatState {
   const next = reduce(state, action);
-  if (next.status !== 'submitted' || NOT_CONTENT.has(action.type) || next === state) return next;
+  if (next === state || next.status !== 'submitted' || NOT_CONTENT.has(action.type)) return next;
   const idx = getStateIndex(next);
   const streaming: ChatState = { ...next, status: 'streaming' };
   transferStateIndex(next, streaming, idx);
@@ -111,69 +167,33 @@ export function chatReducer(state: ChatState, action: ChatAction): ChatState {
 
 /**
  * Applies a batch of chat actions in one pass, coalescing adjacent `text-delta`, `reasoning-delta`,
- * and `tool-input-delta` actions for the same part before touching state arrays — eliminating
- * O(N * P) array copies when streaming bursts of tokens or parallel tool calls in a single frame.
+ * and `tool-input-delta` actions for the same part before touching state arrays.
  */
 export function reduceChatBatch(state: ChatState, actions: readonly ChatAction[]): ChatState {
   const n = actions.length;
-  if (n === 0) return state;
-  if (n === 1) return chatReducer(state, actions[0]!);
-
-  // Fast coalescing pass: merge consecutive deltas targeting the same part or toolCallId
   let cur = state;
-  let i = 0;
-  while (i < n) {
+  for (let i = 0; i < n; ) {
     const a = actions[i]!;
-    if (a.type === 'text-delta') {
+    if (a.type === 'text-delta' || a.type === 'reasoning-delta' || a.type === 'tool-input-delta') {
       let j = i + 1;
       let delta = a.delta;
       while (j < n) {
         const b = actions[j]!;
-        if (b.type === 'text-delta' && b.messageId === a.messageId && b.partId === a.partId) {
-          delta += b.delta;
-          j += 1;
-        } else {
-          break;
-        }
+        const same =
+          b.type === a.type &&
+          (a.type === 'tool-input-delta'
+            ? (b as typeof a).toolCallId === a.toolCallId
+            : (b as typeof a).messageId === a.messageId && (b as typeof a).partId === a.partId);
+        if (!same) break;
+        delta += (b as typeof a).delta;
+        j += 1;
       }
       cur = chatReducer(cur, j === i + 1 ? a : { ...a, delta });
       i = j;
-      continue;
+    } else {
+      cur = chatReducer(cur, a);
+      i += 1;
     }
-    if (a.type === 'reasoning-delta') {
-      let j = i + 1;
-      let delta = a.delta;
-      while (j < n) {
-        const b = actions[j]!;
-        if (b.type === 'reasoning-delta' && b.messageId === a.messageId && b.partId === a.partId) {
-          delta += b.delta;
-          j += 1;
-        } else {
-          break;
-        }
-      }
-      cur = chatReducer(cur, j === i + 1 ? a : { ...a, delta });
-      i = j;
-      continue;
-    }
-    if (a.type === 'tool-input-delta') {
-      let j = i + 1;
-      let delta = a.delta;
-      while (j < n) {
-        const b = actions[j]!;
-        if (b.type === 'tool-input-delta' && b.toolCallId === a.toolCallId) {
-          delta += b.delta;
-          j += 1;
-        } else {
-          break;
-        }
-      }
-      cur = chatReducer(cur, j === i + 1 ? a : { ...a, delta });
-      i = j;
-      continue;
-    }
-    cur = chatReducer(cur, a);
-    i += 1;
   }
   return cur;
 }
@@ -197,11 +217,10 @@ export function compactChatHistory(state: ChatState, options: CompactHistoryOpti
 
   let start = Math.max(0, msgs.length - maxMessages);
   let chars = 0;
-  // Always keep at least the latest 2 messages (active turn)
   for (let i = msgs.length - 1; i >= start; i -= 1) {
     const parts = msgs[i]!.parts;
     for (let p = 0; p < parts.length; p += 1) {
-      const part = parts[p]!;
+      const part = partAt(parts, p)!;
       if (part.type === 'text' || part.type === 'reasoning') chars += part.text.length;
       else if (part.type === 'tool') chars += part.inputText.length;
     }
@@ -210,9 +229,7 @@ export function compactChatHistory(state: ChatState, options: CompactHistoryOpti
       break;
     }
   }
-  if (start === 0) return state;
-  const trimmed = msgs.slice(start);
-  return { ...state, messages: trimmed };
+  return start === 0 ? state : { ...state, messages: msgs.slice(start) };
 }
 
 function reduce(state: ChatState, action: ChatAction): ChatState {
@@ -222,34 +239,18 @@ function reduce(state: ChatState, action: ChatAction): ChatState {
     case 'user-message': {
       const base = expireApprovals(state);
       const idx = getStateIndex(base);
-      const userMsg: ChatMessage = {
-        id: action.id,
-        role: 'user',
-        parts: [{ type: 'text', id: action.id, text: action.text, done: true }],
-      };
-      const messages = base.messages.slice();
-      const newIdx = messages.length;
-      messages.push(userMsg);
-      const next: ChatState = {
-        ...base,
-        status: 'submitted',
-        error: undefined,
-        messages,
-      };
+      const newIdx = base.messages.length;
+      const userMsg: ChatMessage = { id: action.id, role: 'user', parts: [{ type: 'text', id: action.id, text: action.text, done: true }] };
+      const next: ChatState = { ...base, status: 'submitted', error: undefined, messages: [...base.messages, userMsg] };
       idx.msgById.set(action.id, newIdx);
       idx.turnStartIdx = newIdx + 1;
-      idx.partIndexByMsg.set(userMsg, new Map([[`t:${action.id}`, 0]]));
+      idx.partMaps[newIdx] = undefined;
       transferStateIndex(base, next, idx);
       return next;
     }
     case 'run-start': {
       const idx = getStateIndex(state);
-      const next: ChatState = {
-        ...state,
-        status: state.status === 'streaming' ? 'streaming' : 'submitted',
-        error: undefined,
-        runId: action.runId,
-      };
+      const next: ChatState = { ...state, status: state.status === 'streaming' ? 'streaming' : 'submitted', error: undefined, runId: action.runId };
       transferStateIndex(state, next, idx);
       return next;
     }
@@ -262,11 +263,7 @@ function reduce(state: ChatState, action: ChatAction): ChatState {
     }
     case 'run-error': {
       const { message, code, messageId, notSent } = action;
-      const error = {
-        message,
-        ...(code !== undefined ? { code } : {}),
-        ...(messageId !== undefined ? { messageId } : {}),
-      };
+      const error = { message, ...(code !== undefined ? { code } : {}), ...(messageId !== undefined ? { messageId } : {}) };
       const closed = closeTurn(closeOpenText(state), TOOL_RUN_FAILED_TEXT, 'run-failed', notSent === true);
       const idx = getStateIndex(closed);
       const next: ChatState = { ...closed, status: 'error', error };
@@ -283,58 +280,37 @@ function reduce(state: ChatState, action: ChatAction): ChatState {
     case 'message-start':
       return updateMessage(state, action.messageId, (message) => message, action.role);
     case 'text-delta':
-      return appendText(
-        state,
-        action.messageId,
-        `t:${action.partId}`,
-        () => ({ type: 'text', id: action.partId, text: '', done: false }),
-        action.delta,
-      );
+      return updateTextPart(state, action.messageId, action.partId, 'text', action.delta);
     case 'text-end':
-      return endText(state, action.messageId, `t:${action.partId}`, () => ({
-        type: 'text',
-        id: action.partId,
-        text: '',
-        done: false,
-      }));
+      return updateTextPart(state, action.messageId, action.partId, 'text', null);
     case 'reasoning-delta':
-      return appendText(
+      return updateTextPart(state, action.messageId, action.partId, 'reasoning', action.delta);
+    case 'reasoning-end':
+      return updateTextPart(state, action.messageId, action.partId, 'reasoning', null);
+    case 'tool-start': {
+      const idx = getStateIndex(state);
+      const existingLoc = idx.toolLoc.get(action.toolCallId);
+      if (existingLoc !== undefined && existingLoc.msgIdx >= idx.turnStartIdx) return state;
+      return appendPartToMessage(
         state,
         action.messageId,
-        `r:${action.partId}`,
-        () => ({ type: 'reasoning', id: action.partId, text: '', done: false }),
-        action.delta,
+        {
+          type: 'tool',
+          toolCallId: action.toolCallId,
+          toolName: action.toolName,
+          ...(action.title !== undefined ? { title: action.title } : {}),
+          state: 'input-streaming',
+          inputText: '',
+        },
+        'assistant',
       );
-    case 'reasoning-end':
-      return endText(state, action.messageId, `r:${action.partId}`, () => ({
-        type: 'reasoning',
-        id: action.partId,
-        text: '',
-        done: false,
-      }));
-    case 'tool-start': {
-      // the same id again in this reply is a repeat; in an earlier turn it is a new call (ids may be reused)
-      if (inThisTurn(state, action.toolCallId)) return state;
-      const part: ToolPart = {
-        type: 'tool',
-        toolCallId: action.toolCallId,
-        toolName: action.toolName,
-        ...(action.title !== undefined ? { title: action.title } : {}),
-        state: 'input-streaming',
-        inputText: '',
-      };
-      return appendPartToMessage(state, action.messageId, part, 'assistant');
     }
     case 'tool-input-delta':
-      return changeTool(state, action.toolCallId, (part) =>
-        part.state === 'input-streaming' ? { ...part, inputText: part.inputText + action.delta } : part,
-      );
     case 'tool-input':
-      return changeTool(state, action.toolCallId, (part) =>
-        moveTool(part, 'input-available', {
-          input: action.input !== undefined ? action.input : parseToolInput(part.inputText),
-        }),
-      );
+    case 'tool-output':
+    case 'tool-error':
+    case 'tool-denied':
+      return updateToolDirect(state, action.toolCallId, (part) => applyToolUpdate(part, action));
     case 'tool-approval-request': {
       const approval = {
         id: action.approvalId,
@@ -343,28 +319,21 @@ function reduce(state: ChatState, action: ChatAction): ChatState {
         ...action.server,
       };
       if (!findToolPart(state, action.toolCallId) && action.messageId !== undefined) {
-        const part: ToolPart = {
-          type: 'tool',
-          toolCallId: action.toolCallId,
-          toolName: action.toolName ?? '',
-          state: 'approval-requested',
-          inputText: '',
-          approval,
-        };
-        return appendPartToMessage(state, action.messageId, part, 'assistant');
+        return appendPartToMessage(
+          state,
+          action.messageId,
+          { type: 'tool', toolCallId: action.toolCallId, toolName: action.toolName ?? '', state: 'approval-requested', inputText: '', approval },
+          'assistant',
+        );
       }
-      return changeTool(state, action.toolCallId, (part) => moveTool(part, 'approval-requested', { approval }));
+      return updateToolDirect(state, action.toolCallId, (part) => moveTool(part, 'approval-requested', { approval }));
     }
     case 'tool-approval-response': {
       const part = findToolPartByApproval(state, action.approvalId);
       if (!part || expired(part, action.at)) return state;
-      return changeTool(state, part.toolCallId, (current) =>
+      return updateToolDirect(state, part.toolCallId, (current) =>
         moveTool(current, 'approval-responded', {
-          approval: {
-            ...current.approval!,
-            approved: action.approved,
-            ...(action.reason !== undefined ? { reason: action.reason } : {}),
-          },
+          approval: { ...current.approval!, approved: action.approved, ...(action.reason !== undefined ? { reason: action.reason } : {}) },
         }),
       );
     }
@@ -372,53 +341,17 @@ function reduce(state: ChatState, action: ChatAction): ChatState {
       return action.approvalIds.reduce((current, approvalId) => {
         const part = findToolPartByApproval(current, approvalId);
         if (!part || part.state !== 'approval-responded' || part.approval!.sent) return current;
-        return changeTool(current, part.toolCallId, (tool) => ({
-          ...tool,
-          approval: { ...tool.approval!, sent: true },
-        }));
+        return updateToolDirect(current, part.toolCallId, (tool) => ({ ...tool, approval: { ...tool.approval!, sent: true } }));
       }, state);
-    case 'tool-output':
-      // after the user said no, a result is the server reporting on it (AG-UI has no denied event): still denied
-      return changeTool(state, action.toolCallId, (part) =>
-        part.state === 'approval-responded' && part.approval?.approved === false
-          ? moveTool(part, 'output-denied', { output: action.output })
-          : moveTool(part, 'output-available', { output: action.output }),
-      );
-    case 'tool-error':
-      return changeTool(state, action.toolCallId, (part) =>
-        moveTool(
-          part,
-          'output-error',
-          action.input !== undefined ? { errorText: action.errorText, input: action.input } : { errorText: action.errorText },
-        ),
-      );
-    case 'tool-denied':
-      return changeTool(state, action.toolCallId, (part) => moveTool(part, 'output-denied'));
     case 'data': {
       const { name, id, data } = action;
-      if (id === undefined) {
-        return appendPartToMessage(state, action.messageId, { type: 'data', name, data }, 'assistant');
-      }
+      if (id === undefined) return appendPartToMessage(state, action.messageId, { type: 'data', name, data }, 'assistant');
       const idx = getStateIndex(state);
       const msgIdx = idx.msgById.get(action.messageId);
-      if (msgIdx === undefined) {
-        return appendPartToMessage(state, action.messageId, { type: 'data', name, id, data }, 'assistant');
-      }
+      if (msgIdx === undefined) return appendPartToMessage(state, action.messageId, { type: 'data', name, id, data }, 'assistant');
       const msg = state.messages[msgIdx]!;
-      const nextMsg = upsertPartByKey<DataPart>(
-        idx,
-        msgIdx,
-        msg,
-        `d:${name}\0${id}`,
-        (part) => ({ ...part, data }),
-        () => ({ type: 'data', name, id, data }),
-      );
-      if (nextMsg === msg) return state;
-      const messages = state.messages.slice();
-      messages[msgIdx] = nextMsg;
-      const nextState: ChatState = { ...state, messages };
-      transferStateIndex(state, nextState, idx);
-      return nextState;
+      const nextMsg = upsertPartByKey<DataPart>(idx, msgIdx, msg, `d:${name}\0${id}`, (part) => ({ ...part, data }), () => ({ type: 'data', name, id, data }));
+      return nextMsg === msg ? state : replaceMsg(state, idx, msgIdx, nextMsg);
     }
   }
 }
