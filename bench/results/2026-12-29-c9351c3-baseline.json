@@ -1,0 +1,2673 @@
+{
+  "metadata": {
+    "date": "2026-12-29",
+    "isoTimestamp": "2026-12-29T12:59:02.300Z",
+    "commitSha": "c9351c3",
+    "branch": "bench/ade-stress-baseline",
+    "tag": "baseline",
+    "seed": 1337,
+    "rate": 0,
+    "scale": 1,
+    "machine": {
+      "platform": "darwin",
+      "release": "27.3.0",
+      "arch": "arm64",
+      "cpuModel": "Apple M5 Pro",
+      "cpuCores": 18,
+      "totalMemGb": 48
+    },
+    "nodeVersion": "v26.15.1",
+    "browserVersion": "chromium-159.0.8154.113",
+    "hermesNote": "hermes binary not installed on host; Scenario 7 runs JS-only no-WASM path in Node + 4x CPU throttle in Chrome"
+  },
+  "bundleSizes": [
+    {
+      "packageName": "@aikitstudio/agul-chat",
+      "entry": ".",
+      "minBytes": 23452,
+      "gzipBytes": 7505,
+      "minKb": 22.902,
+      "gzipKb": 7.329
+    },
+    {
+      "packageName": "@aikitstudio/agul-chat/react",
+      "entry": "./react",
+      "minBytes": 23857,
+      "gzipBytes": 7645,
+      "minKb": 23.298,
+      "gzipKb": 7.466
+    },
+    {
+      "packageName": "@aikitstudio/agul-react (ChatView, antd external)",
+      "entry": "ChatView",
+      "minBytes": 122279,
+      "gzipBytes": 44077,
+      "minKb": 119.413,
+      "gzipKb": 43.044
+    }
+  ],
+  "nodeResults": [
+    {
+      "scenario": "s1-long-reply",
+      "protocol": "ai-sdk",
+      "runtime": "node-v26.15.1",
+      "seed": 1337,
+      "tokensProcessed": 1000000,
+      "eventsProcessed": 1000005,
+      "timedOut": false,
+      "wallMs": 513.921,
+      "parseUsPerToken": {
+        "count": 1000000,
+        "mean": 0.039,
+        "p50": 0.125,
+        "p95": 0.125,
+        "p99": 0.125,
+        "max": 3750.792,
+        "total": 39254.042
+      },
+      "totalParseMs": 39.254,
+      "complexity": {
+        "windows": [
+          {
+            "windowIndex": 0,
+            "tokensEnd": 100000,
+            "meanUsPerToken": 0.07
+          },
+          {
+            "windowIndex": 1,
+            "tokensEnd": 200000,
+            "meanUsPerToken": 0.033
+          },
+          {
+            "windowIndex": 2,
+            "tokensEnd": 300000,
+            "meanUsPerToken": 0.028
+          },
+          {
+            "windowIndex": 3,
+            "tokensEnd": 400000,
+            "meanUsPerToken": 0.026
+          },
+          {
+            "windowIndex": 4,
+            "tokensEnd": 500000,
+            "meanUsPerToken": 0.06
+          },
+          {
+            "windowIndex": 5,
+            "tokensEnd": 600000,
+            "meanUsPerToken": 0.028
+          },
+          {
+            "windowIndex": 6,
+            "tokensEnd": 700000,
+            "meanUsPerToken": 0.027
+          },
+          {
+            "windowIndex": 7,
+            "tokensEnd": 800000,
+            "meanUsPerToken": 0.067
+          },
+          {
+            "windowIndex": 8,
+            "tokensEnd": 900000,
+            "meanUsPerToken": 0.027
+          },
+          {
+            "windowIndex": 9,
+            "tokensEnd": 1000000,
+            "meanUsPerToken": 0.026
+          }
+        ],
+        "earlyMeanUs": 0.033,
+        "lateMeanUs": 0.026,
+        "lateToEarlyRatio": 0.52,
+        "isODelta": true
+      },
+      "reducerUsPerEvent": {
+        "count": 1000005,
+        "mean": 0.166,
+        "p50": 0.125,
+        "p95": 0.125,
+        "p99": 0.125,
+        "max": 10325.916,
+        "total": 165622.718
+      },
+      "heapBaselineMb": 24.336,
+      "heapPeakMb": 111.845,
+      "heapRetainedMb": 24.534,
+      "heapRetainedDeltaMb": 0.198,
+      "allocKbPer1kTokens": 1501.669
+    },
+    {
+      "scenario": "s1-long-reply",
+      "protocol": "ag-ui",
+      "runtime": "node-v26.15.1",
+      "seed": 1337,
+      "tokensProcessed": 1000000,
+      "eventsProcessed": 1000005,
+      "timedOut": false,
+      "wallMs": 488.825,
+      "parseUsPerToken": {
+        "count": 1000000,
+        "mean": 0.088,
+        "p50": 0.125,
+        "p95": 0.125,
+        "p99": 0.125,
+        "max": 3343.25,
+        "total": 88359.541
+      },
+      "totalParseMs": 88.36,
+      "complexity": {
+        "windows": [
+          {
+            "windowIndex": 0,
+            "tokensEnd": 100000,
+            "meanUsPerToken": 0.116
+          },
+          {
+            "windowIndex": 1,
+            "tokensEnd": 200000,
+            "meanUsPerToken": 0.076
+          },
+          {
+            "windowIndex": 2,
+            "tokensEnd": 300000,
+            "meanUsPerToken": 0.045
+          },
+          {
+            "windowIndex": 3,
+            "tokensEnd": 400000,
+            "meanUsPerToken": 0.102
+          },
+          {
+            "windowIndex": 4,
+            "tokensEnd": 500000,
+            "meanUsPerToken": 0.075
+          },
+          {
+            "windowIndex": 5,
+            "tokensEnd": 600000,
+            "meanUsPerToken": 0.1
+          },
+          {
+            "windowIndex": 6,
+            "tokensEnd": 700000,
+            "meanUsPerToken": 0.134
+          },
+          {
+            "windowIndex": 7,
+            "tokensEnd": 800000,
+            "meanUsPerToken": 0.068
+          },
+          {
+            "windowIndex": 8,
+            "tokensEnd": 900000,
+            "meanUsPerToken": 0.099
+          },
+          {
+            "windowIndex": 9,
+            "tokensEnd": 1000000,
+            "meanUsPerToken": 0.07
+          }
+        ],
+        "earlyMeanUs": 0.076,
+        "lateMeanUs": 0.07,
+        "lateToEarlyRatio": 0.921,
+        "isODelta": true
+      },
+      "reducerUsPerEvent": {
+        "count": 1000005,
+        "mean": 0.143,
+        "p50": 0.125,
+        "p95": 0.125,
+        "p99": 0.125,
+        "max": 3383.25,
+        "total": 142521.52
+      },
+      "heapBaselineMb": 24.524,
+      "heapPeakMb": 105.726,
+      "heapRetainedMb": 24.585,
+      "heapRetainedDeltaMb": 0.061,
+      "allocKbPer1kTokens": 1699.527
+    },
+    {
+      "scenario": "s2-multi-file-edit",
+      "protocol": "ai-sdk",
+      "runtime": "node-v26.15.1",
+      "seed": 1337,
+      "tokensProcessed": 1032084,
+      "eventsProcessed": 34937,
+      "timedOut": false,
+      "wallMs": 305.775,
+      "parseUsPerToken": {
+        "count": 30432,
+        "mean": 0.002,
+        "p50": 0.125,
+        "p95": 0.125,
+        "p99": 0.125,
+        "max": 1.119,
+        "total": 60.132
+      },
+      "totalParseMs": 1.776,
+      "complexity": {
+        "windows": [
+          {
+            "windowIndex": 0,
+            "tokensEnd": 25018,
+            "meanUsPerToken": 0.007
+          },
+          {
+            "windowIndex": 1,
+            "tokensEnd": 50053,
+            "meanUsPerToken": 0.003
+          },
+          {
+            "windowIndex": 2,
+            "tokensEnd": 75090,
+            "meanUsPerToken": 0.002
+          },
+          {
+            "windowIndex": 3,
+            "tokensEnd": 100109,
+            "meanUsPerToken": 0.002
+          },
+          {
+            "windowIndex": 4,
+            "tokensEnd": 125139,
+            "meanUsPerToken": 0.002
+          },
+          {
+            "windowIndex": 5,
+            "tokensEnd": 150150,
+            "meanUsPerToken": 0.002
+          },
+          {
+            "windowIndex": 6,
+            "tokensEnd": 175178,
+            "meanUsPerToken": 0.002
+          },
+          {
+            "windowIndex": 7,
+            "tokensEnd": 200191,
+            "meanUsPerToken": 0.002
+          },
+          {
+            "windowIndex": 8,
+            "tokensEnd": 225213,
+            "meanUsPerToken": 0.001
+          },
+          {
+            "windowIndex": 9,
+            "tokensEnd": 250214,
+            "meanUsPerToken": 0.001
+          },
+          {
+            "windowIndex": 10,
+            "tokensEnd": 275215,
+            "meanUsPerToken": 0.001
+          },
+          {
+            "windowIndex": 11,
+            "tokensEnd": 300235,
+            "meanUsPerToken": 0.002
+          },
+          {
+            "windowIndex": 12,
+            "tokensEnd": 325239,
+            "meanUsPerToken": 0.001
+          },
+          {
+            "windowIndex": 13,
+            "tokensEnd": 350252,
+            "meanUsPerToken": 0.001
+          },
+          {
+            "windowIndex": 14,
+            "tokensEnd": 375256,
+            "meanUsPerToken": 0.001
+          },
+          {
+            "windowIndex": 15,
+            "tokensEnd": 400288,
+            "meanUsPerToken": 0.001
+          },
+          {
+            "windowIndex": 16,
+            "tokensEnd": 425298,
+            "meanUsPerToken": 0.001
+          },
+          {
+            "windowIndex": 17,
+            "tokensEnd": 450318,
+            "meanUsPerToken": 0.001
+          },
+          {
+            "windowIndex": 18,
+            "tokensEnd": 475319,
+            "meanUsPerToken": 0.001
+          },
+          {
+            "windowIndex": 19,
+            "tokensEnd": 500326,
+            "meanUsPerToken": 0.001
+          },
+          {
+            "windowIndex": 20,
+            "tokensEnd": 525332,
+            "meanUsPerToken": 0.001
+          },
+          {
+            "windowIndex": 21,
+            "tokensEnd": 550355,
+            "meanUsPerToken": 0.001
+          },
+          {
+            "windowIndex": 22,
+            "tokensEnd": 575380,
+            "meanUsPerToken": 0.002
+          },
+          {
+            "windowIndex": 23,
+            "tokensEnd": 600396,
+            "meanUsPerToken": 0.002
+          },
+          {
+            "windowIndex": 24,
+            "tokensEnd": 625409,
+            "meanUsPerToken": 0.001
+          },
+          {
+            "windowIndex": 25,
+            "tokensEnd": 650419,
+            "meanUsPerToken": 0.001
+          },
+          {
+            "windowIndex": 26,
+            "tokensEnd": 675441,
+            "meanUsPerToken": 0.002
+          },
+          {
+            "windowIndex": 27,
+            "tokensEnd": 700476,
+            "meanUsPerToken": 0.002
+          },
+          {
+            "windowIndex": 28,
+            "tokensEnd": 725500,
+            "meanUsPerToken": 0.002
+          },
+          {
+            "windowIndex": 29,
+            "tokensEnd": 750524,
+            "meanUsPerToken": 0.002
+          },
+          {
+            "windowIndex": 30,
+            "tokensEnd": 775542,
+            "meanUsPerToken": 0.003
+          },
+          {
+            "windowIndex": 31,
+            "tokensEnd": 800544,
+            "meanUsPerToken": 0.002
+          },
+          {
+            "windowIndex": 32,
+            "tokensEnd": 825547,
+            "meanUsPerToken": 0.002
+          },
+          {
+            "windowIndex": 33,
+            "tokensEnd": 850557,
+            "meanUsPerToken": 0.001
+          },
+          {
+            "windowIndex": 34,
+            "tokensEnd": 875560,
+            "meanUsPerToken": 0.001
+          },
+          {
+            "windowIndex": 35,
+            "tokensEnd": 900582,
+            "meanUsPerToken": 0.002
+          },
+          {
+            "windowIndex": 36,
+            "tokensEnd": 925607,
+            "meanUsPerToken": 0.002
+          },
+          {
+            "windowIndex": 37,
+            "tokensEnd": 950625,
+            "meanUsPerToken": 0.001
+          },
+          {
+            "windowIndex": 38,
+            "tokensEnd": 975645,
+            "meanUsPerToken": 0.002
+          },
+          {
+            "windowIndex": 39,
+            "tokensEnd": 1000654,
+            "meanUsPerToken": 0.002
+          },
+          {
+            "windowIndex": 40,
+            "tokensEnd": 1025682,
+            "meanUsPerToken": 0.001
+          },
+          {
+            "windowIndex": 41,
+            "tokensEnd": 1032084,
+            "meanUsPerToken": 0.002
+          }
+        ],
+        "earlyMeanUs": 0.003,
+        "lateMeanUs": 0.002,
+        "lateToEarlyRatio": 0.04,
+        "isODelta": true
+      },
+      "reducerUsPerEvent": {
+        "count": 34937,
+        "mean": 8.285,
+        "p50": 7.875,
+        "p95": 14.625,
+        "p99": 20.125,
+        "max": 1606.834,
+        "total": 289466.948
+      },
+      "heapBaselineMb": 24.645,
+      "heapPeakMb": 81.016,
+      "heapRetainedMb": 24.89,
+      "heapRetainedDeltaMb": 0.245,
+      "allocKbPer1kTokens": 203.224
+    },
+    {
+      "scenario": "s2-multi-file-edit",
+      "protocol": "ag-ui",
+      "runtime": "node-v26.15.1",
+      "seed": 1337,
+      "tokensProcessed": 1032084,
+      "eventsProcessed": 34937,
+      "timedOut": false,
+      "wallMs": 461.791,
+      "parseUsPerToken": {
+        "count": 30432,
+        "mean": 0.004,
+        "p50": 0.125,
+        "p95": 0.125,
+        "p99": 0.125,
+        "max": 1,
+        "total": 111.811
+      },
+      "totalParseMs": 3.22,
+      "complexity": {
+        "windows": [
+          {
+            "windowIndex": 0,
+            "tokensEnd": 25018,
+            "meanUsPerToken": 0.006
+          },
+          {
+            "windowIndex": 1,
+            "tokensEnd": 50053,
+            "meanUsPerToken": 0.003
+          },
+          {
+            "windowIndex": 2,
+            "tokensEnd": 75090,
+            "meanUsPerToken": 0.003
+          },
+          {
+            "windowIndex": 3,
+            "tokensEnd": 100109,
+            "meanUsPerToken": 0.003
+          },
+          {
+            "windowIndex": 4,
+            "tokensEnd": 125139,
+            "meanUsPerToken": 0.003
+          },
+          {
+            "windowIndex": 5,
+            "tokensEnd": 150150,
+            "meanUsPerToken": 0.002
+          },
+          {
+            "windowIndex": 6,
+            "tokensEnd": 175178,
+            "meanUsPerToken": 0.003
+          },
+          {
+            "windowIndex": 7,
+            "tokensEnd": 200191,
+            "meanUsPerToken": 0.003
+          },
+          {
+            "windowIndex": 8,
+            "tokensEnd": 225213,
+            "meanUsPerToken": 0.003
+          },
+          {
+            "windowIndex": 9,
+            "tokensEnd": 250214,
+            "meanUsPerToken": 0.004
+          },
+          {
+            "windowIndex": 10,
+            "tokensEnd": 275215,
+            "meanUsPerToken": 0.003
+          },
+          {
+            "windowIndex": 11,
+            "tokensEnd": 300235,
+            "meanUsPerToken": 0.003
+          },
+          {
+            "windowIndex": 12,
+            "tokensEnd": 325239,
+            "meanUsPerToken": 0.004
+          },
+          {
+            "windowIndex": 13,
+            "tokensEnd": 350252,
+            "meanUsPerToken": 0.003
+          },
+          {
+            "windowIndex": 14,
+            "tokensEnd": 375256,
+            "meanUsPerToken": 0.003
+          },
+          {
+            "windowIndex": 15,
+            "tokensEnd": 400288,
+            "meanUsPerToken": 0.004
+          },
+          {
+            "windowIndex": 16,
+            "tokensEnd": 425298,
+            "meanUsPerToken": 0.003
+          },
+          {
+            "windowIndex": 17,
+            "tokensEnd": 450318,
+            "meanUsPerToken": 0.005
+          },
+          {
+            "windowIndex": 18,
+            "tokensEnd": 475319,
+            "meanUsPerToken": 0.003
+          },
+          {
+            "windowIndex": 19,
+            "tokensEnd": 500326,
+            "meanUsPerToken": 0.003
+          },
+          {
+            "windowIndex": 20,
+            "tokensEnd": 525332,
+            "meanUsPerToken": 0.004
+          },
+          {
+            "windowIndex": 21,
+            "tokensEnd": 550355,
+            "meanUsPerToken": 0.003
+          },
+          {
+            "windowIndex": 22,
+            "tokensEnd": 575380,
+            "meanUsPerToken": 0.003
+          },
+          {
+            "windowIndex": 23,
+            "tokensEnd": 600396,
+            "meanUsPerToken": 0.003
+          },
+          {
+            "windowIndex": 24,
+            "tokensEnd": 625409,
+            "meanUsPerToken": 0.003
+          },
+          {
+            "windowIndex": 25,
+            "tokensEnd": 650419,
+            "meanUsPerToken": 0.003
+          },
+          {
+            "windowIndex": 26,
+            "tokensEnd": 675441,
+            "meanUsPerToken": 0.003
+          },
+          {
+            "windowIndex": 27,
+            "tokensEnd": 700476,
+            "meanUsPerToken": 0.003
+          },
+          {
+            "windowIndex": 28,
+            "tokensEnd": 725500,
+            "meanUsPerToken": 0.003
+          },
+          {
+            "windowIndex": 29,
+            "tokensEnd": 750524,
+            "meanUsPerToken": 0.003
+          },
+          {
+            "windowIndex": 30,
+            "tokensEnd": 775542,
+            "meanUsPerToken": 0.003
+          },
+          {
+            "windowIndex": 31,
+            "tokensEnd": 800544,
+            "meanUsPerToken": 0.004
+          },
+          {
+            "windowIndex": 32,
+            "tokensEnd": 825547,
+            "meanUsPerToken": 0.003
+          },
+          {
+            "windowIndex": 33,
+            "tokensEnd": 850557,
+            "meanUsPerToken": 0.003
+          },
+          {
+            "windowIndex": 34,
+            "tokensEnd": 875560,
+            "meanUsPerToken": 0.003
+          },
+          {
+            "windowIndex": 35,
+            "tokensEnd": 900582,
+            "meanUsPerToken": 0.003
+          },
+          {
+            "windowIndex": 36,
+            "tokensEnd": 925607,
+            "meanUsPerToken": 0.003
+          },
+          {
+            "windowIndex": 37,
+            "tokensEnd": 950625,
+            "meanUsPerToken": 0.003
+          },
+          {
+            "windowIndex": 38,
+            "tokensEnd": 975645,
+            "meanUsPerToken": 0.003
+          },
+          {
+            "windowIndex": 39,
+            "tokensEnd": 1000654,
+            "meanUsPerToken": 0.003
+          },
+          {
+            "windowIndex": 40,
+            "tokensEnd": 1025682,
+            "meanUsPerToken": 0.003
+          },
+          {
+            "windowIndex": 41,
+            "tokensEnd": 1032084,
+            "meanUsPerToken": 0.003
+          }
+        ],
+        "earlyMeanUs": 0.003,
+        "lateMeanUs": 0.003,
+        "lateToEarlyRatio": 0.06,
+        "isODelta": true
+      },
+      "reducerUsPerEvent": {
+        "count": 34937,
+        "mean": 12.769,
+        "p50": 11.875,
+        "p95": 23.625,
+        "p99": 32.375,
+        "max": 443.792,
+        "total": 446127.15
+      },
+      "heapBaselineMb": 24.743,
+      "heapPeakMb": 61.457,
+      "heapRetainedMb": 24.828,
+      "heapRetainedDeltaMb": 0.085,
+      "allocKbPer1kTokens": 209.313
+    },
+    {
+      "scenario": "s3-tool-storm",
+      "protocol": "ai-sdk",
+      "runtime": "node-v26.15.1",
+      "seed": 1337,
+      "tokensProcessed": 180016,
+      "eventsProcessed": 61007,
+      "timedOut": false,
+      "wallMs": 5428.54,
+      "parseUsPerToken": {
+        "count": 30002,
+        "mean": 0.019,
+        "p50": 0.125,
+        "p95": 0.125,
+        "p99": 0.125,
+        "max": 4.618,
+        "total": 577.511
+      },
+      "totalParseMs": 3.465,
+      "complexity": {
+        "windows": [
+          {
+            "windowIndex": 0,
+            "tokensEnd": 25000,
+            "meanUsPerToken": 0.014
+          },
+          {
+            "windowIndex": 1,
+            "tokensEnd": 50002,
+            "meanUsPerToken": 0.013
+          },
+          {
+            "windowIndex": 2,
+            "tokensEnd": 75004,
+            "meanUsPerToken": 0.016
+          },
+          {
+            "windowIndex": 3,
+            "tokensEnd": 100006,
+            "meanUsPerToken": 0.02
+          },
+          {
+            "windowIndex": 4,
+            "tokensEnd": 125008,
+            "meanUsPerToken": 0.019
+          },
+          {
+            "windowIndex": 5,
+            "tokensEnd": 150010,
+            "meanUsPerToken": 0.024
+          },
+          {
+            "windowIndex": 6,
+            "tokensEnd": 175012,
+            "meanUsPerToken": 0.028
+          },
+          {
+            "windowIndex": 7,
+            "tokensEnd": 180016,
+            "meanUsPerToken": 0.022
+          }
+        ],
+        "earlyMeanUs": 0.013,
+        "lateMeanUs": 0.022,
+        "lateToEarlyRatio": 0.44,
+        "isODelta": true
+      },
+      "reducerUsPerEvent": {
+        "count": 61007,
+        "mean": 88.173,
+        "p50": 77.125,
+        "p95": 174.125,
+        "p99": 252.375,
+        "max": 651.375,
+        "total": 5379193.018
+      },
+      "heapBaselineMb": 24.755,
+      "heapPeakMb": 61.425,
+      "heapRetainedMb": 24.864,
+      "heapRetainedDeltaMb": 0.109,
+      "allocKbPer1kTokens": 1899.752
+    },
+    {
+      "scenario": "s3-tool-storm",
+      "protocol": "ag-ui",
+      "runtime": "node-v26.15.1",
+      "seed": 1337,
+      "tokensProcessed": 180016,
+      "eventsProcessed": 62007,
+      "timedOut": false,
+      "wallMs": 634.49,
+      "parseUsPerToken": {
+        "count": 30002,
+        "mean": 0.015,
+        "p50": 0.125,
+        "p95": 0.125,
+        "p99": 0.125,
+        "max": 2.806,
+        "total": 457.94
+      },
+      "totalParseMs": 2.748,
+      "complexity": {
+        "windows": [
+          {
+            "windowIndex": 0,
+            "tokensEnd": 25000,
+            "meanUsPerToken": 0.017
+          },
+          {
+            "windowIndex": 1,
+            "tokensEnd": 50002,
+            "meanUsPerToken": 0.015
+          },
+          {
+            "windowIndex": 2,
+            "tokensEnd": 75004,
+            "meanUsPerToken": 0.011
+          },
+          {
+            "windowIndex": 3,
+            "tokensEnd": 100006,
+            "meanUsPerToken": 0.018
+          },
+          {
+            "windowIndex": 4,
+            "tokensEnd": 125008,
+            "meanUsPerToken": 0.018
+          },
+          {
+            "windowIndex": 5,
+            "tokensEnd": 150010,
+            "meanUsPerToken": 0.014
+          },
+          {
+            "windowIndex": 6,
+            "tokensEnd": 175012,
+            "meanUsPerToken": 0.014
+          },
+          {
+            "windowIndex": 7,
+            "tokensEnd": 180016,
+            "meanUsPerToken": 0.013
+          }
+        ],
+        "earlyMeanUs": 0.015,
+        "lateMeanUs": 0.013,
+        "lateToEarlyRatio": 0.26,
+        "isODelta": true
+      },
+      "reducerUsPerEvent": {
+        "count": 62007,
+        "mean": 9.877,
+        "p50": 3.875,
+        "p95": 53.375,
+        "p99": 72.875,
+        "max": 721.625,
+        "total": 612473.705
+      },
+      "heapBaselineMb": 24.812,
+      "heapPeakMb": 61.931,
+      "heapRetainedMb": 24.888,
+      "heapRetainedDeltaMb": 0.076,
+      "allocKbPer1kTokens": 1909.394
+    },
+    {
+      "scenario": "s4-multi-agent",
+      "protocol": "ai-sdk",
+      "runtime": "node-v26.15.1",
+      "seed": 1337,
+      "tokensProcessed": 200000,
+      "eventsProcessed": 100100,
+      "timedOut": false,
+      "wallMs": 69.901,
+      "parseUsPerToken": {
+        "count": 100080,
+        "mean": 0.029,
+        "p50": 0.125,
+        "p95": 0.125,
+        "p99": 0.125,
+        "max": 18.229,
+        "total": 2908.658
+      },
+      "totalParseMs": 5.804,
+      "complexity": {
+        "windows": [
+          {
+            "windowIndex": 0,
+            "tokensEnd": 25000,
+            "meanUsPerToken": 0.043
+          },
+          {
+            "windowIndex": 1,
+            "tokensEnd": 50000,
+            "meanUsPerToken": 0.03
+          },
+          {
+            "windowIndex": 2,
+            "tokensEnd": 75000,
+            "meanUsPerToken": 0.03
+          },
+          {
+            "windowIndex": 3,
+            "tokensEnd": 100000,
+            "meanUsPerToken": 0.029
+          },
+          {
+            "windowIndex": 4,
+            "tokensEnd": 125000,
+            "meanUsPerToken": 0.027
+          },
+          {
+            "windowIndex": 5,
+            "tokensEnd": 150000,
+            "meanUsPerToken": 0.026
+          },
+          {
+            "windowIndex": 6,
+            "tokensEnd": 175000,
+            "meanUsPerToken": 0.022
+          },
+          {
+            "windowIndex": 7,
+            "tokensEnd": 200000,
+            "meanUsPerToken": 0.024
+          },
+          {
+            "windowIndex": 8,
+            "tokensEnd": 200080,
+            "meanUsPerToken": 0.062
+          }
+        ],
+        "earlyMeanUs": 0.03,
+        "lateMeanUs": 0.062,
+        "lateToEarlyRatio": 1.24,
+        "isODelta": true
+      },
+      "reducerUsPerEvent": {
+        "count": 100100,
+        "mean": 0.182,
+        "p50": 0.125,
+        "p95": 0.125,
+        "p99": 0.375,
+        "max": 2533.375,
+        "total": 18174.759
+      },
+      "heapBaselineMb": 24.83,
+      "heapPeakMb": 55.729,
+      "heapRetainedMb": 24.964,
+      "heapRetainedDeltaMb": 0.134,
+      "allocKbPer1kTokens": 350.072
+    },
+    {
+      "scenario": "s4-multi-agent",
+      "protocol": "ag-ui",
+      "runtime": "node-v26.15.1",
+      "seed": 1337,
+      "tokensProcessed": 200000,
+      "eventsProcessed": 100100,
+      "timedOut": false,
+      "wallMs": 64.735,
+      "parseUsPerToken": {
+        "count": 100080,
+        "mean": 0.041,
+        "p50": 0.125,
+        "p95": 0.125,
+        "p99": 0.125,
+        "max": 45.875,
+        "total": 4073.09
+      },
+      "totalParseMs": 8.041,
+      "complexity": {
+        "windows": [
+          {
+            "windowIndex": 0,
+            "tokensEnd": 25000,
+            "meanUsPerToken": 0.06
+          },
+          {
+            "windowIndex": 1,
+            "tokensEnd": 50000,
+            "meanUsPerToken": 0.042
+          },
+          {
+            "windowIndex": 2,
+            "tokensEnd": 75000,
+            "meanUsPerToken": 0.042
+          },
+          {
+            "windowIndex": 3,
+            "tokensEnd": 100000,
+            "meanUsPerToken": 0.037
+          },
+          {
+            "windowIndex": 4,
+            "tokensEnd": 125000,
+            "meanUsPerToken": 0.036
+          },
+          {
+            "windowIndex": 5,
+            "tokensEnd": 150000,
+            "meanUsPerToken": 0.039
+          },
+          {
+            "windowIndex": 6,
+            "tokensEnd": 175000,
+            "meanUsPerToken": 0.032
+          },
+          {
+            "windowIndex": 7,
+            "tokensEnd": 200000,
+            "meanUsPerToken": 0.031
+          },
+          {
+            "windowIndex": 8,
+            "tokensEnd": 200080,
+            "meanUsPerToken": 0.768
+          }
+        ],
+        "earlyMeanUs": 0.042,
+        "lateMeanUs": 0.768,
+        "lateToEarlyRatio": 15.36,
+        "isODelta": false
+      },
+      "reducerUsPerEvent": {
+        "count": 100100,
+        "mean": 0.134,
+        "p50": 0.125,
+        "p95": 0.125,
+        "p99": 0.125,
+        "max": 1700.583,
+        "total": 13392.969
+      },
+      "heapBaselineMb": 24.899,
+      "heapPeakMb": 57.213,
+      "heapRetainedMb": 25.096,
+      "heapRetainedDeltaMb": 0.197,
+      "allocKbPer1kTokens": 368.04
+    },
+    {
+      "scenario": "s5-hostile-input",
+      "protocol": "ai-sdk",
+      "runtime": "node-v26.15.1",
+      "seed": 1337,
+      "tokensProcessed": 1330871,
+      "eventsProcessed": 1381,
+      "timedOut": false,
+      "wallMs": 4.028,
+      "parseUsPerToken": {
+        "count": 1376,
+        "mean": 0.001,
+        "p50": 0.125,
+        "p95": 0.125,
+        "p99": 0.125,
+        "max": 0.167,
+        "total": 0.72
+      },
+      "totalParseMs": 0.173,
+      "complexity": {
+        "windows": [
+          {
+            "windowIndex": 0,
+            "tokensEnd": 25250,
+            "meanUsPerToken": 0.001
+          },
+          {
+            "windowIndex": 1,
+            "tokensEnd": 50850,
+            "meanUsPerToken": 0
+          },
+          {
+            "windowIndex": 2,
+            "tokensEnd": 76450,
+            "meanUsPerToken": 0
+          },
+          {
+            "windowIndex": 3,
+            "tokensEnd": 102050,
+            "meanUsPerToken": 0
+          },
+          {
+            "windowIndex": 4,
+            "tokensEnd": 127650,
+            "meanUsPerToken": 0
+          },
+          {
+            "windowIndex": 5,
+            "tokensEnd": 153250,
+            "meanUsPerToken": 0
+          },
+          {
+            "windowIndex": 6,
+            "tokensEnd": 178850,
+            "meanUsPerToken": 0
+          },
+          {
+            "windowIndex": 7,
+            "tokensEnd": 204450,
+            "meanUsPerToken": 0
+          },
+          {
+            "windowIndex": 8,
+            "tokensEnd": 230050,
+            "meanUsPerToken": 0
+          },
+          {
+            "windowIndex": 9,
+            "tokensEnd": 255650,
+            "meanUsPerToken": 0
+          },
+          {
+            "windowIndex": 10,
+            "tokensEnd": 281250,
+            "meanUsPerToken": 0
+          },
+          {
+            "windowIndex": 11,
+            "tokensEnd": 306850,
+            "meanUsPerToken": 0
+          },
+          {
+            "windowIndex": 12,
+            "tokensEnd": 332450,
+            "meanUsPerToken": 0
+          },
+          {
+            "windowIndex": 13,
+            "tokensEnd": 358050,
+            "meanUsPerToken": 0
+          },
+          {
+            "windowIndex": 14,
+            "tokensEnd": 383650,
+            "meanUsPerToken": 0
+          },
+          {
+            "windowIndex": 15,
+            "tokensEnd": 409250,
+            "meanUsPerToken": 0
+          },
+          {
+            "windowIndex": 16,
+            "tokensEnd": 434850,
+            "meanUsPerToken": 0
+          },
+          {
+            "windowIndex": 17,
+            "tokensEnd": 460450,
+            "meanUsPerToken": 0
+          },
+          {
+            "windowIndex": 18,
+            "tokensEnd": 486050,
+            "meanUsPerToken": 0
+          },
+          {
+            "windowIndex": 19,
+            "tokensEnd": 511650,
+            "meanUsPerToken": 0
+          },
+          {
+            "windowIndex": 20,
+            "tokensEnd": 537250,
+            "meanUsPerToken": 0
+          },
+          {
+            "windowIndex": 21,
+            "tokensEnd": 562850,
+            "meanUsPerToken": 0
+          },
+          {
+            "windowIndex": 22,
+            "tokensEnd": 588450,
+            "meanUsPerToken": 0
+          },
+          {
+            "windowIndex": 23,
+            "tokensEnd": 614050,
+            "meanUsPerToken": 0
+          },
+          {
+            "windowIndex": 24,
+            "tokensEnd": 639650,
+            "meanUsPerToken": 0
+          },
+          {
+            "windowIndex": 25,
+            "tokensEnd": 665250,
+            "meanUsPerToken": 0
+          },
+          {
+            "windowIndex": 26,
+            "tokensEnd": 690850,
+            "meanUsPerToken": 0
+          },
+          {
+            "windowIndex": 27,
+            "tokensEnd": 716450,
+            "meanUsPerToken": 0
+          },
+          {
+            "windowIndex": 28,
+            "tokensEnd": 742050,
+            "meanUsPerToken": 0
+          },
+          {
+            "windowIndex": 29,
+            "tokensEnd": 767650,
+            "meanUsPerToken": 0
+          },
+          {
+            "windowIndex": 30,
+            "tokensEnd": 793250,
+            "meanUsPerToken": 0
+          },
+          {
+            "windowIndex": 31,
+            "tokensEnd": 818850,
+            "meanUsPerToken": 0
+          },
+          {
+            "windowIndex": 32,
+            "tokensEnd": 844450,
+            "meanUsPerToken": 0
+          },
+          {
+            "windowIndex": 33,
+            "tokensEnd": 870050,
+            "meanUsPerToken": 0
+          },
+          {
+            "windowIndex": 34,
+            "tokensEnd": 895650,
+            "meanUsPerToken": 0
+          },
+          {
+            "windowIndex": 35,
+            "tokensEnd": 921250,
+            "meanUsPerToken": 0
+          },
+          {
+            "windowIndex": 36,
+            "tokensEnd": 946850,
+            "meanUsPerToken": 0
+          },
+          {
+            "windowIndex": 37,
+            "tokensEnd": 972450,
+            "meanUsPerToken": 0
+          },
+          {
+            "windowIndex": 38,
+            "tokensEnd": 998050,
+            "meanUsPerToken": 0
+          },
+          {
+            "windowIndex": 39,
+            "tokensEnd": 1023650,
+            "meanUsPerToken": 0
+          },
+          {
+            "windowIndex": 40,
+            "tokensEnd": 1049250,
+            "meanUsPerToken": 0
+          },
+          {
+            "windowIndex": 41,
+            "tokensEnd": 1074850,
+            "meanUsPerToken": 0
+          },
+          {
+            "windowIndex": 42,
+            "tokensEnd": 1100450,
+            "meanUsPerToken": 0
+          },
+          {
+            "windowIndex": 43,
+            "tokensEnd": 1126050,
+            "meanUsPerToken": 0
+          },
+          {
+            "windowIndex": 44,
+            "tokensEnd": 1151650,
+            "meanUsPerToken": 0.001
+          },
+          {
+            "windowIndex": 45,
+            "tokensEnd": 1177250,
+            "meanUsPerToken": 0
+          },
+          {
+            "windowIndex": 46,
+            "tokensEnd": 1202850,
+            "meanUsPerToken": 0
+          },
+          {
+            "windowIndex": 47,
+            "tokensEnd": 1228450,
+            "meanUsPerToken": 0
+          },
+          {
+            "windowIndex": 48,
+            "tokensEnd": 1254050,
+            "meanUsPerToken": 0
+          },
+          {
+            "windowIndex": 49,
+            "tokensEnd": 1279650,
+            "meanUsPerToken": 0
+          },
+          {
+            "windowIndex": 50,
+            "tokensEnd": 1305250,
+            "meanUsPerToken": 0
+          },
+          {
+            "windowIndex": 51,
+            "tokensEnd": 1330850,
+            "meanUsPerToken": 0
+          },
+          {
+            "windowIndex": 52,
+            "tokensEnd": 1330871,
+            "meanUsPerToken": 0.097
+          }
+        ],
+        "earlyMeanUs": 0,
+        "lateMeanUs": 0.097,
+        "lateToEarlyRatio": 1.94,
+        "isODelta": true
+      },
+      "reducerUsPerEvent": {
+        "count": 1381,
+        "mean": 0.292,
+        "p50": 0.125,
+        "p95": 0.375,
+        "p99": 3.875,
+        "max": 14.125,
+        "total": 403.115
+      },
+      "heapBaselineMb": 25.03,
+      "heapPeakMb": 27.897,
+      "heapRetainedMb": 25.265,
+      "heapRetainedDeltaMb": 0.234,
+      "allocKbPer1kTokens": 1.451,
+      "utf8SplitCheckPassed": true
+    },
+    {
+      "scenario": "s5-hostile-input",
+      "protocol": "ag-ui",
+      "runtime": "node-v26.15.1",
+      "seed": 1337,
+      "tokensProcessed": 1330871,
+      "eventsProcessed": 1381,
+      "timedOut": false,
+      "wallMs": 2.118,
+      "parseUsPerToken": {
+        "count": 1376,
+        "mean": 0.001,
+        "p50": 0.125,
+        "p95": 0.125,
+        "p99": 0.125,
+        "max": 0.25,
+        "total": 1.311
+      },
+      "totalParseMs": 0.407,
+      "complexity": {
+        "windows": [
+          {
+            "windowIndex": 0,
+            "tokensEnd": 25250,
+            "meanUsPerToken": 0.002
+          },
+          {
+            "windowIndex": 1,
+            "tokensEnd": 50850,
+            "meanUsPerToken": 0
+          },
+          {
+            "windowIndex": 2,
+            "tokensEnd": 76450,
+            "meanUsPerToken": 0
+          },
+          {
+            "windowIndex": 3,
+            "tokensEnd": 102050,
+            "meanUsPerToken": 0
+          },
+          {
+            "windowIndex": 4,
+            "tokensEnd": 127650,
+            "meanUsPerToken": 0
+          },
+          {
+            "windowIndex": 5,
+            "tokensEnd": 153250,
+            "meanUsPerToken": 0
+          },
+          {
+            "windowIndex": 6,
+            "tokensEnd": 178850,
+            "meanUsPerToken": 0
+          },
+          {
+            "windowIndex": 7,
+            "tokensEnd": 204450,
+            "meanUsPerToken": 0
+          },
+          {
+            "windowIndex": 8,
+            "tokensEnd": 230050,
+            "meanUsPerToken": 0
+          },
+          {
+            "windowIndex": 9,
+            "tokensEnd": 255650,
+            "meanUsPerToken": 0
+          },
+          {
+            "windowIndex": 10,
+            "tokensEnd": 281250,
+            "meanUsPerToken": 0
+          },
+          {
+            "windowIndex": 11,
+            "tokensEnd": 306850,
+            "meanUsPerToken": 0
+          },
+          {
+            "windowIndex": 12,
+            "tokensEnd": 332450,
+            "meanUsPerToken": 0
+          },
+          {
+            "windowIndex": 13,
+            "tokensEnd": 358050,
+            "meanUsPerToken": 0
+          },
+          {
+            "windowIndex": 14,
+            "tokensEnd": 383650,
+            "meanUsPerToken": 0
+          },
+          {
+            "windowIndex": 15,
+            "tokensEnd": 409250,
+            "meanUsPerToken": 0
+          },
+          {
+            "windowIndex": 16,
+            "tokensEnd": 434850,
+            "meanUsPerToken": 0
+          },
+          {
+            "windowIndex": 17,
+            "tokensEnd": 460450,
+            "meanUsPerToken": 0
+          },
+          {
+            "windowIndex": 18,
+            "tokensEnd": 486050,
+            "meanUsPerToken": 0.001
+          },
+          {
+            "windowIndex": 19,
+            "tokensEnd": 511650,
+            "meanUsPerToken": 0.001
+          },
+          {
+            "windowIndex": 20,
+            "tokensEnd": 537250,
+            "meanUsPerToken": 0.001
+          },
+          {
+            "windowIndex": 21,
+            "tokensEnd": 562850,
+            "meanUsPerToken": 0.001
+          },
+          {
+            "windowIndex": 22,
+            "tokensEnd": 588450,
+            "meanUsPerToken": 0.001
+          },
+          {
+            "windowIndex": 23,
+            "tokensEnd": 614050,
+            "meanUsPerToken": 0
+          },
+          {
+            "windowIndex": 24,
+            "tokensEnd": 639650,
+            "meanUsPerToken": 0
+          },
+          {
+            "windowIndex": 25,
+            "tokensEnd": 665250,
+            "meanUsPerToken": 0.002
+          },
+          {
+            "windowIndex": 26,
+            "tokensEnd": 690850,
+            "meanUsPerToken": 0.001
+          },
+          {
+            "windowIndex": 27,
+            "tokensEnd": 716450,
+            "meanUsPerToken": 0
+          },
+          {
+            "windowIndex": 28,
+            "tokensEnd": 742050,
+            "meanUsPerToken": 0
+          },
+          {
+            "windowIndex": 29,
+            "tokensEnd": 767650,
+            "meanUsPerToken": 0
+          },
+          {
+            "windowIndex": 30,
+            "tokensEnd": 793250,
+            "meanUsPerToken": 0
+          },
+          {
+            "windowIndex": 31,
+            "tokensEnd": 818850,
+            "meanUsPerToken": 0
+          },
+          {
+            "windowIndex": 32,
+            "tokensEnd": 844450,
+            "meanUsPerToken": 0
+          },
+          {
+            "windowIndex": 33,
+            "tokensEnd": 870050,
+            "meanUsPerToken": 0
+          },
+          {
+            "windowIndex": 34,
+            "tokensEnd": 895650,
+            "meanUsPerToken": 0
+          },
+          {
+            "windowIndex": 35,
+            "tokensEnd": 921250,
+            "meanUsPerToken": 0
+          },
+          {
+            "windowIndex": 36,
+            "tokensEnd": 946850,
+            "meanUsPerToken": 0
+          },
+          {
+            "windowIndex": 37,
+            "tokensEnd": 972450,
+            "meanUsPerToken": 0
+          },
+          {
+            "windowIndex": 38,
+            "tokensEnd": 998050,
+            "meanUsPerToken": 0
+          },
+          {
+            "windowIndex": 39,
+            "tokensEnd": 1023650,
+            "meanUsPerToken": 0
+          },
+          {
+            "windowIndex": 40,
+            "tokensEnd": 1049250,
+            "meanUsPerToken": 0
+          },
+          {
+            "windowIndex": 41,
+            "tokensEnd": 1074850,
+            "meanUsPerToken": 0
+          },
+          {
+            "windowIndex": 42,
+            "tokensEnd": 1100450,
+            "meanUsPerToken": 0
+          },
+          {
+            "windowIndex": 43,
+            "tokensEnd": 1126050,
+            "meanUsPerToken": 0
+          },
+          {
+            "windowIndex": 44,
+            "tokensEnd": 1151650,
+            "meanUsPerToken": 0
+          },
+          {
+            "windowIndex": 45,
+            "tokensEnd": 1177250,
+            "meanUsPerToken": 0
+          },
+          {
+            "windowIndex": 46,
+            "tokensEnd": 1202850,
+            "meanUsPerToken": 0
+          },
+          {
+            "windowIndex": 47,
+            "tokensEnd": 1228450,
+            "meanUsPerToken": 0
+          },
+          {
+            "windowIndex": 48,
+            "tokensEnd": 1254050,
+            "meanUsPerToken": 0
+          },
+          {
+            "windowIndex": 49,
+            "tokensEnd": 1279650,
+            "meanUsPerToken": 0
+          },
+          {
+            "windowIndex": 50,
+            "tokensEnd": 1305250,
+            "meanUsPerToken": 0
+          },
+          {
+            "windowIndex": 51,
+            "tokensEnd": 1330850,
+            "meanUsPerToken": 0
+          },
+          {
+            "windowIndex": 52,
+            "tokensEnd": 1330871,
+            "meanUsPerToken": 0.044
+          }
+        ],
+        "earlyMeanUs": 0,
+        "lateMeanUs": 0.044,
+        "lateToEarlyRatio": 0.88,
+        "isODelta": true
+      },
+      "reducerUsPerEvent": {
+        "count": 1381,
+        "mean": 0.292,
+        "p50": 0.125,
+        "p95": 0.625,
+        "p99": 2.125,
+        "max": 33.542,
+        "total": 403.088
+      },
+      "heapBaselineMb": 25.473,
+      "heapPeakMb": 28.575,
+      "heapRetainedMb": 25.526,
+      "heapRetainedDeltaMb": 0.053,
+      "allocKbPer1kTokens": 1.685,
+      "utf8SplitCheckPassed": true
+    },
+    {
+      "scenario": "s6-marathon",
+      "protocol": "ai-sdk",
+      "runtime": "node-v26.15.1",
+      "seed": 1337,
+      "tokensProcessed": 10000000,
+      "eventsProcessed": 1000500,
+      "timedOut": false,
+      "wallMs": 1020.042,
+      "parseUsPerToken": {
+        "count": 1000000,
+        "mean": 0.009,
+        "p50": 0.125,
+        "p95": 0.125,
+        "p99": 0.125,
+        "max": 590.75,
+        "total": 9140.257
+      },
+      "totalParseMs": 91.403,
+      "complexity": {
+        "windows": [
+          {
+            "windowIndex": 0,
+            "tokensEnd": 1000000,
+            "meanUsPerToken": 0.023
+          },
+          {
+            "windowIndex": 1,
+            "tokensEnd": 2000000,
+            "meanUsPerToken": 0.005
+          },
+          {
+            "windowIndex": 2,
+            "tokensEnd": 3000000,
+            "meanUsPerToken": 0.01
+          },
+          {
+            "windowIndex": 3,
+            "tokensEnd": 4000000,
+            "meanUsPerToken": 0.004
+          },
+          {
+            "windowIndex": 4,
+            "tokensEnd": 5000000,
+            "meanUsPerToken": 0.004
+          },
+          {
+            "windowIndex": 5,
+            "tokensEnd": 6000000,
+            "meanUsPerToken": 0.014
+          },
+          {
+            "windowIndex": 6,
+            "tokensEnd": 7000000,
+            "meanUsPerToken": 0.009
+          },
+          {
+            "windowIndex": 7,
+            "tokensEnd": 8000000,
+            "meanUsPerToken": 0.006
+          },
+          {
+            "windowIndex": 8,
+            "tokensEnd": 9000000,
+            "meanUsPerToken": 0.005
+          },
+          {
+            "windowIndex": 9,
+            "tokensEnd": 10000000,
+            "meanUsPerToken": 0.009
+          }
+        ],
+        "earlyMeanUs": 0.005,
+        "lateMeanUs": 0.009,
+        "lateToEarlyRatio": 0.18,
+        "isODelta": true
+      },
+      "reducerUsPerEvent": {
+        "count": 1000500,
+        "mean": 0.628,
+        "p50": 0.375,
+        "p95": 0.625,
+        "p99": 1.125,
+        "max": 10505.042,
+        "total": 628571.346
+      },
+      "heapBaselineMb": 25.486,
+      "heapPeakMb": 633.533,
+      "heapRetainedMb": 25.619,
+      "heapRetainedDeltaMb": 0.132,
+      "allocKbPer1kTokens": 223.171
+    },
+    {
+      "scenario": "s6-marathon",
+      "protocol": "ag-ui",
+      "runtime": "node-v26.15.1",
+      "seed": 1337,
+      "tokensProcessed": 10000000,
+      "eventsProcessed": 1000500,
+      "timedOut": false,
+      "wallMs": 945.936,
+      "parseUsPerToken": {
+        "count": 1000000,
+        "mean": 0.011,
+        "p50": 0.125,
+        "p95": 0.125,
+        "p99": 0.125,
+        "max": 822.729,
+        "total": 10500.027
+      },
+      "totalParseMs": 105,
+      "complexity": {
+        "windows": [
+          {
+            "windowIndex": 0,
+            "tokensEnd": 1000000,
+            "meanUsPerToken": 0.014
+          },
+          {
+            "windowIndex": 1,
+            "tokensEnd": 2000000,
+            "meanUsPerToken": 0.006
+          },
+          {
+            "windowIndex": 2,
+            "tokensEnd": 3000000,
+            "meanUsPerToken": 0.017
+          },
+          {
+            "windowIndex": 3,
+            "tokensEnd": 4000000,
+            "meanUsPerToken": 0.006
+          },
+          {
+            "windowIndex": 4,
+            "tokensEnd": 5000000,
+            "meanUsPerToken": 0.01
+          },
+          {
+            "windowIndex": 5,
+            "tokensEnd": 6000000,
+            "meanUsPerToken": 0.01
+          },
+          {
+            "windowIndex": 6,
+            "tokensEnd": 7000000,
+            "meanUsPerToken": 0.015
+          },
+          {
+            "windowIndex": 7,
+            "tokensEnd": 8000000,
+            "meanUsPerToken": 0.01
+          },
+          {
+            "windowIndex": 8,
+            "tokensEnd": 9000000,
+            "meanUsPerToken": 0.009
+          },
+          {
+            "windowIndex": 9,
+            "tokensEnd": 10000000,
+            "meanUsPerToken": 0.006
+          }
+        ],
+        "earlyMeanUs": 0.006,
+        "lateMeanUs": 0.006,
+        "lateToEarlyRatio": 0.12,
+        "isODelta": true
+      },
+      "reducerUsPerEvent": {
+        "count": 1000500,
+        "mean": 0.534,
+        "p50": 0.375,
+        "p95": 0.625,
+        "p99": 0.625,
+        "max": 5774.625,
+        "total": 534613.445
+      },
+      "heapBaselineMb": 25.513,
+      "heapPeakMb": 586.297,
+      "heapRetainedMb": 25.676,
+      "heapRetainedDeltaMb": 0.162,
+      "allocKbPer1kTokens": 240.756
+    },
+    {
+      "scenario": "s7-mobile-profile",
+      "protocol": "ai-sdk",
+      "runtime": "node-v26.15.1-js-only-hermes-compat",
+      "seed": 1337,
+      "tokensProcessed": 200000,
+      "eventsProcessed": 50005,
+      "timedOut": false,
+      "wallMs": 47.097,
+      "parseUsPerToken": {
+        "count": 50000,
+        "mean": 0.021,
+        "p50": 0.125,
+        "p95": 0.125,
+        "p99": 0.125,
+        "max": 5.136,
+        "total": 1050.405
+      },
+      "totalParseMs": 4.202,
+      "complexity": {
+        "windows": [
+          {
+            "windowIndex": 0,
+            "tokensEnd": 25000,
+            "meanUsPerToken": 0.023
+          },
+          {
+            "windowIndex": 1,
+            "tokensEnd": 50000,
+            "meanUsPerToken": 0.021
+          },
+          {
+            "windowIndex": 2,
+            "tokensEnd": 75000,
+            "meanUsPerToken": 0.02
+          },
+          {
+            "windowIndex": 3,
+            "tokensEnd": 100000,
+            "meanUsPerToken": 0.022
+          },
+          {
+            "windowIndex": 4,
+            "tokensEnd": 125000,
+            "meanUsPerToken": 0.019
+          },
+          {
+            "windowIndex": 5,
+            "tokensEnd": 150000,
+            "meanUsPerToken": 0.022
+          },
+          {
+            "windowIndex": 6,
+            "tokensEnd": 175000,
+            "meanUsPerToken": 0.02
+          },
+          {
+            "windowIndex": 7,
+            "tokensEnd": 200000,
+            "meanUsPerToken": 0.02
+          }
+        ],
+        "earlyMeanUs": 0.021,
+        "lateMeanUs": 0.02,
+        "lateToEarlyRatio": 0.4,
+        "isODelta": true
+      },
+      "reducerUsPerEvent": {
+        "count": 50005,
+        "mean": 0.171,
+        "p50": 0.125,
+        "p95": 0.125,
+        "p99": 0.125,
+        "max": 2219.125,
+        "total": 8540.941
+      },
+      "heapBaselineMb": 25.58,
+      "heapPeakMb": 58.972,
+      "heapRetainedMb": 33.318,
+      "heapRetainedDeltaMb": 7.739,
+      "allocKbPer1kTokens": 661.454
+    },
+    {
+      "scenario": "s7-mobile-profile",
+      "protocol": "ag-ui",
+      "runtime": "node-v26.15.1-js-only-hermes-compat",
+      "seed": 1337,
+      "tokensProcessed": 200000,
+      "eventsProcessed": 50005,
+      "timedOut": false,
+      "wallMs": 61.816,
+      "parseUsPerToken": {
+        "count": 50000,
+        "mean": 0.036,
+        "p50": 0.125,
+        "p95": 0.125,
+        "p99": 0.125,
+        "max": 7.771,
+        "total": 1820.739
+      },
+      "totalParseMs": 7.283,
+      "complexity": {
+        "windows": [
+          {
+            "windowIndex": 0,
+            "tokensEnd": 25000,
+            "meanUsPerToken": 0.054
+          },
+          {
+            "windowIndex": 1,
+            "tokensEnd": 50000,
+            "meanUsPerToken": 0.056
+          },
+          {
+            "windowIndex": 2,
+            "tokensEnd": 75000,
+            "meanUsPerToken": 0.038
+          },
+          {
+            "windowIndex": 3,
+            "tokensEnd": 100000,
+            "meanUsPerToken": 0.03
+          },
+          {
+            "windowIndex": 4,
+            "tokensEnd": 125000,
+            "meanUsPerToken": 0.031
+          },
+          {
+            "windowIndex": 5,
+            "tokensEnd": 150000,
+            "meanUsPerToken": 0.032
+          },
+          {
+            "windowIndex": 6,
+            "tokensEnd": 175000,
+            "meanUsPerToken": 0.028
+          },
+          {
+            "windowIndex": 7,
+            "tokensEnd": 200000,
+            "meanUsPerToken": 0.022
+          }
+        ],
+        "earlyMeanUs": 0.056,
+        "lateMeanUs": 0.022,
+        "lateToEarlyRatio": 0.393,
+        "isODelta": true
+      },
+      "reducerUsPerEvent": {
+        "count": 50005,
+        "mean": 0.259,
+        "p50": 0.125,
+        "p95": 0.125,
+        "p99": 0.375,
+        "max": 3244.042,
+        "total": 12933.491
+      },
+      "heapBaselineMb": 25.525,
+      "heapPeakMb": 60.643,
+      "heapRetainedMb": 33.335,
+      "heapRetainedDeltaMb": 7.809,
+      "allocKbPer1kTokens": 714.684
+    }
+  ],
+  "browserResults": [
+    {
+      "scenario": "s1-long-reply",
+      "protocol": "ai-sdk",
+      "seed": 1337,
+      "tokensStreamed": 28120,
+      "eventsStreamed": 1408,
+      "timedOut": true,
+      "wallMs": 8091,
+      "timeToFirstRenderMs": 3.3,
+      "timeToFinalRenderMs": 689.2,
+      "frameTimeMs": {
+        "count": 21,
+        "mean": 352.367,
+        "p50": 349.875,
+        "p95": 633.375,
+        "p99": 650,
+        "max": 650,
+        "total": 7399.7
+      },
+      "droppedFrames60Hz": 407,
+      "droppedFrames120Hz": 865,
+      "totalFrames": 21,
+      "longTasksOver50ms": 21,
+      "longTasksOver100ms": 19,
+      "maxLongTaskMs": 687,
+      "inputLatencyMs": {
+        "count": 11,
+        "mean": 348.418,
+        "p50": 355.625,
+        "p95": 645.5,
+        "p99": 645.5,
+        "max": 645.5,
+        "total": 3832.6
+      },
+      "reactCommits": 1448,
+      "reactCommitsPerSec": 178.964,
+      "rerenderedComponentsPerToken": 0.051,
+      "xssTriggered": false,
+      "browserVersion": "chromium-159.0.8154.113",
+      "cpuThrottle": 1,
+      "heapBaselineMb": 4.794,
+      "heapPeakMb": 14.144,
+      "heapRetainedMb": 7.616,
+      "heapRetainedDeltaMb": 2.822
+    },
+    {
+      "scenario": "s1-long-reply",
+      "protocol": "ag-ui",
+      "seed": 1337,
+      "tokensStreamed": 28120,
+      "eventsStreamed": 1408,
+      "timedOut": true,
+      "wallMs": 8146.1,
+      "timeToFirstRenderMs": 1.4,
+      "timeToFinalRenderMs": 691.3,
+      "frameTimeMs": {
+        "count": 21,
+        "mean": 354.743,
+        "p50": 383.125,
+        "p95": 650.125,
+        "p99": 666.6,
+        "max": 666.6,
+        "total": 7449.6
+      },
+      "droppedFrames60Hz": 410,
+      "droppedFrames120Hz": 871,
+      "totalFrames": 21,
+      "longTasksOver50ms": 21,
+      "longTasksOver100ms": 20,
+      "maxLongTaskMs": 689,
+      "inputLatencyMs": {
+        "count": 11,
+        "mean": 353.455,
+        "p50": 374.375,
+        "p95": 666.6,
+        "p99": 666.6,
+        "max": 666.6,
+        "total": 3888
+      },
+      "reactCommits": 1450,
+      "reactCommitsPerSec": 177.999,
+      "rerenderedComponentsPerToken": 0.052,
+      "xssTriggered": false,
+      "browserVersion": "chromium-159.0.8154.113",
+      "cpuThrottle": 1,
+      "heapBaselineMb": 7.617,
+      "heapPeakMb": 12.986,
+      "heapRetainedMb": 7.811,
+      "heapRetainedDeltaMb": 0.194
+    },
+    {
+      "scenario": "s2-multi-file-edit",
+      "protocol": "ai-sdk",
+      "seed": 1337,
+      "tokensStreamed": 72671,
+      "eventsStreamed": 960,
+      "timedOut": true,
+      "wallMs": 8646.6,
+      "timeToFirstRenderMs": 1.9,
+      "timeToFinalRenderMs": 1244.3,
+      "frameTimeMs": {
+        "count": 14,
+        "mean": 528.55,
+        "p50": 466.625,
+        "p95": 1033.3,
+        "p99": 1033.3,
+        "max": 1033.3,
+        "total": 7399.7
+      },
+      "droppedFrames60Hz": 418,
+      "droppedFrames120Hz": 874,
+      "totalFrames": 14,
+      "longTasksOver50ms": 14,
+      "longTasksOver100ms": 13,
+      "maxLongTaskMs": 1204,
+      "inputLatencyMs": {
+        "count": 7,
+        "mean": 656.843,
+        "p50": 654.875,
+        "p95": 1202.113,
+        "p99": 1202.113,
+        "max": 1205.6,
+        "total": 4597.9
+      },
+      "reactCommits": 1208,
+      "reactCommitsPerSec": 139.708,
+      "rerenderedComponentsPerToken": 0.017,
+      "xssTriggered": false,
+      "browserVersion": "chromium-159.0.8154.113",
+      "cpuThrottle": 1,
+      "heapBaselineMb": 7.81,
+      "heapPeakMb": 161.566,
+      "heapRetainedMb": 8.883,
+      "heapRetainedDeltaMb": 1.073
+    },
+    {
+      "scenario": "s2-multi-file-edit",
+      "protocol": "ag-ui",
+      "seed": 1337,
+      "tokensStreamed": 72671,
+      "eventsStreamed": 960,
+      "timedOut": true,
+      "wallMs": 8718.6,
+      "timeToFirstRenderMs": 0.8,
+      "timeToFinalRenderMs": 1271.8,
+      "frameTimeMs": {
+        "count": 14,
+        "mean": 530.929,
+        "p50": 449.875,
+        "p95": 1045.794,
+        "p99": 1045.794,
+        "max": 1050,
+        "total": 7433
+      },
+      "droppedFrames60Hz": 421,
+      "droppedFrames120Hz": 876,
+      "totalFrames": 14,
+      "longTasksOver50ms": 14,
+      "longTasksOver100ms": 13,
+      "maxLongTaskMs": 1234,
+      "inputLatencyMs": {
+        "count": 7,
+        "mean": 668.157,
+        "p50": 715.625,
+        "p95": 1235.5,
+        "p99": 1235.5,
+        "max": 1235.5,
+        "total": 4677.1
+      },
+      "reactCommits": 1210,
+      "reactCommitsPerSec": 138.784,
+      "rerenderedComponentsPerToken": 0.017,
+      "xssTriggered": false,
+      "browserVersion": "chromium-159.0.8154.113",
+      "cpuThrottle": 1,
+      "heapBaselineMb": 8.883,
+      "heapPeakMb": 178.365,
+      "heapRetainedMb": 9.016,
+      "heapRetainedDeltaMb": 0.133
+    },
+    {
+      "scenario": "s3-tool-storm",
+      "protocol": "ai-sdk",
+      "seed": 1337,
+      "tokensStreamed": 0,
+      "eventsStreamed": 0,
+      "timedOut": true,
+      "wallMs": 18000,
+      "timeToFirstRenderMs": 18000,
+      "timeToFinalRenderMs": 18000,
+      "frameTimeMs": {
+        "count": 1,
+        "mean": 18000,
+        "p50": 18000,
+        "p95": 18000,
+        "p99": 18000,
+        "max": 18000,
+        "total": 18000
+      },
+      "droppedFrames60Hz": 1079,
+      "droppedFrames120Hz": 2160,
+      "totalFrames": 1,
+      "longTasksOver50ms": 1,
+      "longTasksOver100ms": 1,
+      "maxLongTaskMs": 18000,
+      "inputLatencyMs": {
+        "count": 1,
+        "mean": 18000,
+        "p50": 18000,
+        "p95": 18000,
+        "p99": 18000,
+        "max": 18000,
+        "total": 18000
+      },
+      "reactCommits": 0,
+      "reactCommitsPerSec": 0,
+      "rerenderedComponentsPerToken": 0,
+      "xssTriggered": false,
+      "browserVersion": "chromium-159.0.8154.113",
+      "cpuThrottle": 1,
+      "heapBaselineMb": 9.016,
+      "heapPeakMb": 45.347,
+      "heapRetainedMb": 9.016,
+      "heapRetainedDeltaMb": 0
+    },
+    {
+      "scenario": "s3-tool-storm",
+      "protocol": "ag-ui",
+      "seed": 1337,
+      "tokensStreamed": 0,
+      "eventsStreamed": 0,
+      "timedOut": true,
+      "wallMs": 18000,
+      "timeToFirstRenderMs": 18000,
+      "timeToFinalRenderMs": 18000,
+      "frameTimeMs": {
+        "count": 1,
+        "mean": 18000,
+        "p50": 18000,
+        "p95": 18000,
+        "p99": 18000,
+        "max": 18000,
+        "total": 18000
+      },
+      "droppedFrames60Hz": 1079,
+      "droppedFrames120Hz": 2160,
+      "totalFrames": 1,
+      "longTasksOver50ms": 1,
+      "longTasksOver100ms": 1,
+      "maxLongTaskMs": 18000,
+      "inputLatencyMs": {
+        "count": 1,
+        "mean": 18000,
+        "p50": 18000,
+        "p95": 18000,
+        "p99": 18000,
+        "max": 18000,
+        "total": 18000
+      },
+      "reactCommits": 0,
+      "reactCommitsPerSec": 0,
+      "rerenderedComponentsPerToken": 0,
+      "xssTriggered": false,
+      "browserVersion": "chromium-159.0.8154.113",
+      "cpuThrottle": 1,
+      "heapBaselineMb": 4.794,
+      "heapPeakMb": 45.129,
+      "heapRetainedMb": 4.794,
+      "heapRetainedDeltaMb": 0
+    },
+    {
+      "scenario": "s4-multi-agent",
+      "protocol": "ai-sdk",
+      "seed": 1337,
+      "tokensStreamed": 79600,
+      "eventsStreamed": 8000,
+      "timedOut": true,
+      "wallMs": 8060.3,
+      "timeToFirstRenderMs": 12.7,
+      "timeToFinalRenderMs": 161.3,
+      "frameTimeMs": {
+        "count": 58,
+        "mean": 136.202,
+        "p50": 133.125,
+        "p95": 183.375,
+        "p99": 466.6,
+        "max": 466.6,
+        "total": 7899.7
+      },
+      "droppedFrames60Hz": 381,
+      "droppedFrames120Hz": 877,
+      "totalFrames": 58,
+      "longTasksOver50ms": 68,
+      "longTasksOver100ms": 25,
+      "maxLongTaskMs": 480,
+      "inputLatencyMs": {
+        "count": 5,
+        "mean": 98.3,
+        "p50": 104.625,
+        "p95": 182.1,
+        "p99": 182.1,
+        "max": 182.1,
+        "total": 491.5
+      },
+      "reactCommits": 8661,
+      "reactCommitsPerSec": 1074.526,
+      "rerenderedComponentsPerToken": 0.109,
+      "xssTriggered": false,
+      "browserVersion": "chromium-159.0.8154.113",
+      "cpuThrottle": 1,
+      "heapBaselineMb": 4.794,
+      "heapPeakMb": 42.716,
+      "heapRetainedMb": 9.021,
+      "heapRetainedDeltaMb": 4.227
+    },
+    {
+      "scenario": "s4-multi-agent",
+      "protocol": "ag-ui",
+      "seed": 1337,
+      "tokensStreamed": 79600,
+      "eventsStreamed": 8000,
+      "timedOut": true,
+      "wallMs": 8048.5,
+      "timeToFirstRenderMs": 9.1,
+      "timeToFinalRenderMs": 154.8,
+      "frameTimeMs": {
+        "count": 59,
+        "mean": 133.61,
+        "p50": 116.625,
+        "p95": 183.375,
+        "p99": 450,
+        "max": 450,
+        "total": 7883
+      },
+      "droppedFrames60Hz": 377,
+      "droppedFrames120Hz": 876,
+      "totalFrames": 59,
+      "longTasksOver50ms": 71,
+      "longTasksOver100ms": 24,
+      "maxLongTaskMs": 466,
+      "inputLatencyMs": {
+        "count": 5,
+        "mean": 101.7,
+        "p50": 111.125,
+        "p95": 138.3,
+        "p99": 138.3,
+        "max": 138.3,
+        "total": 508.5
+      },
+      "reactCommits": 8681,
+      "reactCommitsPerSec": 1078.586,
+      "rerenderedComponentsPerToken": 0.109,
+      "xssTriggered": false,
+      "browserVersion": "chromium-159.0.8154.113",
+      "cpuThrottle": 1,
+      "heapBaselineMb": 9.017,
+      "heapPeakMb": 46.906,
+      "heapRetainedMb": 9.211,
+      "heapRetainedDeltaMb": 0.194
+    },
+    {
+      "scenario": "s5-hostile-input",
+      "protocol": "ai-sdk",
+      "seed": 1337,
+      "tokensStreamed": 380578,
+      "eventsStreamed": 448,
+      "timedOut": true,
+      "wallMs": 10825.8,
+      "timeToFirstRenderMs": 1.6,
+      "timeToFinalRenderMs": 3425.9,
+      "frameTimeMs": {
+        "count": 6,
+        "mean": 1222.183,
+        "p50": 800.125,
+        "p95": 2766.6,
+        "p99": 2766.6,
+        "max": 2766.6,
+        "total": 7333.1
+      },
+      "droppedFrames60Hz": 430,
+      "droppedFrames120Hz": 874,
+      "totalFrames": 6,
+      "longTasksOver50ms": 7,
+      "longTasksOver100ms": 6,
+      "maxLongTaskMs": 3420,
+      "inputLatencyMs": {
+        "count": 3,
+        "mean": 2097.033,
+        "p50": 2077.882,
+        "p95": 3417.352,
+        "p99": 3417.352,
+        "max": 3420.6,
+        "total": 6291.1
+      },
+      "reactCommits": 474,
+      "reactCommitsPerSec": 43.784,
+      "rerenderedComponentsPerToken": 0.001,
+      "xssTriggered": false,
+      "browserVersion": "chromium-159.0.8154.113",
+      "cpuThrottle": 1,
+      "heapBaselineMb": 9.21,
+      "heapPeakMb": 12.425,
+      "heapRetainedMb": 8.737,
+      "heapRetainedDeltaMb": 0
+    },
+    {
+      "scenario": "s5-hostile-input",
+      "protocol": "ag-ui",
+      "seed": 1337,
+      "tokensStreamed": 380578,
+      "eventsStreamed": 448,
+      "timedOut": true,
+      "wallMs": 10811.8,
+      "timeToFirstRenderMs": 1.2,
+      "timeToFinalRenderMs": 3419.3,
+      "frameTimeMs": {
+        "count": 6,
+        "mean": 1222.167,
+        "p50": 800.125,
+        "p95": 2766.5,
+        "p99": 2766.5,
+        "max": 2766.5,
+        "total": 7333
+      },
+      "droppedFrames60Hz": 429,
+      "droppedFrames120Hz": 874,
+      "totalFrames": 6,
+      "longTasksOver50ms": 7,
+      "longTasksOver100ms": 6,
+      "maxLongTaskMs": 3413,
+      "inputLatencyMs": {
+        "count": 3,
+        "mean": 2093.367,
+        "p50": 2077.882,
+        "p95": 3414.3,
+        "p99": 3414.3,
+        "max": 3414.3,
+        "total": 6280.1
+      },
+      "reactCommits": 474,
+      "reactCommitsPerSec": 43.841,
+      "rerenderedComponentsPerToken": 0.001,
+      "xssTriggered": false,
+      "browserVersion": "chromium-159.0.8154.113",
+      "cpuThrottle": 1,
+      "heapBaselineMb": 8.736,
+      "heapPeakMb": 12.031,
+      "heapRetainedMb": 8.793,
+      "heapRetainedDeltaMb": 0.057
+    },
+    {
+      "scenario": "s6-marathon",
+      "protocol": "ai-sdk",
+      "seed": 1337,
+      "tokensStreamed": 76600,
+      "eventsStreamed": 768,
+      "timedOut": true,
+      "wallMs": 8878.5,
+      "timeToFirstRenderMs": 2,
+      "timeToFinalRenderMs": 1386,
+      "frameTimeMs": {
+        "count": 11,
+        "mean": 680.273,
+        "p50": 683.375,
+        "p95": 1283.3,
+        "p99": 1283.3,
+        "max": 1283.3,
+        "total": 7483
+      },
+      "droppedFrames60Hz": 430,
+      "droppedFrames120Hz": 886,
+      "totalFrames": 11,
+      "longTasksOver50ms": 12,
+      "longTasksOver100ms": 11,
+      "maxLongTaskMs": 1382,
+      "inputLatencyMs": {
+        "count": 6,
+        "mean": 665.767,
+        "p50": 564.625,
+        "p95": 1275.6,
+        "p99": 1275.6,
+        "max": 1275.6,
+        "total": 3994.6
+      },
+      "reactCommits": 799,
+      "reactCommitsPerSec": 89.993,
+      "rerenderedComponentsPerToken": 0.01,
+      "xssTriggered": false,
+      "browserVersion": "chromium-159.0.8154.113",
+      "cpuThrottle": 1,
+      "heapBaselineMb": 8.793,
+      "heapPeakMb": 12.384,
+      "heapRetainedMb": 8.698,
+      "heapRetainedDeltaMb": 0
+    },
+    {
+      "scenario": "s6-marathon",
+      "protocol": "ag-ui",
+      "seed": 1337,
+      "tokensStreamed": 76600,
+      "eventsStreamed": 768,
+      "timedOut": true,
+      "wallMs": 8863.1,
+      "timeToFirstRenderMs": 0.8,
+      "timeToFinalRenderMs": 1389.5,
+      "frameTimeMs": {
+        "count": 11,
+        "mean": 678.755,
+        "p50": 700.125,
+        "p95": 1263.433,
+        "p99": 1263.433,
+        "max": 1266.6,
+        "total": 7466.3
+      },
+      "droppedFrames60Hz": 429,
+      "droppedFrames120Hz": 885,
+      "totalFrames": 11,
+      "longTasksOver50ms": 12,
+      "longTasksOver100ms": 11,
+      "maxLongTaskMs": 1386,
+      "inputLatencyMs": {
+        "count": 6,
+        "mean": 660.867,
+        "p50": 554.875,
+        "p95": 1263.3,
+        "p99": 1263.3,
+        "max": 1263.3,
+        "total": 3965.2
+      },
+      "reactCommits": 800,
+      "reactCommitsPerSec": 90.262,
+      "rerenderedComponentsPerToken": 0.01,
+      "xssTriggered": false,
+      "browserVersion": "chromium-159.0.8154.113",
+      "cpuThrottle": 1,
+      "heapBaselineMb": 8.698,
+      "heapPeakMb": 12.187,
+      "heapRetainedMb": 8.747,
+      "heapRetainedDeltaMb": 0.049
+    },
+    {
+      "scenario": "s7-mobile-profile",
+      "protocol": "ai-sdk",
+      "seed": 1337,
+      "tokensStreamed": 9580,
+      "eventsStreamed": 960,
+      "timedOut": true,
+      "wallMs": 8915.5,
+      "timeToFirstRenderMs": 7.9,
+      "timeToFinalRenderMs": 1011.2,
+      "frameTimeMs": {
+        "count": 15,
+        "mean": 525.533,
+        "p50": 583.375,
+        "p95": 916.6,
+        "p99": 916.6,
+        "max": 916.6,
+        "total": 7883
+      },
+      "droppedFrames60Hz": 445,
+      "droppedFrames120Hz": 930,
+      "totalFrames": 15,
+      "longTasksOver50ms": 15,
+      "longTasksOver100ms": 15,
+      "maxLongTaskMs": 1005,
+      "inputLatencyMs": {
+        "count": 7,
+        "mean": 651.414,
+        "p50": 672.125,
+        "p95": 1004.988,
+        "p99": 1004.988,
+        "max": 1006.5,
+        "total": 4559.9
+      },
+      "reactCommits": 996,
+      "reactCommitsPerSec": 111.716,
+      "rerenderedComponentsPerToken": 0.104,
+      "xssTriggered": false,
+      "browserVersion": "chromium-159.0.8154.113",
+      "cpuThrottle": 4,
+      "heapBaselineMb": 8.747,
+      "heapPeakMb": 15.991,
+      "heapRetainedMb": 8.774,
+      "heapRetainedDeltaMb": 0.028
+    },
+    {
+      "scenario": "s7-mobile-profile",
+      "protocol": "ag-ui",
+      "seed": 1337,
+      "tokensStreamed": 10110,
+      "eventsStreamed": 1013,
+      "timedOut": true,
+      "wallMs": 9089.2,
+      "timeToFirstRenderMs": 2.7,
+      "timeToFinalRenderMs": 1099.2,
+      "frameTimeMs": {
+        "count": 16,
+        "mean": 497.894,
+        "p50": 500.125,
+        "p95": 916.625,
+        "p99": 916.625,
+        "max": 916.7,
+        "total": 7966.3
+      },
+      "droppedFrames60Hz": 447,
+      "droppedFrames120Hz": 940,
+      "totalFrames": 16,
+      "longTasksOver50ms": 16,
+      "longTasksOver100ms": 16,
+      "maxLongTaskMs": 1091,
+      "inputLatencyMs": {
+        "count": 8,
+        "mean": 508.788,
+        "p50": 486.625,
+        "p95": 864.375,
+        "p99": 864.375,
+        "max": 864.4,
+        "total": 4070.3
+      },
+      "reactCommits": 1051,
+      "reactCommitsPerSec": 115.632,
+      "rerenderedComponentsPerToken": 0.104,
+      "xssTriggered": false,
+      "browserVersion": "chromium-159.0.8154.113",
+      "cpuThrottle": 4,
+      "heapBaselineMb": 8.774,
+      "heapPeakMb": 16.784,
+      "heapRetainedMb": 8.791,
+      "heapRetainedDeltaMb": 0.018
+    }
+  ]
+}
