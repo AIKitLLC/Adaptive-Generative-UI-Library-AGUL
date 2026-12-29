@@ -1,0 +1,223 @@
+import { describe, expect, it } from 'vite-plus/test';
+import {
+  FrameBatcher,
+  IncrementalMarkdownParser,
+  MAX_LINE_BYTES,
+  MAX_NESTING_DEPTH,
+  parseFull,
+  parseInline,
+  parseIncremental,
+  sanitizeUrl,
+} from './index.js';
+import { AGUL_MARKDOWN_WASM_BASE64 } from './wasm-bytes.js';
+
+function mulberry32(seed: number) {
+  let s = seed >>> 0;
+  return () => {
+    s = (s + 0x6d2b79f5) >>> 0;
+    let t = Math.imul(s ^ (s >>> 15), 1 | s);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+function randomSplit(text: string, seed: number, maxChunk = 7): string[] {
+  const rng = mulberry32(seed);
+  const chunks: string[] = [];
+  let i = 0;
+  while (i < text.length) {
+    const step = 1 + Math.floor(rng() * maxChunk);
+    chunks.push(text.slice(i, i + step));
+    i += step;
+  }
+  return chunks;
+}
+
+const RICH_FIXTURE = [
+  '# Heading 1',
+  '',
+  'A paragraph with **bold**, *italic*, `inline()`, ~~strike~~ and [AGUL](https://github.com/AIKitLLC/Adaptive-Generative-UI-Library-AGUL).',
+  '',
+  '## Table',
+  '',
+  '| Col A | Col B | Col C |',
+  '| :--- | :---: | ---: |',
+  '| 1 | two | 3.0 |',
+  '| 4 | five | 6.0 |',
+  '',
+  '### Code Fence',
+  '',
+  '```typescript',
+  'export function add(a: number, b: number) {',
+  '  return a + b;',
+  '}',
+  '```',
+  '',
+  '~~~python',
+  'def hello():',
+  '    return "world"',
+  '~~~',
+  '',
+  '- item one',
+  '  - nested item',
+  '    - deep item',
+  '',
+  '1. first',
+  '2. second',
+  '',
+  '> quote line 1',
+  '> > nested quote',
+  '',
+  '---',
+  '',
+  '<thinking>Plan step 1\nPlan step 2</thinking>',
+  '',
+  '<artifact id="a1" type="code">const ok = true;</artifact>',
+  '',
+  '<evil-tag onclick="alert(1)">must stay text</evil-tag>',
+].join('\n');
+
+describe('@aikitstudio/agul-markdown', () => {
+  it('ships a zero-import WebAssembly binary compiled from Alien', () => {
+    const bytes = Buffer.from(AGUL_MARKDOWN_WASM_BASE64, 'base64');
+    const mod = new WebAssembly.Module(bytes);
+    expect(WebAssembly.Module.imports(mod)).toEqual([]);
+    const names = WebAssembly.Module.exports(mod).map((e) => e.name);
+    expect(names).toContain('memory');
+    expect(names).toContain('md_state_init');
+    expect(names).toContain('md_scan_chunk');
+  });
+
+  it('produces bit-for-bit identical blocks across Alien WASM and JS Hermes fallback', () => {
+    const wasmBlocks = parseFull(RICH_FIXTURE, { backend: 'wasm' });
+    const jsBlocks = parseFull(RICH_FIXTURE, { backend: 'js' });
+    expect(wasmBlocks).toEqual(jsBlocks);
+    expect(wasmBlocks.some((b) => b.kind === 'heading' && b.level === 1)).toBe(true);
+    expect(wasmBlocks.some((b) => b.kind === 'table' && b.rows.length === 2)).toBe(true);
+    expect(wasmBlocks.some((b) => b.kind === 'code' && b.lang === 'typescript')).toBe(true);
+    expect(wasmBlocks.some((b) => b.kind === 'code' && b.lang === 'python' && b.fenceChar === '~')).toBe(true);
+    expect(wasmBlocks.some((b) => b.kind === 'list' && !b.ordered && b.items.length === 3)).toBe(true);
+    expect(wasmBlocks.some((b) => b.kind === 'list' && b.ordered && b.items.length === 2)).toBe(true);
+    expect(wasmBlocks.some((b) => b.kind === 'blockquote' && b.depth === 2)).toBe(true);
+    expect(wasmBlocks.some((b) => b.kind === 'thematic-break')).toBe(true);
+    expect(wasmBlocks.some((b) => b.kind === 'custom-tag' && b.tag === 'thinking')).toBe(true);
+    expect(wasmBlocks.some((b) => b.kind === 'custom-tag' && b.tag === 'artifact' && b.attrs.id === 'a1')).toBe(true);
+    // Disallowed custom tag MUST stay a plain paragraph (never custom-tag)
+    expect(wasmBlocks.some((b) => b.kind === 'custom-tag' && b.tag === 'evil-tag')).toBe(false);
+    expect(wasmBlocks.some((b) => b.kind === 'paragraph' && b.text.includes('<evil-tag'))).toBe(true);
+  });
+
+  it('satisfies parseIncremental === parseFull under 50 arbitrary random chunk splits (WASM + JS)', () => {
+    const fullWasm = parseFull(RICH_FIXTURE, { backend: 'wasm' });
+    const fullJs = parseFull(RICH_FIXTURE, { backend: 'js' });
+    expect(fullWasm).toEqual(fullJs);
+
+    // 1-char splits (worst case: splits every fence, heading, CRLF, tag)
+    const crlfFixture = RICH_FIXTURE.replace(/\n/g, '\r\n');
+    expect(parseIncremental(randomSplit(crlfFixture, 1, 1), { backend: 'wasm' })).toEqual(
+      parseFull(crlfFixture, { backend: 'wasm' }),
+    );
+
+    for (let seed = 1; seed <= 50; seed += 1) {
+      const chunks = randomSplit(RICH_FIXTURE, seed * 31, (seed % 11) + 1);
+      const incWasm = parseIncremental(chunks, { backend: 'wasm' });
+      const incJs = parseIncremental(chunks, { backend: 'js' });
+      expect(incWasm).toEqual(fullWasm);
+      expect(incJs).toEqual(fullJs);
+    }
+  });
+
+  it('keeps completed blocks strictly immutable once close-block is emitted', () => {
+    const parser = new IncrementalMarkdownParser({ backend: 'wasm' });
+    const ops1 = parser.push('# Title\n\nFirst paragraph.\n\n');
+    expect(ops1.some((op) => op.type === 'close-block')).toBe(true);
+    const snapshot0 = parser.getBlocks()[0];
+    const snapshot1 = parser.getBlocks()[1];
+    expect(snapshot0?.closed).toBe(true);
+    expect(snapshot1?.closed).toBe(true);
+
+    for (let i = 0; i < 200; i += 1) {
+      parser.push(`Line ${i} streaming\n\n`);
+    }
+    parser.end();
+
+    // Object identity preserved: completed blocks are never re-allocated or re-parsed
+    expect(parser.getBlocks()[0]).toBe(snapshot0);
+    expect(parser.getBlocks()[1]).toBe(snapshot1);
+  });
+
+  it('batches multiple token deltas via FrameBatcher before crossing the WASM boundary', () => {
+    const parser = new IncrementalMarkdownParser({ backend: 'wasm' });
+    let callbackCount = 0;
+    const batcher = new FrameBatcher(parser, () => {
+      callbackCount += 1;
+    });
+    for (let i = 0; i < 500; i += 1) {
+      batcher.enqueue(`tok${i} `);
+    }
+    batcher.enqueue('\n\n# Done\n');
+    const ops = batcher.end();
+    expect(ops.length).toBeGreaterThan(0);
+    expect(callbackCount).toBeLessThanOrEqual(2);
+    expect(parser.getBlocks().some((b) => b.kind === 'heading' && b.text === 'Done')).toBe(true);
+  });
+
+  it('sanitizes dangerous URLs and never parses raw HTML in inline nodes', () => {
+    expect(sanitizeUrl('https://example.com/path?a=1')).toBe('https://example.com/path?a=1');
+    expect(sanitizeUrl('mailto:hi@example.com')).toBe('mailto:hi@example.com');
+    expect(sanitizeUrl('/relative/path')).toBe('/relative/path');
+    expect(sanitizeUrl('javascript:alert(1)')).toBeNull();
+    expect(sanitizeUrl('JAVASCRIPT:alert(1)')).toBeNull();
+    expect(sanitizeUrl('data:text/html,<script>alert(1)</script>')).toBeNull();
+    expect(sanitizeUrl('vbscript:msgbox(1)')).toBeNull();
+    expect(sanitizeUrl('//evil.com/phish')).toBeNull();
+
+    const nodes = parseInline('[click](javascript:alert(1)) <script>alert(1)</script> [safe](https://ok.test)');
+    const links = nodes.filter((n) => n.type === 'link');
+    expect(links).toHaveLength(1);
+    expect(links[0]!.href).toBe('https://ok.test');
+    expect(nodes.some((n) => n.type === 'text' && n.value.includes('<script>'))).toBe(true);
+  });
+
+  it('survives Scenario 5 hostile fuzz payloads in bounded time and bounded depth', () => {
+    // 1. 10,000-deep nesting
+    const deepBq = '> '.repeat(10_000) + 'leaf\n\n';
+    const deepList = '  '.repeat(5_000) + '- leaf\n\n';
+    // 2. 5 MB single line
+    const fiveMbLine = 'x'.repeat(5 * 1024 * 1024) + '\n\n';
+    // 3. Unclosed fences + XSS payloads
+    const xssAndUnclosed =
+      '<script>alert(1)</script>\n<img src=x onerror=alert(1)>\n```ts\nconst open = true;\n~~~py\nstill_open = 1';
+
+    const t0 = performance.now();
+    for (const backend of ['wasm', 'js'] as const) {
+      const parser = new IncrementalMarkdownParser({ backend });
+      parser.push(deepBq);
+      parser.push(deepList);
+      // Stream 5 MB line in 4 KB chunks
+      for (let off = 0; off < fiveMbLine.length; off += 4096) {
+        parser.push(fiveMbLine.slice(off, off + 4096));
+      }
+      parser.push(xssAndUnclosed);
+      parser.end();
+
+      const blocks = parser.getBlocks();
+      const bq = blocks.find((b) => b.kind === 'blockquote');
+      expect(bq?.kind === 'blockquote' && bq.depth).toBeLessThanOrEqual(MAX_NESTING_DEPTH);
+
+      // No single paragraph block exceeds MAX_LINE_BYTES due to soft-wrapping
+      for (const b of blocks) {
+        if (b.kind === 'paragraph') {
+          expect(b.text.length).toBeLessThanOrEqual(MAX_LINE_BYTES);
+        }
+      }
+
+      // Unclosed fence safely closed on end()
+      const last = blocks.at(-1);
+      expect(last?.kind).toBe('code');
+      expect(last?.closed).toBe(true);
+    }
+    const elapsedMs = performance.now() - t0;
+    expect(elapsedMs).toBeLessThan(2000);
+  });
+});

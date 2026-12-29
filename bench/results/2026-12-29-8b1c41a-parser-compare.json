@@ -1,0 +1,161 @@
+{
+  "metadata": {
+    "date": "2026-12-29",
+    "isoTimestamp": "2026-12-29T13:10:40.853Z",
+    "commitSha": "8b1c41a",
+    "nodeVersion": "v26.15.1",
+    "machine": {
+      "cpuModel": "Apple M5 Pro",
+      "cpuCores": 18,
+      "totalMemGb": 48,
+      "platform": "darwin 27.3.0 arm64"
+    }
+  },
+  "sizes": [
+    {
+      "name": "streamdown@2.8.4",
+      "minKb": 633.81,
+      "gzipKb": 195.18
+    },
+    {
+      "name": "deltadown@1.1.0",
+      "minKb": 141.42,
+      "gzipKb": 48.68
+    },
+    {
+      "name": "@aikitstudio/agul-markdown (Alien WASM + JS fallback)",
+      "minKb": 30.75,
+      "gzipKb": 12.57
+    }
+  ],
+  "res100k": [
+    {
+      "parser": "streamdown@2.8.4 (parseMarkdownIntoBlocks)",
+      "tokensProcessed": 100010,
+      "timedOut": false,
+      "wallMs": 2062.69,
+      "p50UsPerTok": 20.727,
+      "p95UsPerTok": 39.212,
+      "p99UsPerTok": 42.925,
+      "maxUsPerTok": 229.719,
+      "lateToEarlyRatio": 29.29,
+      "isODelta": false
+    },
+    {
+      "parser": "deltadown@1.1.0 (marked@18.4.4, incremental=true)",
+      "tokensProcessed": 100010,
+      "timedOut": false,
+      "wallMs": 62.96,
+      "p50UsPerTok": 0.491,
+      "p95UsPerTok": 0.809,
+      "p99UsPerTok": 1.825,
+      "maxUsPerTok": 42.472,
+      "lateToEarlyRatio": 1.63,
+      "isODelta": true
+    },
+    {
+      "parser": "@aikitstudio/agul-markdown (Alien WASM, frame-batched)",
+      "tokensProcessed": 100010,
+      "timedOut": false,
+      "wallMs": 8.75,
+      "p50UsPerTok": 0.059,
+      "p95UsPerTok": 0.153,
+      "p99UsPerTok": 0.28,
+      "maxUsPerTok": 10.594,
+      "lateToEarlyRatio": 0.63,
+      "isODelta": true
+    },
+    {
+      "parser": "@aikitstudio/agul-markdown (JS Hermes fallback, frame-batched)",
+      "tokensProcessed": 100010,
+      "timedOut": false,
+      "wallMs": 7.1,
+      "p50UsPerTok": 0.056,
+      "p95UsPerTok": 0.103,
+      "p99UsPerTok": 0.21,
+      "maxUsPerTok": 6.745,
+      "lateToEarlyRatio": 0.86,
+      "isODelta": true
+    }
+  ],
+  "res1M": [
+    {
+      "parser": "streamdown@2.8.4 (parseMarkdownIntoBlocks)",
+      "tokensProcessed": 270336,
+      "timedOut": true,
+      "wallMs": 15207.15,
+      "p50UsPerTok": 56.187,
+      "p95UsPerTok": 107,
+      "p99UsPerTok": 115.398,
+      "maxUsPerTok": 133.113,
+      "lateToEarlyRatio": 1,
+      "isODelta": false
+    },
+    {
+      "parser": "deltadown@1.1.0 (marked@18.4.4, incremental=true)",
+      "tokensProcessed": 1000032,
+      "timedOut": false,
+      "wallMs": 3104.02,
+      "p50UsPerTok": 2.588,
+      "p95UsPerTok": 5.12,
+      "p99UsPerTok": 27.407,
+      "maxUsPerTok": 183.02,
+      "lateToEarlyRatio": 7.06,
+      "isODelta": false
+    },
+    {
+      "parser": "@aikitstudio/agul-markdown (Alien WASM, frame-batched)",
+      "tokensProcessed": 1000032,
+      "timedOut": false,
+      "wallMs": 68.07,
+      "p50UsPerTok": 0.053,
+      "p95UsPerTok": 0.09,
+      "p99UsPerTok": 0.112,
+      "maxUsPerTok": 32.009,
+      "lateToEarlyRatio": 0.62,
+      "isODelta": true
+    },
+    {
+      "parser": "@aikitstudio/agul-markdown (JS Hermes fallback, frame-batched)",
+      "tokensProcessed": 1000032,
+      "timedOut": false,
+      "wallMs": 62.37,
+      "p50UsPerTok": 0.051,
+      "p95UsPerTok": 0.064,
+      "p99UsPerTok": 0.15,
+      "maxUsPerTok": 22.782,
+      "lateToEarlyRatio": 0.9,
+      "isODelta": true
+    }
+  ],
+  "resHostile": [
+    {
+      "parser": "streamdown@2.8.4 (parseMarkdownIntoBlocks)",
+      "wallMs": 151.26,
+      "timedOut": false,
+      "crashed": true,
+      "errMsg": "Maximum call stack size exceeded"
+    },
+    {
+      "parser": "deltadown@1.1.0 (marked@18.4.4, incremental=true)",
+      "wallMs": 226.19,
+      "timedOut": false,
+      "crashed": true,
+      "errMsg": "Maximum call stack size exceeded"
+    },
+    {
+      "parser": "@aikitstudio/agul-markdown (Alien WASM, frame-batched)",
+      "wallMs": 16.46,
+      "timedOut": false,
+      "crashed": false,
+      "errMsg": ""
+    },
+    {
+      "parser": "@aikitstudio/agul-markdown (JS Hermes fallback, frame-batched)",
+      "wallMs": 18.52,
+      "timedOut": false,
+      "crashed": false,
+      "errMsg": ""
+    }
+  ]
+}
