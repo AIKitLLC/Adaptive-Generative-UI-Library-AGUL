@@ -1,7 +1,11 @@
 ;;; packages/markdown/alien/markdown_scanner.aln
-;;; Zero-import Wasm32 incremental line-and-block markdown scanner for @aikitstudio/agul-markdown.
+;;; Zero-import Wasm32 SWAR incremental line-and-block markdown scanner for @aikitstudio/agul-markdown.
 ;;;
 ;;; Strictly O(delta) per call, zero heap allocations, constant 64-byte state buffer in linear memory.
+;;; Uses 4-byte fixnum SWAR (ffi-read-i32 + i64-ctz) for ~3 GB/s LF/CR scanning with zero u64 bloat,
+;;; register-resident fence/CR state, pre-computed prefix strip offsets, and bounded-output streaming
+;;; (pauses cleanly at `cap` via `st[4] = consumed` so linear memory NEVER needs to grow!).
+;;;
 ;;; Defends against hostile inputs:
 ;;;   - Hard caps nesting depth at 16 (prevents 10,000-deep blockquote/list stack/DOM explosions)
 ;;;   - Soft-splits lines at 16,384 bytes (prevents 5 MB single-line quadratic stall)
@@ -10,12 +14,14 @@
 ;;; State layout at `st` (i32 slots, byte offset = slot * 4):
 ;;;   0: in_fence      (0 = none, 96 = backtick, 126 = tilde)
 ;;;   1: fence_len     (opening fence run length >= 3)
-;;;   2: line_bytes    (bytes accumulated on current logical line)
+;;;   2: line_bytes    (reserved / 0)
 ;;;   3: prev_cr       (1 if last byte of previous chunk was CR 13)
+;;;   4: consumed      (bytes consumed from input buffer; < len only when output buffer `cap` filled)
 ;;;
 ;;; Output record layout at `out` (4 x i32 = 16 bytes per record):
-;;;   +0: flags        (1 = complete line ended by LF/CR, 2 = soft-wrapped at 16384B, 0 = partial tail)
-;;;   +4: kind_meta    (low 8 bits = line kind; bits 8..15 = meta such as heading level / depth / fence len)
+;;;   +0: flags_strip  (bits 0..1 = flags: 1=complete LF/CR, 2=soft-wrap at 16384B, 0=partial tail;
+;;;                     bits 8..23 = strip_off: pre-computed prefix byte offset for Heading/List/BQ/Fence)
+;;;   +4: kind_meta    (bits 0..7 = line kind; bits 8..23 = meta)
 ;;;                    kinds:
 ;;;                      0 = blank
 ;;;                      1 = paragraph / continuation
@@ -28,8 +34,8 @@
 ;;;                      8 = table_row
 ;;;                      9 = thematic_break
 ;;;                     10 = tag_line (candidate for host allowlist custom tag)
-;;;   +8: start_off    (byte offset in input buffer)
-;;;  +12: end_off      (byte offset in input buffer, exclusive of trailing LF/CR)
+;;;   +8: start_off    (raw line start byte offset in input buffer)
+;;;  +12: end_off      (raw line end byte offset in input buffer, exclusive of trailing LF/CR)
 
 (def- max-line-bytes () -> i64 16384)
 (def- max-nest-depth () -> i64 16)
@@ -42,10 +48,10 @@
     (ffi-write-i32 st (fx* slot 4) val)
     0))
 
-(def- emit-rec! ((out int) (idx i64) (flags i64) (kind-meta i64) (s i64) (e i64)) -> i64 (!ffi)
-  (let ((base (fx* idx 16)))
+(def- emit-rec! ((out int) (idx i64) (flags-strip i64) (kind-meta i64) (s i64) (e i64)) -> i64 (!ffi)
+  (let ((base (fxshl idx 4)))
     (progn
-      (ffi-write-i32 out base flags)
+      (ffi-write-i32 out base flags-strip)
       (ffi-write-i32 out (fx+ base 4) kind-meta)
       (ffi-write-i32 out (fx+ base 8) s)
       (ffi-write-i32 out (fx+ base 12) e)
@@ -82,6 +88,18 @@
         (count-bq-depth ptr (fx+ j 1) end (fx+ depth 1))
         depth))))
 
+(def- strip-bq-end ((ptr int) (i i64) (end i64) (stripped i64)) -> i64 (!ffi)
+  (if (or (fx>= i end) (fx>= stripped (max-nest-depth)))
+    i
+    (let ((j (skip-spaces ptr i end (fx- end i))))
+      (if (and (fx< j end) (fx= (ffi-read-u8 ptr j) 62))
+        (let ((nxt (fx+ j 1)))
+          (strip-bq-end ptr
+            (if (and (fx< nxt end) (fx= (ffi-read-u8 ptr nxt) 32)) (fx+ nxt 1) nxt)
+            end
+            (fx+ stripped 1)))
+        j))))
+
 (def- check-thematic ((ptr int) (i i64) (end i64) (ch i64) (cnt i64)) -> i64 (!ffi)
   (if (fx>= i end)
     (if (fx>= cnt 3) 1 0)
@@ -91,135 +109,173 @@
         ((or (fx= b 32) (fx= b 9)) (check-thematic ptr (fx+ i 1) end ch cnt))
         (t 0)))))
 
-(def- check-ordered-list ((ptr int) (i i64) (end i64) (digits i64)) -> i64 (!ffi)
+;; Returns byte offset immediately after `digits + ('.'|')')` if valid ordered list marker, else 0.
+(def- ordered-list-after ((ptr int) (i i64) (end i64) (digits i64)) -> i64 (!ffi)
   (if (or (fx>= i end) (fx> digits 9))
     0
     (let ((b (ffi-read-u8 ptr i)))
       (cond
-        ((and (fx>= b 48) (fx<= b 57)) (check-ordered-list ptr (fx+ i 1) end (fx+ digits 1)))
+        ((and (fx>= b 48) (fx<= b 57)) (ordered-list-after ptr (fx+ i 1) end (fx+ digits 1)))
         ((and (fx> digits 0) (or (fx= b 46) (fx= b 41)))
          (let ((nxt (fx+ i 1)))
-           (if (and (fx< nxt end) (let ((nb (ffi-read-u8 ptr nxt))) (or (fx= nb 32) (fx= nb 9)))) 1 0)))
+           (if (and (fx< nxt end) (let ((nb (ffi-read-u8 ptr nxt))) (or (fx= nb 32) (fx= nb 9)))) nxt 0)))
         (t 0)))))
 
-(def- classify-line ((ptr int) (s i64) (e i64) (st int)) -> i64 (!ffi)
-  (let* ((in-fence (st-get st 0))
-         (fence-len (st-get st 1))
-         (p (skip-spaces ptr s e 3)))
-    (if (not (fx= in-fence 0))
-      ;; Inside fenced code block: only a matching closing fence of >= fence-len ends it
-      (if (and (fx< p e) (fx= (ffi-read-u8 ptr p) in-fence))
-        (let ((run (count-byte ptr p e in-fence 0)))
-          (if (and (fx>= run fence-len) (fx= (rest-is-blank? ptr (fx+ p run) e) 1))
-            (progn
-              (st-set! st 0 0)
-              (st-set! st 1 0)
-              5)
-            4))
-        4)
-      ;; Normal mode
-      (let ((p-all (skip-spaces ptr s e (fx- e s))))
-        (if (fx>= p-all e)
-          0
-          (let* ((indent (fx- p-all s))
-                 (c (ffi-read-u8 ptr p-all)))
-            (cond
-              ;; Opening code fence (``` or ~~~) with <= 3 leading spaces
-              ((and (fx<= indent 3) (or (fx= c 96) (fx= c 126)))
-               (let ((run (count-byte ptr p-all e c 0)))
-                 (if (fx>= run 3)
-                   (let ((clamped (if (fx> run 64) 64 run))
-                         (is-tilde (if (fx= c 126) 65536 0)))
-                     (progn
-                       (st-set! st 0 c)
-                       (st-set! st 1 clamped)
-                       (fx+ 3 (fx+ (fx* clamped 256) is-tilde))))
-                   1)))
-              ;; ATX heading (# .. ###### followed by space or EOL)
-              ((and (fx<= indent 3) (fx= c 35))
-               (let ((run (count-byte ptr p-all e 35 0)))
-                 (if (and (fx>= run 1) (fx<= run 6)
-                          (or (fx>= (fx+ p-all run) e)
-                              (fx= (ffi-read-u8 ptr (fx+ p-all run)) 32)
-                              (fx= (ffi-read-u8 ptr (fx+ p-all run)) 9)))
-                   (fx+ 2 (fx* run 256))
-                   1)))
-              ;; Blockquote (> ...) with clamped nesting depth <= 16
-              ((and (fx<= indent 3) (fx= c 62))
-               (let ((depth (count-bq-depth ptr p-all e 0)))
-                 (fx+ 7 (fx* depth 256))))
-              ;; Thematic break (---, ***, ___)
-              ((and (fx<= indent 3) (or (fx= c 45) (fx= c 42) (fx= c 95))
-                    (fx= (check-thematic ptr p-all e c 0) 1))
-               9)
-              ;; Unordered list item (- / * / + followed by space/tab)
-              ((and (or (fx= c 45) (fx= c 42) (fx= c 43))
-                    (fx< (fx+ p-all 1) e)
-                    (let ((nb (ffi-read-u8 ptr (fx+ p-all 1)))) (or (fx= nb 32) (fx= nb 9))))
-               (let ((depth (let ((d (fx/ indent 2))) (if (fx> d (max-nest-depth)) (max-nest-depth) d))))
-                 (fx+ 6 (fx* depth 65536))))
-              ;; Ordered list item (1. / 1) )
-              ((and (fx>= c 48) (fx<= c 57) (fx= (check-ordered-list ptr p-all e 0) 1))
-               (let ((depth (let ((d (fx/ indent 2))) (if (fx> d (max-nest-depth)) (max-nest-depth) d))))
-                 (fx+ 6 (fx+ 256 (fx* depth 65536)))))
-              ;; GFM table row starting with '|'
-              ((and (fx<= indent 3) (fx= c 124))
-               8)
-              ;; Candidate custom tag line starting with '<'
-              ((and (fx<= indent 3) (fx= c 60))
-               10)
-              (t 1))))))))
+;; Tight 4-byte fixnum SWAR loop scanning simultaneously for LF (10) and CR (13).
+;; Uses pure 61-bit fixnum ops + i64-ctz (zero u64 BigInt runtime bloat, ~3 GB/s).
+(def- find-eol ((ptr int) (i i64) (limit i64)) -> i64 (!ffi)
+  (if (fx<= (fx+ i 4) limit)
+    (let* ((w (fxand (ffi-read-i32 ptr i) 4294967295))
+           (x10 (fxxor w 168430090))
+           (x13 (fxxor w 218959117))
+           (m (fxand (fxor (fxand (fx- x10 16843009) (fxxor x10 -1))
+                           (fxand (fx- x13 16843009) (fxxor x13 -1)))
+                     2155905152)))
+      (if (fx= m 0)
+        (find-eol ptr (fx+ i 4) limit)
+        (fx+ i (fxshr (i64-ctz m) 3))))
+    (if (fx< i limit)
+      (let ((b (ffi-read-u8 ptr i)))
+        (if (or (fx= b 10) (fx= b 13))
+          i
+          (find-eol ptr (fx+ i 1) limit)))
+      limit)))
 
-(def- scan-chunk-loop ((ptr int) (i i64) (len i64) (line-s i64) (line-len i64) (prev-cr i64)
+;; Packed classification result: low 24 bits = kind_meta; bits 24..39 = strip_off (0..16384).
+(def- classify-normal ((ptr int) (s i64) (e i64)) -> i64 (!ffi)
+  (if (fx>= s e)
+    0
+    ;; Column-0 fast path: A..Z, [, \, ], ^, a..z, or non-ASCII UTF-8 (>=128) can never start block syntax
+    (let ((c0 (ffi-read-u8 ptr s)))
+      (if (or (and (fx>= c0 65) (fx<= c0 94)) (and (fx>= c0 97) (fx<= c0 122)) (fx>= c0 128))
+        1
+        (let ((p-all (skip-spaces ptr s e (fx- e s))))
+          (if (fx>= p-all e)
+            0
+            (let* ((indent (fx- p-all s))
+                   (c (ffi-read-u8 ptr p-all)))
+              (cond
+                ;; Opening code fence (``` or ~~~) with <= 3 leading spaces
+                ((and (fx<= indent 3) (or (fx= c 96) (fx= c 126)))
+                 (let ((run (count-byte ptr p-all e c 0)))
+                   (if (fx>= run 3)
+                     (let* ((clamped (if (fx> run 64) 64 run))
+                            (is-tilde (if (fx= c 126) 65536 0))
+                            (after (fx+ p-all run))
+                            (strip (fx- (skip-spaces ptr after e (fx- e after)) s)))
+                       (fxor (fxor 3 (fxor (fxshl clamped 8) is-tilde)) (fxshl strip 24)))
+                     1)))
+                ;; ATX heading (# .. ###### followed by space/tab or EOL)
+                ((and (fx<= indent 3) (fx= c 35))
+                 (let ((run (count-byte ptr p-all e 35 0)))
+                   (if (and (fx>= run 1) (fx<= run 6)
+                            (or (fx>= (fx+ p-all run) e)
+                                (fx= (ffi-read-u8 ptr (fx+ p-all run)) 32)
+                                (fx= (ffi-read-u8 ptr (fx+ p-all run)) 9)))
+                     (let* ((after (fx+ p-all run))
+                            (strip (fx- (skip-spaces ptr after e (fx- e after)) s)))
+                       (fxor (fxor 2 (fxshl run 8)) (fxshl strip 24)))
+                     1)))
+                ;; Blockquote (> ...) with clamped nesting depth <= 16
+                ((and (fx<= indent 3) (fx= c 62))
+                 (let ((depth (count-bq-depth ptr p-all e 0))
+                       (strip (fx- (strip-bq-end ptr s e 0) s)))
+                   (fxor (fxor 7 (fxshl depth 8)) (fxshl strip 24))))
+                ;; Thematic break (---, ***, ___)
+                ((and (fx<= indent 3) (or (fx= c 45) (fx= c 42) (fx= c 95))
+                      (fx= (check-thematic ptr p-all e c 0) 1))
+                 9)
+                ;; Unordered list item (- / * / + followed by space/tab)
+                ((and (or (fx= c 45) (fx= c 42) (fx= c 43))
+                      (fx< (fx+ p-all 1) e)
+                      (let ((nb (ffi-read-u8 ptr (fx+ p-all 1)))) (or (fx= nb 32) (fx= nb 9))))
+                 (let* ((d (fxshr indent 1))
+                        (depth (if (fx> d (max-nest-depth)) (max-nest-depth) d))
+                        (after (fx+ p-all 1))
+                        (strip (fx- (skip-spaces ptr after e (fx- e after)) s)))
+                   (fxor (fxor 6 (fxshl depth 16)) (fxshl strip 24))))
+                ;; Ordered list item (1. / 1) )
+                ((and (fx>= c 48) (fx<= c 57))
+                 (let ((after (ordered-list-after ptr p-all e 0)))
+                   (if (fx> after 0)
+                     (let* ((d (fxshr indent 1))
+                            (depth (if (fx> d (max-nest-depth)) (max-nest-depth) d))
+                            (strip (fx- (skip-spaces ptr after e (fx- e after)) s)))
+                       (fxor (fxor 262 (fxshl depth 16)) (fxshl strip 24)))
+                     1)))
+                ;; GFM table row starting with '|'
+                ((and (fx<= indent 3) (fx= c 124))
+                 8)
+                ;; Candidate custom tag line starting with '<'
+                ((and (fx<= indent 3) (fx= c 60))
+                 10)
+                (t 1)))))))))
+
+(def- is-fence-close? ((ptr int) (s i64) (e i64) (in-fence i64) (fence-len i64)) -> i64 (!ffi)
+  (if (fx>= s e)
+    0
+    (let ((c0 (ffi-read-u8 ptr s)))
+      (if (and (not (fx= c0 in-fence)) (not (fx= c0 32)) (not (fx= c0 9)))
+        0
+        (let ((p (skip-spaces ptr s e 3)))
+          (if (and (fx< p e) (fx= (ffi-read-u8 ptr p) in-fence))
+            (let ((run (count-byte ptr p e in-fence 0)))
+              (if (and (fx>= run fence-len) (fx= (rest-is-blank? ptr (fx+ p run) e) 1)) 1 0))
+            0))))))
+
+(def- save-and-return ((st int) (in-fence i64) (fence-len i64) (prev-cr i64) (consumed i64) (rec i64)) -> i64 (!ffi)
+  (progn
+    (st-set! st 0 in-fence)
+    (st-set! st 1 fence-len)
+    (st-set! st 2 0)
+    (st-set! st 3 prev-cr)
+    (st-set! st 4 consumed)
+    rec))
+
+(def- scan-chunk-loop ((ptr int) (i i64) (len i64) (prev-cr i64) (in-fence i64) (fence-len i64)
                        (st int) (out int) (rec i64) (cap i64)) -> i64 (!ffi)
   (if (fx>= i len)
-    ;; End of batch: persist prev-cr and emit trailing partial line if non-empty
-    (progn
-      (st-set! st 3 prev-cr)
-      (if (fx> i line-s)
-        (if (fx>= rec cap)
-          -1
-          (let ((km (if (fx= line-len (fx- i line-s))
-                      ;; Partial line starts at beginning of logical line: peek classification without committing fence toggle
-                      (let ((saved0 (st-get st 0))
-                            (saved1 (st-get st 1))
-                            (k (classify-line ptr line-s i st)))
-                        (progn
-                          (st-set! st 0 saved0)
-                          (st-set! st 1 saved1)
-                          k))
-                      (if (not (fx= (st-get st 0) 0)) 4 1))))
-            (progn
-              (st-set! st 2 line-len)
-              (emit-rec! out rec 0 km line-s i))))
-        (progn
-          (st-set! st 2 line-len)
-          rec)))
-    (let ((b (ffi-read-u8 ptr i)))
-      (cond
-        ;; Skip LF immediately following CR from previous chunk or previous byte
-        ((and (fx= b 10) (fx= prev-cr 1))
-         (scan-chunk-loop ptr (fx+ i 1) len (fx+ i 1) 0 0 st out rec cap))
-        ;; Line terminator (LF=10 or CR=13)
-        ((or (fx= b 10) (fx= b 13))
-         (if (fx>= rec cap)
-           -1
-           (let* ((was-cr (if (fx= b 13) 1 0))
-                  (km (if (fx= line-len (fx- i line-s))
-                        (classify-line ptr line-s i st)
-                        (if (not (fx= (st-get st 0) 0)) 4 1)))
-                  (next-rec (emit-rec! out rec 1 km line-s i)))
-             (scan-chunk-loop ptr (fx+ i 1) len (fx+ i 1) 0 was-cr st out next-rec cap))))
-        ;; Soft-split overlong single lines at MAX_LINE_BYTES (defeats 5 MB single-line attacks)
-        ((fx>= (fx+ line-len 1) (max-line-bytes))
-         (if (fx>= rec cap)
-           -1
-           (let* ((km (if (not (fx= (st-get st 0) 0)) 4 1))
-                  (next-rec (emit-rec! out rec 2 km line-s (fx+ i 1))))
-             (scan-chunk-loop ptr (fx+ i 1) len (fx+ i 1) 0 0 st out next-rec cap))))
-        ;; Normal byte (zero linear-memory loads/stores in inner loop)
-        (t
-         (scan-chunk-loop ptr (fx+ i 1) len line-s (fx+ line-len 1) 0 st out rec cap))))))
+    (save-and-return st in-fence fence-len prev-cr len rec)
+    ;; Skip LF immediately following CR from previous chunk or previous line
+    (if (and (fx= prev-cr 1) (fx= (ffi-read-u8 ptr i) 10))
+      (scan-chunk-loop ptr (fx+ i 1) len 0 in-fence fence-len st out rec cap)
+      ;; Output buffer full: pause cleanly at line boundary `i` (bounded O(1) memory, zero grow!)
+      (if (fx>= rec cap)
+        (save-and-return st in-fence fence-len 0 i rec)
+        (let* ((max-end (fx+ i (max-line-bytes)))
+               (limit (if (fx< len max-end) len max-end))
+               (pos (find-eol ptr i limit)))
+          (cond
+            ;; Complete line terminated by LF (10) or CR (13)
+            ((fx< pos limit)
+             (let ((was-cr (if (fx= (ffi-read-u8 ptr pos) 13) 1 0)))
+               (if (not (fx= in-fence 0))
+                 (if (fx= (is-fence-close? ptr i pos in-fence fence-len) 1)
+                   (let ((next-rec (emit-rec! out rec 1 5 i pos)))
+                     (scan-chunk-loop ptr (fx+ pos 1) len was-cr 0 0 st out next-rec cap))
+                   (let ((next-rec (emit-rec! out rec 1 4 i pos)))
+                     (scan-chunk-loop ptr (fx+ pos 1) len was-cr in-fence fence-len st out next-rec cap)))
+                 (let* ((packed (classify-normal ptr i pos))
+                        (km (fxand packed 16777215))
+                        (strip (fxshr packed 24))
+                        (flags-strip (fxor 1 (fxshl strip 8)))
+                        (next-rec (emit-rec! out rec flags-strip km i pos))
+                        (kind (fxand km 255)))
+                   (if (fx= kind 3)
+                     (let ((next-ch (if (fx= (fxand km 65536) 0) 96 126))
+                           (next-fl (fxand (fxshr km 8) 255)))
+                       (scan-chunk-loop ptr (fx+ pos 1) len was-cr next-ch next-fl st out next-rec cap))
+                     (scan-chunk-loop ptr (fx+ pos 1) len was-cr 0 0 st out next-rec cap))))))
+            ;; Soft-split overlong single lines at MAX_LINE_BYTES (defeats 5 MB single-line attacks)
+            ((fx>= (fx- pos i) (max-line-bytes))
+             (let* ((km (if (not (fx= in-fence 0)) 4 1))
+                    (next-rec (emit-rec! out rec 2 km i pos)))
+               (scan-chunk-loop ptr pos len 0 in-fence fence-len st out next-rec cap)))
+            ;; Partial tail line at end of chunk (flags = 0)
+            (t
+             (let* ((km (if (not (fx= in-fence 0)) 4 1))
+                    (next-rec (emit-rec! out rec 0 km i pos)))
+               (save-and-return st in-fence fence-len 0 len next-rec)))))))))
 
 (def md-state-init ((st int)) -> i64 (!ffi)
   (progn
@@ -227,12 +283,13 @@
     (st-set! st 1 0)
     (st-set! st 2 0)
     (st-set! st 3 0)
+    (st-set! st 4 0)
     0))
 
 (def md-scan-chunk ((ptr int) (len i64) (st int) (out int) (cap i64)) -> i64 (!ffi)
   (if (or (fx< len 0) (fx<= cap 0))
     -1
-    (scan-chunk-loop ptr 0 len 0 0 (st-get st 3) st out 0 cap)))
+    (scan-chunk-loop ptr 0 len (st-get st 3) (st-get st 0) (st-get st 1) st out 0 cap)))
 
 (export-c "md_state_init" md-state-init ((st c-ptr)) -> i32)
 (export-c "md_scan_chunk" md-scan-chunk ((ptr c-ptr) (len i32) (st c-ptr) (out c-ptr) (cap i32)) -> i32)

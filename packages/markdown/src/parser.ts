@@ -4,6 +4,7 @@ import { tryCreateWasmScanner } from './scanner-wasm.js';
 import {
   DEFAULT_ALLOWED_CUSTOM_TAGS,
   LineKind,
+  MAX_LINE_BYTES,
   MAX_NESTING_DEPTH,
   type BlockOp,
   type BlockquoteBlock,
@@ -24,6 +25,14 @@ import {
 const encoder = new TextEncoder();
 const decoder = new TextDecoder('utf-8', { fatal: false });
 
+/**
+ * Max UTF-16 code units sliced per bounded window:
+ * `pendingLine` is strictly < MAX_LINE_BYTES (16,384 bytes) + 16,384 UTF-16 chars (<= 49,152 UTF-8 bytes)
+ * = <= 65,535 UTF-8 bytes < 65,536 B fixed WASM input window (NEVER triggers WASM memory.grow).
+ */
+const WINDOW_SLICE_CHARS = MAX_LINE_BYTES;
+const SINGLE_SHOT_MAX_CHARS = 21_845; // floor(65536 / 3)
+
 const FORBIDDEN_ATTR_KEYS = new Set([
   '__proto__',
   'constructor',
@@ -38,12 +47,26 @@ const MAX_CUSTOM_ATTRS = 16;
 const MAX_ATTR_VALUE_LEN = 512;
 
 function parseTableCells(line: string): string[] {
-  let s = line.trim();
-  if (s.startsWith('|')) s = s.slice(1);
-  if (s.endsWith('|')) s = s.slice(0, -1);
-  const raw = s.split('|');
-  for (let i = 0; i < raw.length; i += 1) raw[i] = raw[i]!.trim();
-  return raw;
+  let start = 0;
+  let end = line.length;
+  while (start < end && line.charCodeAt(start) <= 32) start += 1;
+  while (end > start && line.charCodeAt(end - 1) <= 32) end -= 1;
+  if (start < end && line.charCodeAt(start) === 124) start += 1;
+  if (end > start && line.charCodeAt(end - 1) === 124) end -= 1;
+  const cells: string[] = [];
+  let pos = start;
+  while (pos <= end) {
+    let pipe = line.indexOf('|', pos);
+    if (pipe === -1 || pipe > end) pipe = end;
+    let cs = pos;
+    let ce = pipe;
+    while (cs < ce && line.charCodeAt(cs) <= 32) cs += 1;
+    while (ce > cs && line.charCodeAt(ce - 1) <= 32) ce -= 1;
+    cells.push(cs >= ce ? '' : line.slice(cs, ce));
+    if (pipe === end) break;
+    pos = pipe + 1;
+  }
+  return cells;
 }
 
 function parseTableSeparator(line: string): TableAlign[] | null {
@@ -109,41 +132,15 @@ function parseCustomTagOpen(
   return { tag, attrs, inlineBody: rest, selfClosed: false };
 }
 
-function stripHeadingPrefix(line: string): string {
-  const trimmed = line.trimStart();
-  let i = 0;
-  while (i < trimmed.length && trimmed.charCodeAt(i) === 35) i += 1;
-  while (i < trimmed.length && (trimmed.charCodeAt(i) === 32 || trimmed.charCodeAt(i) === 9)) i += 1;
-  return trimmed.slice(i);
-}
-
-function stripListPrefix(line: string): string {
-  const trimmed = line.trimStart();
-  let i = 0;
-  const n = trimmed.length;
-  while (i < n) {
-    const c = trimmed.charCodeAt(i);
-    if (c === 32 || c === 9) break;
-    i += 1;
+function extractFenceLang(afterFence: string): string {
+  const n = afterFence.length;
+  let end = 0;
+  while (end < n) {
+    const c = afterFence.charCodeAt(end);
+    if (c === 32 || c === 9 || c === 13 || c === 10) break;
+    end += 1;
   }
-  while (i < n && (trimmed.charCodeAt(i) === 32 || trimmed.charCodeAt(i) === 9)) i += 1;
-  return trimmed.slice(i);
-}
-
-function stripBqPrefix(line: string): string {
-  let i = 0;
-  let stripped = 0;
-  while (i < line.length && stripped < MAX_NESTING_DEPTH) {
-    while (i < line.length && (line.charCodeAt(i) === 32 || line.charCodeAt(i) === 9)) i += 1;
-    if (i < line.length && line.charCodeAt(i) === 62) {
-      i += 1;
-      stripped += 1;
-      if (i < line.length && line.charCodeAt(i) === 32) i += 1;
-    } else {
-      break;
-    }
-  }
-  return line.slice(i);
+  return end === n ? afterFence : afterFence.slice(0, end);
 }
 
 type Mutable<T> = { -readonly [K in keyof T]: T[K] };
@@ -154,11 +151,10 @@ type Mutable<T> = { -readonly [K in keyof T]: T[K] };
  *  - `replace-last-block`
  *  - `close-block`
  *
- * Completed blocks are never re-parsed or mutated. Within a single `push()` batch, updates to the
- * currently-open tail block coalesce into one copy & op (eliminating O(R^2)/O(L^2) copies on large
- * tables and lists while keeping every snapshot returned between `push()` calls strictly immutable).
- * Uses the zero-import Alien WASM scanner when WebAssembly is available, falling back
- * transparently to the bit-for-bit identical JS scanner on Hermes or restricted runtimes.
+ * Completed blocks are never re-parsed or mutated. Uses a zero-import SWAR Alien WASM scanner
+ * with a strict O(1) bounded 192 KiB linear memory cap (zero `memory.grow` even on 5 MB+ inputs)
+ * and direct `Int32Array` zero-copy reads, falling back transparently to the bit-for-bit
+ * identical JS scanner on Hermes or restricted runtimes.
  */
 export class IncrementalMarkdownParser {
   readonly backend: ParserBackend;
@@ -177,6 +173,57 @@ export class IncrementalMarkdownParser {
   private openCustomTag: string | null = null;
   /** Index of a block freshly allocated during the current `push()`/`end()` batch (safe to extend in place). */
   private batchMutableIdx = -1;
+  /** Active `ops` buffer and preview flag for zero-closure `consumeRecords` callback. */
+  private activeOps: BlockOp[] = [];
+  private activePreview = false;
+
+  private readonly consumeRecords = (
+    records: Int32Array,
+    baseI32: number,
+    count: number,
+    text: string,
+    bytes: Uint8Array,
+    ascii: boolean,
+    byteBase: number,
+  ): void => {
+    const ops = this.activeOps;
+    const emitPreview = this.activePreview;
+    let p = baseI32;
+    for (let i = 0; i < count; i += 1) {
+      const flagsStrip = records[p]!;
+      const flags = flagsStrip & 3;
+      const km = records[p + 1]!;
+      const start = byteBase + records[p + 2]!;
+      const end = byteBase + records[p + 3]!;
+      p += 4;
+
+      if (flags === 0) {
+        const tailText = ascii ? text.slice(start, end) : decoder.decode(bytes.subarray(start, end));
+        this.pendingLine = tailText;
+        if (emitPreview && tailText.length > 0) {
+          const preview: ParagraphBlock = { id: this.nextId, kind: 'paragraph', text: tailText, closed: false };
+          this.blocks.push(preview);
+          this.hasProvisionalTail = true;
+          ops.push({ type: 'replace-last-block', block: preview });
+        }
+        continue;
+      }
+
+      const kind = (km & 255) as LineKind;
+      if (
+        this.openCustomTag === null &&
+        (kind === LineKind.Blank || kind === LineKind.ThematicBreak || kind === LineKind.FenceClose)
+      ) {
+        this.commitLine(kind, km >> 8, '', false, ops);
+        continue;
+      }
+
+      const stripOff = this.openCustomTag === null ? flagsStrip >>> 8 : 0;
+      const cs = start + stripOff;
+      const lineText = cs >= end ? '' : ascii ? text.slice(cs, end) : decoder.decode(bytes.subarray(cs, end));
+      this.commitLine(kind, km >> 8, lineText, flags === 2, ops);
+    }
+  };
 
   constructor(options: ParserOptions = {}) {
     const mode = options.backend ?? 'auto';
@@ -212,6 +259,7 @@ export class IncrementalMarkdownParser {
     this.pendingTableHeader = null;
     this.openCustomTag = null;
     this.batchMutableIdx = -1;
+    this.activeOps = [];
   }
 
   private emitAppend(block: MarkdownBlock, ops: BlockOp[], allowBatchMutate = false): void {
@@ -256,17 +304,23 @@ export class IncrementalMarkdownParser {
     this.openCustomTag = null;
   }
 
-  private commitLine(kind: LineKind, meta: number, line: string, softWrap: boolean, ops: BlockOp[]): void {
+  private commitLine(
+    kind: LineKind,
+    meta: number,
+    text: string,
+    softWrap: boolean,
+    ops: BlockOp[],
+  ): void {
     const lastIdx = this.blocks.length - 1;
 
     // If inside an allowlisted multi-line custom tag, look for its closing tag
     if (this.openCustomTag !== null) {
       const closeTok = `</${this.openCustomTag}>`;
-      const idx = line.toLowerCase().indexOf(closeTok);
+      const idx = text.toLowerCase().indexOf(closeTok);
       const last = lastIdx >= 0 ? (this.blocks[lastIdx] as CustomTagBlock) : undefined;
       if (last && last.kind === 'custom-tag' && !last.closed) {
         if (idx !== -1) {
-          const piece = line.slice(0, idx);
+          const piece = text.slice(0, idx);
           const nextText = last.text ? (piece ? `${last.text}\n${piece}` : last.text) : piece;
           if (this.batchMutableIdx === lastIdx) {
             (last as Mutable<CustomTagBlock>).text = nextText;
@@ -281,7 +335,7 @@ export class IncrementalMarkdownParser {
           this.openCustomTag = null;
           return;
         }
-        const nextText = last.text ? `${last.text}\n${line}` : line;
+        const nextText = last.text ? `${last.text}\n${text}` : text;
         if (this.batchMutableIdx === lastIdx) {
           (last as Mutable<CustomTagBlock>).text = nextText;
         } else {
@@ -294,7 +348,7 @@ export class IncrementalMarkdownParser {
 
     // Check if previous line was a candidate table header and this line is the GFM separator
     if (this.pendingTableHeader !== null) {
-      const sep = kind === LineKind.TableRow ? parseTableSeparator(line) : null;
+      const sep = kind === LineKind.TableRow ? parseTableSeparator(text) : null;
       if (sep !== null) {
         const hdr = this.pendingTableHeader;
         this.pendingTableHeader = null;
@@ -323,16 +377,10 @@ export class IncrementalMarkdownParser {
       const fenceLen = meta & 255;
       const isTilde = (meta & 256) !== 0;
       const fenceChar: '`' | '~' = isTilde ? '~' : '`';
-      const trimmed = line.trimStart();
-      let i = 0;
-      while (i < trimmed.length && trimmed[i] === fenceChar) i += 1;
-      const rest = trimmed.slice(i).trim();
-      const sp = rest.search(/\s/);
-      const lang = sp === -1 ? rest : rest.slice(0, sp);
       const block: CodeBlock = {
         id: this.nextId++,
         kind: 'code',
-        lang,
+        lang: extractFenceLang(text),
         fenceChar,
         fenceLen,
         text: '',
@@ -345,7 +393,7 @@ export class IncrementalMarkdownParser {
     if (kind === LineKind.FenceBody) {
       const last = lastIdx >= 0 ? this.blocks[lastIdx] : undefined;
       if (last && last.kind === 'code' && !last.closed) {
-        const nextText = last.text.length === 0 ? line : `${last.text}\n${line}`;
+        const nextText = last.text.length === 0 ? text : `${last.text}\n${text}`;
         if (this.batchMutableIdx === lastIdx) {
           (last as Mutable<CodeBlock>).text = nextText;
         } else {
@@ -367,7 +415,7 @@ export class IncrementalMarkdownParser {
         id: this.nextId++,
         kind: 'heading',
         level,
-        text: stripHeadingPrefix(line),
+        text,
         closed: true,
       };
       this.emitAppend(block, ops);
@@ -390,7 +438,7 @@ export class IncrementalMarkdownParser {
     if (kind === LineKind.ListItem) {
       const ordered = (meta & 255) === 1;
       const depth = Math.min(MAX_NESTING_DEPTH, (meta >> 8) & 255);
-      const item: ListItem = { depth, text: stripListPrefix(line) };
+      const item: ListItem = { depth, text };
       const last = lastIdx >= 0 ? this.blocks[lastIdx] : undefined;
       if (last && last.kind === 'list' && !last.closed && last.ordered === ordered) {
         if (this.batchMutableIdx === lastIdx) {
@@ -409,10 +457,9 @@ export class IncrementalMarkdownParser {
 
     if (kind === LineKind.Blockquote) {
       const depth = Math.min(MAX_NESTING_DEPTH, Math.max(1, meta & 255));
-      const body = stripBqPrefix(line);
       const last = lastIdx >= 0 ? this.blocks[lastIdx] : undefined;
       if (last && last.kind === 'blockquote' && !last.closed) {
-        const nextText = last.text ? `${last.text}\n${body}` : body;
+        const nextText = last.text ? `${last.text}\n${text}` : text;
         const nextDepth = last.depth > depth ? last.depth : depth;
         if (this.batchMutableIdx === lastIdx) {
           (last as Mutable<BlockquoteBlock>).depth = nextDepth;
@@ -423,14 +470,14 @@ export class IncrementalMarkdownParser {
         return;
       }
       this.closeOpenBlock(ops);
-      this.emitAppend({ id: this.nextId++, kind: 'blockquote', depth, text: body, closed: false }, ops, true);
+      this.emitAppend({ id: this.nextId++, kind: 'blockquote', depth, text, closed: false }, ops, true);
       return;
     }
 
     if (kind === LineKind.TableRow) {
       const last = lastIdx >= 0 ? this.blocks[lastIdx] : undefined;
       if (last && last.kind === 'table' && !last.closed) {
-        const cells = parseTableCells(line);
+        const cells = parseTableCells(text);
         if (this.batchMutableIdx === lastIdx) {
           (last.rows as (readonly string[])[]).push(cells);
         } else {
@@ -441,14 +488,14 @@ export class IncrementalMarkdownParser {
         return;
       }
       this.closeOpenBlock(ops);
-      const para: ParagraphBlock = { id: this.nextId++, kind: 'paragraph', text: line, closed: false };
+      const para: ParagraphBlock = { id: this.nextId++, kind: 'paragraph', text, closed: false };
       this.emitAppend(para, ops, true);
-      this.pendingTableHeader = { blockIndex: this.blocks.length - 1, cells: parseTableCells(line), raw: line };
+      this.pendingTableHeader = { blockIndex: this.blocks.length - 1, cells: parseTableCells(text), raw: text };
       return;
     }
 
     if (kind === LineKind.TagLine) {
-      const parsed = parseCustomTagOpen(line, this.allowedTags);
+      const parsed = parseCustomTagOpen(text, this.allowedTags);
       if (parsed) {
         this.closeOpenBlock(ops);
         const block: CustomTagBlock = {
@@ -467,13 +514,12 @@ export class IncrementalMarkdownParser {
         }
         return;
       }
-      // Disallowed raw HTML tag -> falls through to safe escaped paragraph text
     }
 
     // Default: Paragraph (with soft-wrap boundary enforcement for 5 MB single lines)
     if (softWrap) {
       this.closeOpenBlock(ops);
-      const chunkBlock: ParagraphBlock = { id: this.nextId++, kind: 'paragraph', text: line, closed: true };
+      const chunkBlock: ParagraphBlock = { id: this.nextId++, kind: 'paragraph', text, closed: true };
       this.emitAppend(chunkBlock, ops);
       ops.push({ type: 'close-block', id: chunkBlock.id });
       return;
@@ -481,7 +527,7 @@ export class IncrementalMarkdownParser {
 
     const last = lastIdx >= 0 ? this.blocks[lastIdx] : undefined;
     if (last && last.kind === 'paragraph' && !last.closed) {
-      const nextText = last.text ? `${last.text}\n${line}` : line;
+      const nextText = last.text ? `${last.text}\n${text}` : text;
       if (this.batchMutableIdx === lastIdx) {
         (last as Mutable<ParagraphBlock>).text = nextText;
       } else {
@@ -490,19 +536,42 @@ export class IncrementalMarkdownParser {
       return;
     }
     this.closeOpenBlock(ops);
-    this.emitAppend({ id: this.nextId++, kind: 'paragraph', text: line, closed: false }, ops, true);
+    this.emitAppend({ id: this.nextId++, kind: 'paragraph', text, closed: false }, ops, true);
   }
 
-  private scanLines(text: string): { count: number; ascii: boolean; bytes: Uint8Array } {
-    if (this.scanner.scanString) return this.scanner.scanString(text, this.scanScratch);
-    const bytes = encoder.encode(text);
+  private processWindow(piece: string, ops: BlockOp[], emitPreview: boolean): void {
+    if (this.scanner.scanWindow) {
+      this.activeOps = ops;
+      this.activePreview = emitPreview;
+      this.scanner.scanWindow(piece, this.consumeRecords);
+      this.activeOps = [];
+      return;
+    }
+
+    // Fallback for custom ByteScanner implementations without scanWindow
+    const bytes = encoder.encode(piece);
+    const ascii = bytes.length === piece.length;
     const count = this.scanner.scan(bytes, this.scanScratch);
-    return { count, ascii: bytes.length === text.length, bytes };
+    for (let i = 0; i < count; i += 1) {
+      const rec = this.scanScratch[i]!;
+      const lineText = ascii ? piece.slice(rec.start, rec.end) : decoder.decode(bytes.subarray(rec.start, rec.end));
+      if (rec.flags === 0) {
+        this.pendingLine = lineText;
+        if (emitPreview && lineText.length > 0) {
+          const preview: ParagraphBlock = { id: this.nextId, kind: 'paragraph', text: lineText, closed: false };
+          this.blocks.push(preview);
+          this.hasProvisionalTail = true;
+          ops.push({ type: 'replace-last-block', block: preview });
+        }
+      } else {
+        this.commitLine(rec.kind, rec.meta, lineText, rec.flags === 2, ops);
+      }
+    }
   }
 
   /**
    * Processes a new delta string (typically a frame-batched chunk of tokens) in O(delta) time
-   * and returns the exact sequence of block-level ops produced.
+   * and strict O(1) bounded WASM scratch memory, returning immutable block-level ops.
    */
   push(delta: string): BlockOp[] {
     if (!delta) return [];
@@ -515,26 +584,31 @@ export class IncrementalMarkdownParser {
       this.hasProvisionalTail = false;
     }
 
-    const combined = this.pendingLine ? this.pendingLine + delta : delta;
-    this.pendingLine = '';
-    const { count, ascii, bytes } = this.scanLines(combined);
+    const totalChars = this.pendingLine.length + delta.length;
+    if (totalChars <= SINGLE_SHOT_MAX_CHARS) {
+      const combined = this.pendingLine ? this.pendingLine + delta : delta;
+      this.pendingLine = '';
+      this.processWindow(combined, ops, true);
+      this.batchMutableIdx = -1;
+      return ops;
+    }
 
-    for (let i = 0; i < count; i += 1) {
-      const rec = this.scanScratch[i]!;
-      const lineText = ascii
-        ? combined.slice(rec.start, rec.end)
-        : decoder.decode(bytes.subarray(rec.start, rec.end));
-      if (rec.flags === 0) {
-        this.pendingLine = lineText;
-        if (lineText.length > 0) {
-          const preview: ParagraphBlock = { id: this.nextId, kind: 'paragraph', text: lineText, closed: false };
-          this.blocks.push(preview);
-          this.hasProvisionalTail = true;
-          ops.push({ type: 'replace-last-block', block: preview });
-        }
+    // Bounded-window streaming: each window is guaranteed <= 65,535 UTF-8 bytes (< 64 KiB fixed cap)
+    let pos = 0;
+    const len = delta.length;
+    while (pos < len) {
+      let end = pos + WINDOW_SLICE_CHARS;
+      if (end >= len) {
+        end = len;
       } else {
-        this.commitLine(rec.kind, rec.meta, lineText, rec.flags === 2, ops);
+        const lastCode = delta.charCodeAt(end - 1);
+        if (lastCode >= 0xd800 && lastCode <= 0xdbff) end -= 1; // never split UTF-16 surrogate pair
       }
+      const chunk = delta.slice(pos, end);
+      const piece = this.pendingLine ? this.pendingLine + chunk : chunk;
+      this.pendingLine = '';
+      this.processWindow(piece, ops, end >= len);
+      pos = end;
     }
 
     this.batchMutableIdx = -1;
@@ -552,16 +626,7 @@ export class IncrementalMarkdownParser {
     if (this.pendingLine.length > 0) {
       const tail = this.pendingLine + '\n';
       this.pendingLine = '';
-      const { count, ascii, bytes } = this.scanLines(tail);
-      for (let i = 0; i < count; i += 1) {
-        const rec = this.scanScratch[i]!;
-        if (rec.flags !== 0) {
-          const lineText = ascii
-            ? tail.slice(rec.start, rec.end)
-            : decoder.decode(bytes.subarray(rec.start, rec.end));
-          this.commitLine(rec.kind, rec.meta, lineText, rec.flags === 2, ops);
-        }
-      }
+      this.processWindow(tail, ops, false);
     }
     this.closeOpenBlock(ops);
     this.batchMutableIdx = -1;

@@ -1,4 +1,4 @@
-import type { ByteScanner, LineKind, ScannedLine, StringScanResult } from './types.js';
+import type { ByteScanner, Int32ScanConsumer, LineKind, ScannedLine } from './types.js';
 import { AGUL_MARKDOWN_WASM_BASE64 } from './wasm-bytes.js';
 
 interface AlienMarkdownExports {
@@ -18,17 +18,24 @@ interface MutableScannedLine {
 interface SharedWasmRuntime {
   exports: AlienMarkdownExports;
   statePtr: number;
+  stateI32: number;
   inPtr: number;
-  inCap: number;
   outPtr: number;
-  outCapRecs: number;
-  buf: ArrayBuffer;
-  dv: DataView;
+  outI32: number;
   u8: Uint8Array;
+  i32: Int32Array;
   inView: Uint8Array;
 }
 
-const WASM_PAGE_BYTES = 65_536;
+/**
+ * Fixed O(1) bounded scratch layout (NEVER grows linear memory after singleton init):
+ *   - 1 initial page (64 KiB) Alien embedded runtime
+ *   - 2 IO pages (128 KiB): 64 B state + 65,536 B input window + 4,092 * 16 B output records
+ *   => Total linear memory capped permanently at 3 pages (192 KiB / 0.1875 MiB), even on 5 MB+ hostile inputs!
+ */
+const IN_CAP = 65_536;
+const OUT_CAP_RECS = 4092;
+const IO_PAGES = 2; // (64 + 65536 + 4092 * 16) === 131,072 bytes === 2 WASM pages
 const EMPTY_U8 = new Uint8Array(0);
 const encoder = new TextEncoder();
 
@@ -57,86 +64,46 @@ export function isWasmSupported(): boolean {
   );
 }
 
-function syncViews(rt: SharedWasmRuntime, forceInView = false): void {
-  const buf = rt.exports.memory.buffer;
-  if (rt.buf !== buf) {
-    rt.buf = buf;
-    rt.dv = new DataView(buf);
-    rt.u8 = new Uint8Array(buf);
-    rt.inView = rt.u8.subarray(rt.inPtr, rt.inPtr + rt.inCap);
-  } else if (forceInView) {
-    rt.inView = rt.u8.subarray(rt.inPtr, rt.inPtr + rt.inCap);
-  }
-}
-
 function getSharedRuntime(): SharedWasmRuntime {
   if (!sharedRuntime) {
     const mod = new WebAssembly.Module(decodeBase64(AGUL_MARKDOWN_WASM_BASE64));
     const inst = new WebAssembly.Instance(mod, {});
     const exports = inst.exports as unknown as AlienMarkdownExports;
     const base = exports.memory.buffer.byteLength;
-    const inCap = 65_536;
-    const outCapRecs = 4096;
-    exports.memory.grow(Math.ceil((64 + inCap + outCapRecs * 16) / WASM_PAGE_BYTES));
+    exports.memory.grow(IO_PAGES);
     const buf = exports.memory.buffer;
     const u8 = new Uint8Array(buf);
+    const i32 = new Int32Array(buf);
     const statePtr = base;
     const inPtr = base + 64;
-    const outPtr = inPtr + inCap;
+    const outPtr = inPtr + IN_CAP;
     exports.md_state_init(statePtr);
     sharedRuntime = {
       exports,
       statePtr,
+      stateI32: statePtr >> 2,
       inPtr,
-      inCap,
       outPtr,
-      outCapRecs,
-      buf,
-      dv: new DataView(buf),
+      outI32: outPtr >> 2,
       u8,
-      inView: u8.subarray(inPtr, inPtr + inCap),
+      i32,
+      inView: u8.subarray(inPtr, inPtr + IN_CAP),
     };
   }
   return sharedRuntime;
 }
 
-function ensureCapacity(rt: SharedWasmRuntime, inLen: number, minRecs: number): void {
-  let inChanged = false;
-  let changed = false;
-  if (inLen > rt.inCap) {
-    rt.inCap = (Math.max(inLen, rt.inCap * 2) + 15) & ~15;
-    inChanged = true;
-    changed = true;
-  }
-  if (minRecs > rt.outCapRecs) {
-    rt.outCapRecs = Math.max(minRecs, rt.outCapRecs * 2);
-    changed = true;
-  }
-  if (!changed) return;
-  rt.outPtr = rt.inPtr + rt.inCap;
-  const requiredEnd = rt.outPtr + rt.outCapRecs * 16;
-  const curSize = rt.exports.memory.buffer.byteLength;
-  if (requiredEnd > curSize) {
-    rt.exports.memory.grow(Math.ceil((requiredEnd - curSize) / WASM_PAGE_BYTES));
-  }
-  syncViews(rt, inChanged);
-}
-
 /**
- * Zero-import Alien Wasm32 incremental markdown byte scanner.
- * Shares ONE singleton WebAssembly.Instance across all parser instances (< 1 MiB linear memory
- * regardless of how many concurrent ChatViews or marathon turns exist); each parser holds only
- * a 16-byte saved scanner state synced in O(1) around each frame-batched `scan()` call.
+ * Zero-import Alien Wasm32 SWAR incremental markdown byte scanner.
+ * Shares ONE singleton WebAssembly.Instance across all parser instances with a strict O(1)
+ * 192 KiB (3 pages) linear memory cap forever (zero `memory.grow` after init even on 5 MB inputs).
+ * Each parser holds only a 16-byte saved state synced via direct `Int32Array` loads/stores.
  */
 export class WasmByteScanner implements ByteScanner {
   readonly backend = 'wasm' as const;
   private readonly rt: SharedWasmRuntime;
   private readonly savedState = new Int32Array(4);
-  private readonly scanRes: { count: number; ascii: boolean; bytes: Uint8Array } = {
-    count: 0,
-    ascii: true,
-    bytes: EMPTY_U8,
-  };
+  private lastConsumed = 0;
 
   constructor() {
     this.rt = getSharedRuntime();
@@ -145,99 +112,110 @@ export class WasmByteScanner implements ByteScanner {
 
   reset(): void {
     this.savedState.fill(0);
-    this.scanRes.bytes = EMPTY_U8;
+    this.lastConsumed = 0;
   }
 
-  private writeState(): void {
+  private execWindow(inOffset: number, len: number): number {
     const rt = this.rt;
-    const dv = rt.dv;
-    const sp = rt.statePtr;
-    dv.setInt32(sp, this.savedState[0]!, true);
-    dv.setInt32(sp + 4, this.savedState[1]!, true);
-    dv.setInt32(sp + 8, 0, true);
-    dv.setInt32(sp + 12, this.savedState[3]!, true);
-  }
+    const i32 = rt.i32;
+    const sp = rt.stateI32;
+    i32[sp] = this.savedState[0]!;
+    i32[sp + 1] = this.savedState[1]!;
+    i32[sp + 2] = 0;
+    i32[sp + 3] = this.savedState[3]!;
+    i32[sp + 4] = 0;
 
-  private runScan(len: number, out: ScannedLine[]): number {
-    const rt = this.rt;
-    syncViews(rt);
-    this.writeState();
-    const sp = rt.statePtr;
+    const count = rt.exports.md_scan_chunk(rt.inPtr + inOffset, len, rt.statePtr, rt.outPtr, OUT_CAP_RECS);
 
-    let count = rt.exports.md_scan_chunk(rt.inPtr, len, sp, rt.outPtr, rt.outCapRecs);
-    if (count < 0) {
-      ensureCapacity(rt, len, len + 4);
-      this.writeState();
-      count = rt.exports.md_scan_chunk(rt.inPtr, len, sp, rt.outPtr, rt.outCapRecs);
-      if (count < 0) return 0;
-    }
-
-    const rdv = rt.dv;
-    this.savedState[0] = rdv.getInt32(sp, true);
-    this.savedState[1] = rdv.getInt32(sp + 4, true);
-    this.savedState[2] = rdv.getInt32(sp + 8, true);
-    this.savedState[3] = rdv.getInt32(sp + 12, true);
-
-    const pool = out as MutableScannedLine[];
-    let base = rt.outPtr;
-    for (let i = 0; i < count; i += 1) {
-      const flags = rdv.getInt32(base, true);
-      const km = rdv.getInt32(base + 4, true);
-      const start = rdv.getInt32(base + 8, true);
-      const end = rdv.getInt32(base + 12, true);
-      const slot = pool[i];
-      if (slot) {
-        slot.flags = flags;
-        slot.kind = (km & 255) as LineKind;
-        slot.meta = km >> 8;
-        slot.start = start;
-        slot.end = end;
-      } else {
-        pool.push({ flags, kind: (km & 255) as LineKind, meta: km >> 8, start, end });
-      }
-      base += 16;
-    }
-    return count;
+    this.savedState[0] = i32[sp]!;
+    this.savedState[1] = i32[sp + 1]!;
+    this.savedState[2] = i32[sp + 2]!;
+    this.savedState[3] = i32[sp + 3]!;
+    this.lastConsumed = i32[sp + 4]!;
+    return count > 0 ? count : 0;
   }
 
   scan(bytes: Uint8Array, out: ScannedLine[]): number {
-    const len = bytes.length;
-    if (len === 0) return 0;
+    const totalLen = bytes.length;
+    if (totalLen === 0) return 0;
     const rt = this.rt;
-    ensureCapacity(rt, len, Math.min(Math.max(256, (len >> 3) + 64), len + 4));
-    syncViews(rt);
-    rt.u8.set(bytes, rt.inPtr);
-    return this.runScan(len, out);
+    const i32 = rt.i32;
+    const outI32 = rt.outI32;
+    const pool = out as MutableScannedLine[];
+    let outIdx = 0;
+    let off = 0;
+
+    while (off < totalLen) {
+      const take = totalLen - off > IN_CAP ? IN_CAP : totalLen - off;
+      const isFinalSlice = off + take >= totalLen;
+      rt.u8.set(bytes.subarray(off, off + take), rt.inPtr);
+      let subOff = 0;
+      let nextOff = off + take;
+
+      while (subOff < take) {
+        const count = this.execWindow(subOff, take - subOff);
+        const consumed = this.lastConsumed;
+        const absBase = off + subOff;
+        let p = outI32;
+        for (let i = 0; i < count; i += 1) {
+          const flags = i32[p]! & 3;
+          const km = i32[p + 1]!;
+          const start = i32[p + 2]!;
+          const end = i32[p + 3]!;
+          p += 4;
+          if (flags === 0 && !isFinalSlice) {
+            nextOff = absBase + start;
+            subOff = take;
+            break;
+          }
+          const slot = pool[outIdx];
+          if (slot) {
+            slot.flags = flags;
+            slot.kind = (km & 255) as LineKind;
+            slot.meta = km >> 8;
+            slot.start = absBase + start;
+            slot.end = absBase + end;
+          } else {
+            pool.push({
+              flags,
+              kind: (km & 255) as LineKind,
+              meta: km >> 8,
+              start: absBase + start,
+              end: absBase + end,
+            });
+          }
+          outIdx += 1;
+        }
+        if (consumed <= 0) break;
+        subOff += consumed;
+      }
+      off = nextOff;
+    }
+    return outIdx;
   }
 
-  /** Encodes UTF-8 directly into shared WASM linear memory with zero intermediate JS Uint8Array allocation. */
-  scanString(text: string, out: ScannedLine[]): StringScanResult {
+  /**
+   * Zero-copy, bounded O(1)-memory direct Int32Array window scan for strings guaranteed <= IN_CAP UTF-8 bytes.
+   * Reads records directly from WASM linear memory `Int32Array` with zero `ScannedLine` or wrapper allocations.
+   */
+  scanWindow(text: string, consume: Int32ScanConsumer): void {
     const textLen = text.length;
-    const resObj = this.scanRes;
-    if (textLen === 0) {
-      resObj.count = 0;
-      resObj.ascii = true;
-      resObj.bytes = EMPTY_U8;
-      return resObj;
-    }
+    if (textLen === 0) return;
     const rt = this.rt;
-    ensureCapacity(rt, textLen, Math.min(Math.max(256, (textLen >> 3) + 64), textLen + 4));
-    syncViews(rt);
-    let enc = encoder.encodeInto(text, rt.inView);
-    let written = enc.written;
-    if (enc.read < textLen) {
-      const worst = textLen * 3;
-      ensureCapacity(rt, worst, Math.min(Math.max(256, (worst >> 3) + 64), worst + 4));
-      syncViews(rt);
-      enc = encoder.encodeInto(text, rt.inView);
-      written = enc.written;
-    }
-    const count = this.runScan(written, out);
+    const { written } = encoder.encodeInto(text, rt.inView);
     const ascii = written === textLen;
-    resObj.count = count;
-    resObj.ascii = ascii;
-    resObj.bytes = ascii ? EMPTY_U8 : rt.u8.subarray(rt.inPtr, rt.inPtr + written);
-    return resObj;
+    const byteView = ascii ? EMPTY_U8 : rt.inView;
+    let subOff = 0;
+
+    while (subOff < written) {
+      const count = this.execWindow(subOff, written - subOff);
+      const consumed = this.lastConsumed;
+      if (count > 0) {
+        consume(rt.i32, rt.outI32, count, text, byteView, ascii, subOff);
+      }
+      if (consumed <= 0) break;
+      subOff += consumed;
+    }
   }
 }
 

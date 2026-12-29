@@ -33,8 +33,14 @@ export function moveTool(part: ToolPart, to: ToolState, changes?: Partial<ToolPa
 /** Parses streamed arguments; text that is not complete JSON stays unparsed. */
 export function parseToolInput(text: string): unknown {
   let i = 0;
-  while (i < text.length && text.charCodeAt(i) <= 32) i += 1;
-  if (i === text.length) return undefined;
+  const len = text.length;
+  while (i < len && text.charCodeAt(i) <= 32) i += 1;
+  if (i === len) return undefined;
+  // Quick leading-character guard avoids throwing V8 SyntaxError on obviously non-JSON prefixes
+  const c = text.charCodeAt(i);
+  if (c !== 123 /* { */ && c !== 91 /* [ */ && c !== 34 /* " */ && c !== 45 /* - */ && (c < 48 || c > 57) && c !== 116 /* t */ && c !== 102 /* f */ && c !== 110 /* n */) {
+    return undefined;
+  }
   try {
     return JSON.parse(text);
   } catch {

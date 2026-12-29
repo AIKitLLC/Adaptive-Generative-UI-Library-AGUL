@@ -1,6 +1,6 @@
 import type { ChatAction } from '../actions.js';
 import type { ChatRole } from '../model.js';
-import type { AgUiEvent, AgUiInterrupt, AgUiResumeEntry } from './ag-ui-events.js';
+import type { AgUiInterrupt, AgUiResumeEntry } from './ag-ui-events.js';
 
 const str = (value: unknown): value is string => typeof value === 'string';
 
@@ -23,22 +23,35 @@ export function createAgUiDecoder(): (event: unknown) => ChatAction[] {
   let chunkText: string | undefined;
   let chunkTool: string | undefined;
   let chunkReasoning: string | undefined;
+  /** Single-entry hot cache avoids `textHost.get()` hash lookups across consecutive tokens of the same text part. */
+  let lastTextId: string | undefined;
+  let lastTextHost: string | undefined;
   /** Text message id -> the chat message it is shown in (the run's reply, or its own for user and system). */
   const textHost = new Map<string, string>();
 
   /** The run's one assistant message. */
   const replyId = () => (reply ??= `${runId ?? 'ag-ui'}:reply`);
   /** The chat message a text message's parts go into. */
-  const hostOf = (messageId: string) => textHost.get(messageId) ?? replyId();
+  const hostOf = (messageId: string): string => {
+    if (messageId === lastTextId && lastTextHost !== undefined) return lastTextHost;
+    const host = textHost.get(messageId) ?? replyId();
+    lastTextId = messageId;
+    lastTextHost = host;
+    return host;
+  };
 
   function startText(messageId: string, value: unknown): ChatAction {
     const who = role(value);
     if (who === 'assistant') {
       reply ??= messageId;
       textHost.set(messageId, reply);
+      lastTextId = messageId;
+      lastTextHost = reply;
       return { type: 'message-start', messageId: reply, role: 'assistant' };
     }
     textHost.set(messageId, messageId);
+    lastTextId = messageId;
+    lastTextHost = messageId;
     return { type: 'message-start', messageId, role: who };
   }
 
@@ -76,24 +89,33 @@ export function createAgUiDecoder(): (event: unknown) => ChatAction[] {
     return { type: 'data', messageId: replyId(), name: 'interrupt', id: item.id, data: item };
   }
 
-  function decode(event: AgUiEvent): ChatAction[] {
-    switch (event.type) {
+  // Single fused switch: validates required fields with monomorphic static property loads
+  // instead of a Map lookup + megamorphic keyed `event[field]` loop on every event.
+  function decodeValidated(rec: Record<string, unknown>, type: string): ChatAction[] {
+    switch (type) {
       case 'TEXT_MESSAGE_CONTENT':
-        return event.delta ? [{ type: 'text-delta', messageId: hostOf(event.messageId), partId: event.messageId, delta: event.delta }] : [];
+        return str(rec.messageId) && str(rec.delta) && rec.delta
+          ? [{ type: 'text-delta', messageId: hostOf(rec.messageId), partId: rec.messageId, delta: rec.delta }]
+          : [];
       case 'TOOL_CALL_ARGS':
-        return [{ type: 'tool-input-delta', toolCallId: event.toolCallId, delta: event.delta }];
+        return str(rec.toolCallId) && str(rec.delta)
+          ? [{ type: 'tool-input-delta', toolCallId: rec.toolCallId, delta: rec.delta }]
+          : [];
       case 'TOOL_CALL_START':
-        return [{ type: 'tool-start', messageId: replyId(), toolCallId: event.toolCallId, toolName: event.toolCallName }];
+        return str(rec.toolCallId) && str(rec.toolCallName)
+          ? [{ type: 'tool-start', messageId: replyId(), toolCallId: rec.toolCallId, toolName: rec.toolCallName }]
+          : [];
       case 'TOOL_CALL_END':
-        return [{ type: 'tool-input', toolCallId: event.toolCallId }];
+        return str(rec.toolCallId) ? [{ type: 'tool-input', toolCallId: rec.toolCallId }] : [];
       case 'TOOL_CALL_RESULT':
-        return [{ type: 'tool-output', toolCallId: event.toolCallId, output: event.content }];
+        return str(rec.toolCallId) ? [{ type: 'tool-output', toolCallId: rec.toolCallId, output: rec.content }] : [];
       case 'RUN_STARTED':
-        runId = event.runId;
-        reply = undefined;
-        return [{ type: 'run-start', runId: event.runId }];
+        if (!str(rec.runId)) return [];
+        runId = rec.runId;
+        reply = lastTextId = lastTextHost = undefined;
+        return [{ type: 'run-start', runId }];
       case 'RUN_FINISHED': {
-        const outcome = event.outcome;
+        const outcome = rec.outcome as { type?: unknown; interrupts?: AgUiInterrupt[] } | undefined;
         if (outcome?.type === 'cancelled') return [{ type: 'run-abort' }];
         if (outcome?.type === 'interrupt' && Array.isArray(outcome.interrupts)) {
           const out: ChatAction[] = [];
@@ -107,60 +129,57 @@ export function createAgUiDecoder(): (event: unknown) => ChatAction[] {
         return [{ type: 'run-finish' }];
       }
       case 'RUN_ERROR':
-        return [
-          {
-            type: 'run-error',
-            message: str(event.message) ? event.message : 'Run failed',
-            ...(str(event.code) ? { code: event.code } : {}),
-            ...(reply ? { messageId: reply } : {}),
-          },
-        ];
+        return [{ type: 'run-error', message: str(rec.message) ? rec.message : 'Run failed', ...(str(rec.code) ? { code: rec.code } : {}), ...(reply ? { messageId: reply } : {}) }];
       case 'TEXT_MESSAGE_START':
-        return [startText(event.messageId, event.role)];
+        return str(rec.messageId) ? [startText(rec.messageId, rec.role)] : [];
       case 'TEXT_MESSAGE_END':
-        return [{ type: 'text-end', messageId: hostOf(event.messageId), partId: event.messageId }];
+        return str(rec.messageId) ? [{ type: 'text-end', messageId: hostOf(rec.messageId), partId: rec.messageId }] : [];
       case 'TEXT_MESSAGE_CHUNK': {
-        const id = event.messageId ?? chunkText;
+        const id = str(rec.messageId) ? rec.messageId : chunkText;
         if (!id) return [];
         const out: ChatAction[] = [];
         if (id !== chunkText) {
           if (chunkText) out.push({ type: 'text-end', messageId: hostOf(chunkText), partId: chunkText });
           chunkText = id;
-          out.push(startText(id, event.role));
+          out.push(startText(id, rec.role));
         }
-        if (event.delta) out.push({ type: 'text-delta', messageId: hostOf(id), partId: id, delta: event.delta });
+        if (str(rec.delta) && rec.delta) out.push({ type: 'text-delta', messageId: hostOf(id), partId: id, delta: rec.delta });
         return out;
       }
       case 'TOOL_CALL_CHUNK': {
-        const id = event.toolCallId ?? chunkTool;
+        const id = str(rec.toolCallId) ? rec.toolCallId : chunkTool;
         if (!id) return [];
         const out: ChatAction[] = [];
         if (id !== chunkTool) {
           if (chunkTool) out.push({ type: 'tool-input', toolCallId: chunkTool });
           chunkTool = id;
-          if (!str(event.toolCallName)) return out;
-          out.push({ type: 'tool-start', messageId: replyId(), toolCallId: id, toolName: event.toolCallName });
+          if (!str(rec.toolCallName)) return out;
+          out.push({ type: 'tool-start', messageId: replyId(), toolCallId: id, toolName: rec.toolCallName });
         }
-        if (event.delta) out.push({ type: 'tool-input-delta', toolCallId: id, delta: event.delta });
+        if (str(rec.delta) && rec.delta) out.push({ type: 'tool-input-delta', toolCallId: id, delta: rec.delta });
         return out;
       }
       case 'REASONING_MESSAGE_START':
         return [];
       case 'REASONING_MESSAGE_CONTENT':
-        return event.delta ? [{ type: 'reasoning-delta', messageId: replyId(), partId: event.messageId, delta: event.delta }] : [];
+        return str(rec.messageId) && str(rec.delta) && rec.delta
+          ? [{ type: 'reasoning-delta', messageId: replyId(), partId: rec.messageId, delta: rec.delta }]
+          : [];
       case 'REASONING_MESSAGE_END':
-        return [{ type: 'reasoning-end', messageId: replyId(), partId: event.messageId }];
+        return str(rec.messageId) ? [{ type: 'reasoning-end', messageId: replyId(), partId: rec.messageId }] : [];
       case 'REASONING_MESSAGE_CHUNK': {
-        const id = event.messageId ?? chunkReasoning;
+        const id = str(rec.messageId) ? rec.messageId : chunkReasoning;
         if (!id) return [];
         const out: ChatAction[] = [];
         if (chunkReasoning && id !== chunkReasoning) out.push({ type: 'reasoning-end', messageId: replyId(), partId: chunkReasoning });
         chunkReasoning = id;
-        if (event.delta) out.push({ type: 'reasoning-delta', messageId: replyId(), partId: id, delta: event.delta });
+        if (str(rec.delta) && rec.delta) out.push({ type: 'reasoning-delta', messageId: replyId(), partId: id, delta: rec.delta });
         return out;
       }
       case 'CUSTOM':
-        return [{ type: 'data', messageId: replyId(), name: event.name, data: event.value }];
+        return str(rec.name) ? [{ type: 'data', messageId: replyId(), name: rec.name, data: rec.value }] : [];
+      default:
+        return [];
     }
   }
 
@@ -172,8 +191,7 @@ export function createAgUiDecoder(): (event: unknown) => ChatAction[] {
 
     // Fast zero-alloc path when no *_CHUNK sequence is currently open (>99.9% of events)
     if (chunkText === undefined && chunkTool === undefined && chunkReasoning === undefined) {
-      if (!wellFormed(rec, type)) return [];
-      return decode(raw as AgUiEvent);
+      return decodeValidated(rec, type);
     }
 
     const kind =
@@ -185,31 +203,11 @@ export function createAgUiDecoder(): (event: unknown) => ChatAction[] {
             ? 'reasoning'
             : undefined;
     const closed = closeChunks(kind);
-    if (!wellFormed(rec, type)) return closed;
-    const decoded = decode(raw as AgUiEvent);
+    const decoded = decodeValidated(rec, type);
     if (closed.length === 0) return decoded;
     for (let i = 0; i < decoded.length; i += 1) closed.push(decoded[i]!);
     return closed;
   };
-}
-
-/** Events this decoder reads, with the fields that must be strings. Null-safe Map avoids Object.prototype hits. */
-const REQUIRED = new Map<string, readonly string[]>(
-  'RUN_STARTED:runId;RUN_FINISHED:;RUN_ERROR:;TEXT_MESSAGE_START:messageId;TEXT_MESSAGE_CONTENT:messageId,delta;TEXT_MESSAGE_END:messageId;TEXT_MESSAGE_CHUNK:;TOOL_CALL_START:toolCallId,toolCallName;TOOL_CALL_ARGS:toolCallId,delta;TOOL_CALL_END:toolCallId;TOOL_CALL_CHUNK:;TOOL_CALL_RESULT:toolCallId;REASONING_MESSAGE_START:messageId;REASONING_MESSAGE_CONTENT:messageId,delta;REASONING_MESSAGE_END:messageId;REASONING_MESSAGE_CHUNK:;CUSTOM:name'
-    .split(';')
-    .map((entry) => {
-      const [k, v] = entry.split(':') as [string, string];
-      return [k, v ? v.split(',') : []] as const;
-    }),
-);
-
-function wellFormed(event: Record<string, unknown>, type: string): boolean {
-  const fields = REQUIRED.get(type);
-  if (fields === undefined) return false;
-  for (let i = 0; i < fields.length; i += 1) {
-    if (typeof event[fields[i]!] !== 'string') return false;
-  }
-  return true;
 }
 
 /**

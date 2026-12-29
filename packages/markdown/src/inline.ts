@@ -1,6 +1,7 @@
 import type { InlineNode } from './types.js';
 
 const MAX_INLINE_SCAN_CHARS = 8192;
+const INLINE_SYNTAX_RE = /[\\`*_~[]/;
 const SAFE_PROTOCOL_RE = /^(?:https?:|mailto:|\/(?![/\\])|#|\.\.?\/)/i;
 const ENTITY_RE = /&#(?:x([0-9a-f]+)|(\d+));?|&(colon|tab|newline);?/gi;
 
@@ -79,7 +80,7 @@ export function sanitizeUrl(raw: string): string | null {
  */
 export function parseInline(text: string, depth = 0): InlineNode[] {
   if (!text) return [];
-  if (depth >= 4 || text.length > MAX_INLINE_SCAN_CHARS) {
+  if (depth >= 4 || text.length > MAX_INLINE_SCAN_CHARS || !INLINE_SYNTAX_RE.test(text)) {
     return [{ type: 'text', value: text }];
   }
 

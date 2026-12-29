@@ -1,5 +1,6 @@
 import type { ChatMessage, ToolPart } from '../model.js';
 import { messageText } from '../model.js';
+import { forEachPart } from '../parts-list.js';
 import { agUiResume } from '../protocols/ag-ui.js';
 import type { ChatProtocol } from './protocol.js';
 
@@ -23,10 +24,16 @@ export interface ChatTurn {
 
 /** `[{ role, content }]`, the history shape most chat endpoints take. */
 export function plainHistory(messages: ChatMessage[]): { role: string; content: string }[] {
-  return messages.map((message) => ({ role: message.role, content: messageText(message) })).filter((message) => message.content !== '');
+  const out: { role: string; content: string }[] = [];
+  for (let i = 0; i < messages.length; i += 1) {
+    const message = messages[i]!;
+    const content = messageText(message);
+    if (content !== '') out.push({ role: message.role, content });
+  }
+  return out;
 }
 
-function aiSdkPart(part: ChatMessage['parts'][number]): Record<string, unknown> | undefined {
+function aiSdkPart(part: ChatMessage['parts'][number]): Record<string, unknown> {
   if (part.type === 'text') return { type: 'text', text: part.text };
   if (part.type === 'reasoning') return { type: 'reasoning', text: part.text };
   if (part.type === 'data') return { type: `data-${part.name}`, ...(part.id ? { id: part.id } : {}), data: part.data };
@@ -61,7 +68,13 @@ export function defaultBody(protocol: ChatProtocol | undefined, turn: ChatTurn):
   if (protocol === 'ai-sdk') {
     return {
       id: turn.threadId,
-      messages: turn.messages.map((message) => ({ id: message.id, role: message.role, parts: message.parts.map(aiSdkPart) })),
+      messages: turn.messages.map((message) => {
+        const parts: Record<string, unknown>[] = [];
+        forEachPart(message.parts, (part) => {
+          parts.push(aiSdkPart(part));
+        });
+        return { id: message.id, role: message.role, parts };
+      }),
     };
   }
   return { ...(turn.text !== undefined ? { message: turn.text } : {}), messages: plainHistory(turn.messages), ...(turn.approvals.length ? { approvals: turn.approvals } : {}) };

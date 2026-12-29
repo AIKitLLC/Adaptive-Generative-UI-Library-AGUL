@@ -129,16 +129,24 @@ export interface ScannedLine {
   readonly end: number;
 }
 
-export interface StringScanResult {
-  readonly count: number;
-  readonly ascii: boolean;
-  readonly bytes: Uint8Array;
-}
+/**
+ * Zero-copy flat Int32Array batch callback (4 i32s per record: flags_strip, kind_meta, start, end).
+ * Enables bounded O(1) memory streaming without allocating intermediate ScannedLine objects.
+ */
+export type Int32ScanConsumer = (
+  records: Int32Array,
+  baseI32: number,
+  count: number,
+  text: string,
+  bytes: Uint8Array,
+  ascii: boolean,
+  byteBase: number,
+) => void;
 
 export interface ByteScanner {
   readonly backend: ParserBackend;
   reset(): void;
   scan(bytes: Uint8Array, out: ScannedLine[]): number;
-  /** Optional zero-copy fast path that encodes UTF-8 directly into scanner memory. */
-  scanString?(text: string, out: ScannedLine[]): StringScanResult;
+  /** Optional zero-alloc bounded-window Int32Array streaming fast path. */
+  scanWindow?(text: string, consume: Int32ScanConsumer): void;
 }

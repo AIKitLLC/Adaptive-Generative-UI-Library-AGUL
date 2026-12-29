@@ -134,8 +134,16 @@ export const TOOL_EXPIRED_TEXT = 'Not run: the approval was not answered';
 
 /** Plain text of a message, e.g. to send prior turns as `[{ role, content }]` history. */
 export function messageText(message: ChatMessage): string {
-  return message.parts
-    .filter((part): part is TextPart => part.type === 'text')
-    .map((part) => part.text)
-    .join('');
+  const parts = message.parts;
+  const len = parts.length;
+  if (len === 0) return '';
+  if (len === 1) {
+    const p0 = parts[0]!;
+    return p0.type === 'text' ? p0.text : '';
+  }
+  let out = '';
+  for (const part of parts) {
+    if (part.type === 'text' && part.text) out += part.text;
+  }
+  return out;
 }

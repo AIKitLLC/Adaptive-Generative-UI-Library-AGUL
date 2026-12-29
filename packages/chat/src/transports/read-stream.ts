@@ -20,18 +20,6 @@ export interface StreamEnd {
   error?: string;
 }
 
-function parseData(data: string, wantText: boolean): { done: boolean; text?: string; value?: unknown; error?: string } {
-  if (data === '[DONE]') return { done: true };
-  try {
-    const value = JSON.parse(data);
-    const error = extractChunkError(value);
-    if (error !== undefined) return { done: true, value, error };
-    return wantText ? { done: false, text: extractChunkText(value), value } : { done: false, value };
-  } catch {
-    return wantText ? { done: false, text: data } : { done: false };
-  }
-}
-
 /**
  * Reads a streaming HTTP response body. `sse`: `data:` lines (multi-line events joined, `[DONE]` ends);
  * `ndjson`: one JSON value per line; `text`: raw text chunks. An error chunk ends the stream, so a failed reply
@@ -43,66 +31,109 @@ export async function readStream(response: Response, framing: StreamFraming, han
     return {};
   }
 
-  const reader = response.body.pipeThrough(new TextDecoderStream()).getReader();
-  const wantText = handlers.onText !== undefined;
+  // Direct byte reader + streaming TextDecoder avoids Web Streams TextDecoderStream TransformStream overhead
+  const reader = response.body.getReader();
+  const decoder = new TextDecoder('utf-8', { fatal: false });
+  const { onText, onChunk, onError } = handlers;
   let buffer = '';
-  const eventData: string[] = [];
+  // Fast single-slot accumulator for single-line SSE `data:` events (avoids array push/clear per event)
+  let singleData: string | null = null;
+  let multiData: string[] | null = null;
 
   const end: StreamEnd = {};
-  const emit = (data: string) => {
-    const parsed = parseData(data, wantText);
-    if (parsed.value !== undefined) handlers.onChunk?.(parsed.value);
-    if (parsed.error !== undefined) {
-      end.error = parsed.error;
-      handlers.onError?.(parsed.error);
+
+  const emit = (data: string): boolean => {
+    if (data === '[DONE]') return true;
+    let value: unknown;
+    try {
+      value = JSON.parse(data);
+    } catch {
+      if (onText && data) onText(data);
+      return false;
     }
-    if (parsed.text) handlers.onText?.(parsed.text);
-    return parsed.done;
+    if (onChunk) onChunk(value);
+    const error = extractChunkError(value);
+    if (error !== undefined) {
+      end.error = error;
+      if (onError) onError(error);
+      return true;
+    }
+    if (onText) {
+      const text = extractChunkText(value);
+      if (text) onText(text);
+    }
+    return false;
   };
 
-  const handleLine = (line: string): boolean => {
-    if (framing === 'ndjson') {
-      const trimmed = line.trim();
-      return trimmed ? emit(trimmed) : false;
-    }
-    if (line === '') {
-      if (eventData.length === 0) return false;
-      const joined = eventData.length === 1 ? eventData[0]! : eventData.join('\n');
-      eventData.length = 0;
+  const flushSseEvent = (): boolean => {
+    if (multiData) {
+      const joined = multiData.join('\n');
+      multiData = null;
+      singleData = null;
       return emit(joined);
     }
-    if (line.startsWith('data:')) {
-      eventData.push(line.charCodeAt(5) === 32 ? line.slice(6) : line.slice(5));
+    if (singleData !== null) {
+      const payload = singleData;
+      singleData = null;
+      return emit(payload);
     }
+    return false;
+  };
+
+  const handleLineRange = (src: string, start: number, lineEnd: number): boolean => {
+    if (framing === 'ndjson') {
+      let s = start;
+      let e = lineEnd;
+      while (s < e && src.charCodeAt(s) <= 32) s += 1;
+      while (e > s && src.charCodeAt(e - 1) <= 32) e -= 1;
+      return s < e ? emit(src.slice(s, e)) : false;
+    }
+    if (lineEnd === start) return flushSseEvent();
+    if (src.startsWith('data:', start)) {
+      const payload = src.slice(start + 5 < lineEnd && src.charCodeAt(start + 5) === 32 ? start + 6 : start + 5, lineEnd);
+      if (singleData === null) singleData = payload;
+      else if (multiData === null) multiData = [singleData, payload];
+      else multiData.push(payload);
+    }
+    return false;
+  };
+
+  const feedText = (chunk: string): boolean => {
+    if (!chunk) return false;
+    if (framing === 'text') {
+      if (onText) onText(chunk);
+      return false;
+    }
+    buffer = buffer ? buffer + chunk : chunk;
+    let start = 0;
+    let nl = buffer.indexOf('\n', start);
+    while (nl !== -1) {
+      const lineEnd = nl > start && buffer.charCodeAt(nl - 1) === 13 ? nl - 1 : nl;
+      if (handleLineRange(buffer, start, lineEnd)) return true;
+      start = nl + 1;
+      nl = buffer.indexOf('\n', start);
+    }
+    buffer = start === 0 ? buffer : start === buffer.length ? '' : buffer.slice(start);
     return false;
   };
 
   while (true) {
     const { value, done } = await reader.read();
     if (done) break;
-    if (framing === 'text') {
-      handlers.onText?.(value);
-      continue;
+    const text = typeof value === 'string' ? value : decoder.decode(value, { stream: true });
+    if (feedText(text)) {
+      await reader.cancel();
+      return end;
     }
-    buffer += value;
-    // Index-based line scan avoids regex split() array allocations per chunk
-    let start = 0;
-    let nl = buffer.indexOf('\n', start);
-    while (nl !== -1) {
-      const lineEnd = nl > start && buffer.charCodeAt(nl - 1) === 13 ? nl - 1 : nl;
-      if (handleLine(buffer.slice(start, lineEnd))) {
-        await reader.cancel();
-        return end;
-      }
-      start = nl + 1;
-      nl = buffer.indexOf('\n', start);
-    }
-    buffer = start === 0 ? buffer : buffer.slice(start);
   }
 
-  if (buffer.endsWith('\r')) buffer = buffer.slice(0, -1);
-  if (!(buffer && handleLine(buffer)) && eventData.length > 0) {
-    emit(eventData.length === 1 ? eventData[0]! : eventData.join('\n'));
+  const tail = decoder.decode();
+  if (tail && feedText(tail)) return end;
+
+  if (buffer.length > 0) {
+    const lineEnd = buffer.charCodeAt(buffer.length - 1) === 13 ? buffer.length - 1 : buffer.length;
+    if (handleLineRange(buffer, 0, lineEnd)) return end;
   }
+  flushSseEvent();
   return end;
 }

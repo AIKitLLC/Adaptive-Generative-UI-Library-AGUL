@@ -12,7 +12,15 @@ const TEXT_PATHS: readonly (readonly string[])[] =
  * `content` is never shown as the answer.
  */
 const NOT_TEXT = /tool|reasoning|thinking|function|error|^(run|state|step|messages|activity)_|^(custom|raw|file|abort)$|^data-|^source|^(start|finish)|metadata/i;
-const ERROR_TYPE_RE = /^(?:error|run_error|response\.error)$/i;
+
+function isErrorEventType(type: string): boolean {
+  const len = type.length;
+  if (len !== 5 && len !== 9 && len !== 14) return false;
+  const c0 = type.charCodeAt(0) | 32;
+  if (c0 !== 101 /* e */ && c0 !== 114 /* r */) return false;
+  const lower = type.toLowerCase();
+  return lower === 'error' || lower === 'run_error' || lower === 'response.error';
+}
 
 export function readPath(value: unknown, path: readonly string[]): unknown {
   let node: unknown = value;
@@ -51,8 +59,7 @@ export function extractChunkError(chunk: unknown): string | undefined {
   const type = rec.type;
   const errField = rec.error;
   // Only failures of the whole stream. `tool-output-error` and the like are a tool's result, not a failed reply.
-  const isError = (typeof type === 'string' && ERROR_TYPE_RE.test(type)) || Boolean(errField);
-  if (!isError) return undefined;
+  if (!errField && !(typeof type === 'string' && isErrorEventType(type))) return undefined;
   if (typeof rec.errorText === 'string' && rec.errorText) return rec.errorText;
   if (typeof rec.message === 'string' && rec.message) return rec.message;
   if (errField !== null && typeof errField === 'object') {

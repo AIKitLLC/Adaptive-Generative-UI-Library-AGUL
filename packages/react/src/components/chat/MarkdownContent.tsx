@@ -91,6 +91,17 @@ function isSafeHref(href: string): boolean {
   return true;
 }
 
+/** Fast O(N) scan returning plain string directly when no inline markdown syntax chars are present (0 allocs). */
+function renderInlineText(text: string, keyPrefix: string): React.ReactNode {
+  for (let i = 0; i < text.length; i += 1) {
+    const c = text.charCodeAt(i);
+    if (c === 96 /* ` */ || c === 42 /* * */ || c === 95 /* _ */ || c === 126 /* ~ */ || c === 91 /* [ */ || c === 92 /* \ */) {
+      return renderInlineNodes(parseInline(text), keyPrefix);
+    }
+  }
+  return text;
+}
+
 function renderInlineNodes(nodes: readonly InlineNode[], keyPrefix: string): React.ReactNode {
   return nodes.map((node, i) => {
     const key = `${keyPrefix}-${i}`;
@@ -222,7 +233,7 @@ const TableRowView = React.memo(function TableRowView({
     <tr>
       {row.map((cell, c) => (
         <td key={c} className={alignClass(alignments[c])}>
-          {renderInlineNodes(parseInline(cell), `td-${rowIdx}-${c}`)}
+          {renderInlineText(cell, `td-${rowIdx}-${c}`)}
         </td>
       ))}
     </tr>
@@ -240,7 +251,7 @@ const TableBlockView = React.memo(function TableBlockView({ block }: { block: Ta
           <tr>
             {block.headers.map((h, i) => (
               <th key={i} className={alignClass(block.alignments[i])}>
-                {renderInlineNodes(parseInline(h), `th-${i}`)}
+                {renderInlineText(h, `th-${i}`)}
               </th>
             ))}
           </tr>
@@ -274,7 +285,7 @@ const ListItemView = React.memo(function ListItemView({
 }) {
   return (
     <li style={item.depth > 0 ? { marginLeft: item.depth * 12 } : undefined}>
-      {renderInlineNodes(parseInline(item.text), `li-${blockId}-${idx}`)}
+      {renderInlineText(item.text, `li-${blockId}-${idx}`)}
     </li>
   );
 });
@@ -283,7 +294,7 @@ const CustomTagView = React.memo(function CustomTagView({ block }: { block: Cust
   return (
     <div data-custom-tag={block.tag} className="agul-md-ct">
       <div className="agul-md-ctl">{block.tag}</div>
-      <div>{renderInlineNodes(parseInline(block.text), `ct-${block.id}`)}</div>
+      <div>{renderInlineText(block.text, `ct-${block.id}`)}</div>
     </div>
   );
 });
@@ -297,7 +308,7 @@ const MarkdownBlockView = React.memo(function MarkdownBlockView({ block }: { blo
   switch (block.kind) {
     case 'heading': {
       const Tag = `h${block.level}` as 'h1' | 'h2' | 'h3' | 'h4' | 'h5' | 'h6';
-      return <Tag className={`agul-md-h${block.level}`}>{renderInlineNodes(parseInline(block.text), `h-${block.id}`)}</Tag>;
+      return <Tag className={`agul-md-h${block.level}`}>{renderInlineText(block.text, `h-${block.id}`)}</Tag>;
     }
     case 'code':
       return <CodeBlockView block={block} />;
@@ -314,7 +325,7 @@ const MarkdownBlockView = React.memo(function MarkdownBlockView({ block }: { blo
     case 'blockquote':
       return (
         <blockquote className="agul-md-bq" style={{ paddingLeft: Math.min(32, 8 + (block.depth - 1) * 4) }}>
-          {renderInlineNodes(parseInline(block.text), `bq-${block.id}`)}
+          {renderInlineText(block.text, `bq-${block.id}`)}
         </blockquote>
       );
     case 'table':
@@ -342,7 +353,7 @@ const ParagraphBlockView = React.memo(function ParagraphBlockView({ block }: { b
       </p>
     );
   }
-  return <p className="agul-md-p">{renderInlineNodes(parseInline(block.text), `p-${block.id}`)}</p>;
+  return <p className="agul-md-p">{renderInlineText(block.text, `p-${block.id}`)}</p>;
 });
 
 export interface MarkdownContentProps {
