@@ -104,6 +104,18 @@ export async function runBrowserBenchmarks(opts: BrowserRunOptions): Promise<{
     const initPage = async () => {
       await page.goto(url, { waitUntil: 'networkidle' });
       await page.waitForFunction(() => typeof (window as unknown as { __RUN_ADE_BENCH__?: unknown }).__RUN_ADE_BENCH__ === 'function');
+      // One-time cold-start warmup (V8 JIT, singleton WASM, Ant Design CSS-in-JS style cache)
+      // so per-scenario heapRetainedDeltaMb measures actual session leaks rather than first-mount init.
+      for (const warmScenario of ['s1-long-reply', 's3-tool-storm'] as const) {
+        await page.evaluate(
+          (c) => (window as unknown as { __RUN_ADE_BENCH__: (x: BrowserBenchConfig) => Promise<BrowserScenarioMetrics> }).__RUN_ADE_BENCH__(c),
+          { scenario: warmScenario, protocol: 'ai-sdk', seed: opts.seed, rate: 0, scale: 0.001, timeoutMs: 5000 },
+        );
+        await page.evaluate(() => (window as unknown as { __CLEAR_ADE_BENCH__: () => Promise<void> }).__CLEAR_ADE_BENCH__());
+      }
+      await cdp.send('HeapProfiler.collectGarbage');
+      await new Promise((r) => setTimeout(r, 50));
+      await cdp.send('HeapProfiler.collectGarbage');
     };
     await initPage();
 

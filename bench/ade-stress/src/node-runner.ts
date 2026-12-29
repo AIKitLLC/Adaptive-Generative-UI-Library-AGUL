@@ -125,18 +125,37 @@ function buildScenarioStream(scenario: ScenarioId, seed: number, scale: number):
   }
 }
 
-async function runSingleScenario(
+interface ScenarioBodyResult {
+  tokensProcessed: number;
+  eventsProcessed: number;
+  totalParseUs: number;
+  timedOut: boolean;
+  utf8SplitCheckPassed?: boolean;
+  heapPeak: number;
+  allocBytesAccum: number;
+  parseSummary: SummaryStats;
+  reducerSummary: SummaryStats;
+  complexity: NodeScenarioResult['complexity'];
+  wallMs: number;
+}
+
+/**
+ * Executes the scenario body in its own stack frame so all local temporaries
+ * (generators, decoders, parsers, state references) are popped off V8's stack
+ * before the caller runs `forceGc()` to measure true post-GC retained heap.
+ */
+async function executeScenarioBody(
   scenario: ScenarioId,
   protocol: ProtocolVariant,
   opts: NodeRunOptions,
-): Promise<NodeScenarioResult> {
+  heapBaseline: number,
+  initialHeapBytes: number,
+): Promise<ScenarioBodyResult> {
   const scale = opts.scale ?? 1;
   const forceJs = scenario === 's7-mobile-profile';
 
-  forceGc();
-  const heapBaseline = heapMb();
   let heapPeak = heapBaseline;
-  let lastHeapBytes = process.memoryUsage().heapUsed;
+  let lastHeapBytes = initialHeapBytes;
   let allocBytesAccum = 0;
 
   const parseHist = new StreamingHistogram();
@@ -318,35 +337,97 @@ async function runSingleScenario(
   const peakNow = heapMb();
   if (peakNow > heapPeak) heapPeak = peakNow;
 
+  return {
+    tokensProcessed,
+    eventsProcessed,
+    totalParseUs,
+    timedOut,
+    ...(utf8SplitCheckPassed !== undefined ? { utf8SplitCheckPassed } : {}),
+    heapPeak,
+    allocBytesAccum,
+    parseSummary: parseHist.summary(),
+    reducerSummary: reducerHist.summary(),
+    complexity: complexity.finish(),
+    wallMs,
+  };
+}
+
+async function runSingleScenario(
+  scenario: ScenarioId,
+  protocol: ProtocolVariant,
+  opts: NodeRunOptions,
+): Promise<NodeScenarioResult> {
+  const forceJs = scenario === 's7-mobile-profile';
+
+  forceGc();
+  const initialHeapBytes = process.memoryUsage().heapUsed;
+  const heapBaseline = initialHeapBytes / (1024 * 1024);
+
+  const body = await executeScenarioBody(scenario, protocol, opts, heapBaseline, initialHeapBytes);
+
   forceGc();
   const heapRetained = heapMb();
 
-  const effectiveTokens = Math.max(1, tokensProcessed);
-  const allocKbPer1kTokens = round3((allocBytesAccum / 1024) / (effectiveTokens / 1000));
+  const effectiveTokens = Math.max(1, body.tokensProcessed);
+  const allocKbPer1kTokens = round3((body.allocBytesAccum / 1024) / (effectiveTokens / 1000));
 
   return {
     scenario,
     protocol,
     runtime: forceJs ? `node-${process.version}-js-only-hermes-compat` : `node-${process.version}`,
     seed: opts.seed,
-    tokensProcessed,
-    eventsProcessed,
-    timedOut,
-    wallMs,
-    parseUsPerToken: parseHist.summary(),
-    totalParseMs: round3(totalParseUs / 1000),
-    complexity: complexity.finish(),
-    reducerUsPerEvent: reducerHist.summary(),
+    tokensProcessed: body.tokensProcessed,
+    eventsProcessed: body.eventsProcessed,
+    timedOut: body.timedOut,
+    wallMs: body.wallMs,
+    parseUsPerToken: body.parseSummary,
+    totalParseMs: round3(body.totalParseUs / 1000),
+    complexity: body.complexity,
+    reducerUsPerEvent: body.reducerSummary,
     heapBaselineMb: round3(heapBaseline),
-    heapPeakMb: round3(heapPeak),
+    heapPeakMb: round3(body.heapPeak),
     heapRetainedMb: round3(heapRetained),
     heapRetainedDeltaMb: round3(Math.max(0, heapRetained - heapBaseline)),
     allocKbPer1kTokens,
-    ...(utf8SplitCheckPassed !== undefined ? { utf8SplitCheckPassed } : {}),
+    ...(body.utf8SplitCheckPassed !== undefined ? { utf8SplitCheckPassed: body.utf8SplitCheckPassed } : {}),
   };
 }
 
+/**
+ * Tiny 1-message cold-start warmup for WASM + JS-only parsers and both protocol decoders
+ * so one-time V8 JIT compilation is excluded from per-scenario retainedΔ leak measurements.
+ */
+async function warmNodeRuntime(opts: NodeRunOptions): Promise<void> {
+  for (const forceJs of [false, true]) {
+    for (const protocol of opts.protocols) {
+      const parser = opts.createParser ? opts.createParser({ forceJs }) : null;
+      const decoder = protocol === 'ai-sdk' ? createAiSdkDecoder({ messageId: 'warm-msg' }) : createAgUiDecoder();
+      let state: ChatState = chatReducer(initialChatState, { type: 'user-message', id: 'warm-u', text: 'warmup' });
+      const sample: SyntheticEvent[] = [
+        { kind: 'run-start', runId: 'warm-r', messageId: 'warm-msg' },
+        { kind: 'text-start', messageId: 'warm-msg', partId: 'warm-p' },
+        { kind: 'text-delta', messageId: 'warm-msg', partId: 'warm-p', delta: '# Warmup\n\n- item **bold** `code`\n\n```ts\nconst x = 1;\n```\n', tokens: 12 },
+        { kind: 'text-end', messageId: 'warm-msg', partId: 'warm-p' },
+        { kind: 'run-finish', runId: 'warm-r' },
+      ];
+      for (const ev of sample) {
+        if (ev.kind === 'text-delta') parser?.push(ev.delta);
+        if (ev.kind === 'text-end') parser?.end();
+        for (const raw of encodeProtocolEvents(ev, protocol)) {
+          for (const action of decoder(raw)) {
+            state = chatReducer(state, action);
+          }
+        }
+      }
+      parser?.reset();
+      state = initialChatState;
+    }
+  }
+  forceGc();
+}
+
 export async function runNodeBenchmarks(opts: NodeRunOptions): Promise<NodeScenarioResult[]> {
+  await warmNodeRuntime(opts);
   const results: NodeScenarioResult[] = [];
   for (const scenario of opts.scenarios) {
     for (const protocol of opts.protocols) {
