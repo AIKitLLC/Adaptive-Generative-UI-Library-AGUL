@@ -6,9 +6,9 @@ export type StreamFraming = 'sse' | 'ndjson' | 'text';
 export interface StreamHandlers {
   /**
    * Answer text for plain endpoints, found by a heuristic (`extractChunkText`). Tool, reasoning and error events
-   * never reach it. For AG-UI or AI SDK streams, decode `onChunk` events instead.
+   * never reach it. For AG-UI or AI SDK streams, decode `onChunk` events instead (and `onText` may be omitted).
    */
-  onText: (text: string) => void;
+  onText?: (text: string) => void;
   /** Every parsed JSON chunk, e.g. to pick up a `session_id` or a protocol event. */
   onChunk?: (value: unknown) => void;
   /** A chunk reported a failure (see `extractChunkError`). Reading stops after it. */
@@ -20,15 +20,15 @@ export interface StreamEnd {
   error?: string;
 }
 
-function parseData(data: string): { done: boolean; text?: string; value?: unknown; error?: string } {
+function parseData(data: string, wantText: boolean): { done: boolean; text?: string; value?: unknown; error?: string } {
   if (data === '[DONE]') return { done: true };
   try {
     const value = JSON.parse(data);
     const error = extractChunkError(value);
     if (error !== undefined) return { done: true, value, error };
-    return { done: false, text: extractChunkText(value), value };
+    return wantText ? { done: false, text: extractChunkText(value), value } : { done: false, value };
   } catch {
-    return { done: false, text: data };
+    return wantText ? { done: false, text: data } : { done: false };
   }
 }
 
@@ -39,23 +39,24 @@ function parseData(data: string): { done: boolean; text?: string; value?: unknow
  */
 export async function readStream(response: Response, framing: StreamFraming, handlers: StreamHandlers): Promise<StreamEnd> {
   if (!response.body) {
-    handlers.onText(await response.text());
+    handlers.onText?.(await response.text());
     return {};
   }
 
   const reader = response.body.pipeThrough(new TextDecoderStream()).getReader();
+  const wantText = handlers.onText !== undefined;
   let buffer = '';
-  let eventData: string[] = [];
+  const eventData: string[] = [];
 
   const end: StreamEnd = {};
   const emit = (data: string) => {
-    const parsed = parseData(data);
+    const parsed = parseData(data, wantText);
     if (parsed.value !== undefined) handlers.onChunk?.(parsed.value);
     if (parsed.error !== undefined) {
       end.error = parsed.error;
       handlers.onError?.(parsed.error);
     }
-    if (parsed.text) handlers.onText(parsed.text);
+    if (parsed.text) handlers.onText?.(parsed.text);
     return parsed.done;
   };
 
@@ -80,7 +81,7 @@ export async function readStream(response: Response, framing: StreamFraming, han
     const { value, done } = await reader.read();
     if (done) break;
     if (framing === 'text') {
-      handlers.onText(value);
+      handlers.onText?.(value);
       continue;
     }
     buffer += value;

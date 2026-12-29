@@ -1,3 +1,4 @@
+import { sanitizeUrl } from './inline.js';
 import { JsByteScanner } from './scanner-js.js';
 import { tryCreateWasmScanner } from './scanner-wasm.js';
 import {
@@ -5,9 +6,11 @@ import {
   LineKind,
   MAX_NESTING_DEPTH,
   type BlockOp,
+  type BlockquoteBlock,
   type ByteScanner,
   type CodeBlock,
   type CustomTagBlock,
+  type ListBlock,
   type ListItem,
   type MarkdownBlock,
   type ParagraphBlock,
@@ -21,21 +24,37 @@ import {
 const encoder = new TextEncoder();
 const decoder = new TextDecoder('utf-8', { fatal: false });
 
+const FORBIDDEN_ATTR_KEYS = new Set([
+  '__proto__',
+  'constructor',
+  'prototype',
+  'style',
+  'srcdoc',
+  'formaction',
+  'xlink:href',
+]);
+const URL_ATTR_KEYS = new Set(['href', 'src', 'url', 'action']);
+const MAX_CUSTOM_ATTRS = 16;
+const MAX_ATTR_VALUE_LEN = 512;
+
 function parseTableCells(line: string): string[] {
   let s = line.trim();
   if (s.startsWith('|')) s = s.slice(1);
   if (s.endsWith('|')) s = s.slice(0, -1);
-  return s.split('|').map((c) => c.trim());
+  const raw = s.split('|');
+  for (let i = 0; i < raw.length; i += 1) raw[i] = raw[i]!.trim();
+  return raw;
 }
 
 function parseTableSeparator(line: string): TableAlign[] | null {
   const cells = parseTableCells(line);
   if (cells.length === 0) return null;
   const aligns: TableAlign[] = [];
-  for (const cell of cells) {
+  for (let i = 0; i < cells.length; i += 1) {
+    const cell = cells[i]!;
     if (!/^:?-{2,}:?$/.test(cell)) return null;
-    const left = cell.startsWith(':');
-    const right = cell.endsWith(':');
+    const left = cell.charCodeAt(0) === 58;
+    const right = cell.charCodeAt(cell.length - 1) === 58;
     aligns.push(left && right ? 'center' : right ? 'right' : left ? 'left' : null);
   }
   return aligns;
@@ -43,15 +62,30 @@ function parseTableSeparator(line: string): TableAlign[] | null {
 
 function parseAttrs(raw: string): Record<string, string> {
   const attrs: Record<string, string> = {};
-  const re = /([a-zA-Z_][\w-]*)\s*=\s*(?:"([^"]*)"|'([^']*)')/g;
+  const re = /([a-zA-Z_][\w:-]*)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'=<>`]+))/g;
   let m: RegExpExecArray | null;
-  while ((m = re.exec(raw)) !== null) {
-    attrs[m[1]!] = m[2] ?? m[3] ?? '';
+  let count = 0;
+  while ((m = re.exec(raw)) !== null && count < MAX_CUSTOM_ATTRS) {
+    const key = m[1]!.toLowerCase();
+    if (FORBIDDEN_ATTR_KEYS.has(key)) continue;
+    if (key.length > 2 && key.charCodeAt(0) === 111 && key.charCodeAt(1) === 110) continue; // block on* handlers
+    let val = m[2] ?? m[3] ?? m[4] ?? '';
+    if (val.length > MAX_ATTR_VALUE_LEN) val = val.slice(0, MAX_ATTR_VALUE_LEN);
+    if (URL_ATTR_KEYS.has(key)) {
+      const safe = sanitizeUrl(val);
+      if (safe === null) continue;
+      val = safe;
+    }
+    attrs[key] = val;
+    count += 1;
   }
   return attrs;
 }
 
-function parseCustomTagOpen(line: string, allowed: ReadonlySet<string>): {
+function parseCustomTagOpen(
+  line: string,
+  allowed: ReadonlySet<string>,
+): {
   tag: string;
   attrs: Record<string, string>;
   inlineBody: string;
@@ -85,8 +119,15 @@ function stripHeadingPrefix(line: string): string {
 
 function stripListPrefix(line: string): string {
   const trimmed = line.trimStart();
-  const sp = trimmed.search(/[\s]/);
-  return sp === -1 ? '' : trimmed.slice(sp).trimStart();
+  let i = 0;
+  const n = trimmed.length;
+  while (i < n) {
+    const c = trimmed.charCodeAt(i);
+    if (c === 32 || c === 9) break;
+    i += 1;
+  }
+  while (i < n && (trimmed.charCodeAt(i) === 32 || trimmed.charCodeAt(i) === 9)) i += 1;
+  return trimmed.slice(i);
 }
 
 function stripBqPrefix(line: string): string {
@@ -105,13 +146,17 @@ function stripBqPrefix(line: string): string {
   return line.slice(i);
 }
 
+type Mutable<T> = { -readonly [K in keyof T]: T[K] };
+
 /**
  * Incremental O(delta) streaming markdown parser emitting immutable block-level ops:
  *  - `append`
  *  - `replace-last-block`
  *  - `close-block`
  *
- * Completed blocks are never re-parsed or mutated.
+ * Completed blocks are never re-parsed or mutated. Within a single `push()` batch, updates to the
+ * currently-open tail block coalesce into one copy & op (eliminating O(R^2)/O(L^2) copies on large
+ * tables and lists while keeping every snapshot returned between `push()` calls strictly immutable).
  * Uses the zero-import Alien WASM scanner when WebAssembly is available, falling back
  * transparently to the bit-for-bit identical JS scanner on Hermes or restricted runtimes.
  */
@@ -124,12 +169,14 @@ export class IncrementalMarkdownParser {
 
   private nextId = 0;
   private pendingLine = '';
-  /** True when the last block in `blocks` is a provisional preview of `pendingLine` (replaced once the line completes). */
+  /** True when the last block in `blocks` is a provisional preview of `pendingLine`. */
   private hasProvisionalTail = false;
   /** Table header line waiting for a GFM separator row on the next line. */
   private pendingTableHeader: { blockIndex: number; cells: string[]; raw: string } | null = null;
   /** Active open custom tag name if inside a multi-line allowlisted custom tag. */
   private openCustomTag: string | null = null;
+  /** Index of a block freshly allocated during the current `push()`/`end()` batch (safe to extend in place). */
+  private batchMutableIdx = -1;
 
   constructor(options: ParserOptions = {}) {
     const mode = options.backend ?? 'auto';
@@ -158,55 +205,88 @@ export class IncrementalMarkdownParser {
   reset(): void {
     this.scanner.reset();
     this.blocks.length = 0;
+    this.scanScratch.length = 0;
     this.nextId = 0;
     this.pendingLine = '';
     this.hasProvisionalTail = false;
     this.pendingTableHeader = null;
     this.openCustomTag = null;
+    this.batchMutableIdx = -1;
   }
 
-  private emitAppend(block: MarkdownBlock, ops: BlockOp[]): void {
+  private emitAppend(block: MarkdownBlock, ops: BlockOp[], allowBatchMutate = false): void {
+    const idx = this.blocks.length;
     this.blocks.push(block);
+    this.batchMutableIdx = allowBatchMutate ? idx : -1;
     ops.push({ type: 'append', block });
   }
 
-  private emitReplaceLast(block: MarkdownBlock, ops: BlockOp[]): void {
+  private emitReplaceLast(block: MarkdownBlock, ops: BlockOp[], allowBatchMutate = false): void {
     if (this.blocks.length === 0) {
-      this.emitAppend(block, ops);
+      this.emitAppend(block, ops, allowBatchMutate);
       return;
     }
-    this.blocks[this.blocks.length - 1] = block;
-    ops.push({ type: 'replace-last-block', block });
+    const idx = this.blocks.length - 1;
+    this.blocks[idx] = block;
+    this.batchMutableIdx = allowBatchMutate ? idx : -1;
+    const prevOp = ops.length > 0 ? ops[ops.length - 1] : undefined;
+    if (prevOp && prevOp.type !== 'close-block' && prevOp.block.id === block.id) {
+      ops[ops.length - 1] = { type: prevOp.type, block };
+    } else {
+      ops.push({ type: 'replace-last-block', block });
+    }
   }
 
   private closeOpenBlock(ops: BlockOp[]): void {
-    const last = this.blocks.at(-1);
-    if (!last || last.closed) return;
-    const closed = { ...last, closed: true } as MarkdownBlock;
-    this.blocks[this.blocks.length - 1] = closed;
-    ops.push({ type: 'close-block', id: closed.id });
+    const idx = this.blocks.length - 1;
+    if (idx < 0) return;
+    const last = this.blocks[idx]!;
+    if (last.closed) return;
+    if (this.batchMutableIdx === idx) {
+      (last as Mutable<MarkdownBlock>).closed = true;
+      this.batchMutableIdx = -1;
+      ops.push({ type: 'close-block', id: last.id });
+    } else {
+      const closed = { ...last, closed: true } as MarkdownBlock;
+      this.blocks[idx] = closed;
+      this.batchMutableIdx = -1;
+      ops.push({ type: 'close-block', id: closed.id });
+    }
     this.pendingTableHeader = null;
     this.openCustomTag = null;
   }
 
   private commitLine(kind: LineKind, meta: number, line: string, softWrap: boolean, ops: BlockOp[]): void {
+    const lastIdx = this.blocks.length - 1;
+
     // If inside an allowlisted multi-line custom tag, look for its closing tag
     if (this.openCustomTag !== null) {
       const closeTok = `</${this.openCustomTag}>`;
       const idx = line.toLowerCase().indexOf(closeTok);
-      const last = this.blocks.at(-1) as CustomTagBlock | undefined;
+      const last = lastIdx >= 0 ? (this.blocks[lastIdx] as CustomTagBlock) : undefined;
       if (last && last.kind === 'custom-tag' && !last.closed) {
         if (idx !== -1) {
           const piece = line.slice(0, idx);
           const nextText = last.text ? (piece ? `${last.text}\n${piece}` : last.text) : piece;
-          const updated: CustomTagBlock = { ...last, text: nextText, closed: true };
-          this.emitReplaceLast(updated, ops);
-          ops.push({ type: 'close-block', id: updated.id });
+          if (this.batchMutableIdx === lastIdx) {
+            (last as Mutable<CustomTagBlock>).text = nextText;
+            (last as Mutable<CustomTagBlock>).closed = true;
+            this.batchMutableIdx = -1;
+            ops.push({ type: 'close-block', id: last.id });
+          } else {
+            const updated: CustomTagBlock = { ...last, text: nextText, closed: true };
+            this.emitReplaceLast(updated, ops);
+            ops.push({ type: 'close-block', id: updated.id });
+          }
           this.openCustomTag = null;
           return;
         }
         const nextText = last.text ? `${last.text}\n${line}` : line;
-        this.emitReplaceLast({ ...last, text: nextText }, ops);
+        if (this.batchMutableIdx === lastIdx) {
+          (last as Mutable<CustomTagBlock>).text = nextText;
+        } else {
+          this.emitReplaceLast({ ...last, text: nextText }, ops, true);
+        }
         return;
       }
       this.openCustomTag = null;
@@ -227,7 +307,7 @@ export class IncrementalMarkdownParser {
           rows: [],
           closed: false,
         };
-        this.emitReplaceLast(table, ops);
+        this.emitReplaceLast(table, ops, true);
         return;
       }
       this.pendingTableHeader = null;
@@ -246,7 +326,9 @@ export class IncrementalMarkdownParser {
       const trimmed = line.trimStart();
       let i = 0;
       while (i < trimmed.length && trimmed[i] === fenceChar) i += 1;
-      const lang = trimmed.slice(i).trim().split(/\s+/)[0] ?? '';
+      const rest = trimmed.slice(i).trim();
+      const sp = rest.search(/\s/);
+      const lang = sp === -1 ? rest : rest.slice(0, sp);
       const block: CodeBlock = {
         id: this.nextId++,
         kind: 'code',
@@ -256,15 +338,19 @@ export class IncrementalMarkdownParser {
         text: '',
         closed: false,
       };
-      this.emitAppend(block, ops);
+      this.emitAppend(block, ops, true);
       return;
     }
 
     if (kind === LineKind.FenceBody) {
-      const last = this.blocks.at(-1);
+      const last = lastIdx >= 0 ? this.blocks[lastIdx] : undefined;
       if (last && last.kind === 'code' && !last.closed) {
         const nextText = last.text.length === 0 ? line : `${last.text}\n${line}`;
-        this.emitReplaceLast({ ...last, text: nextText }, ops);
+        if (this.batchMutableIdx === lastIdx) {
+          (last as Mutable<CodeBlock>).text = nextText;
+        } else {
+          this.emitReplaceLast({ ...last, text: nextText }, ops, true);
+        }
         return;
       }
     }
@@ -305,41 +391,58 @@ export class IncrementalMarkdownParser {
       const ordered = (meta & 255) === 1;
       const depth = Math.min(MAX_NESTING_DEPTH, (meta >> 8) & 255);
       const item: ListItem = { depth, text: stripListPrefix(line) };
-      const last = this.blocks.at(-1);
+      const last = lastIdx >= 0 ? this.blocks[lastIdx] : undefined;
       if (last && last.kind === 'list' && !last.closed && last.ordered === ordered) {
-        this.emitReplaceLast({ ...last, items: [...last.items, item] }, ops);
+        if (this.batchMutableIdx === lastIdx) {
+          (last.items as ListItem[]).push(item);
+        } else {
+          const items = last.items.slice();
+          items.push(item);
+          this.emitReplaceLast({ ...last, items } as ListBlock, ops, true);
+        }
         return;
       }
       this.closeOpenBlock(ops);
-      this.emitAppend({ id: this.nextId++, kind: 'list', ordered, items: [item], closed: false }, ops);
+      this.emitAppend({ id: this.nextId++, kind: 'list', ordered, items: [item], closed: false }, ops, true);
       return;
     }
 
     if (kind === LineKind.Blockquote) {
       const depth = Math.min(MAX_NESTING_DEPTH, Math.max(1, meta & 255));
       const body = stripBqPrefix(line);
-      const last = this.blocks.at(-1);
+      const last = lastIdx >= 0 ? this.blocks[lastIdx] : undefined;
       if (last && last.kind === 'blockquote' && !last.closed) {
         const nextText = last.text ? `${last.text}\n${body}` : body;
-        this.emitReplaceLast({ ...last, depth: Math.max(last.depth, depth), text: nextText }, ops);
+        const nextDepth = last.depth > depth ? last.depth : depth;
+        if (this.batchMutableIdx === lastIdx) {
+          (last as Mutable<BlockquoteBlock>).depth = nextDepth;
+          (last as Mutable<BlockquoteBlock>).text = nextText;
+        } else {
+          this.emitReplaceLast({ ...last, depth: nextDepth, text: nextText }, ops, true);
+        }
         return;
       }
       this.closeOpenBlock(ops);
-      this.emitAppend({ id: this.nextId++, kind: 'blockquote', depth, text: body, closed: false }, ops);
+      this.emitAppend({ id: this.nextId++, kind: 'blockquote', depth, text: body, closed: false }, ops, true);
       return;
     }
 
     if (kind === LineKind.TableRow) {
-      const last = this.blocks.at(-1);
+      const last = lastIdx >= 0 ? this.blocks[lastIdx] : undefined;
       if (last && last.kind === 'table' && !last.closed) {
         const cells = parseTableCells(line);
-        this.emitReplaceLast({ ...last, rows: [...last.rows, cells] }, ops);
+        if (this.batchMutableIdx === lastIdx) {
+          (last.rows as (readonly string[])[]).push(cells);
+        } else {
+          const rows = last.rows.slice();
+          rows.push(cells);
+          this.emitReplaceLast({ ...last, rows } as TableBlock, ops, true);
+        }
         return;
       }
-      // Potential table header row: create paragraph and mark pendingTableHeader
       this.closeOpenBlock(ops);
       const para: ParagraphBlock = { id: this.nextId++, kind: 'paragraph', text: line, closed: false };
-      this.emitAppend(para, ops);
+      this.emitAppend(para, ops, true);
       this.pendingTableHeader = { blockIndex: this.blocks.length - 1, cells: parseTableCells(line), raw: line };
       return;
     }
@@ -356,7 +459,7 @@ export class IncrementalMarkdownParser {
           text: parsed.inlineBody,
           closed: parsed.selfClosed,
         };
-        this.emitAppend(block, ops);
+        this.emitAppend(block, ops, !parsed.selfClosed);
         if (parsed.selfClosed) {
           ops.push({ type: 'close-block', id: block.id });
         } else {
@@ -376,14 +479,25 @@ export class IncrementalMarkdownParser {
       return;
     }
 
-    const last = this.blocks.at(-1);
+    const last = lastIdx >= 0 ? this.blocks[lastIdx] : undefined;
     if (last && last.kind === 'paragraph' && !last.closed) {
       const nextText = last.text ? `${last.text}\n${line}` : line;
-      this.emitReplaceLast({ ...last, text: nextText }, ops);
+      if (this.batchMutableIdx === lastIdx) {
+        (last as Mutable<ParagraphBlock>).text = nextText;
+      } else {
+        this.emitReplaceLast({ ...last, text: nextText }, ops, true);
+      }
       return;
     }
     this.closeOpenBlock(ops);
-    this.emitAppend({ id: this.nextId++, kind: 'paragraph', text: line, closed: false }, ops);
+    this.emitAppend({ id: this.nextId++, kind: 'paragraph', text: line, closed: false }, ops, true);
+  }
+
+  private scanLines(text: string): { count: number; ascii: boolean; bytes: Uint8Array } {
+    if (this.scanner.scanString) return this.scanner.scanString(text, this.scanScratch);
+    const bytes = encoder.encode(text);
+    const count = this.scanner.scan(bytes, this.scanScratch);
+    return { count, ascii: bytes.length === text.length, bytes };
   }
 
   /**
@@ -393,6 +507,7 @@ export class IncrementalMarkdownParser {
   push(delta: string): BlockOp[] {
     if (!delta) return [];
     const ops: BlockOp[] = [];
+    this.batchMutableIdx = -1;
 
     // Remove provisional tail preview before re-evaluating the carried incomplete line
     if (this.hasProvisionalTail) {
@@ -402,23 +517,17 @@ export class IncrementalMarkdownParser {
 
     const combined = this.pendingLine ? this.pendingLine + delta : delta;
     this.pendingLine = '';
-
-    const bytes = encoder.encode(combined);
-    const count = this.scanner.scan(bytes, this.scanScratch);
+    const { count, ascii, bytes } = this.scanLines(combined);
 
     for (let i = 0; i < count; i += 1) {
       const rec = this.scanScratch[i]!;
-      const lineText = decoder.decode(bytes.subarray(rec.start, rec.end));
+      const lineText = ascii
+        ? combined.slice(rec.start, rec.end)
+        : decoder.decode(bytes.subarray(rec.start, rec.end));
       if (rec.flags === 0) {
-        // Incomplete tail line: save carry and emit a live provisional preview block
         this.pendingLine = lineText;
         if (lineText.length > 0) {
-          const preview: ParagraphBlock = {
-            id: this.nextId,
-            kind: 'paragraph',
-            text: lineText,
-            closed: false,
-          };
+          const preview: ParagraphBlock = { id: this.nextId, kind: 'paragraph', text: lineText, closed: false };
           this.blocks.push(preview);
           this.hasProvisionalTail = true;
           ops.push({ type: 'replace-last-block', block: preview });
@@ -428,30 +537,34 @@ export class IncrementalMarkdownParser {
       }
     }
 
+    this.batchMutableIdx = -1;
     return ops;
   }
 
   /** Finalizes any trailing incomplete line and closes all open blocks cleanly (including unclosed fences). */
   end(): BlockOp[] {
     const ops: BlockOp[] = [];
+    this.batchMutableIdx = -1;
     if (this.hasProvisionalTail) {
       this.blocks.pop();
       this.hasProvisionalTail = false;
     }
     if (this.pendingLine.length > 0) {
-      const tail = this.pendingLine;
+      const tail = this.pendingLine + '\n';
       this.pendingLine = '';
-      const bytes = encoder.encode(tail + '\n');
-      const count = this.scanner.scan(bytes, this.scanScratch);
+      const { count, ascii, bytes } = this.scanLines(tail);
       for (let i = 0; i < count; i += 1) {
         const rec = this.scanScratch[i]!;
         if (rec.flags !== 0) {
-          const lineText = decoder.decode(bytes.subarray(rec.start, rec.end));
+          const lineText = ascii
+            ? tail.slice(rec.start, rec.end)
+            : decoder.decode(bytes.subarray(rec.start, rec.end));
           this.commitLine(rec.kind, rec.meta, lineText, rec.flags === 2, ops);
         }
       }
     }
     this.closeOpenBlock(ops);
+    this.batchMutableIdx = -1;
     return ops;
   }
 }

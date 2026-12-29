@@ -18,4 +18,12 @@ describe('runAnnouncement', () => {
     expect(runAnnouncement('streaming', 'ready', [asking])).toBe('The agent needs your approval to run Delete record.');
     expect(runAnnouncement('streaming', 'ready', [reply({ parts: [] })])).toBe('The agent finished without a text reply.');
   });
+
+  it('caps oversized multi-megabyte replies so live-region layout never stalls the browser', () => {
+    const huge = 'a'.repeat(5 * 1024 * 1024);
+    const announced = runAnnouncement('streaming', 'ready', [reply({ parts: [{ type: 'text', id: 't', text: huge, done: true }] })]);
+    expect(announced).toBeDefined();
+    expect(announced!.length).toBeLessThanOrEqual(513);
+    expect(announced!.endsWith('…')).toBe(true);
+  });
 });

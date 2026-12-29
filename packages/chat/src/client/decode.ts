@@ -33,7 +33,6 @@ export async function readReply(response: Response, protocol: ChatProtocol, disp
   if (protocol === 'ag-ui' || protocol === 'ai-sdk') {
     const decode = protocol === 'ag-ui' ? createAgUiDecoder() : createAiSdkDecoder({ messageId });
     await readStream(response, framingOf(protocol), {
-      onText: () => {},
       onChunk: (value) => {
         options.onChunk?.(value);
         for (const action of decode(value)) send(action);

@@ -1,0 +1,1821 @@
+{
+  "metadata": {
+    "date": "2026-12-29",
+    "isoTimestamp": "2026-12-29T14:04:03.788Z",
+    "commitSha": "70790ed",
+    "branch": "feat/agul-react-chatview-perf",
+    "tag": "after-limit-opt",
+    "stressReportPath": "bench/results/2026-12-29-70790ed-after-stress.json",
+    "stressReportCommit": "70790ed",
+    "stressReportDate": "2026-12-29",
+    "nodeVersion": "v26.15.1",
+    "machine": {
+      "platform": "darwin",
+      "release": "27.3.0",
+      "arch": "arm64",
+      "cpuModel": "Apple M5 Pro",
+      "cpuCores": 18,
+      "totalMemGb": 48
+    },
+    "comparedAgainst": "bench/results/2026-12-29-70790ed-before-axis-scorecard.json"
+  },
+  "summary": {
+    "totalScore": 3417.01,
+    "maxScore": 3600,
+    "percent": 94.92,
+    "grade": "S",
+    "lowestAxes": [
+      {
+        "id": "L4.2",
+        "level": 4,
+        "name": "S6 10M Marathon & S1 Node Peak Heap (MB)",
+        "score": 54.1,
+        "summaryMetric": "S6 peak=274.49MB, S1 peak=127.09MB"
+      },
+      {
+        "id": "L6.3",
+        "level": 6,
+        "name": "@aikitstudio/agul-chat Bundle (min+gzip KB)",
+        "score": 80.16,
+        "summaryMetric": "10.55 KB gz (32.28 KB min)"
+      },
+      {
+        "id": "L4.5",
+        "level": 4,
+        "name": "Allocation Rate (KB / 1k Tokens)",
+        "score": 80.3,
+        "summaryMetric": "S6=142.34, S1=1213.46, S3=981.46 KB/1k tok"
+      },
+      {
+        "id": "L2.3",
+        "level": 2,
+        "name": "500-File Multi-Edit Reducer Wall & p99",
+        "score": 81.53,
+        "summaryMetric": "wall=29.21ms, reducer p99=5.875µs"
+      },
+      {
+        "id": "L1.4",
+        "level": 1,
+        "name": "1M-tok Wall & Parse Time (Alien WASM)",
+        "score": 85.82,
+        "summaryMetric": "wall=503.2ms, totalParse=90.03ms"
+      },
+      {
+        "id": "L3.6",
+        "level": 3,
+        "name": "Streaming Input Latency p99, TTFR & Final Render",
+        "score": 91.12,
+        "summaryMetric": "worstInputP99=18.8ms, meanInputP99=13.33ms, worstTTFR=4.3ms, worstFinal=29.3ms"
+      },
+      {
+        "id": "L1.2",
+        "level": 1,
+        "name": "1M-tok Parse p99 (µs/tok)",
+        "score": 91.17,
+        "summaryMetric": "worst p99=1.625 µs/tok (ai-sdk:1.625, ag-ui:1.625)"
+      },
+      {
+        "id": "L6.2",
+        "level": 6,
+        "name": "@aikitstudio/agul-markdown Bundle (min+gzip KB)",
+        "score": 92.2,
+        "summaryMetric": "10.34 KB gz (26.45 KB min)"
+      },
+      {
+        "id": "L4.3",
+        "level": 4,
+        "name": "Browser Post-Unmount Retained Δ (All 7 Scenarios)",
+        "score": 92.77,
+        "summaryMetric": "worst=0.79MB (s1-long-reply:ai-sdk), mean=0.17MB"
+      },
+      {
+        "id": "L6.4",
+        "level": 6,
+        "name": "@aikitstudio/agul-react (ChatView) Bundle (min+gzip KB)",
+        "score": 93.26,
+        "summaryMetric": "33.43 KB gz (94.28 KB min, antd external)"
+      },
+      {
+        "id": "L1.6",
+        "level": 1,
+        "name": "Incremental==Full Fuzz Equiv & Lean 4 Proof",
+        "score": 95,
+        "summaryMetric": "fuzz=120/120, Lean theorems=6, sorry=0, leanCLI=N/A"
+      },
+      {
+        "id": "L1.5",
+        "level": 1,
+        "name": "Hermes JS Fallback Parity & 200k-tok Wall",
+        "score": 95.82,
+        "summaryMetric": "parity=60/60, S7 JS-only=59.05ms, standalone JS=6.39ms (0.86x WASM)"
+      }
+    ]
+  },
+  "levels": [
+    {
+      "level": 1,
+      "name": "Parser & Streaming Throughput",
+      "score": 567.81,
+      "maxScore": 600,
+      "percent": 94.64,
+      "axes": [
+        {
+          "id": "L1.1",
+          "level": 1,
+          "name": "1M-tok Parse p50 (µs/tok)",
+          "score": 100,
+          "maxScore": 100,
+          "summaryMetric": "worst p50=0.125 µs/tok (ai-sdk:0.125, ag-ui:0.125)",
+          "formula": "piecewise(0.15µs->100, 0.5µs->90, 2µs->70, 10µs->30, 50µs->0)",
+          "source": "bench/results/2026-12-29-70790ed-after-stress.json (node s1-long-reply)",
+          "components": [
+            {
+              "label": "Worst s1 parse p50",
+              "weight": 1,
+              "raw": 0.125,
+              "unit": "µs/tok",
+              "score": 100,
+              "formula": "0.15µs->100, 0.5µs->90, 2µs->70, 10µs->30, 50µs->0"
+            }
+          ]
+        },
+        {
+          "id": "L1.2",
+          "level": 1,
+          "name": "1M-tok Parse p99 (µs/tok)",
+          "score": 91.17,
+          "maxScore": 100,
+          "summaryMetric": "worst p99=1.625 µs/tok (ai-sdk:1.625, ag-ui:1.625)",
+          "formula": "piecewise(0.5µs->100, 1.5µs->92, 3µs->82, 10µs->50, 50µs->0)",
+          "source": "bench/results/2026-12-29-70790ed-after-stress.json (node s1-long-reply)",
+          "components": [
+            {
+              "label": "Worst s1 parse p99",
+              "weight": 1,
+              "raw": 1.625,
+              "unit": "µs/tok",
+              "score": 91.17,
+              "formula": "0.5µs->100, 1.5µs->92, 3µs->82, 10µs->50, 50µs->0"
+            }
+          ]
+        },
+        {
+          "id": "L1.3",
+          "level": 1,
+          "name": "O(delta) Late/Early Scaling Ratio",
+          "score": 100,
+          "maxScore": 100,
+          "summaryMetric": "S1/S6 worst=0.849x, all=14/14 O(delta), max=1.42x",
+          "formula": "50% S1/S6 worst ratio + 30% all-scenario O(delta) pass rate + 20% global worst ratio",
+          "source": "bench/results/2026-12-29-70790ed-after-stress.json (node all 14 runs)",
+          "components": [
+            {
+              "label": "S1/S6 worst late/early ratio",
+              "weight": 0.5,
+              "raw": 0.849,
+              "unit": "x",
+              "score": 100,
+              "formula": "1.1x->100, 1.5x->90, 2x->75, 4x->35, 10x->0"
+            },
+            {
+              "label": "All-scenario O(delta) pass fraction",
+              "weight": 0.3,
+              "raw": "14/14",
+              "score": 100,
+              "formula": "100 * passed / total"
+            },
+            {
+              "label": "Global worst late/early ratio",
+              "weight": 0.2,
+              "raw": 1.42,
+              "unit": "x",
+              "score": 100,
+              "formula": "1.5x->100, 2x->88, 4x->55, 10x->20, 20x->0"
+            }
+          ]
+        },
+        {
+          "id": "L1.4",
+          "level": 1,
+          "name": "1M-tok Wall & Parse Time (Alien WASM)",
+          "score": 85.82,
+          "maxScore": 100,
+          "summaryMetric": "wall=503.2ms, totalParse=90.03ms",
+          "formula": "60% worst s1 wallMs + 40% worst s1 totalParseMs",
+          "source": "bench/results/2026-12-29-70790ed-after-stress.json (node s1-long-reply)",
+          "components": [
+            {
+              "label": "Worst s1 wall ms",
+              "weight": 0.6,
+              "raw": 503.2,
+              "unit": "ms",
+              "score": 82.78,
+              "formula": "250ms->100, 400ms->90, 600ms->76, 1000ms->50, 3000ms->0"
+            },
+            {
+              "label": "Worst s1 totalParse ms",
+              "weight": 0.4,
+              "raw": 90.03,
+              "unit": "ms",
+              "score": 90.39,
+              "formula": "50ms->100, 100ms->88, 160ms->74, 350ms->40, 1000ms->0"
+            }
+          ]
+        },
+        {
+          "id": "L1.5",
+          "level": 1,
+          "name": "Hermes JS Fallback Parity & 200k-tok Wall",
+          "score": 95.82,
+          "maxScore": 100,
+          "summaryMetric": "parity=60/60, S7 JS-only=59.05ms, standalone JS=6.39ms (0.86x WASM)",
+          "formula": "40% WASM==JS parity + 35% S7 JS-only 200k wallMs + 25% standalone JS 200k wallMs",
+          "source": "bench/results/2026-12-29-70790ed-after-stress.json (node s7) + live Hermes JS probe",
+          "components": [
+            {
+              "label": "WASM vs JS bit-for-bit parity",
+              "weight": 0.4,
+              "raw": "60/60",
+              "score": 100,
+              "formula": "100 * matched / 60"
+            },
+            {
+              "label": "S7 JS-only 200k wall ms",
+              "weight": 0.35,
+              "raw": 59.05,
+              "unit": "ms",
+              "score": 88.06,
+              "formula": "35ms->100, 55ms->90, 80ms->78, 150ms->50, 500ms->0"
+            },
+            {
+              "label": "Standalone JS parser 200k wall ms",
+              "weight": 0.25,
+              "raw": 6.39,
+              "unit": "ms",
+              "score": 100,
+              "formula": "15ms->100, 35ms->90, 65ms->78, 150ms->45, 400ms->0"
+            }
+          ]
+        },
+        {
+          "id": "L1.6",
+          "level": 1,
+          "name": "Incremental==Full Fuzz Equiv & Lean 4 Proof",
+          "score": 95,
+          "maxScore": 100,
+          "summaryMetric": "fuzz=120/120, Lean theorems=6, sorry=0, leanCLI=N/A",
+          "formula": "50% 60-seed WASM+JS fuzz equivalence + 50% Lean 4 proof (theorems, 0-sorry/0-axiom, CLI verify)",
+          "source": "live fuzz probe + packages/markdown/proofs/IncrementalEquiv.lean",
+          "components": [
+            {
+              "label": "Incremental==Full fuzz (WASM+JS)",
+              "weight": 0.5,
+              "raw": "120/120",
+              "score": 100,
+              "formula": "100 * passed / 120"
+            },
+            {
+              "label": "Lean 4 proof verification",
+              "weight": 0.5,
+              "raw": "theorems=6, sorry=0, cli=unavailable",
+              "score": 90,
+              "formula": "40 required theorems + 40 zero sorry/axiom + 20 lean CLI (10 if CLI absent)"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "level": 2,
+      "name": "Chat State & Transport Engine",
+      "score": 578.38,
+      "maxScore": 600,
+      "percent": 96.4,
+      "axes": [
+        {
+          "id": "L2.1",
+          "level": 2,
+          "name": "10k-Tool Storm Wall Time (ms)",
+          "score": 98.89,
+          "maxScore": 100,
+          "summaryMetric": "worst=42.79ms, mean=42.72ms (ai-sdk:42.8ms, ag-ui:42.7ms)",
+          "formula": "70% worst wallMs + 30% mean wallMs",
+          "source": "bench/results/2026-12-29-70790ed-after-stress.json (node s3-tool-storm)",
+          "components": [
+            {
+              "label": "Worst s3 wall ms",
+              "weight": 0.7,
+              "raw": 42.79,
+              "unit": "ms",
+              "score": 98.88,
+              "formula": "40ms->100, 65ms->90, 100ms->76, 150ms->58, 400ms->0"
+            },
+            {
+              "label": "Mean s3 wall ms",
+              "weight": 0.3,
+              "raw": 42.72,
+              "unit": "ms",
+              "score": 98.91,
+              "formula": "40ms->100, 65ms->90, 100ms->76, 150ms->58, 400ms->0"
+            }
+          ]
+        },
+        {
+          "id": "L2.2",
+          "level": 2,
+          "name": "10k-Tool Storm Reducer p99 (µs/ev)",
+          "score": 99.04,
+          "maxScore": 100,
+          "summaryMetric": "worst p99=1.125µs, p95=0.625µs",
+          "formula": "70% worst reducer p99 + 30% worst reducer p95",
+          "source": "bench/results/2026-12-29-70790ed-after-stress.json (node s3-tool-storm)",
+          "components": [
+            {
+              "label": "Worst s3 reducer p99",
+              "weight": 0.7,
+              "raw": 1.125,
+              "unit": "µs/ev",
+              "score": 99.17,
+              "formula": "1µs->100, 2.5µs->90, 5µs->74, 12µs->40, 50µs->0"
+            },
+            {
+              "label": "Worst s3 reducer p95",
+              "weight": 0.3,
+              "raw": 0.625,
+              "unit": "µs/ev",
+              "score": 98.75,
+              "formula": "0.5µs->100, 1.5µs->90, 4µs->72, 10µs->40, 30µs->0"
+            }
+          ]
+        },
+        {
+          "id": "L2.3",
+          "level": 2,
+          "name": "500-File Multi-Edit Reducer Wall & p99",
+          "score": 81.53,
+          "maxScore": 100,
+          "summaryMetric": "wall=29.21ms, reducer p99=5.875µs",
+          "formula": "50% worst wallMs + 50% worst reducer p99",
+          "source": "bench/results/2026-12-29-70790ed-after-stress.json (node s2-multi-file-edit)",
+          "components": [
+            {
+              "label": "Worst s2 wall ms",
+              "weight": 0.5,
+              "raw": 29.21,
+              "unit": "ms",
+              "score": 93.86,
+              "formula": "20ms->100, 35ms->90, 60ms->75, 150ms->40, 500ms->0"
+            },
+            {
+              "label": "Worst s2 reducer p99",
+              "weight": 0.5,
+              "raw": 5.875,
+              "unit": "µs/ev",
+              "score": 69.2,
+              "formula": "1µs->100, 2µs->90, 5µs->72, 15µs->40, 50µs->0"
+            }
+          ]
+        },
+        {
+          "id": "L2.4",
+          "level": 2,
+          "name": "AI SDK vs AG-UI Decode Parity & Overhead",
+          "score": 98.92,
+          "maxScore": 100,
+          "summaryMetric": "semantic=6/6, meanRatio=1.047x, worstRatio=1.104x",
+          "formula": "40% semantic decode parity + 30% mean protocol wall symmetry + 30% worst protocol wall symmetry",
+          "source": "bench/results/2026-12-29-70790ed-after-stress.json + live protocol parity probe",
+          "components": [
+            {
+              "label": "Semantic decode parity",
+              "weight": 0.4,
+              "raw": "6/6",
+              "score": 100,
+              "formula": "100 * passed / total"
+            },
+            {
+              "label": "Mean protocol wall ratio",
+              "weight": 0.3,
+              "raw": 1.047,
+              "unit": "x",
+              "score": 100,
+              "formula": "1.05x->100, 1.2x->90, 1.5x->75, 2x->52, 3.5x->0"
+            },
+            {
+              "label": "Worst protocol wall ratio",
+              "weight": 0.3,
+              "raw": 1.104,
+              "unit": "x",
+              "score": 96.4,
+              "formula": "1.05x->100, 1.2x->90, 1.5x->75, 2x->52, 3.5x->0"
+            }
+          ]
+        },
+        {
+          "id": "L2.5",
+          "level": 2,
+          "name": "SSE Zero-Regex Framing & Split UTF-8 Recovery",
+          "score": 100,
+          "maxScore": 100,
+          "summaryMetric": "zeroRegex=true, checks=8/8, 5k-events=3.37ms",
+          "formula": "20% zero-regex static check + 60% split/invalid UTF-8 & SSE recovery tests + 20% 5k-event SSE wallMs",
+          "source": "packages/chat/src/transports/read-stream.ts + live SSE probe",
+          "components": [
+            {
+              "label": "Zero-regex SSE line scan",
+              "weight": 0.2,
+              "raw": true,
+              "score": 100,
+              "formula": "100 if index-based scan without regex split"
+            },
+            {
+              "label": "Split/invalid UTF-8 & framing tests",
+              "weight": 0.6,
+              "raw": "8/8",
+              "score": 100,
+              "formula": "100 * passed / total"
+            },
+            {
+              "label": "5,000-event SSE framing wall ms",
+              "weight": 0.2,
+              "raw": 3.37,
+              "unit": "ms",
+              "score": 100,
+              "formula": "15ms->100, 35ms->90, 75ms->75, 200ms->40, 600ms->0"
+            }
+          ]
+        },
+        {
+          "id": "L2.6",
+          "level": 2,
+          "name": "Structural Sharing Purity & reduceChatBatch Equiv",
+          "score": 100,
+          "maxScore": 100,
+          "summaryMetric": "pure=true, sharing=true, batchEquiv=20/20, compact=true",
+          "formula": "30% immutability + 30% reference sharing + 30% 20-seed reduceChatBatch equivalence + 10% compaction purity",
+          "source": "live @aikitstudio/agul-chat reducer probe",
+          "components": [
+            {
+              "label": "Zero input state mutation",
+              "weight": 0.3,
+              "raw": true,
+              "score": 100,
+              "formula": "100 if input snapshot untouched"
+            },
+            {
+              "label": "Structural sharing reference identity",
+              "weight": 0.3,
+              "raw": true,
+              "score": 100,
+              "formula": "100 if untouched messages & parts keep === ref"
+            },
+            {
+              "label": "reduceChatBatch == sequential reduce",
+              "weight": 0.3,
+              "raw": "20/20",
+              "score": 100,
+              "formula": "100 * passed / 20"
+            },
+            {
+              "label": "compactChatHistory purity & bounds",
+              "weight": 0.1,
+              "raw": true,
+              "score": 100,
+              "formula": "100 if pure & respects maxMessages/latest turn"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "level": 3,
+      "name": "Browser Frame Smoothness & Responsiveness",
+      "score": 588.12,
+      "maxScore": 600,
+      "percent": 98.02,
+      "axes": [
+        {
+          "id": "L3.1",
+          "level": 3,
+          "name": "S1 (1M Reply) Frame p99 & Dropped 60Hz",
+          "score": 99.4,
+          "maxScore": 100,
+          "summaryMetric": "p99=16.8ms, drop60=0, LT>50=0, LT>100=0",
+          "formula": "45% frame p99 + 35% dropped 60Hz + 20% LT penalty (LT>50 + 3*LT>100)",
+          "source": "bench/results/2026-12-29-70790ed-after-stress.json (browser s1-long-reply)",
+          "components": [
+            {
+              "label": "Worst frame p99",
+              "weight": 0.45,
+              "raw": 16.8,
+              "unit": "ms",
+              "score": 98.67,
+              "formula": "16.7ms->100, 17ms->96, 22ms->75, 33.4ms->48, 66.8ms->12, 100ms->0"
+            },
+            {
+              "label": "Worst dropped 60Hz frames",
+              "weight": 0.35,
+              "raw": 0,
+              "unit": "frames",
+              "score": 100,
+              "formula": "0->100, 2->85, 5->70, 10->45, 30->0"
+            },
+            {
+              "label": "Worst long-task penalty",
+              "weight": 0.2,
+              "raw": 0,
+              "unit": "pts",
+              "score": 100,
+              "formula": "0->100, 1->70, 3->40, 10->0"
+            }
+          ]
+        },
+        {
+          "id": "L3.2",
+          "level": 3,
+          "name": "S2 (500 Files) Frame p99 & Dropped 60Hz",
+          "score": 99.4,
+          "maxScore": 100,
+          "summaryMetric": "p99=16.8ms, drop60=0, LT>50=0, LT>100=0",
+          "formula": "45% frame p99 + 35% dropped 60Hz + 20% LT penalty (LT>50 + 3*LT>100)",
+          "source": "bench/results/2026-12-29-70790ed-after-stress.json (browser s2-multi-file-edit)",
+          "components": [
+            {
+              "label": "Worst frame p99",
+              "weight": 0.45,
+              "raw": 16.8,
+              "unit": "ms",
+              "score": 98.67,
+              "formula": "16.7ms->100, 17ms->96, 22ms->75, 33.4ms->48, 66.8ms->12, 100ms->0"
+            },
+            {
+              "label": "Worst dropped 60Hz frames",
+              "weight": 0.35,
+              "raw": 0,
+              "unit": "frames",
+              "score": 100,
+              "formula": "0->100, 2->85, 5->70, 10->45, 30->0"
+            },
+            {
+              "label": "Worst long-task penalty",
+              "weight": 0.2,
+              "raw": 0,
+              "unit": "pts",
+              "score": 100,
+              "formula": "0->100, 1->70, 3->40, 10->0"
+            }
+          ]
+        },
+        {
+          "id": "L3.3",
+          "level": 3,
+          "name": "S3 (10k Tools) Frame p99 & Dropped 60Hz",
+          "score": 99.4,
+          "maxScore": 100,
+          "summaryMetric": "p99=16.8ms, drop60=0, LT>50=0, LT>100=0",
+          "formula": "45% frame p99 + 35% dropped 60Hz + 20% LT penalty (LT>50 + 3*LT>100)",
+          "source": "bench/results/2026-12-29-70790ed-after-stress.json (browser s3-tool-storm)",
+          "components": [
+            {
+              "label": "Worst frame p99",
+              "weight": 0.45,
+              "raw": 16.8,
+              "unit": "ms",
+              "score": 98.67,
+              "formula": "16.7ms->100, 17ms->96, 22ms->75, 33.4ms->48, 66.8ms->12, 100ms->0"
+            },
+            {
+              "label": "Worst dropped 60Hz frames",
+              "weight": 0.35,
+              "raw": 0,
+              "unit": "frames",
+              "score": 100,
+              "formula": "0->100, 2->85, 5->70, 10->45, 30->0"
+            },
+            {
+              "label": "Worst long-task penalty",
+              "weight": 0.2,
+              "raw": 0,
+              "unit": "pts",
+              "score": 100,
+              "formula": "0->100, 1->70, 3->40, 10->0"
+            }
+          ]
+        },
+        {
+          "id": "L3.4",
+          "level": 3,
+          "name": "S4 (20 Concurrent ChatViews) Frame p99 & LT>100",
+          "score": 99.4,
+          "maxScore": 100,
+          "summaryMetric": "p99=16.8ms, drop60=0, LT>50=0, LT>100=0",
+          "formula": "45% frame p99 + 35% dropped 60Hz + 20% LT penalty (LT>50 + 3*LT>100)",
+          "source": "bench/results/2026-12-29-70790ed-after-stress.json (browser s4-multi-agent)",
+          "components": [
+            {
+              "label": "Worst frame p99",
+              "weight": 0.45,
+              "raw": 16.8,
+              "unit": "ms",
+              "score": 98.67,
+              "formula": "16.7ms->100, 17ms->96, 22ms->75, 33.4ms->48, 66.8ms->12, 100ms->0"
+            },
+            {
+              "label": "Worst dropped 60Hz frames",
+              "weight": 0.35,
+              "raw": 0,
+              "unit": "frames",
+              "score": 100,
+              "formula": "0->100, 2->85, 5->70, 10->45, 30->0"
+            },
+            {
+              "label": "Worst long-task penalty",
+              "weight": 0.2,
+              "raw": 0,
+              "unit": "pts",
+              "score": 100,
+              "formula": "0->100, 1->70, 3->40, 10->0"
+            }
+          ]
+        },
+        {
+          "id": "L3.5",
+          "level": 3,
+          "name": "S6 (10M Marathon) Frame p99 & Dropped 60Hz",
+          "score": 99.4,
+          "maxScore": 100,
+          "summaryMetric": "p99=16.8ms, drop60=0, LT>50=0, LT>100=0",
+          "formula": "45% frame p99 + 35% dropped 60Hz + 20% LT penalty (LT>50 + 3*LT>100)",
+          "source": "bench/results/2026-12-29-70790ed-after-stress.json (browser s6-marathon)",
+          "components": [
+            {
+              "label": "Worst frame p99",
+              "weight": 0.45,
+              "raw": 16.8,
+              "unit": "ms",
+              "score": 98.67,
+              "formula": "16.7ms->100, 17ms->96, 22ms->75, 33.4ms->48, 66.8ms->12, 100ms->0"
+            },
+            {
+              "label": "Worst dropped 60Hz frames",
+              "weight": 0.35,
+              "raw": 0,
+              "unit": "frames",
+              "score": 100,
+              "formula": "0->100, 5->85, 15->65, 45->30, 120->0"
+            },
+            {
+              "label": "Worst long-task penalty",
+              "weight": 0.2,
+              "raw": 0,
+              "unit": "pts",
+              "score": 100,
+              "formula": "0->100, 1->70, 3->40, 10->0"
+            }
+          ]
+        },
+        {
+          "id": "L3.6",
+          "level": 3,
+          "name": "Streaming Input Latency p99, TTFR & Final Render",
+          "score": 91.12,
+          "maxScore": 100,
+          "summaryMetric": "worstInputP99=18.8ms, meanInputP99=13.33ms, worstTTFR=4.3ms, worstFinal=29.3ms",
+          "formula": "50% worst input p99 + 15% mean input p99 + 15% worst TTFR + 20% worst final render (S1..S6 1x CPU)",
+          "source": "bench/results/2026-12-29-70790ed-after-stress.json (browser S1..S6 1x CPU)",
+          "components": [
+            {
+              "label": "Worst streaming input latency p99",
+              "weight": 0.5,
+              "raw": 18.8,
+              "unit": "ms",
+              "score": 85.78,
+              "formula": "12ms->100, 16ms->92, 25ms->72, 45ms->40, 100ms->0"
+            },
+            {
+              "label": "Mean streaming input latency p99",
+              "weight": 0.15,
+              "raw": 13.33,
+              "unit": "ms",
+              "score": 97.34,
+              "formula": "12ms->100, 16ms->92, 25ms->72, 45ms->40, 100ms->0"
+            },
+            {
+              "label": "Worst TTFR",
+              "weight": 0.15,
+              "raw": 4.3,
+              "unit": "ms",
+              "score": 100,
+              "formula": "5ms->100, 12ms->90, 25ms->75, 60ms->40, 200ms->0"
+            },
+            {
+              "label": "Worst final render",
+              "weight": 0.2,
+              "raw": 29.3,
+              "unit": "ms",
+              "score": 93.14,
+              "formula": "15ms->100, 40ms->88, 90ms->68, 200ms->30, 500ms->0"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "level": 4,
+      "name": "Memory, Flat Heap & Leak Resistance",
+      "score": 522.77,
+      "maxScore": 600,
+      "percent": 87.13,
+      "axes": [
+        {
+          "id": "L4.1",
+          "level": 4,
+          "name": "S6 10M Marathon Browser Peak Heap & Flatness",
+          "score": 98.2,
+          "maxScore": 100,
+          "summaryMetric": "peak=51.99MB, peak/base=5.2x",
+          "formula": "70% S6 browser peak MB + 30% peak/baseline growth ratio",
+          "source": "bench/results/2026-12-29-70790ed-after-stress.json (browser s6-marathon)",
+          "components": [
+            {
+              "label": "Worst S6 browser peak heap",
+              "weight": 0.7,
+              "raw": 51.99,
+              "unit": "MB",
+              "score": 100,
+              "formula": "75MB->100, 95MB->90, 130MB->72, 180MB->48, 350MB->0"
+            },
+            {
+              "label": "Worst S6 browser peak/baseline ratio",
+              "weight": 0.3,
+              "raw": 5.2,
+              "unit": "x",
+              "score": 94,
+              "formula": "4x->100, 7x->85, 12x->60, 20x->25, 35x->0"
+            }
+          ]
+        },
+        {
+          "id": "L4.2",
+          "level": 4,
+          "name": "S6 10M Marathon & S1 Node Peak Heap (MB)",
+          "score": 54.1,
+          "maxScore": 100,
+          "summaryMetric": "S6 peak=274.49MB, S1 peak=127.09MB",
+          "formula": "70% S6 Node peak MB + 30% S1 Node peak MB",
+          "source": "bench/results/2026-12-29-70790ed-after-stress.json (node s6-marathon & s1-long-reply)",
+          "components": [
+            {
+              "label": "Worst S6 Node peak heap",
+              "weight": 0.7,
+              "raw": 274.49,
+              "unit": "MB",
+              "score": 46.72,
+              "formula": "90MB->100, 140MB->88, 200MB->70, 280MB->45, 500MB->0"
+            },
+            {
+              "label": "Worst S1 Node peak heap",
+              "weight": 0.3,
+              "raw": 127.09,
+              "unit": "MB",
+              "score": 71.31,
+              "formula": "60MB->100, 90MB->88, 130MB->70, 200MB->40, 400MB->0"
+            }
+          ]
+        },
+        {
+          "id": "L4.3",
+          "level": 4,
+          "name": "Browser Post-Unmount Retained Δ (All 7 Scenarios)",
+          "score": 92.77,
+          "maxScore": 100,
+          "summaryMetric": "worst=0.79MB (s1-long-reply:ai-sdk), mean=0.17MB",
+          "formula": "65% worst browser retained Δ MB + 35% mean browser retained Δ MB (all 14 runs)",
+          "source": "bench/results/2026-12-29-70790ed-after-stress.json (browser all 14 runs)",
+          "components": [
+            {
+              "label": "Worst browser retained Δ",
+              "weight": 0.65,
+              "raw": 0.79,
+              "unit": "MB",
+              "score": 89.25,
+              "formula": "0.25MB->100, 0.75MB->90, 1.5MB->76, 3MB->52, 5MB->25, 12MB->0"
+            },
+            {
+              "label": "Mean browser retained Δ",
+              "weight": 0.35,
+              "raw": 0.17,
+              "unit": "MB",
+              "score": 99.31,
+              "formula": "0.15MB->100, 0.5MB->88, 1MB->72, 2.5MB->35, 6MB->0"
+            }
+          ]
+        },
+        {
+          "id": "L4.4",
+          "level": 4,
+          "name": "Node Post-GC Retained Δ (All 7 Scenarios)",
+          "score": 97.4,
+          "maxScore": 100,
+          "summaryMetric": "worst=0.45MB (s5-hostile-input:ai-sdk), mean=0.11MB",
+          "formula": "65% worst Node retained Δ MB + 35% mean Node retained Δ MB (all 14 runs)",
+          "source": "bench/results/2026-12-29-70790ed-after-stress.json (node all 14 runs)",
+          "components": [
+            {
+              "label": "Worst Node retained Δ",
+              "weight": 0.65,
+              "raw": 0.45,
+              "unit": "MB",
+              "score": 96,
+              "formula": "0.25MB->100, 0.75MB->90, 1.5MB->76, 4MB->45, 8MB->15, 15MB->0"
+            },
+            {
+              "label": "Mean Node retained Δ",
+              "weight": 0.35,
+              "raw": 0.11,
+              "unit": "MB",
+              "score": 100,
+              "formula": "0.15MB->100, 0.5MB->88, 1MB->72, 2.5MB->35, 6MB->0"
+            }
+          ]
+        },
+        {
+          "id": "L4.5",
+          "level": 4,
+          "name": "Allocation Rate (KB / 1k Tokens)",
+          "score": 80.3,
+          "maxScore": 100,
+          "summaryMetric": "S6=142.34, S1=1213.46, S3=981.46 KB/1k tok",
+          "formula": "40% S6 alloc + 35% S1 alloc + 25% S3 alloc (KB/1k tokens)",
+          "source": "bench/results/2026-12-29-70790ed-after-stress.json (node S6, S1, S3)",
+          "components": [
+            {
+              "label": "Worst S6 alloc KB/1k tok",
+              "weight": 0.4,
+              "raw": 142.34,
+              "unit": "KB/1k",
+              "score": 94.92,
+              "formula": "100->100, 200->88, 400->68, 800->35, 2000->0"
+            },
+            {
+              "label": "Worst S1 alloc KB/1k tok",
+              "weight": 0.35,
+              "raw": 1213.46,
+              "unit": "KB/1k",
+              "score": 64.55,
+              "formula": "300->100, 600->86, 1200->65, 1800->45, 3500->0"
+            },
+            {
+              "label": "Worst S3 alloc KB/1k tok",
+              "weight": 0.25,
+              "raw": 981.46,
+              "unit": "KB/1k",
+              "score": 78.95,
+              "formula": "400->100, 800->85, 1400->65, 2000->45, 4000->0"
+            }
+          ]
+        },
+        {
+          "id": "L4.6",
+          "level": 4,
+          "name": "Shared Singleton WASM Linear Memory Footprint",
+          "score": 100,
+          "maxScore": 100,
+          "summaryMetric": "linearMem=0.5MiB, 20-inst shared=true, 20-inst Δ=0MB",
+          "formula": "50% linear memory MiB + 30% singleton 20-instance sharing + 20% 20-instance JS heap delta",
+          "source": "live WASM runtime probe (packages/markdown/wasm/agul_markdown.wasm)",
+          "components": [
+            {
+              "label": "WASM linear memory footprint",
+              "weight": 0.5,
+              "raw": 0.5,
+              "unit": "MiB",
+              "score": 100,
+              "formula": "1.05MiB->100, 2MiB->90, 4MiB->70, 16MiB->30, 64MiB->0"
+            },
+            {
+              "label": "Singleton shared runtime (20 parsers)",
+              "weight": 0.3,
+              "raw": true,
+              "score": 100,
+              "formula": "100 if 1 shared WebAssembly.Instance across all parsers"
+            },
+            {
+              "label": "20-parser JS heap delta post-GC",
+              "weight": 0.2,
+              "raw": 0,
+              "unit": "MB",
+              "score": 100,
+              "formula": "0.5MB->100, 1.5MB->85, 4MB->60, 10MB->20, 25MB->0"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "level": 5,
+      "name": "Hostile Security, Safety & Resilience",
+      "score": 599.65,
+      "maxScore": 600,
+      "percent": 99.94,
+      "axes": [
+        {
+          "id": "L5.1",
+          "level": 5,
+          "name": "Zero Raw HTML & XSS Canary Immunity",
+          "score": 100,
+          "maxScore": 100,
+          "summaryMetric": "browserXSS=14/14 SAFE, dangerDOM=0, rawHTML=16/16",
+          "formula": "40% Chrome XSS canary SAFE rate + 30% zero dangerous DOM APIs in React + 30% 16 raw HTML parser vectors",
+          "source": "bench/results/2026-12-29-70790ed-after-stress.json + live security probe",
+          "components": [
+            {
+              "label": "Chrome CDP XSS canary SAFE rate",
+              "weight": 0.4,
+              "raw": "14/14",
+              "score": 100,
+              "formula": "100 * safeRuns / totalRuns"
+            },
+            {
+              "label": "Zero dangerouslySetInnerHTML/eval in React",
+              "weight": 0.3,
+              "raw": 0,
+              "score": 100,
+              "formula": "100 if 0 unsafe DOM injection patterns"
+            },
+            {
+              "label": "Raw HTML / XSS parser neutralization",
+              "weight": 0.3,
+              "raw": "16/16",
+              "score": 100,
+              "formula": "100 * neutralized / 16"
+            }
+          ]
+        },
+        {
+          "id": "L5.2",
+          "level": 5,
+          "name": "URL Scheme Sanitization (Hostile + Safe Corpus)",
+          "score": 100,
+          "maxScore": 100,
+          "summaryMetric": "30/30 passed",
+          "formula": "100 * passed / 30 adversarial + safe URL vectors (javascript/data/vbscript/control/entity/unicode/protocol-relative)",
+          "source": "live sanitizeUrl + parseInline probe",
+          "components": [
+            {
+              "label": "Adversarial + safe URL corpus",
+              "weight": 1,
+              "raw": "30/30",
+              "score": 100,
+              "formula": "100 * passed / 30"
+            }
+          ]
+        },
+        {
+          "id": "L5.3",
+          "level": 5,
+          "name": "Custom Tag Allowlist & Attribute Hygiene",
+          "score": 100,
+          "maxScore": 100,
+          "summaryMetric": "20/20 passed",
+          "formula": "100 * passed / 20 allowlist, disallowed-tag, on*-handler & __proto__ attribute hygiene checks",
+          "source": "live custom-tag security probe",
+          "components": [
+            {
+              "label": "Custom tag allowlist & attr checks",
+              "weight": 1,
+              "raw": "20/20",
+              "score": 100,
+              "formula": "100 * passed / 20"
+            }
+          ]
+        },
+        {
+          "id": "L5.4",
+          "level": 5,
+          "name": "S5 5MB Single-Line Browser LT>100ms & p99",
+          "score": 99.8,
+          "maxScore": 100,
+          "summaryMetric": "LT>100=0, maxLT=0ms, finalRender=10.9ms, frameP99=16.8ms",
+          "formula": "40% LT>100ms + 30% maxLT ms + 15% finalRender ms + 15% frame p99 ms",
+          "source": "bench/results/2026-12-29-70790ed-after-stress.json (browser s5-hostile-input)",
+          "components": [
+            {
+              "label": "Worst S5 LT>100ms count",
+              "weight": 0.4,
+              "raw": 0,
+              "unit": "tasks",
+              "score": 100,
+              "formula": "0->100, 1->35, 2->10, 5->0"
+            },
+            {
+              "label": "Worst S5 max long task ms",
+              "weight": 0.3,
+              "raw": 0,
+              "unit": "ms",
+              "score": 100,
+              "formula": "0ms->100, 50ms->85, 100ms->50, 200ms->15, 400ms->0"
+            },
+            {
+              "label": "Worst S5 final render ms",
+              "weight": 0.15,
+              "raw": 10.9,
+              "unit": "ms",
+              "score": 100,
+              "formula": "15ms->100, 40ms->85, 100ms->60, 220ms->20, 500ms->0"
+            },
+            {
+              "label": "Worst S5 frame p99 ms",
+              "weight": 0.15,
+              "raw": 16.8,
+              "unit": "ms",
+              "score": 98.67,
+              "formula": "16.7ms->100, 17ms->96, 25ms->70, 50ms->30, 100ms->0"
+            }
+          ]
+        },
+        {
+          "id": "L5.5",
+          "level": 5,
+          "name": "S5 10k-Deep Nesting, 5MB Soft-Wrap & Unclosed Fences",
+          "score": 99.85,
+          "maxScore": 100,
+          "summaryMetric": "nest10k=true (maxD=16), 5MBwrap=true (maxB=16384), fence=true, nodeS5=21.49ms",
+          "formula": "35% 10k nesting clamp + 30% 5MB soft-wrap bound + 15% unclosed fence close + 20% Node S5 wall ms",
+          "source": "bench/results/2026-12-29-70790ed-after-stress.json (node s5) + live hostile parser probe",
+          "components": [
+            {
+              "label": "10k-deep nesting clamped <= 16 (WASM+JS)",
+              "weight": 0.35,
+              "raw": "wasm=true, js=true, maxDepth=16",
+              "score": 100,
+              "formula": "50 WASM + 50 JS"
+            },
+            {
+              "label": "5MB line soft-wrapped <= 16384B (WASM+JS)",
+              "weight": 0.3,
+              "raw": "wasm=true, js=true, maxBytes=16384",
+              "score": 100,
+              "formula": "50 WASM + 50 JS"
+            },
+            {
+              "label": "Unclosed fences close cleanly",
+              "weight": 0.15,
+              "raw": true,
+              "score": 100,
+              "formula": "100 if ``` and ~~~ close on end()"
+            },
+            {
+              "label": "Node S5 hostile wall ms",
+              "weight": 0.2,
+              "raw": 21.49,
+              "unit": "ms",
+              "score": 99.26,
+              "formula": "20ms->100, 40ms->90, 80ms->75, 200ms->40, 1000ms->0"
+            }
+          ]
+        },
+        {
+          "id": "L5.6",
+          "level": 5,
+          "name": "Zero-Import WASM & Zero Runtime Deps Hygiene",
+          "score": 100,
+          "maxScore": 100,
+          "summaryMetric": "wasmImports=0, wasm=5.56KB, zeroDeps=3/3, boundaries=2/2",
+          "formula": "25% WASM imports===[] + 15% WASM exports & compact size + 30% zero runtime deps (core/chat/markdown) + 30% import boundary hygiene",
+          "source": "live WASM + package.json + source import audit",
+          "components": [
+            {
+              "label": "WASM zero imports (imports: [])",
+              "weight": 0.25,
+              "raw": 0,
+              "score": 100,
+              "formula": "100 if imports.length === 0"
+            },
+            {
+              "label": "WASM required exports & binary size",
+              "weight": 0.15,
+              "raw": "5697B",
+              "score": 100,
+              "formula": "16384B->100, 32768B->80, 65536B->50, 131072B->0"
+            },
+            {
+              "label": "Zero runtime deps (markdown/chat/core)",
+              "weight": 0.3,
+              "raw": "3/3",
+              "score": 100,
+              "formula": "100 * cleanPackages / 3"
+            },
+            {
+              "label": "Chat & Markdown source import boundary",
+              "weight": 0.3,
+              "raw": "chat=true, md=true",
+              "score": 100,
+              "formula": "50 chat boundary + 50 markdown boundary"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "level": 6,
+      "name": "Mobile/Edge, Bundle & Engineering Quality",
+      "score": 560.28,
+      "maxScore": 600,
+      "percent": 93.38,
+      "axes": [
+        {
+          "id": "L6.1",
+          "level": 6,
+          "name": "S7 Chrome 4x CPU Throttle Frame p99 & Responsiveness",
+          "score": 96.09,
+          "maxScore": 100,
+          "summaryMetric": "frameP99=16.8ms, LTpen=0, inputP99=23.1ms, finalRender=10.6ms",
+          "formula": "35% frame p99 + 25% LT penalty + 25% input latency p99 + 15% final render",
+          "source": "bench/results/2026-12-29-70790ed-after-stress.json (browser s7-mobile-profile 4x CPU)",
+          "components": [
+            {
+              "label": "Worst S7 4x frame p99",
+              "weight": 0.35,
+              "raw": 16.8,
+              "unit": "ms",
+              "score": 98.67,
+              "formula": "16.7ms->100, 17ms->96, 22ms->75, 33.4ms->48, 66.8ms->12, 100ms->0"
+            },
+            {
+              "label": "Worst S7 4x long-task penalty",
+              "weight": 0.25,
+              "raw": 0,
+              "score": 100,
+              "formula": "0->100, 1->70, 3->40, 10->0"
+            },
+            {
+              "label": "Worst S7 4x input latency p99",
+              "weight": 0.25,
+              "raw": 23.1,
+              "unit": "ms",
+              "score": 86.24,
+              "formula": "16ms->100, 22ms->88, 32ms->72, 50ms->45, 100ms->0"
+            },
+            {
+              "label": "Worst S7 4x final render",
+              "weight": 0.15,
+              "raw": 10.6,
+              "unit": "ms",
+              "score": 100,
+              "formula": "20ms->100, 50ms->88, 130ms->62, 250ms->30, 500ms->0"
+            }
+          ]
+        },
+        {
+          "id": "L6.2",
+          "level": 6,
+          "name": "@aikitstudio/agul-markdown Bundle (min+gzip KB)",
+          "score": 92.2,
+          "maxScore": 100,
+          "summaryMetric": "10.34 KB gz (26.45 KB min)",
+          "formula": "piecewise(8KB->100, 11KB->90, 14KB->78, 20KB->55, 40KB->0)",
+          "source": "live esbuild production min+gzip measurement",
+          "components": [
+            {
+              "label": "agul-markdown gzip KB",
+              "weight": 1,
+              "raw": 10.34,
+              "unit": "KB",
+              "score": 92.2,
+              "formula": "8KB->100, 11KB->90, 14KB->78, 20KB->55, 40KB->0"
+            }
+          ]
+        },
+        {
+          "id": "L6.3",
+          "level": 6,
+          "name": "@aikitstudio/agul-chat Bundle (min+gzip KB)",
+          "score": 80.16,
+          "maxScore": 100,
+          "summaryMetric": "10.55 KB gz (32.28 KB min)",
+          "formula": "piecewise(6KB->100, 8.5KB->90, 11KB->78, 16KB->55, 30KB->0)",
+          "source": "live esbuild production min+gzip measurement",
+          "components": [
+            {
+              "label": "agul-chat gzip KB",
+              "weight": 1,
+              "raw": 10.55,
+              "unit": "KB",
+              "score": 80.16,
+              "formula": "6KB->100, 8.5KB->90, 11KB->78, 16KB->55, 30KB->0"
+            }
+          ]
+        },
+        {
+          "id": "L6.4",
+          "level": 6,
+          "name": "@aikitstudio/agul-react (ChatView) Bundle (min+gzip KB)",
+          "score": 93.26,
+          "maxScore": 100,
+          "summaryMetric": "33.43 KB gz (94.28 KB min, antd external)",
+          "formula": "piecewise(25KB->100, 40KB->88, 55KB->72, 75KB->50, 120KB->0)",
+          "source": "live esbuild production min+gzip measurement",
+          "components": [
+            {
+              "label": "agul-react ChatView gzip KB",
+              "weight": 1,
+              "raw": 33.43,
+              "unit": "KB",
+              "score": 93.26,
+              "formula": "25KB->100, 40KB->88, 55KB->72, 75KB->50, 120KB->0"
+            }
+          ]
+        },
+        {
+          "id": "L6.5",
+          "level": 6,
+          "name": "Monorepo Build, Typecheck, Lint & Verify-Pack Gate",
+          "score": 100,
+          "maxScore": 100,
+          "summaryMetric": "4/4 gates passing (build:OK, typecheck:OK, lint:OK, verify-pack:OK)",
+          "formula": "25 pts each for build, typecheck, lint, verify-pack",
+          "source": "live npm run build/typecheck/lint/verify-pack",
+          "components": [
+            {
+              "label": "Gate: build",
+              "weight": 0.25,
+              "raw": "PASS (114.66ms)",
+              "score": 100,
+              "formula": "100 if exitCode === 0"
+            },
+            {
+              "label": "Gate: typecheck",
+              "weight": 0.25,
+              "raw": "PASS (112.68ms)",
+              "score": 100,
+              "formula": "100 if exitCode === 0"
+            },
+            {
+              "label": "Gate: lint",
+              "weight": 0.25,
+              "raw": "PASS (111.37ms)",
+              "score": 100,
+              "formula": "100 if exitCode === 0"
+            },
+            {
+              "label": "Gate: verify-pack",
+              "weight": 0.25,
+              "raw": "PASS (2823.3ms)",
+              "score": 100,
+              "formula": "100 if exitCode === 0"
+            }
+          ]
+        },
+        {
+          "id": "L6.6",
+          "level": 6,
+          "name": "Test Suite Depth & Artifact Reproducibility",
+          "score": 98.57,
+          "maxScore": 100,
+          "summaryMetric": "tests=681/681 (89/89 files), repro=6/6",
+          "formula": "40% test pass rate + 30% test suite depth curve + 30% reproducible artifact completeness",
+          "source": "live npm run test + repo artifact audit",
+          "components": [
+            {
+              "label": "Workspace test pass rate",
+              "weight": 0.4,
+              "raw": "681/681",
+              "score": 100,
+              "formula": "100 * passed / total (0 if npm run test failed)"
+            },
+            {
+              "label": "Test suite depth",
+              "weight": 0.3,
+              "raw": 681,
+              "unit": "tests",
+              "score": 95.24,
+              "formula": "0->0, 100->40, 300->70, 600->92, 800->100"
+            },
+            {
+              "label": "Reproducible artifacts & 14+14 coverage",
+              "weight": 0.3,
+              "raw": "6/6",
+              "score": 100,
+              "formula": "100 * checksPassed / 6"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "probes": {
+    "parserEquivAndLean": {
+      "fuzzCasesTotal": 60,
+      "fuzzWasmPassed": 60,
+      "fuzzJsPassed": 60,
+      "wasmJsParityPassed": 60,
+      "js200kWallMs": 6.39,
+      "wasm200kWallMs": 7.43,
+      "jsToWasmRatio": 0.86,
+      "leanFileExists": true,
+      "leanTheoremsFound": [
+        "runFrameBytes_append",
+        "runFrameChunks_eq_flatten",
+        "parseIncremental_eq_parseFull",
+        "nesting_depth_bounded",
+        "stepFrameByte_carryLen_lt",
+        "runFrameBytes_carryLen_lt"
+      ],
+      "leanRequiredTheoremsPresent": true,
+      "leanSorryCount": 0,
+      "leanAxiomCount": 0,
+      "leanCliAvailable": false,
+      "leanCliPassed": false
+    },
+    "chatStateAndTransport": {
+      "protocolParityPassed": 6,
+      "protocolParityTotal": 6,
+      "protocolParityDetails": [],
+      "sseZeroRegexFraming": true,
+      "sseUtf8Passed": 8,
+      "sseUtf8Total": 8,
+      "sseUtf8Failures": [],
+      "sse5kEventsWallMs": 3.37,
+      "immutabilityPassed": true,
+      "structuralSharingPassed": true,
+      "batchEquivPassed": 20,
+      "batchEquivTotal": 20,
+      "compactionPassed": true
+    },
+    "wasmFootprintAndBoundary": {
+      "wasmFileExists": true,
+      "wasmBytes": 5697,
+      "wasmImportsCount": 0,
+      "wasmExports": [
+        "memory",
+        "md_state_init",
+        "md_scan_chunk"
+      ],
+      "wasmRequiredExportsPresent": true,
+      "wasmLinearMemoryBytes": 524288,
+      "wasmLinearMemoryMb": 0.5,
+      "singleton20InstancesShared": true,
+      "singleton20HeapDeltaMb": 0,
+      "zeroRuntimeDepsChecks": [
+        {
+          "pkg": "@aikitstudio/agul-markdown",
+          "passed": true,
+          "deps": []
+        },
+        {
+          "pkg": "@aikitstudio/agul-chat",
+          "passed": true,
+          "deps": []
+        },
+        {
+          "pkg": "@aikitstudio/agul-core",
+          "passed": true,
+          "deps": []
+        }
+      ],
+      "chatBoundaryClean": true,
+      "chatBoundaryViolations": [],
+      "markdownBoundaryClean": true,
+      "markdownBoundaryViolations": []
+    },
+    "securityAndHostile": {
+      "reactDangerPatternsFound": [],
+      "rawHtmlVectorsPassed": 16,
+      "rawHtmlVectorsTotal": 16,
+      "rawHtmlFailures": [],
+      "urlVectorsPassed": 30,
+      "urlVectorsTotal": 30,
+      "urlFailures": [],
+      "customTagChecksPassed": 20,
+      "customTagChecksTotal": 20,
+      "customTagFailures": [],
+      "nesting10kWasmSafe": true,
+      "nesting10kJsSafe": true,
+      "maxObservedNestingDepth": 16,
+      "fiveMbLineWasmSafe": true,
+      "fiveMbLineJsSafe": true,
+      "maxObservedSoftWrapBytes": 16384,
+      "unclosedFenceSafe": true,
+      "hostileMicroWallMs": 40.02
+    },
+    "engineeringQuality": {
+      "gates": [
+        {
+          "name": "build",
+          "command": "npm run build",
+          "passed": true,
+          "durationMs": 114.66,
+          "exitCode": 0
+        },
+        {
+          "name": "typecheck",
+          "command": "npm run typecheck",
+          "passed": true,
+          "durationMs": 112.68,
+          "exitCode": 0
+        },
+        {
+          "name": "lint",
+          "command": "npm run lint",
+          "passed": true,
+          "durationMs": 111.37,
+          "exitCode": 0
+        },
+        {
+          "name": "verify-pack",
+          "command": "npm run verify-pack",
+          "passed": true,
+          "durationMs": 2823.3,
+          "exitCode": 0
+        }
+      ],
+      "testCommandPassed": true,
+      "testFilesPassed": 89,
+      "testFilesTotal": 89,
+      "testsPassed": 681,
+      "testsTotal": 681,
+      "workspaceTests": {
+        "@aikitstudio/agul-chat": {
+          "filesPassed": 18,
+          "filesTotal": 18,
+          "testsPassed": 129,
+          "testsTotal": 129
+        },
+        "@aikitstudio/agul-core": {
+          "filesPassed": 19,
+          "filesTotal": 19,
+          "testsPassed": 249,
+          "testsTotal": 249
+        },
+        "@aikitstudio/agul-markdown": {
+          "filesPassed": 1,
+          "filesTotal": 1,
+          "testsPassed": 10,
+          "testsTotal": 10
+        },
+        "@aikitstudio/agul-mcp": {
+          "filesPassed": 9,
+          "filesTotal": 9,
+          "testsPassed": 31,
+          "testsTotal": 31
+        },
+        "@aikitstudio/agul-react": {
+          "filesPassed": 34,
+          "filesTotal": 34,
+          "testsPassed": 207,
+          "testsTotal": 207
+        },
+        "@aikitstudio/agul-demo": {
+          "filesPassed": 8,
+          "filesTotal": 8,
+          "testsPassed": 55,
+          "testsTotal": 55
+        }
+      },
+      "liveBundleSizes": [
+        {
+          "packageName": "@aikitstudio/agul-chat",
+          "entry": ".",
+          "minBytes": 33053,
+          "gzipBytes": 10804,
+          "minKb": 32.278,
+          "gzipKb": 10.551
+        },
+        {
+          "packageName": "@aikitstudio/agul-chat/react",
+          "entry": "./react",
+          "minBytes": 33492,
+          "gzipBytes": 10950,
+          "minKb": 32.707,
+          "gzipKb": 10.693
+        },
+        {
+          "packageName": "@aikitstudio/agul-react (ChatView, antd external)",
+          "entry": "ChatView",
+          "minBytes": 96541,
+          "gzipBytes": 34236,
+          "minKb": 94.278,
+          "gzipKb": 33.434
+        },
+        {
+          "packageName": "@aikitstudio/agul-markdown",
+          "entry": ".",
+          "minBytes": 27087,
+          "gzipBytes": 10585,
+          "minKb": 26.452,
+          "gzipKb": 10.337
+        }
+      ],
+      "artifactsPresent": {
+        "leanProof": true,
+        "wasmBinary": true,
+        "parserCompare": true
+      }
+    }
+  },
+  "comparison": {
+    "baselineTag": "before-limit-opt",
+    "baselineTotal": 2859.05,
+    "totalDelta": 557.96,
+    "percentDelta": 15.5,
+    "levelDeltas": [
+      {
+        "level": 1,
+        "name": "Parser & Streaming Throughput",
+        "before": 528.86,
+        "after": 567.81,
+        "delta": 38.95
+      },
+      {
+        "level": 2,
+        "name": "Chat State & Transport Engine",
+        "before": 507.5,
+        "after": 578.38,
+        "delta": 70.88
+      },
+      {
+        "level": 3,
+        "name": "Browser Frame Smoothness & Responsiveness",
+        "before": 443.36,
+        "after": 588.12,
+        "delta": 144.76
+      },
+      {
+        "level": 4,
+        "name": "Memory, Flat Heap & Leak Resistance",
+        "before": 356.73,
+        "after": 522.77,
+        "delta": 166.04
+      },
+      {
+        "level": 5,
+        "name": "Hostile Security, Safety & Resilience",
+        "before": 503.83,
+        "after": 599.65,
+        "delta": 95.82
+      },
+      {
+        "level": 6,
+        "name": "Mobile/Edge, Bundle & Engineering Quality",
+        "before": 518.77,
+        "after": 560.28,
+        "delta": 41.51
+      }
+    ],
+    "axisDeltas": [
+      {
+        "id": "L1.1",
+        "name": "1M-tok Parse p50 (µs/tok)",
+        "before": 100,
+        "after": 100,
+        "delta": 0
+      },
+      {
+        "id": "L1.2",
+        "name": "1M-tok Parse p99 (µs/tok)",
+        "before": 84.5,
+        "after": 91.17,
+        "delta": 6.67
+      },
+      {
+        "id": "L1.3",
+        "name": "O(delta) Late/Early Scaling Ratio",
+        "before": 77.91,
+        "after": 100,
+        "delta": 22.09
+      },
+      {
+        "id": "L1.4",
+        "name": "1M-tok Wall & Parse Time (Alien WASM)",
+        "before": 76.74,
+        "after": 85.82,
+        "delta": 9.08
+      },
+      {
+        "id": "L1.5",
+        "name": "Hermes JS Fallback Parity & 200k-tok Wall",
+        "before": 94.71,
+        "after": 95.82,
+        "delta": 1.11
+      },
+      {
+        "id": "L1.6",
+        "name": "Incremental==Full Fuzz Equiv & Lean 4 Proof",
+        "before": 95,
+        "after": 95,
+        "delta": 0
+      },
+      {
+        "id": "L2.1",
+        "name": "10k-Tool Storm Wall Time (ms)",
+        "before": 72.65,
+        "after": 98.89,
+        "delta": 26.24
+      },
+      {
+        "id": "L2.2",
+        "name": "10k-Tool Storm Reducer p99 (µs/ev)",
+        "before": 71.93,
+        "after": 99.04,
+        "delta": 27.11
+      },
+      {
+        "id": "L2.3",
+        "name": "500-File Multi-Edit Reducer Wall & p99",
+        "before": 81.07,
+        "after": 81.53,
+        "delta": 0.46
+      },
+      {
+        "id": "L2.4",
+        "name": "AI SDK vs AG-UI Decode Parity & Overhead",
+        "before": 81.85,
+        "after": 98.92,
+        "delta": 17.07
+      },
+      {
+        "id": "L2.5",
+        "name": "SSE Zero-Regex Framing & Split UTF-8 Recovery",
+        "before": 100,
+        "after": 100,
+        "delta": 0
+      },
+      {
+        "id": "L2.6",
+        "name": "Structural Sharing Purity & reduceChatBatch Equiv",
+        "before": 100,
+        "after": 100,
+        "delta": 0
+      },
+      {
+        "id": "L3.1",
+        "name": "S1 (1M Reply) Frame p99 & Dropped 60Hz",
+        "before": 99.4,
+        "after": 99.4,
+        "delta": 0
+      },
+      {
+        "id": "L3.2",
+        "name": "S2 (500 Files) Frame p99 & Dropped 60Hz",
+        "before": 99.4,
+        "after": 99.4,
+        "delta": 0
+      },
+      {
+        "id": "L3.3",
+        "name": "S3 (10k Tools) Frame p99 & Dropped 60Hz",
+        "before": 99.4,
+        "after": 99.4,
+        "delta": 0
+      },
+      {
+        "id": "L3.4",
+        "name": "S4 (20 Concurrent ChatViews) Frame p99 & LT>100",
+        "before": 41.15,
+        "after": 99.4,
+        "delta": 58.25
+      },
+      {
+        "id": "L3.5",
+        "name": "S6 (10M Marathon) Frame p99 & Dropped 60Hz",
+        "before": 52.92,
+        "after": 99.4,
+        "delta": 46.48
+      },
+      {
+        "id": "L3.6",
+        "name": "Streaming Input Latency p99, TTFR & Final Render",
+        "before": 51.09,
+        "after": 91.12,
+        "delta": 40.03
+      },
+      {
+        "id": "L4.1",
+        "name": "S6 10M Marathon Browser Peak Heap & Flatness",
+        "before": 48.04,
+        "after": 98.2,
+        "delta": 50.16
+      },
+      {
+        "id": "L4.2",
+        "name": "S6 10M Marathon & S1 Node Peak Heap (MB)",
+        "before": 57.56,
+        "after": 54.1,
+        "delta": -3.46
+      },
+      {
+        "id": "L4.3",
+        "name": "Browser Post-Unmount Retained Δ (All 7 Scenarios)",
+        "before": 48.68,
+        "after": 92.77,
+        "delta": 44.09
+      },
+      {
+        "id": "L4.4",
+        "name": "Node Post-GC Retained Δ (All 7 Scenarios)",
+        "before": 38.34,
+        "after": 97.4,
+        "delta": 59.06
+      },
+      {
+        "id": "L4.5",
+        "name": "Allocation Rate (KB / 1k Tokens)",
+        "before": 64.11,
+        "after": 80.3,
+        "delta": 16.19
+      },
+      {
+        "id": "L4.6",
+        "name": "Shared Singleton WASM Linear Memory Footprint",
+        "before": 100,
+        "after": 100,
+        "delta": 0
+      },
+      {
+        "id": "L5.1",
+        "name": "Zero Raw HTML & XSS Canary Immunity",
+        "before": 100,
+        "after": 100,
+        "delta": 0
+      },
+      {
+        "id": "L5.2",
+        "name": "URL Scheme Sanitization (Hostile + Safe Corpus)",
+        "before": 86.67,
+        "after": 100,
+        "delta": 13.33
+      },
+      {
+        "id": "L5.3",
+        "name": "Custom Tag Allowlist & Attribute Hygiene",
+        "before": 80,
+        "after": 100,
+        "delta": 20
+      },
+      {
+        "id": "L5.4",
+        "name": "S5 5MB Single-Line Browser LT>100ms & p99",
+        "before": 37.16,
+        "after": 99.8,
+        "delta": 62.64
+      },
+      {
+        "id": "L5.5",
+        "name": "S5 10k-Deep Nesting, 5MB Soft-Wrap & Unclosed Fences",
+        "before": 100,
+        "after": 99.85,
+        "delta": -0.15
+      },
+      {
+        "id": "L5.6",
+        "name": "Zero-Import WASM & Zero Runtime Deps Hygiene",
+        "before": 100,
+        "after": 100,
+        "delta": 0
+      },
+      {
+        "id": "L6.1",
+        "name": "S7 Chrome 4x CPU Throttle Frame p99 & Responsiveness",
+        "before": 86.9,
+        "after": 96.09,
+        "delta": 9.19
+      },
+      {
+        "id": "L6.2",
+        "name": "@aikitstudio/agul-markdown Bundle (min+gzip KB)",
+        "before": 83.2,
+        "after": 92.2,
+        "delta": 9
+      },
+      {
+        "id": "L6.3",
+        "name": "@aikitstudio/agul-chat Bundle (min+gzip KB)",
+        "before": 84.86,
+        "after": 80.16,
+        "delta": -4.7
+      },
+      {
+        "id": "L6.4",
+        "name": "@aikitstudio/agul-react (ChatView) Bundle (min+gzip KB)",
+        "before": 65.32,
+        "after": 93.26,
+        "delta": 27.94
+      },
+      {
+        "id": "L6.5",
+        "name": "Monorepo Build, Typecheck, Lint & Verify-Pack Gate",
+        "before": 100,
+        "after": 100,
+        "delta": 0
+      },
+      {
+        "id": "L6.6",
+        "name": "Test Suite Depth & Artifact Reproducibility",
+        "before": 98.49,
+        "after": 98.57,
+        "delta": 0.08
+      }
+    ]
+  }
+}

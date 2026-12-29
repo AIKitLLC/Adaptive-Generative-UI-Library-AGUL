@@ -1,18 +1,28 @@
 import type { ToolPart } from '@aikitstudio/agul-chat';
 
+const humanizedCache = new Map<string, string>();
+const MAX_HUMANIZE_CACHE = 256;
+
 /**
  * A tool name people can read: `delete_user_records` and `deleteUserRecords` become "Delete user records".
  * The raw name stays available to developers on the card's `title` attribute.
  */
 export function humanizeToolName(name: string): string {
+  const cached = humanizedCache.get(name);
+  if (cached !== undefined) return cached;
   const words = name
     .replace(/([a-z0-9])([A-Z])/g, '$1 $2')
     .split(/[\s_\-.:/]+/)
     .filter(Boolean)
     .map((word) => word.toLowerCase());
-  if (words.length === 0) return 'Tool call';
-  const [first, ...rest] = words;
-  return [first!.charAt(0).toUpperCase() + first!.slice(1), ...rest].join(' ');
+  const result =
+    words.length === 0
+      ? 'Tool call'
+      : [words[0]!.charAt(0).toUpperCase() + words[0]!.slice(1), ...words.slice(1)].join(' ');
+  if (humanizedCache.size < MAX_HUMANIZE_CACHE) {
+    humanizedCache.set(name, result);
+  }
+  return result;
 }
 
 const short = (value: unknown) => {
@@ -35,26 +45,39 @@ export interface ToolStatus {
   color?: string;
 }
 
+const STATUS_PREPARING: ToolStatus = Object.freeze({ text: 'Preparing', color: 'processing' });
+const STATUS_RUNNING: ToolStatus = Object.freeze({ text: 'Running', color: 'processing' });
+const STATUS_BEING_CHECKED: ToolStatus = Object.freeze({ text: 'Being checked', color: 'processing' });
+const STATUS_NEEDS_APPROVAL: ToolStatus = Object.freeze({ text: 'Needs your approval', color: 'warning' });
+const STATUS_ANSWER_SENT: ToolStatus = Object.freeze({ text: 'Answer sent', color: 'processing' });
+const STATUS_SENDING_ANSWER: ToolStatus = Object.freeze({ text: 'Sending your answer…', color: 'processing' });
+const STATUS_DONE: ToolStatus = Object.freeze({ text: 'Done', color: 'success' });
+const STATUS_DENIED: ToolStatus = Object.freeze({ text: 'Denied' });
+const STATUS_NOT_RUN: ToolStatus = Object.freeze({ text: 'Not run' });
+const STATUS_STOPPED: ToolStatus = Object.freeze({ text: 'Stopped' });
+const STATUS_NOT_FINISHED: ToolStatus = Object.freeze({ text: 'Not finished', color: 'error' });
+const STATUS_FAILED: ToolStatus = Object.freeze({ text: 'Failed', color: 'error' });
+
 /** The tag on a tool card. It says what happened to the call, not only the raw state. */
 export function toolStatus(tool: ToolPart): ToolStatus {
   switch (tool.state) {
     case 'input-streaming':
-      return { text: 'Preparing', color: 'processing' };
+      return STATUS_PREPARING;
     case 'input-available':
-      return { text: 'Running', color: 'processing' };
+      return STATUS_RUNNING;
     case 'approval-requested':
-      return tool.approval?.isAutomatic ? { text: 'Being checked', color: 'processing' } : { text: 'Needs your approval', color: 'warning' };
+      return tool.approval?.isAutomatic ? STATUS_BEING_CHECKED : STATUS_NEEDS_APPROVAL;
     case 'approval-responded':
-      return tool.approval?.sent ? { text: 'Answer sent', color: 'processing' } : { text: 'Sending your answer…', color: 'processing' };
+      return tool.approval?.sent ? STATUS_ANSWER_SENT : STATUS_SENDING_ANSWER;
     case 'output-available':
-      return { text: 'Done', color: 'success' };
+      return STATUS_DONE;
     case 'output-denied':
-      return { text: 'Denied' };
+      return STATUS_DENIED;
     case 'output-error':
       // an expired or stopped call never ran; "Failed" would read as "it ran and broke"
-      if (tool.endReason === 'expired') return { text: 'Not run' };
-      if (tool.endReason === 'stopped') return { text: 'Stopped' };
-      if (tool.endReason === 'run-failed') return { text: 'Not finished', color: 'error' };
-      return { text: 'Failed', color: 'error' };
+      if (tool.endReason === 'expired') return STATUS_NOT_RUN;
+      if (tool.endReason === 'stopped') return STATUS_STOPPED;
+      if (tool.endReason === 'run-failed') return STATUS_NOT_FINISHED;
+      return STATUS_FAILED;
   }
 }

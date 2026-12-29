@@ -1,20 +1,9 @@
 // Pulls display text, or an error, out of one parsed chunk from a plain chat endpoint. A heuristic for endpoints
 // with no protocol; AG-UI and AI SDK streams have their own decoders (`createAgUiDecoder`, `createAiSdkDecoder`).
-const TEXT_PATHS: string[][] = [
-  ['delta', 'text'],
-  ['delta', 'content'],
-  ['choices', '0', 'delta', 'content'],
-  ['choices', '0', 'text'],
-  ['choices', '0', 'message', 'content'],
-  ['delta'],
-  ['text'],
-  ['content'],
-  ['token'],
-  ['message'],
-  ['reply'],
-  ['answer'],
-  ['output'],
-];
+const TEXT_PATHS: readonly (readonly string[])[] =
+  'delta.text,delta.content,choices.0.delta.content,choices.0.text,choices.0.message.content,delta,text,content,token,message,reply,answer,output'
+    .split(',')
+    .map((p) => p.split('.'));
 
 /**
  * Event types that carry something other than answer text: tool arguments and results, reasoning, run and
@@ -23,17 +12,15 @@ const TEXT_PATHS: string[][] = [
  * `content` is never shown as the answer.
  */
 const NOT_TEXT = /tool|reasoning|thinking|function|error|^(run|state|step|messages|activity)_|^(custom|raw|file|abort)$|^data-|^source|^(start|finish)|metadata/i;
+const ERROR_TYPE_RE = /^(?:error|run_error|response\.error)$/i;
 
-export function readPath(value: unknown, path: string[]): unknown {
-  return path.reduce<unknown>(
-    (node, key) => (node !== null && typeof node === 'object' ? (node as Record<string, unknown>)[key] : undefined),
-    value,
-  );
-}
-
-function typeOf(chunk: unknown): string | undefined {
-  const type = readPath(chunk, ['type']);
-  return typeof type === 'string' ? type : undefined;
+export function readPath(value: unknown, path: readonly string[]): unknown {
+  let node: unknown = value;
+  for (let i = 0; i < path.length; i += 1) {
+    if (node === null || typeof node !== 'object') return undefined;
+    node = (node as Record<string, unknown>)[path[i]!];
+  }
+  return node;
 }
 
 /**
@@ -42,17 +29,17 @@ function typeOf(chunk: unknown): string | undefined {
  */
 export function extractChunkText(chunk: unknown): string | undefined {
   if (typeof chunk === 'string') return chunk;
-  const type = typeOf(chunk);
-  if (type !== undefined && NOT_TEXT.test(type)) return undefined;
-  if (readPath(chunk, ['error'])) return undefined;
-  for (const path of TEXT_PATHS) {
-    const value = readPath(chunk, path);
+  if (chunk === null || typeof chunk !== 'object') return undefined;
+  const rec = chunk as Record<string, unknown>;
+  const type = rec.type;
+  if (typeof type === 'string' && NOT_TEXT.test(type)) return undefined;
+  if (rec.error) return undefined;
+  for (let i = 0; i < TEXT_PATHS.length; i += 1) {
+    const value = readPath(rec, TEXT_PATHS[i]!);
     if (typeof value === 'string') return value;
   }
   return undefined;
 }
-
-const ERROR_PATHS: string[][] = [['errorText'], ['message'], ['error', 'message'], ['error']];
 
 /**
  * The error message when a chunk reports a failure: AI SDK `{ type: 'error', errorText }`, AG-UI
@@ -60,13 +47,18 @@ const ERROR_PATHS: string[][] = [['errorText'], ['message'], ['error', 'message'
  */
 export function extractChunkError(chunk: unknown): string | undefined {
   if (chunk === null || typeof chunk !== 'object') return undefined;
-  const type = typeOf(chunk);
+  const rec = chunk as Record<string, unknown>;
+  const type = rec.type;
+  const errField = rec.error;
   // Only failures of the whole stream. `tool-output-error` and the like are a tool's result, not a failed reply.
-  const isError = (type !== undefined && /^(error|run_error|response\.error)$/i.test(type)) || Boolean(readPath(chunk, ['error']));
+  const isError = (typeof type === 'string' && ERROR_TYPE_RE.test(type)) || Boolean(errField);
   if (!isError) return undefined;
-  for (const path of ERROR_PATHS) {
-    const value = readPath(chunk, path);
-    if (typeof value === 'string' && value) return value;
+  if (typeof rec.errorText === 'string' && rec.errorText) return rec.errorText;
+  if (typeof rec.message === 'string' && rec.message) return rec.message;
+  if (errField !== null && typeof errField === 'object') {
+    const nested = (errField as Record<string, unknown>).message;
+    if (typeof nested === 'string' && nested) return nested;
   }
+  if (typeof errField === 'string' && errField) return errField;
   return 'The stream reported an error';
 }

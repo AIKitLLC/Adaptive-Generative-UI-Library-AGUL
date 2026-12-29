@@ -38,6 +38,10 @@ export function liveOptions(latest: () => ChatClientOptions, initial: ChatClient
     get replyText() {
       return latest().replyText;
     },
+    get compactHistory() {
+      return latest().compactHistory;
+    },
+    coalesceFrames: initial.coalesceFrames,
     createId: initial.createId,
     history: initial.history,
     threadId: initial.threadId,

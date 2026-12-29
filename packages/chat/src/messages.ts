@@ -7,12 +7,13 @@ import {
   type StateIndex,
 } from './index-store.js';
 import type { ChatMessage, ChatPart, ChatRole, ChatState, ToolPart } from './model.js';
+import { forEachPart, partAt, partPush, partSet } from './parts-list.js';
 
-function getPartMap(idx: StateIndex, message: ChatMessage): Map<string, number> {
-  let map = idx.partIndexByMsg.get(message);
+function getPartMap(idx: StateIndex, msgIdx: number, message: ChatMessage): Map<string, number> {
+  let map = idx.partMaps[msgIdx];
   if (!map) {
     map = buildPartIndex(message);
-    idx.partIndexByMsg.set(message, map);
+    idx.partMaps[msgIdx] = map;
   }
   return map;
 }
@@ -27,20 +28,17 @@ export function updateMessage(
   const idx = getStateIndex(state);
   const index = idx.msgById.get(id);
   if (index === undefined) {
-    const base: ChatMessage = { id, role, parts: [] };
-    const created = update(base);
-    const messages = state.messages.slice();
-    const newIndex = messages.length;
-    messages.push(created);
+    const created = update({ id, role, parts: [] });
+    const newIndex = state.messages.length;
+    const messages = [...state.messages, created];
     const next: ChatState = { ...state, messages };
     idx.msgById.set(id, newIndex);
     if (role === 'user') idx.turnStartIdx = newIndex + 1;
-    idx.partIndexByMsg.set(created, buildPartIndex(created));
-    for (let p = 0; p < created.parts.length; p += 1) {
-      const part = created.parts[p]!;
+    idx.partMaps[newIndex] = created.parts.length > 4 ? buildPartIndex(created) : undefined;
+    forEachPart(created.parts, (part, p) => {
       if ((part.type === 'text' || part.type === 'reasoning') && !part.done) idx.openTextMsgs.add(newIndex);
       if (part.type === 'tool') syncToolIndex(idx, newIndex, p, part);
-    }
+    });
     transferStateIndex(state, next, idx);
     return next;
   }
@@ -63,51 +61,23 @@ export function upsertPartByKey<P extends ChatPart>(
   change: (part: P) => P,
   create: () => P,
 ): ChatMessage {
-  const pMap = getPartMap(idx, message);
+  const pMap = getPartMap(idx, msgIdx, message);
   const foundIdx = pMap.get(key);
   if (foundIdx === undefined) {
     const created = change(create());
-    const parts = message.parts.slice();
-    const newPartIdx = parts.length;
-    parts.push(created);
-    const nextMsg: ChatMessage = { ...message, parts };
+    const newPartIdx = message.parts.length;
+    const parts = partPush(message.parts, created);
     pMap.set(key, newPartIdx);
-    idx.partIndexByMsg.delete(message);
-    idx.partIndexByMsg.set(nextMsg, pMap);
-    if ((created.type === 'text' || created.type === 'reasoning') && !created.done) {
-      idx.openTextMsgs.add(msgIdx);
-    } else if (created.type === 'tool') {
-      syncToolIndex(idx, msgIdx, newPartIdx, created);
-    }
-    return nextMsg;
+    if ((created.type === 'text' || created.type === 'reasoning') && !created.done) idx.openTextMsgs.add(msgIdx);
+    else if (created.type === 'tool') syncToolIndex(idx, msgIdx, newPartIdx, created);
+    return { ...message, parts };
   }
-  const existing = message.parts[foundIdx] as P;
+  const existing = partAt(message.parts, foundIdx) as P;
   const changed = change(existing);
   if (changed === existing) return message;
-  const parts = message.parts.slice();
-  parts[foundIdx] = changed;
-  const nextMsg: ChatMessage = { ...message, parts };
-  idx.partIndexByMsg.delete(message);
-  idx.partIndexByMsg.set(nextMsg, pMap);
-  if ((changed.type === 'text' || changed.type === 'reasoning') && !changed.done) {
-    idx.openTextMsgs.add(msgIdx);
-  } else if (changed.type === 'tool') {
-    syncToolIndex(idx, msgIdx, foundIdx, changed);
-  }
-  return nextMsg;
-}
-
-/** Changes the part matched by `find`, or appends `create()` when none matches. */
-export function upsertPart<P extends ChatPart>(
-  message: ChatMessage,
-  find: (part: ChatPart) => part is P,
-  change: (part: P) => P,
-  create: () => P,
-): ChatMessage {
-  const index = message.parts.findIndex(find);
-  const parts = message.parts.slice();
-  if (index === -1) parts.push(change(create()));
-  else parts[index] = change(parts[index] as P);
+  const parts = partSet(message.parts, foundIdx, changed);
+  if ((changed.type === 'text' || changed.type === 'reasoning') && !changed.done) idx.openTextMsgs.add(msgIdx);
+  else if (changed.type === 'tool') syncToolIndex(idx, msgIdx, foundIdx, changed);
   return { ...message, parts };
 }
 
@@ -117,7 +87,7 @@ export function findToolPart(state: ChatState, toolCallId: string): { messageId:
   const loc = idx.toolLoc.get(toolCallId);
   if (!loc) return undefined;
   const msg = state.messages[loc.msgIdx];
-  const part = msg?.parts[loc.partIdx];
+  const part = msg ? partAt(msg.parts, loc.partIdx) : undefined;
   if (msg && part && part.type === 'tool' && part.toolCallId === toolCallId) {
     return { messageId: msg.id, part };
   }
@@ -133,34 +103,6 @@ export function findToolPartByApproval(state: ChatState, approvalId: string): To
   return found?.part.approval?.id === approvalId ? found.part : undefined;
 }
 
-/** O(1) normalized replacement of one tool part in place (no full-array scan or map closure). */
-export function replaceToolPart(state: ChatState, toolCallId: string, nextPart: ToolPart): ChatState {
-  const idx = getStateIndex(state);
-  const loc = idx.toolLoc.get(toolCallId);
-  if (!loc) return state;
-  const msg = state.messages[loc.msgIdx];
-  if (!msg) return state;
-  const prevPart = msg.parts[loc.partIdx];
-  if (!prevPart || prevPart === nextPart) return state;
-
-  const parts = msg.parts.slice();
-  parts[loc.partIdx] = nextPart;
-  const nextMsg: ChatMessage = { ...msg, parts };
-
-  const pMap = idx.partIndexByMsg.get(msg);
-  if (pMap) {
-    idx.partIndexByMsg.delete(msg);
-    idx.partIndexByMsg.set(nextMsg, pMap);
-  }
-
-  const messages = state.messages.slice();
-  messages[loc.msgIdx] = nextMsg;
-  const nextState: ChatState = { ...state, messages };
-  syncToolIndex(idx, loc.msgIdx, loc.partIdx, nextPart);
-  transferStateIndex(state, nextState, idx);
-  return nextState;
-}
-
 /** O(1) append of a new part onto a message (by id, creating the message when absent). */
 export function appendPartToMessage(
   state: ChatState,
@@ -172,36 +114,30 @@ export function appendPartToMessage(
   const msgIdx = idx.msgById.get(messageId);
   if (msgIdx === undefined) {
     const created: ChatMessage = { id: messageId, role, parts: [part] };
-    const messages = state.messages.slice();
-    const newIdx = messages.length;
-    messages.push(created);
+    const newIdx = state.messages.length;
+    const messages = [...state.messages, created];
     const nextState: ChatState = { ...state, messages };
     idx.msgById.set(messageId, newIdx);
     if (role === 'user') idx.turnStartIdx = newIdx + 1;
-    const pMap = new Map<string, number>();
-    const key = partKey(part);
-    if (key !== undefined) pMap.set(key, 0);
-    idx.partIndexByMsg.set(created, pMap);
+    idx.partMaps[newIdx] = undefined;
     if ((part.type === 'text' || part.type === 'reasoning') && !part.done) idx.openTextMsgs.add(newIdx);
     if (part.type === 'tool') syncToolIndex(idx, newIdx, 0, part);
     transferStateIndex(state, nextState, idx);
     return nextState;
   }
   const msg = state.messages[msgIdx]!;
-  const parts = msg.parts.slice();
-  const newPartIdx = parts.length;
-  parts.push(part);
-  const nextMsg: ChatMessage = { ...msg, parts };
-  const pMap = getPartMap(idx, msg);
-  const key = partKey(part);
-  if (key !== undefined && !pMap.has(key)) pMap.set(key, newPartIdx);
-  idx.partIndexByMsg.delete(msg);
-  idx.partIndexByMsg.set(nextMsg, pMap);
+  const newPartIdx = msg.parts.length;
+  const parts = partPush(msg.parts, part);
+  const pMap = idx.partMaps[msgIdx];
+  if (pMap) {
+    const key = partKey(part);
+    if (key !== undefined && !pMap.has(key)) pMap.set(key, newPartIdx);
+  }
   if ((part.type === 'text' || part.type === 'reasoning') && !part.done) idx.openTextMsgs.add(msgIdx);
   if (part.type === 'tool') syncToolIndex(idx, msgIdx, newPartIdx, part);
 
   const messages = state.messages.slice();
-  messages[msgIdx] = nextMsg;
+  messages[msgIdx] = { ...msg, parts };
   const nextState: ChatState = { ...state, messages };
   transferStateIndex(state, nextState, idx);
   return nextState;

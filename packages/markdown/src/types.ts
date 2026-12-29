@@ -129,8 +129,16 @@ export interface ScannedLine {
   readonly end: number;
 }
 
+export interface StringScanResult {
+  readonly count: number;
+  readonly ascii: boolean;
+  readonly bytes: Uint8Array;
+}
+
 export interface ByteScanner {
   readonly backend: ParserBackend;
   reset(): void;
   scan(bytes: Uint8Array, out: ScannedLine[]): number;
+  /** Optional zero-copy fast path that encodes UTF-8 directly into scanner memory. */
+  scanString?(text: string, out: ScannedLine[]): StringScanResult;
 }

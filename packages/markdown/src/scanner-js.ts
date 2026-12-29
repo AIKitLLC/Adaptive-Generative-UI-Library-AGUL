@@ -1,4 +1,23 @@
-import { LineKind, MAX_LINE_BYTES, MAX_NESTING_DEPTH, type ByteScanner, type ScannedLine } from './types.js';
+import {
+  LineKind,
+  MAX_LINE_BYTES,
+  MAX_NESTING_DEPTH,
+  type ByteScanner,
+  type ScannedLine,
+  type StringScanResult,
+} from './types.js';
+
+interface MutableScannedLine {
+  flags: number;
+  kind: LineKind;
+  meta: number;
+  start: number;
+  end: number;
+}
+
+const encoder = new TextEncoder();
+const EMPTY_U8 = new Uint8Array(0);
+const MAX_SCRATCH_BYTES = 65_536;
 
 /**
  * Pure-JS byte-level incremental markdown scanner (Hermes / no-WebAssembly fallback).
@@ -9,11 +28,19 @@ export class JsByteScanner implements ByteScanner {
   private inFence = 0; // 0 = none, 96 = '`', 126 = '~'
   private fenceLen = 0;
   private prevCr = 0;
+  private scratch: Uint8Array | null = null;
+  private readonly scanRes: { count: number; ascii: boolean; bytes: Uint8Array } = {
+    count: 0,
+    ascii: true,
+    bytes: EMPTY_U8,
+  };
 
   reset(): void {
     this.inFence = 0;
     this.fenceLen = 0;
     this.prevCr = 0;
+    this.scratch = null;
+    this.scanRes.bytes = EMPTY_U8;
   }
 
   private skipSpaces(bytes: Uint8Array, i: number, end: number, limit: number): number {
@@ -165,13 +192,27 @@ export class JsByteScanner implements ByteScanner {
     return LineKind.Paragraph;
   }
 
-  scan(bytes: Uint8Array, out: ScannedLine[]): number {
-    out.length = 0;
-    const len = bytes.length;
+  private emit(pool: MutableScannedLine[], idx: number, flags: number, km: number, start: number, end: number): number {
+    const slot = pool[idx];
+    if (slot) {
+      slot.flags = flags;
+      slot.kind = (km & 255) as LineKind;
+      slot.meta = km >> 8;
+      slot.start = start;
+      slot.end = end;
+    } else {
+      pool.push({ flags, kind: (km & 255) as LineKind, meta: km >> 8, start, end });
+    }
+    return idx + 1;
+  }
+
+  scan(bytes: Uint8Array, out: ScannedLine[], byteLen = bytes.length): number {
+    const pool = out as MutableScannedLine[];
+    let count = 0;
     let lineS = 0;
     let lineLen = 0;
 
-    for (let i = 0; i < len; i += 1) {
+    for (let i = 0; i < byteLen; i += 1) {
       const b = bytes[i]!;
       if (b === 10 && this.prevCr === 1) {
         this.prevCr = 0;
@@ -180,10 +221,13 @@ export class JsByteScanner implements ByteScanner {
         continue;
       }
       if (b === 10 || b === 13) {
-        const km = lineLen === i - lineS
-          ? this.classifyLine(bytes, lineS, i, true)
-          : this.inFence !== 0 ? LineKind.FenceBody : LineKind.Paragraph;
-        out.push({ flags: 1, kind: (km & 255) as LineKind, meta: km >> 8, start: lineS, end: i });
+        const km =
+          lineLen === i - lineS
+            ? this.classifyLine(bytes, lineS, i, true)
+            : this.inFence !== 0
+              ? LineKind.FenceBody
+              : LineKind.Paragraph;
+        count = this.emit(pool, count, 1, km, lineS, i);
         this.prevCr = b === 13 ? 1 : 0;
         lineS = i + 1;
         lineLen = 0;
@@ -191,7 +235,7 @@ export class JsByteScanner implements ByteScanner {
       }
       if (lineLen + 1 >= MAX_LINE_BYTES) {
         const km = this.inFence !== 0 ? LineKind.FenceBody : LineKind.Paragraph;
-        out.push({ flags: 2, kind: (km & 255) as LineKind, meta: km >> 8, start: lineS, end: i + 1 });
+        count = this.emit(pool, count, 2, km, lineS, i + 1);
         this.prevCr = 0;
         lineS = i + 1;
         lineLen = 0;
@@ -201,12 +245,42 @@ export class JsByteScanner implements ByteScanner {
       lineLen += 1;
     }
 
-    if (len > lineS) {
-      const km = lineLen === len - lineS
-        ? this.classifyLine(bytes, lineS, len, false)
-        : this.inFence !== 0 ? LineKind.FenceBody : LineKind.Paragraph;
-      out.push({ flags: 0, kind: (km & 255) as LineKind, meta: km >> 8, start: lineS, end: len });
+    if (byteLen > lineS) {
+      const km =
+        lineLen === byteLen - lineS
+          ? this.classifyLine(bytes, lineS, byteLen, false)
+          : this.inFence !== 0
+            ? LineKind.FenceBody
+            : LineKind.Paragraph;
+      count = this.emit(pool, count, 0, km, lineS, byteLen);
     }
-    return out.length;
+    return count;
+  }
+
+  scanString(text: string, out: ScannedLine[]): StringScanResult {
+    const textLen = text.length;
+    const resObj = this.scanRes;
+    if (textLen === 0) {
+      resObj.count = 0;
+      resObj.ascii = true;
+      resObj.bytes = EMPTY_U8;
+      return resObj;
+    }
+    const maxNeeded = textLen * 3;
+    if (maxNeeded <= MAX_SCRATCH_BYTES) {
+      if (!this.scratch || this.scratch.length < maxNeeded) {
+        this.scratch = new Uint8Array(Math.min(MAX_SCRATCH_BYTES, Math.max(4096, maxNeeded)));
+      }
+      const { written } = encoder.encodeInto(text, this.scratch);
+      resObj.count = this.scan(this.scratch, out, written);
+      resObj.ascii = written === textLen;
+      resObj.bytes = resObj.ascii ? EMPTY_U8 : this.scratch;
+      return resObj;
+    }
+    const bytes = encoder.encode(text);
+    resObj.count = this.scan(bytes, out, bytes.length);
+    resObj.ascii = bytes.length === textLen;
+    resObj.bytes = resObj.ascii ? EMPTY_U8 : bytes;
+    return resObj;
   }
 }

@@ -1,42 +1,22 @@
 import React from 'react';
-import type { AxiosInstance } from 'axios';
 import { useLocation, useNavigate, type NavigateOptions } from 'react-router-dom';
 import { useSWRConfig } from 'swr';
-import { buildApiUrl, type Resource, type SchemaObject } from '@aikitstudio/agul-core';
+import { buildApiUrl, type Resource } from '@aikitstudio/agul-core';
 import { agulHttp } from './http/client.js';
+import { AgulRuntimeProvider, RuntimeContext, type AgulRuntime } from './runtime-context.js';
 
-export interface AgulRuntime {
-  baseUrl: string;
-  schemas: Record<string, SchemaObject>;
-  http: AxiosInstance;
-  /** Pathname under which the generated routes are mounted ('' at the router root). */
-  routeBase: string;
-  /** `fetch` with AGUL's auth headers and proxy applied — for streaming responses axios can't read incrementally. */
-  fetch: (url: string, init?: RequestInit) => Promise<Response>;
-  /** Optional default page size for generated `ListView` tables. */
-  defaultPageSize?: number;
-  /** Optional SWR dedupe / freshness TTL in ms for list data & next-page prefetch. Default: 30_000. */
-  dataCacheTtlMs?: number;
-  /** All planned resources in the active app (used for multi-level breadcrumbs and child drill-down). */
-  resources?: readonly Resource[];
-  /** Whether 1-hop child/adjacent preloading is enabled (default true). */
-  preloadNextLevel?: boolean;
-  /** Max concurrent preload requests (default 3). */
-  preloadConcurrency?: number;
-}
+export { AgulRuntimeProvider, type AgulRuntime };
 
-const RuntimeContext = React.createContext<AgulRuntime>({
+const DEFAULT_RUNTIME: AgulRuntime = {
   baseUrl: '',
   schemas: {},
   http: agulHttp,
   routeBase: '',
   fetch: (url, init) => fetch(url, init),
-});
-
-export const AgulRuntimeProvider = RuntimeContext.Provider;
+};
 
 export function useAgulRuntime(): AgulRuntime {
-  return React.useContext(RuntimeContext);
+  return React.useContext(RuntimeContext) ?? DEFAULT_RUNTIME;
 }
 
 export function useAgulFetcher() {
