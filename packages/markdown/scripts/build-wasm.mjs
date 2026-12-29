@@ -17,7 +17,7 @@ execFileSync(
     '--lib',
     '--wasm-embedded',
     '--wasm-minimal-abi',
-    '--wasm-min-pages', '8',
+    '--wasm-min-pages', '1',
     '-O1',
     '--file', alnPath,
     '--out-obj', wasmPath,

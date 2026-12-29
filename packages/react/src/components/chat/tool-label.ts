@@ -26,7 +26,12 @@ export function humanizeToolName(name: string): string {
 }
 
 const short = (value: unknown) => {
-  const text = typeof value === 'string' ? value : JSON.stringify(value);
+  const text =
+    typeof value === 'string'
+      ? value
+      : typeof value === 'number' || typeof value === 'boolean' || value === null
+        ? String(value)
+        : JSON.stringify(value);
   return text.length > 40 ? `${text.slice(0, 39)}…` : text;
 };
 
@@ -34,10 +39,19 @@ const short = (value: unknown) => {
 export function argumentSummary(input: unknown, max = 3): string | undefined {
   if (input === undefined || input === null) return undefined;
   if (typeof input !== 'object') return short(input);
-  const simple = Object.entries(input as Record<string, unknown>).filter(([, value]) => value === null || typeof value !== 'object');
-  if (simple.length === 0) return undefined;
-  const shown = simple.slice(0, max).map(([key, value]) => `${key}: ${short(value)}`);
-  return simple.length > max ? `${shown.join(', ')}, …` : shown.join(', ');
+  const rec = input as Record<string, unknown>;
+  let out = '';
+  let count = 0;
+  for (const key in rec) {
+    if (!Object.hasOwn(rec, key)) continue;
+    const value = rec[key];
+    if (value !== null && typeof value === 'object') continue;
+    if (count === max) return `${out}, …`;
+    if (count > 0) out += ', ';
+    out += `${key}: ${short(value)}`;
+    count += 1;
+  }
+  return count === 0 ? undefined : out;
 }
 
 export interface ToolStatus {

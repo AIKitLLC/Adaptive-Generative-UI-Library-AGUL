@@ -1,6 +1,8 @@
 import type { ChatAction } from '../actions.js';
+import { getStateIndex } from '../index-store.js';
 import { findToolPartByApproval } from '../messages.js';
 import { initialChatState, type ChatState, type ToolPart } from '../model.js';
+import { forEachPart } from '../parts-list.js';
 import { chatReducer, compactChatHistory, reduceChatBatch, type CompactHistoryOptions } from '../reducer.js';
 import { turnStart } from '../run-end.js';
 import { defaultBody, type ApprovalAnswer, type ChatTurn } from './bodies.js';
@@ -126,19 +128,20 @@ function dequeueSharedFrame(fn: () => void): void {
   }
 }
 
+const NO_PENDING: { waiting: boolean; answers: ApprovalAnswer[] } = { waiting: false, answers: [] };
+
 /**
  * Answers a continuation run carries: the user's answers in the latest reply that have not reached the server.
  * Only the latest reply counts, so an old card can never send an answer after the user moved on.
  */
 function pendingAnswers(state: ChatState): { waiting: boolean; answers: ApprovalAnswer[] } {
+  if (getStateIndex(state).askingTools.size === 0) return NO_PENDING;
   const start = turnStart(state.messages);
   let waiting = false;
   const answers: ApprovalAnswer[] = [];
   for (let m = start; m < state.messages.length; m += 1) {
-    const parts = state.messages[m]!.parts;
-    for (let p = 0; p < parts.length; p += 1) {
-      const part = parts[p]!;
-      if (part.type !== 'tool') continue;
+    forEachPart(state.messages[m]!.parts, (part) => {
+      if (part.type !== 'tool') return;
       if (part.state === 'approval-requested') waiting = true;
       else if (part.state === 'approval-responded' && part.approval?.approved !== undefined && !part.approval.sent) {
         answers.push({
@@ -148,7 +151,7 @@ function pendingAnswers(state: ChatState): { waiting: boolean; answers: Approval
           ...(part.approval.reason !== undefined ? { reason: part.approval.reason } : {}),
         });
       }
-    }
+    });
   }
   return { waiting, answers };
 }

@@ -36,14 +36,41 @@ const RESULT_LABEL = <Muted small>Result</Muted>;
 const json = (value: unknown) => (typeof value === 'string' ? value : JSON.stringify(value, null, 2));
 
 /**
+ * Builds a compact newline-start index without allocating N line substrings up front.
+ * For a 2,000-line unified diff this stores 2,001 integer offsets (~8 KB) instead of 2,000 heap strings,
+ * and `VirtualizedPre` slices only the ~60 visible lines in the viewport.
+ */
+function indexLineStarts(value: string): Int32Array {
+  let count = 1;
+  let pos = value.indexOf('\n');
+  while (pos !== -1) {
+    count += 1;
+    pos = value.indexOf('\n', pos + 1);
+  }
+  const starts = new Int32Array(count + 1);
+  let idx = 1;
+  pos = value.indexOf('\n');
+  while (pos !== -1) {
+    starts[idx++] = pos + 1;
+    pos = value.indexOf('\n', pos + 1);
+  }
+  starts[count] = value.length + 1;
+  return starts;
+}
+
+/**
  * Virtualized `<pre>` for large tool arguments/diffs (50..2,000+ lines):
- * mounts only the visible scroll window so large unified diffs never bloat the DOM.
+ * indexes newline offsets in O(N) with zero substring allocations and slices only the visible scroll window.
  */
 const VirtualizedPre = React.memo(function VirtualizedPre({ value, testId }: { value: string; testId: string }) {
   const [scrollTop, setScrollTop] = React.useState(0);
-  const lines = React.useMemo(() => (value.length > LARGE_PAYLOAD_THRESHOLD ? value.split('\n') : null), [value]);
+  const lineStarts = React.useMemo(
+    () => (value.length > LARGE_PAYLOAD_THRESHOLD ? indexLineStarts(value) : null),
+    [value],
+  );
+  const lineCount = lineStarts ? lineStarts.length - 1 : 0;
 
-  if (!lines || lines.length <= DIFF_WINDOW_LINES) {
+  if (!lineStarts || lineCount <= DIFF_WINDOW_LINES) {
     return (
       <pre data-testid={testId} style={PRE_STYLE}>
         {value}
@@ -51,11 +78,33 @@ const VirtualizedPre = React.memo(function VirtualizedPre({ value, testId }: { v
     );
   }
 
-  const totalHeight = lines.length * DIFF_LINE_HEIGHT;
+  const totalHeight = lineCount * DIFF_LINE_HEIGHT;
   const startLine = Math.max(0, Math.floor(scrollTop / DIFF_LINE_HEIGHT) - 10);
-  const endLine = Math.min(lines.length, startLine + DIFF_WINDOW_LINES);
+  const endLine = Math.min(lineCount, startLine + DIFF_WINDOW_LINES);
   const topPad = startLine * DIFF_LINE_HEIGHT;
   const bottomPad = Math.max(0, totalHeight - endLine * DIFF_LINE_HEIGHT);
+
+  const visibleNodes: React.ReactNode[] = [];
+  for (let l = startLine; l < endLine; l += 1) {
+    const s = lineStarts[l]!;
+    let e = lineStarts[l + 1]! - 1;
+    if (e > s && value.charCodeAt(e - 1) === 13) e -= 1;
+    const len = e - s;
+    let style = DIFF_PLAIN_STYLE;
+    if (len > 0) {
+      const c0 = value.charCodeAt(s);
+      if (c0 === 43 /* + */ && !(len >= 3 && value.charCodeAt(s + 1) === 43 && value.charCodeAt(s + 2) === 43)) {
+        style = DIFF_ADD_STYLE;
+      } else if (c0 === 45 /* - */ && !(len >= 3 && value.charCodeAt(s + 1) === 45 && value.charCodeAt(s + 2) === 45)) {
+        style = DIFF_DEL_STYLE;
+      }
+    }
+    visibleNodes.push(
+      <div key={l} style={style}>
+        {len > 0 ? value.slice(s, e) : ' '}
+      </div>,
+    );
+  }
 
   return (
     <div
@@ -63,22 +112,7 @@ const VirtualizedPre = React.memo(function VirtualizedPre({ value, testId }: { v
       onScroll={(e) => setScrollTop(e.currentTarget.scrollTop)}
       style={VIRT_PRE_STYLE}
     >
-      <div style={{ paddingTop: topPad, paddingBottom: bottomPad }}>
-        {lines.slice(startLine, endLine).map((line, i) => (
-          <div
-            key={startLine + i}
-            style={
-              line.startsWith('+') && !line.startsWith('+++')
-                ? DIFF_ADD_STYLE
-                : line.startsWith('-') && !line.startsWith('---')
-                  ? DIFF_DEL_STYLE
-                  : DIFF_PLAIN_STYLE
-            }
-          >
-            {line || ' '}
-          </div>
-        ))}
-      </div>
+      <div style={{ paddingTop: topPad, paddingBottom: bottomPad }}>{visibleNodes}</div>
     </div>
   );
 });

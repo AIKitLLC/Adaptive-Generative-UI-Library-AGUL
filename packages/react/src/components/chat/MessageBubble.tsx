@@ -128,49 +128,72 @@ export const MessageBubble = React.memo(function MessageBubble({ message, errorT
       };
     }
 
+    // Single-pass iteration via Symbol.iterator avoids O(N) Proxy `get`/`parseIdx` traps on 10k-tool chunked parts
+    const kept: Array<{ order: number; kind: 'node' | 'tool'; node?: ReactNode; tool?: ToolPart }> = [];
+    const tailRing: Array<{ order: number; tool: ToolPart } | undefined> | null = showAllTools ? null : new Array(MAX_INLINE_TOOLS);
     let totalTools = 0;
-    for (let i = 0; i < rawParts.length; i += 1) {
-      if (rawParts[i]!.type === 'tool') totalTools += 1;
-    }
-    const virtualizeTools = !showAllTools && totalTools > MAX_INLINE_TOOLS;
-    const compactTools = totalTools > MAX_INLINE_TOOLS;
-    const out: ReactNode[] = [];
-    let seenTools = 0;
-    let hidden = 0;
-    const tailThreshold = totalTools - MAX_INLINE_TOOLS;
-
-    for (let index = 0; index < rawParts.length; index += 1) {
-      const part = rawParts[index]!;
+    let index = 0;
+    for (const part of rawParts) {
       if (part.type === 'text') {
+        if (part.text) kept.push({ order: index, kind: 'node', node: <MarkdownContent key={`t-${part.id}-${index}`} text={part.text} done={part.done} /> });
+      } else if (part.type === 'reasoning') {
         if (part.text) {
-          out.push(<MarkdownContent key={`t-${part.id}-${index}`} text={part.text} done={part.done} />);
+          kept.push({
+            order: index,
+            kind: 'node',
+            node: (
+              <Collapse
+                key={`r-${part.id}-${index}`}
+                size="small"
+                ghost
+                data-testid="agul-chat-reasoning"
+                items={[{ key: 'reasoning', label: <Muted>Reasoning</Muted>, children: <Muted>{part.text}</Muted> }]}
+              />
+            ),
+          });
         }
-        continue;
+      } else if (part.type === 'tool') {
+        if (tailRing) {
+          const slot = totalTools % MAX_INLINE_TOOLS;
+          const evicted = tailRing[slot];
+          if (evicted && evicted.tool.state === 'approval-requested') {
+            kept.push({ order: evicted.order, kind: 'tool', tool: evicted.tool });
+          }
+          tailRing[slot] = { order: index, tool: part };
+        } else {
+          kept.push({ order: index, kind: 'tool', tool: part });
+        }
+        totalTools += 1;
       }
-      if (part.type === 'reasoning') {
-        if (!part.text) continue;
-        out.push(
-          <Collapse
-            key={`r-${part.id}-${index}`}
-            size="small"
-            ghost
-            data-testid="agul-chat-reasoning"
-            items={[{ key: 'reasoning', label: <Muted>Reasoning</Muted>, children: <Muted>{part.text}</Muted> }]}
-          />,
+      index += 1;
+    }
+
+    const compactTools = totalTools > MAX_INLINE_TOOLS;
+    let hidden = 0;
+    if (tailRing) {
+      const tailCount = Math.min(totalTools, MAX_INLINE_TOOLS);
+      const tailStart = totalTools > MAX_INLINE_TOOLS ? totalTools % MAX_INLINE_TOOLS : 0;
+      let pendingBeforeTail = 0;
+      for (let i = 0; i < kept.length; i += 1) {
+        if (kept[i]!.kind === 'tool') pendingBeforeTail += 1;
+      }
+      for (let k = 0; k < tailCount; k += 1) {
+        const entry = tailRing[(tailStart + k) % MAX_INLINE_TOOLS]!;
+        kept.push({ order: entry.order, kind: 'tool', tool: entry.tool });
+      }
+      if (kept.length > 1) kept.sort((a, b) => a.order - b.order);
+      hidden = Math.max(0, totalTools - tailCount - pendingBeforeTail);
+    }
+
+    const out: ReactNode[] = new Array(kept.length);
+    for (let i = 0; i < kept.length; i += 1) {
+      const item = kept[i]!;
+      out[i] =
+        item.kind === 'node' ? (
+          item.node
+        ) : (
+          <ToolCallCard key={item.tool!.toolCallId} tool={item.tool!} onAnswer={onAnswer} compact={compactTools} />
         );
-        continue;
-      }
-      if (part.type === 'tool') {
-        const toolIdx = seenTools;
-        seenTools += 1;
-        // Always mount pending approvals + the latest window of tools
-        const keep = !virtualizeTools || toolIdx >= tailThreshold || (part as ToolPart).state === 'approval-requested';
-        if (!keep) {
-          hidden += 1;
-          continue;
-        }
-        out.push(<ToolCallCard key={part.toolCallId} tool={part} onAnswer={onAnswer} compact={compactTools} />);
-      }
     }
     return { renderedParts: out, hiddenToolCount: hidden };
   }, [message.parts, onAnswer, showAllTools]);

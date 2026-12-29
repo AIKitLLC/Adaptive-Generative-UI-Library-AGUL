@@ -41,8 +41,20 @@ class ChunkedPartsHandler implements ProxyHandler<ChatPart[]> {
     if (idx !== -1) return this.chunks[idx >> SHIFT]![idx & MASK];
     if (prop === Symbol.iterator) {
       const chunks = this.chunks;
-      return function* () {
-        for (const ch of chunks) yield* ch;
+      return () => {
+        let ci = 0;
+        let pi = 0;
+        return {
+          next(): IteratorResult<ChatPart> {
+            while (ci < chunks.length) {
+              const ch = chunks[ci]!;
+              if (pi < ch.length) return { value: ch[pi++]!, done: false };
+              ci += 1;
+              pi = 0;
+            }
+            return { value: undefined, done: true };
+          },
+        };
       };
     }
     return Reflect.get(target, prop, receiver);
@@ -74,7 +86,49 @@ class ChunkedPartsHandler implements ProxyHandler<ChatPart[]> {
 }
 
 const wrap = (chunks: ChatPart[][], len: number): ChatPart[] => new Proxy(sparseTarget(len), new ChunkedPartsHandler(chunks, len));
-const unwrap = (parts: ChatPart[]): ChunkedPartsHandler | undefined => (parts as unknown as { [CHUNKED]?: ChunkedPartsHandler })[CHUNKED];
+// Chunked Proxies only exist at length >= PROMOTE_LEN (128), so plain arrays skip the Symbol lookup in O(1)
+const unwrap = (parts: ChatPart[]): ChunkedPartsHandler | undefined =>
+  parts.length < PROMOTE_LEN ? undefined : (parts as unknown as { [CHUNKED]?: ChunkedPartsHandler })[CHUNKED];
+
+/**
+ * Batch-local structural-sharing draft over a plain or chunked `ChatPart[]`.
+ * Clones the chunk directory and each touched 64-element leaf AT MOST ONCE per frame batch.
+ */
+export interface PartsDraft {
+  get(index: number): ChatPart | undefined;
+  set(index: number, item: ChatPart): void;
+  finish(): ChatPart[];
+}
+
+export function createPartsDraft(parts: ChatPart[]): PartsDraft {
+  const h = unwrap(parts);
+  if (!h) {
+    let arr: ChatPart[] | undefined;
+    return {
+      get: (i) => (arr ?? parts)[i],
+      set: (i, item) => {
+        (arr ??= parts.slice())[i] = item;
+      },
+      finish: () => arr ?? parts,
+    };
+  }
+  let chunks: ChatPart[][] | undefined;
+  let dirty: Set<number> | undefined;
+  return {
+    get: (i) => (i >= 0 && i < h.len ? (chunks ?? h.chunks)[i >> SHIFT]![i & MASK] : undefined),
+    set: (i, item) => {
+      const ci = i >> SHIFT;
+      chunks ??= h.chunks.slice();
+      dirty ??= new Set();
+      if (!dirty.has(ci)) {
+        chunks[ci] = chunks[ci]!.slice();
+        dirty.add(ci);
+      }
+      chunks[ci]![i & MASK] = item;
+    },
+    finish: () => (chunks ? wrap(chunks, h.len) : parts),
+  };
+}
 
 /** O(1) direct read bypassing Proxy traps when `parts` is chunked. */
 export function partAt(parts: ChatPart[], index: number): ChatPart | undefined {

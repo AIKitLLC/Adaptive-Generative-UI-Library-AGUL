@@ -115,4 +115,29 @@ describe('chatReducer O(1) index, batching, and compaction', () => {
     expect(afterParts.filter((p) => p.type === 'tool' && p.state === 'output-available')).toHaveLength(1);
     expect(JSON.parse(JSON.stringify(afterParts))).toHaveLength(200);
   });
+
+  it('reduceChatBatch batches interleaved parallel tool updates over chunked (>=128) parts without mutating prior snapshot', () => {
+    let base = chatReducer(initialChatState, { type: 'run-start', runId: 'batch-big' });
+    for (let i = 0; i < 160; i += 1) {
+      base = chatReducer(base, { type: 'tool-start', messageId: 'm1', toolCallId: `t-${i}`, toolName: 'patch' });
+    }
+    const priorParts = base.messages[0]!.parts;
+    const actions: ChatAction[] = [];
+    for (let round = 0; round < 3; round += 1) {
+      for (let i = 0; i < 160; i += 7) {
+        actions.push({ type: 'tool-input-delta', toolCallId: `t-${i}`, delta: round === 0 ? `{"k":` : round === 1 ? `${i}` : `}` });
+      }
+    }
+    for (let i = 0; i < 160; i += 7) {
+      actions.push({ type: 'tool-input', toolCallId: `t-${i}` });
+      actions.push({ type: 'tool-output', toolCallId: `t-${i}`, output: { idx: i } });
+    }
+    const seq = actions.reduce(chatReducer, base);
+    const batched = reduceChatBatch(base, actions);
+    expect(batched).toEqual(seq);
+    expect(priorParts[0]).toMatchObject({ state: 'input-streaming', inputText: '' });
+    expect(batched.messages[0]!.parts[0]).toMatchObject({ state: 'output-available', input: { k: 0 }, output: { idx: 0 } });
+    // Untouched chunk slot keeps exact object reference
+    expect(batched.messages[0]!.parts[1]).toBe(priorParts[1]);
+  });
 });

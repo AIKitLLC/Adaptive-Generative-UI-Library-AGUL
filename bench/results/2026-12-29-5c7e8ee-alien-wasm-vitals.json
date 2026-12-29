@@ -1,0 +1,718 @@
+{
+  "metadata": {
+    "date": "2026-12-29",
+    "isoTimestamp": "2026-12-29T15:12:09.124Z",
+    "beforeRef": "origin/main (5c7e8ee)",
+    "afterRef": "perf/alien-wasm-opt",
+    "machine": {
+      "platform": "darwin",
+      "release": "27.3.0",
+      "arch": "arm64",
+      "cpuModel": "Apple M5 Pro",
+      "cpuCores": 18,
+      "totalMemGb": 48
+    },
+    "nodeVersion": "v26.15.1"
+  },
+  "wasmVitals": {
+    "before": {
+      "label": "origin/main (5c7e8ee)",
+      "repoDir": "/tmp/agul-main-vitals-24386",
+      "wasm": {
+        "rawBytes": 5697,
+        "gzipBytes": 2626,
+        "importsCount": 0,
+        "coldCompileMs": 0.037,
+        "coldInstantiateMs": 0.028,
+        "coldTotalMs": 0.065,
+        "initialMemoryBytes": 524288,
+        "initialMemoryPages": 8,
+        "peakLinearMemoryBytes": 16318464,
+        "peakLinearMemoryPages": 249,
+        "peakLinearMemoryKiB": 15936
+      },
+      "speed": {
+        "s100kWithInline": {
+          "wasm": {
+            "backend": "wasm",
+            "withInline": true,
+            "wallMs": 9.023,
+            "blockCount": 11364,
+            "p50UsPerTok": 0.064,
+            "p95UsPerTok": 0.201,
+            "p99UsPerTok": 0.408,
+            "maxUsPerTok": 7.06,
+            "heapPeakMb": 36.811,
+            "heapRetainedDeltaMb": 0
+          },
+          "js": {
+            "backend": "js",
+            "withInline": true,
+            "wallMs": 4.835,
+            "blockCount": 11364,
+            "p50UsPerTok": 0.039,
+            "p95UsPerTok": 0.072,
+            "p99UsPerTok": 0.194,
+            "maxUsPerTok": 0.588,
+            "heapPeakMb": 35.219,
+            "heapRetainedDeltaMb": 0.085
+          },
+          "wasmSpeedupVsJs": 0.536
+        },
+        "s1MNoInline": {
+          "wasm": {
+            "backend": "wasm",
+            "withInline": false,
+            "wallMs": 33.96,
+            "blockCount": 113640,
+            "p50UsPerTok": 0.024,
+            "p95UsPerTok": 0.042,
+            "p99UsPerTok": 0.111,
+            "maxUsPerTok": 40.071,
+            "heapPeakMb": 63.721,
+            "heapRetainedDeltaMb": 0
+          },
+          "js": {
+            "backend": "js",
+            "withInline": false,
+            "wallMs": 23.599,
+            "blockCount": 113640,
+            "p50UsPerTok": 0.018,
+            "p95UsPerTok": 0.025,
+            "p99UsPerTok": 0.095,
+            "maxUsPerTok": 35.548,
+            "heapPeakMb": 46.5,
+            "heapRetainedDeltaMb": 0.089
+          },
+          "wasmSpeedupVsJs": 0.695
+        },
+        "s1MWithInline": {
+          "wasm": {
+            "backend": "wasm",
+            "withInline": true,
+            "wallMs": 54.079,
+            "blockCount": 113640,
+            "p50UsPerTok": 0.042,
+            "p95UsPerTok": 0.081,
+            "p99UsPerTok": 0.12,
+            "maxUsPerTok": 31.515,
+            "heapPeakMb": 61.999,
+            "heapRetainedDeltaMb": 0.183
+          },
+          "js": {
+            "backend": "js",
+            "withInline": true,
+            "wallMs": 42.34,
+            "blockCount": 113640,
+            "p50UsPerTok": 0.037,
+            "p95UsPerTok": 0.051,
+            "p99UsPerTok": 0.066,
+            "maxUsPerTok": 11.506,
+            "heapPeakMb": 63.128,
+            "heapRetainedDeltaMb": 0.061
+          },
+          "wasmSpeedupVsJs": 0.783
+        },
+        "hostile5Mb": {
+          "wasm": {
+            "backend": "wasm",
+            "chunkedWallMs": 23.34,
+            "singlePushWallMs": 6.91
+          },
+          "js": {
+            "backend": "js",
+            "chunkedWallMs": 24.422,
+            "singlePushWallMs": 9.41
+          },
+          "chunkedSpeedupVsJs": 1.046,
+          "singlePushSpeedupVsJs": 1.362
+        }
+      }
+    },
+    "after": {
+      "label": "perf/alien-wasm-opt",
+      "repoDir": "/Users/tonynguyen/.gemini/antigravity/scratch/Adaptive-Generative-UI-Library-AGUL",
+      "wasm": {
+        "rawBytes": 6738,
+        "gzipBytes": 2978,
+        "importsCount": 0,
+        "coldCompileMs": 0.032,
+        "coldInstantiateMs": 0.025,
+        "coldTotalMs": 0.058,
+        "initialMemoryBytes": 65536,
+        "initialMemoryPages": 1,
+        "peakLinearMemoryBytes": 196608,
+        "peakLinearMemoryPages": 3,
+        "peakLinearMemoryKiB": 192
+      },
+      "speed": {
+        "s100kWithInline": {
+          "wasm": {
+            "backend": "wasm",
+            "withInline": true,
+            "wallMs": 7.971,
+            "blockCount": 11364,
+            "p50UsPerTok": 0.054,
+            "p95UsPerTok": 0.195,
+            "p99UsPerTok": 0.307,
+            "maxUsPerTok": 6.574,
+            "heapPeakMb": 34.835,
+            "heapRetainedDeltaMb": 0
+          },
+          "js": {
+            "backend": "js",
+            "withInline": true,
+            "wallMs": 4.483,
+            "blockCount": 11364,
+            "p50UsPerTok": 0.033,
+            "p95UsPerTok": 0.079,
+            "p99UsPerTok": 0.193,
+            "maxUsPerTok": 1.341,
+            "heapPeakMb": 33.401,
+            "heapRetainedDeltaMb": 0.086
+          },
+          "wasmSpeedupVsJs": 0.562
+        },
+        "s1MNoInline": {
+          "wasm": {
+            "backend": "wasm",
+            "withInline": false,
+            "wallMs": 23.87,
+            "blockCount": 113640,
+            "p50UsPerTok": 0.016,
+            "p95UsPerTok": 0.028,
+            "p99UsPerTok": 0.065,
+            "maxUsPerTok": 38.226,
+            "heapPeakMb": 61.718,
+            "heapRetainedDeltaMb": 0
+          },
+          "js": {
+            "backend": "js",
+            "withInline": false,
+            "wallMs": 16.908,
+            "blockCount": 113640,
+            "p50UsPerTok": 0.012,
+            "p95UsPerTok": 0.018,
+            "p99UsPerTok": 0.062,
+            "maxUsPerTok": 38.127,
+            "heapPeakMb": 46.546,
+            "heapRetainedDeltaMb": 0.084
+          },
+          "wasmSpeedupVsJs": 0.708
+        },
+        "s1MWithInline": {
+          "wasm": {
+            "backend": "wasm",
+            "withInline": true,
+            "wallMs": 42.068,
+            "blockCount": 113640,
+            "p50UsPerTok": 0.032,
+            "p95UsPerTok": 0.059,
+            "p99UsPerTok": 0.082,
+            "maxUsPerTok": 29.27,
+            "heapPeakMb": 57.952,
+            "heapRetainedDeltaMb": 0.183
+          },
+          "js": {
+            "backend": "js",
+            "withInline": true,
+            "wallMs": 34.393,
+            "blockCount": 113640,
+            "p50UsPerTok": 0.028,
+            "p95UsPerTok": 0.044,
+            "p99UsPerTok": 0.083,
+            "maxUsPerTok": 12.703,
+            "heapPeakMb": 59.901,
+            "heapRetainedDeltaMb": 0.073
+          },
+          "wasmSpeedupVsJs": 0.818
+        },
+        "hostile5Mb": {
+          "wasm": {
+            "backend": "wasm",
+            "chunkedWallMs": 8.324,
+            "singlePushWallMs": 2.049
+          },
+          "js": {
+            "backend": "js",
+            "chunkedWallMs": 11.432,
+            "singlePushWallMs": 4.94
+          },
+          "chunkedSpeedupVsJs": 1.373,
+          "singlePushSpeedupVsJs": 2.411
+        }
+      }
+    }
+  },
+  "parserCompare": {
+    "metadata": {
+      "date": "2026-12-29",
+      "isoTimestamp": "2026-12-29T15:10:09.611Z",
+      "commitSha": "5c7e8ee",
+      "nodeVersion": "v26.15.1",
+      "machine": {
+        "cpuModel": "Apple M5 Pro",
+        "cpuCores": 18,
+        "totalMemGb": 48,
+        "platform": "darwin 27.3.0 arm64"
+      }
+    },
+    "sizes": [
+      {
+        "name": "streamdown@2.8.4",
+        "minKb": 633.81,
+        "gzipKb": 195.18
+      },
+      {
+        "name": "deltadown@1.1.0",
+        "minKb": 141.42,
+        "gzipKb": 48.68
+      },
+      {
+        "name": "@aikitstudio/agul-markdown (Alien WASM + JS fallback)",
+        "minKb": 28.06,
+        "gzipKb": 11.11
+      }
+    ],
+    "res100k": [
+      {
+        "parser": "streamdown@2.8.4 (parseMarkdownIntoBlocks)",
+        "tokensProcessed": 100010,
+        "timedOut": false,
+        "wallMs": 2055.06,
+        "p50UsPerTok": 20.922,
+        "p95UsPerTok": 39.11,
+        "p99UsPerTok": 41.958,
+        "maxUsPerTok": 246.369,
+        "lateToEarlyRatio": 25.34,
+        "isODelta": false
+      },
+      {
+        "parser": "deltadown@1.1.0 (marked@18.4.4, incremental=true)",
+        "tokensProcessed": 100010,
+        "timedOut": false,
+        "wallMs": 65.95,
+        "p50UsPerTok": 0.455,
+        "p95UsPerTok": 0.882,
+        "p99UsPerTok": 2.254,
+        "maxUsPerTok": 47.442,
+        "lateToEarlyRatio": 1.57,
+        "isODelta": true
+      },
+      {
+        "parser": "@aikitstudio/agul-markdown (Alien WASM, frame-batched)",
+        "tokensProcessed": 100010,
+        "timedOut": false,
+        "wallMs": 6.78,
+        "p50UsPerTok": 0.04,
+        "p95UsPerTok": 0.118,
+        "p99UsPerTok": 0.208,
+        "maxUsPerTok": 12.54,
+        "lateToEarlyRatio": 0.47,
+        "isODelta": true
+      },
+      {
+        "parser": "@aikitstudio/agul-markdown (JS Hermes fallback, frame-batched)",
+        "tokensProcessed": 100010,
+        "timedOut": false,
+        "wallMs": 4.74,
+        "p50UsPerTok": 0.034,
+        "p95UsPerTok": 0.092,
+        "p99UsPerTok": 0.175,
+        "maxUsPerTok": 3.638,
+        "lateToEarlyRatio": 0.53,
+        "isODelta": true
+      }
+    ],
+    "res1M": [
+      {
+        "parser": "streamdown@2.8.4 (parseMarkdownIntoBlocks)",
+        "tokensProcessed": 236000,
+        "timedOut": true,
+        "wallMs": 15341.09,
+        "p50UsPerTok": 51.196,
+        "p95UsPerTok": 160.416,
+        "p99UsPerTok": 244.494,
+        "maxUsPerTok": 1563.009,
+        "lateToEarlyRatio": 1,
+        "isODelta": false
+      },
+      {
+        "parser": "deltadown@1.1.0 (marked@18.4.4, incremental=true)",
+        "tokensProcessed": 1000032,
+        "timedOut": false,
+        "wallMs": 3727.49,
+        "p50UsPerTok": 3.035,
+        "p95UsPerTok": 6.061,
+        "p99UsPerTok": 33.743,
+        "maxUsPerTok": 346.577,
+        "lateToEarlyRatio": 5.81,
+        "isODelta": false
+      },
+      {
+        "parser": "@aikitstudio/agul-markdown (Alien WASM, frame-batched)",
+        "tokensProcessed": 1000032,
+        "timedOut": false,
+        "wallMs": 43.63,
+        "p50UsPerTok": 0.033,
+        "p95UsPerTok": 0.061,
+        "p99UsPerTok": 0.096,
+        "maxUsPerTok": 21.677,
+        "lateToEarlyRatio": 0.73,
+        "isODelta": true
+      },
+      {
+        "parser": "@aikitstudio/agul-markdown (JS Hermes fallback, frame-batched)",
+        "tokensProcessed": 1000032,
+        "timedOut": false,
+        "wallMs": 39.09,
+        "p50UsPerTok": 0.03,
+        "p95UsPerTok": 0.053,
+        "p99UsPerTok": 0.118,
+        "maxUsPerTok": 18.47,
+        "lateToEarlyRatio": 0.79,
+        "isODelta": true
+      }
+    ],
+    "resHostile": [
+      {
+        "parser": "streamdown@2.8.4 (parseMarkdownIntoBlocks)",
+        "wallMs": 160.51,
+        "timedOut": false,
+        "crashed": true,
+        "errMsg": "Maximum call stack size exceeded"
+      },
+      {
+        "parser": "deltadown@1.1.0 (marked@18.4.4, incremental=true)",
+        "wallMs": 237.17,
+        "timedOut": false,
+        "crashed": true,
+        "errMsg": "Maximum call stack size exceeded"
+      },
+      {
+        "parser": "@aikitstudio/agul-markdown (Alien WASM, frame-batched)",
+        "wallMs": 7.6,
+        "timedOut": false,
+        "crashed": false,
+        "errMsg": ""
+      },
+      {
+        "parser": "@aikitstudio/agul-markdown (JS Hermes fallback, frame-batched)",
+        "wallMs": 8.16,
+        "timedOut": false,
+        "crashed": false,
+        "errMsg": ""
+      }
+    ]
+  },
+  "scorecardSummary": {
+    "totalScore": 3414.57,
+    "maxScore": 3600,
+    "percent": 94.85,
+    "grade": "S",
+    "comparisonVsMain": {
+      "baselineTag": "after-limit-opt",
+      "baselineTotal": 3417.01,
+      "totalDelta": -2.44,
+      "percentDelta": -0.07,
+      "levelDeltas": [
+        {
+          "level": 1,
+          "name": "Parser & Streaming Throughput",
+          "before": 567.81,
+          "after": 571.13,
+          "delta": 3.32
+        },
+        {
+          "level": 2,
+          "name": "Chat State & Transport Engine",
+          "before": 578.38,
+          "after": 573.84,
+          "delta": -4.54
+        },
+        {
+          "level": 3,
+          "name": "Browser Frame Smoothness & Responsiveness",
+          "before": 588.12,
+          "after": 589.85,
+          "delta": 1.73
+        },
+        {
+          "level": 4,
+          "name": "Memory, Flat Heap & Leak Resistance",
+          "before": 522.77,
+          "after": 522.83,
+          "delta": 0.06
+        },
+        {
+          "level": 5,
+          "name": "Hostile Security, Safety & Resilience",
+          "before": 599.65,
+          "after": 600,
+          "delta": 0.35
+        },
+        {
+          "level": 6,
+          "name": "Mobile/Edge, Bundle & Engineering Quality",
+          "before": 560.28,
+          "after": 556.92,
+          "delta": -3.36
+        }
+      ],
+      "axisDeltas": [
+        {
+          "id": "L1.1",
+          "name": "1M-tok Parse p50 (µs/tok)",
+          "before": 100,
+          "after": 100,
+          "delta": 0
+        },
+        {
+          "id": "L1.2",
+          "name": "1M-tok Parse p99 (µs/tok)",
+          "before": 91.17,
+          "after": 93,
+          "delta": 1.83
+        },
+        {
+          "id": "L1.3",
+          "name": "O(delta) Late/Early Scaling Ratio",
+          "before": 100,
+          "after": 100,
+          "delta": 0
+        },
+        {
+          "id": "L1.4",
+          "name": "1M-tok Wall & Parse Time (Alien WASM)",
+          "before": 85.82,
+          "after": 87.22,
+          "delta": 1.4
+        },
+        {
+          "id": "L1.5",
+          "name": "Hermes JS Fallback Parity & 200k-tok Wall",
+          "before": 95.82,
+          "after": 95.91,
+          "delta": 0.09
+        },
+        {
+          "id": "L1.6",
+          "name": "Incremental==Full Fuzz Equiv & Lean 4 Proof",
+          "before": 95,
+          "after": 95,
+          "delta": 0
+        },
+        {
+          "id": "L2.1",
+          "name": "10k-Tool Storm Wall Time (ms)",
+          "before": 98.89,
+          "after": 97.85,
+          "delta": -1.04
+        },
+        {
+          "id": "L2.2",
+          "name": "10k-Tool Storm Reducer p99 (µs/ev)",
+          "before": 99.04,
+          "after": 99.04,
+          "delta": 0
+        },
+        {
+          "id": "L2.3",
+          "name": "500-File Multi-Edit Reducer Wall & p99",
+          "before": 81.53,
+          "after": 81.26,
+          "delta": -0.27
+        },
+        {
+          "id": "L2.4",
+          "name": "AI SDK vs AG-UI Decode Parity & Overhead",
+          "before": 98.92,
+          "after": 95.69,
+          "delta": -3.23
+        },
+        {
+          "id": "L2.5",
+          "name": "SSE Zero-Regex Framing & Split UTF-8 Recovery",
+          "before": 100,
+          "after": 100,
+          "delta": 0
+        },
+        {
+          "id": "L2.6",
+          "name": "Structural Sharing Purity & reduceChatBatch Equiv",
+          "before": 100,
+          "after": 100,
+          "delta": 0
+        },
+        {
+          "id": "L3.1",
+          "name": "S1 (1M Reply) Frame p99 & Dropped 60Hz",
+          "before": 99.4,
+          "after": 99.4,
+          "delta": 0
+        },
+        {
+          "id": "L3.2",
+          "name": "S2 (500 Files) Frame p99 & Dropped 60Hz",
+          "before": 99.4,
+          "after": 99.4,
+          "delta": 0
+        },
+        {
+          "id": "L3.3",
+          "name": "S3 (10k Tools) Frame p99 & Dropped 60Hz",
+          "before": 99.4,
+          "after": 99.4,
+          "delta": 0
+        },
+        {
+          "id": "L3.4",
+          "name": "S4 (20 Concurrent ChatViews) Frame p99 & LT>100",
+          "before": 99.4,
+          "after": 99.4,
+          "delta": 0
+        },
+        {
+          "id": "L3.5",
+          "name": "S6 (10M Marathon) Frame p99 & Dropped 60Hz",
+          "before": 99.4,
+          "after": 99.4,
+          "delta": 0
+        },
+        {
+          "id": "L3.6",
+          "name": "Streaming Input Latency p99, TTFR & Final Render",
+          "before": 91.12,
+          "after": 92.85,
+          "delta": 1.73
+        },
+        {
+          "id": "L4.1",
+          "name": "S6 10M Marathon Browser Peak Heap & Flatness",
+          "before": 98.2,
+          "after": 98.13,
+          "delta": -0.07
+        },
+        {
+          "id": "L4.2",
+          "name": "S6 10M Marathon & S1 Node Peak Heap (MB)",
+          "before": 54.1,
+          "after": 50.38,
+          "delta": -3.72
+        },
+        {
+          "id": "L4.3",
+          "name": "Browser Post-Unmount Retained Δ (All 7 Scenarios)",
+          "before": 92.77,
+          "after": 94.04,
+          "delta": 1.27
+        },
+        {
+          "id": "L4.4",
+          "name": "Node Post-GC Retained Δ (All 7 Scenarios)",
+          "before": 97.4,
+          "after": 99.87,
+          "delta": 2.47
+        },
+        {
+          "id": "L4.5",
+          "name": "Allocation Rate (KB / 1k Tokens)",
+          "before": 80.3,
+          "after": 80.41,
+          "delta": 0.11
+        },
+        {
+          "id": "L4.6",
+          "name": "Shared Singleton WASM Linear Memory Footprint",
+          "before": 100,
+          "after": 100,
+          "delta": 0
+        },
+        {
+          "id": "L5.1",
+          "name": "Zero Raw HTML & XSS Canary Immunity",
+          "before": 100,
+          "after": 100,
+          "delta": 0
+        },
+        {
+          "id": "L5.2",
+          "name": "URL Scheme Sanitization (Hostile + Safe Corpus)",
+          "before": 100,
+          "after": 100,
+          "delta": 0
+        },
+        {
+          "id": "L5.3",
+          "name": "Custom Tag Allowlist & Attribute Hygiene",
+          "before": 100,
+          "after": 100,
+          "delta": 0
+        },
+        {
+          "id": "L5.4",
+          "name": "S5 5MB Single-Line Browser LT>100ms & p99",
+          "before": 99.8,
+          "after": 100,
+          "delta": 0.2
+        },
+        {
+          "id": "L5.5",
+          "name": "S5 10k-Deep Nesting, 5MB Soft-Wrap & Unclosed Fences",
+          "before": 99.85,
+          "after": 100,
+          "delta": 0.15
+        },
+        {
+          "id": "L5.6",
+          "name": "Zero-Import WASM & Zero Runtime Deps Hygiene",
+          "before": 100,
+          "after": 100,
+          "delta": 0
+        },
+        {
+          "id": "L6.1",
+          "name": "S7 Chrome 4x CPU Throttle Frame p99 & Responsiveness",
+          "before": 96.09,
+          "after": 99.53,
+          "delta": 3.44
+        },
+        {
+          "id": "L6.2",
+          "name": "@aikitstudio/agul-markdown Bundle (min+gzip KB)",
+          "before": 92.2,
+          "after": 89.56,
+          "delta": -2.64
+        },
+        {
+          "id": "L6.3",
+          "name": "@aikitstudio/agul-chat Bundle (min+gzip KB)",
+          "before": 80.16,
+          "after": 77.4,
+          "delta": -2.76
+        },
+        {
+          "id": "L6.4",
+          "name": "@aikitstudio/agul-react (ChatView) Bundle (min+gzip KB)",
+          "before": 93.26,
+          "after": 91.83,
+          "delta": -1.43
+        },
+        {
+          "id": "L6.5",
+          "name": "Monorepo Build, Typecheck, Lint & Verify-Pack Gate",
+          "before": 100,
+          "after": 100,
+          "delta": 0
+        },
+        {
+          "id": "L6.6",
+          "name": "Test Suite Depth & Artifact Reproducibility",
+          "before": 98.57,
+          "after": 98.6,
+          "delta": 0.03
+        }
+      ]
+    }
+  }
+}

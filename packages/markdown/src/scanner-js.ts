@@ -3,8 +3,8 @@ import {
   MAX_LINE_BYTES,
   MAX_NESTING_DEPTH,
   type ByteScanner,
+  type Int32ScanConsumer,
   type ScannedLine,
-  type StringScanResult,
 } from './types.js';
 
 interface MutableScannedLine {
@@ -17,11 +17,12 @@ interface MutableScannedLine {
 
 const encoder = new TextEncoder();
 const EMPTY_U8 = new Uint8Array(0);
-const MAX_SCRATCH_BYTES = 65_536;
+const IN_CAP = 65_536;
+const OUT_CAP_RECS = 4092;
 
 /**
  * Pure-JS byte-level incremental markdown scanner (Hermes / no-WebAssembly fallback).
- * Mirrors `alien/markdown_scanner.aln` state transitions bit-for-bit.
+ * Mirrors `alien/markdown_scanner.aln` state transitions and pre-computed strip offsets bit-for-bit.
  */
 export class JsByteScanner implements ByteScanner {
   readonly backend = 'js' as const;
@@ -29,21 +30,17 @@ export class JsByteScanner implements ByteScanner {
   private fenceLen = 0;
   private prevCr = 0;
   private scratch: Uint8Array | null = null;
-  private readonly scanRes: { count: number; ascii: boolean; bytes: Uint8Array } = {
-    count: 0,
-    ascii: true,
-    bytes: EMPTY_U8,
-  };
+  private recBuf: Int32Array | null = null;
 
   reset(): void {
     this.inFence = 0;
     this.fenceLen = 0;
     this.prevCr = 0;
     this.scratch = null;
-    this.scanRes.bytes = EMPTY_U8;
+    this.recBuf = null;
   }
 
-  private skipSpaces(bytes: Uint8Array, i: number, end: number, limit: number): number {
+  private skipSpaces(bytes: Uint8Array, i: number, end: number, limit = end - i): number {
     let p = i;
     let rem = limit;
     while (p < end && rem > 0) {
@@ -87,6 +84,22 @@ export class JsByteScanner implements ByteScanner {
     return depth;
   }
 
+  private stripBqEnd(bytes: Uint8Array, i: number, end: number): number {
+    let p = i;
+    let stripped = 0;
+    while (p < end && stripped < MAX_NESTING_DEPTH) {
+      const j = this.skipSpaces(bytes, p, end);
+      if (j < end && bytes[j] === 62) {
+        p = j + 1;
+        stripped += 1;
+        if (p < end && bytes[p] === 32) p += 1;
+      } else {
+        return j;
+      }
+    }
+    return p;
+  }
+
   private checkThematic(bytes: Uint8Array, i: number, end: number, ch: number): boolean {
     let cnt = 0;
     for (let p = i; p < end; p += 1) {
@@ -97,7 +110,7 @@ export class JsByteScanner implements ByteScanner {
     return cnt >= 3;
   }
 
-  private checkOrderedList(bytes: Uint8Array, i: number, end: number): boolean {
+  private orderedListAfter(bytes: Uint8Array, i: number, end: number): number {
     let p = i;
     let digits = 0;
     while (p < end && digits <= 9) {
@@ -109,33 +122,35 @@ export class JsByteScanner implements ByteScanner {
         const nxt = p + 1;
         if (nxt < end) {
           const nb = bytes[nxt]!;
-          return nb === 32 || nb === 9;
+          if (nb === 32 || nb === 9) return nxt;
         }
-        return false;
+        return 0;
       } else {
-        return false;
+        return 0;
       }
     }
-    return false;
+    return 0;
   }
 
-  private classifyLine(bytes: Uint8Array, s: number, e: number, commitFence: boolean): number {
-    const p = this.skipSpaces(bytes, s, e, 3);
+  /** Returns packed [km, stripOff] via `km` return value and `this.lastStrip` scratch field. */
+  private lastStrip = 0;
+
+  private classifyLine(bytes: Uint8Array, s: number, e: number): number {
+    this.lastStrip = 0;
     if (this.inFence !== 0) {
+      const p = this.skipSpaces(bytes, s, e, 3);
       if (p < e && bytes[p] === this.inFence) {
         const run = this.countByte(bytes, p, e, this.inFence);
         if (run >= this.fenceLen && this.restIsBlank(bytes, p + run, e)) {
-          if (commitFence) {
-            this.inFence = 0;
-            this.fenceLen = 0;
-          }
+          this.inFence = 0;
+          this.fenceLen = 0;
           return LineKind.FenceClose;
         }
       }
       return LineKind.FenceBody;
     }
 
-    const pAll = this.skipSpaces(bytes, s, e, e - s);
+    const pAll = this.skipSpaces(bytes, s, e);
     if (pAll >= e) return LineKind.Blank;
     const indent = pAll - s;
     const c = bytes[pAll]!;
@@ -145,11 +160,10 @@ export class JsByteScanner implements ByteScanner {
       if (run >= 3) {
         const clamped = run > 64 ? 64 : run;
         const isTilde = c === 126 ? 65536 : 0;
-        if (commitFence) {
-          this.inFence = c;
-          this.fenceLen = clamped;
-        }
-        return LineKind.FenceOpen + clamped * 256 + isTilde;
+        this.inFence = c;
+        this.fenceLen = clamped;
+        this.lastStrip = this.skipSpaces(bytes, pAll + run, e) - s;
+        return LineKind.FenceOpen | (clamped << 8) | isTilde;
       }
       return LineKind.Paragraph;
     }
@@ -159,7 +173,8 @@ export class JsByteScanner implements ByteScanner {
       if (run >= 1 && run <= 6) {
         const after = pAll + run;
         if (after >= e || bytes[after] === 32 || bytes[after] === 9) {
-          return LineKind.Heading + run * 256;
+          this.lastStrip = this.skipSpaces(bytes, after, e) - s;
+          return LineKind.Heading | (run << 8);
         }
       }
       return LineKind.Paragraph;
@@ -167,7 +182,8 @@ export class JsByteScanner implements ByteScanner {
 
     if (indent <= 3 && c === 62) {
       const depth = this.countBqDepth(bytes, pAll, e);
-      return LineKind.Blockquote + depth * 256;
+      this.lastStrip = this.stripBqEnd(bytes, s, e) - s;
+      return LineKind.Blockquote | (depth << 8);
     }
 
     if (indent <= 3 && (c === 45 || c === 42 || c === 95) && this.checkThematic(bytes, pAll, e, c)) {
@@ -178,13 +194,18 @@ export class JsByteScanner implements ByteScanner {
       const nb = bytes[pAll + 1]!;
       if (nb === 32 || nb === 9) {
         const d = Math.min(MAX_NESTING_DEPTH, indent >> 1);
-        return LineKind.ListItem + d * 65536;
+        this.lastStrip = this.skipSpaces(bytes, pAll + 1, e) - s;
+        return LineKind.ListItem | (d << 16);
       }
     }
 
-    if (c >= 48 && c <= 57 && this.checkOrderedList(bytes, pAll, e)) {
-      const d = Math.min(MAX_NESTING_DEPTH, indent >> 1);
-      return LineKind.ListItem + 256 + d * 65536;
+    if (c >= 48 && c <= 57) {
+      const after = this.orderedListAfter(bytes, pAll, e);
+      if (after > 0) {
+        const d = Math.min(MAX_NESTING_DEPTH, indent >> 1);
+        this.lastStrip = this.skipSpaces(bytes, after, e) - s;
+        return LineKind.ListItem | 256 | (d << 16);
+      }
     }
 
     if (indent <= 3 && c === 124) return LineKind.TableRow;
@@ -192,95 +213,113 @@ export class JsByteScanner implements ByteScanner {
     return LineKind.Paragraph;
   }
 
-  private emit(pool: MutableScannedLine[], idx: number, flags: number, km: number, start: number, end: number): number {
-    const slot = pool[idx];
-    if (slot) {
-      slot.flags = flags;
-      slot.kind = (km & 255) as LineKind;
-      slot.meta = km >> 8;
-      slot.start = start;
-      slot.end = end;
-    } else {
-      pool.push({ flags, kind: (km & 255) as LineKind, meta: km >> 8, start, end });
+  private scanIntoI32(bytes: Uint8Array, startOff: number, byteLen: number, out: Int32Array, cap: number): { count: number; consumed: number } {
+    let i = startOff;
+    let rec = 0;
+    let p = 0;
+
+    while (i < byteLen) {
+      if (this.prevCr === 1 && bytes[i] === 10) {
+        this.prevCr = 0;
+        i += 1;
+        continue;
+      }
+      this.prevCr = 0;
+      if (rec >= cap) {
+        return { count: rec, consumed: i - startOff };
+      }
+      const maxEnd = i + MAX_LINE_BYTES;
+      const limit = byteLen < maxEnd ? byteLen : maxEnd;
+      let pos = i;
+      while (pos < limit) {
+        const b = bytes[pos]!;
+        if (b === 10 || b === 13) break;
+        pos += 1;
+      }
+      if (pos < limit) {
+        const wasCr = bytes[pos] === 13 ? 1 : 0;
+        const km = this.classifyLine(bytes, i, pos);
+        out[p] = 1 | (this.lastStrip << 8);
+        out[p + 1] = km;
+        out[p + 2] = i - startOff;
+        out[p + 3] = pos - startOff;
+        p += 4;
+        rec += 1;
+        this.prevCr = wasCr;
+        i = pos + 1;
+      } else if (pos - i >= MAX_LINE_BYTES) {
+        const km = this.inFence !== 0 ? LineKind.FenceBody : LineKind.Paragraph;
+        out[p] = 2;
+        out[p + 1] = km;
+        out[p + 2] = i - startOff;
+        out[p + 3] = pos - startOff;
+        p += 4;
+        rec += 1;
+        i = pos;
+      } else {
+        const km = this.inFence !== 0 ? LineKind.FenceBody : LineKind.Paragraph;
+        out[p] = 0;
+        out[p + 1] = km;
+        out[p + 2] = i - startOff;
+        out[p + 3] = pos - startOff;
+        rec += 1;
+        return { count: rec, consumed: byteLen - startOff };
+      }
     }
-    return idx + 1;
+    return { count: rec, consumed: byteLen - startOff };
   }
 
   scan(bytes: Uint8Array, out: ScannedLine[], byteLen = bytes.length): number {
+    if (byteLen === 0) return 0;
+    const recBuf = (this.recBuf ??= new Int32Array(OUT_CAP_RECS * 4));
     const pool = out as MutableScannedLine[];
-    let count = 0;
-    let lineS = 0;
-    let lineLen = 0;
+    let outIdx = 0;
+    let subOff = 0;
 
-    for (let i = 0; i < byteLen; i += 1) {
-      const b = bytes[i]!;
-      if (b === 10 && this.prevCr === 1) {
-        this.prevCr = 0;
-        lineS = i + 1;
-        lineLen = 0;
-        continue;
+    while (subOff < byteLen) {
+      const { count, consumed } = this.scanIntoI32(bytes, subOff, byteLen, recBuf, OUT_CAP_RECS);
+      let p = 0;
+      for (let i = 0; i < count; i += 1) {
+        const flags = recBuf[p]! & 3;
+        const km = recBuf[p + 1]!;
+        const start = subOff + recBuf[p + 2]!;
+        const end = subOff + recBuf[p + 3]!;
+        p += 4;
+        const slot = pool[outIdx];
+        if (slot) {
+          slot.flags = flags;
+          slot.kind = (km & 255) as LineKind;
+          slot.meta = km >> 8;
+          slot.start = start;
+          slot.end = end;
+        } else {
+          pool.push({ flags, kind: (km & 255) as LineKind, meta: km >> 8, start, end });
+        }
+        outIdx += 1;
       }
-      if (b === 10 || b === 13) {
-        const km =
-          lineLen === i - lineS
-            ? this.classifyLine(bytes, lineS, i, true)
-            : this.inFence !== 0
-              ? LineKind.FenceBody
-              : LineKind.Paragraph;
-        count = this.emit(pool, count, 1, km, lineS, i);
-        this.prevCr = b === 13 ? 1 : 0;
-        lineS = i + 1;
-        lineLen = 0;
-        continue;
-      }
-      if (lineLen + 1 >= MAX_LINE_BYTES) {
-        const km = this.inFence !== 0 ? LineKind.FenceBody : LineKind.Paragraph;
-        count = this.emit(pool, count, 2, km, lineS, i + 1);
-        this.prevCr = 0;
-        lineS = i + 1;
-        lineLen = 0;
-        continue;
-      }
-      if (this.prevCr === 1) this.prevCr = 0;
-      lineLen += 1;
+      if (consumed <= 0) break;
+      subOff += consumed;
     }
-
-    if (byteLen > lineS) {
-      const km =
-        lineLen === byteLen - lineS
-          ? this.classifyLine(bytes, lineS, byteLen, false)
-          : this.inFence !== 0
-            ? LineKind.FenceBody
-            : LineKind.Paragraph;
-      count = this.emit(pool, count, 0, km, lineS, byteLen);
-    }
-    return count;
+    return outIdx;
   }
 
-  scanString(text: string, out: ScannedLine[]): StringScanResult {
+  scanWindow(text: string, consume: Int32ScanConsumer): void {
     const textLen = text.length;
-    const resObj = this.scanRes;
-    if (textLen === 0) {
-      resObj.count = 0;
-      resObj.ascii = true;
-      resObj.bytes = EMPTY_U8;
-      return resObj;
-    }
-    const maxNeeded = textLen * 3;
-    if (maxNeeded <= MAX_SCRATCH_BYTES) {
-      if (!this.scratch || this.scratch.length < maxNeeded) {
-        this.scratch = new Uint8Array(Math.min(MAX_SCRATCH_BYTES, Math.max(4096, maxNeeded)));
+    if (textLen === 0) return;
+    const scratch = (this.scratch ??= new Uint8Array(IN_CAP));
+    const recBuf = (this.recBuf ??= new Int32Array(OUT_CAP_RECS * 4));
+    const { written } = encoder.encodeInto(text, scratch);
+    const ascii = written === textLen;
+    const byteView = ascii ? EMPTY_U8 : scratch;
+    let subOff = 0;
+
+    while (subOff < written) {
+      const { count, consumed } = this.scanIntoI32(scratch, subOff, written, recBuf, OUT_CAP_RECS);
+      if (count > 0) {
+        consume(recBuf, 0, count, text, byteView, ascii, subOff);
       }
-      const { written } = encoder.encodeInto(text, this.scratch);
-      resObj.count = this.scan(this.scratch, out, written);
-      resObj.ascii = written === textLen;
-      resObj.bytes = resObj.ascii ? EMPTY_U8 : this.scratch;
-      return resObj;
+      if (consumed <= 0) break;
+      subOff += consumed;
     }
-    const bytes = encoder.encode(text);
-    resObj.count = this.scan(bytes, out, bytes.length);
-    resObj.ascii = bytes.length === textLen;
-    resObj.bytes = resObj.ascii ? EMPTY_U8 : bytes;
-    return resObj;
   }
 }

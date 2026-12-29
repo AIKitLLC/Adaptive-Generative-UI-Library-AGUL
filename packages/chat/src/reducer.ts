@@ -19,9 +19,25 @@ import {
   updateMessage,
   upsertPartByKey,
 } from './messages.js';
-import { partAt, partPush, partSet } from './parts-list.js';
+import { createPartsDraft, partAt, partPush, partSet, type PartsDraft } from './parts-list.js';
 import { closeOpenText, closeTurn, expireApprovals } from './run-end.js';
 import { canMoveTo, moveTool, parseToolInput } from './tools.js';
+
+type DirectToolAction = Extract<
+  ChatAction,
+  { type: 'tool-input-delta' | 'tool-input' | 'tool-output' | 'tool-error' | 'tool-denied' }
+>;
+
+function isDirectToolAction(action: ChatAction): action is DirectToolAction {
+  const t = action.type;
+  return (
+    t === 'tool-input-delta' ||
+    t === 'tool-input' ||
+    t === 'tool-output' ||
+    t === 'tool-error' ||
+    t === 'tool-denied'
+  );
+}
 
 function resolveMsgIdx(messages: ChatMessage[], idx: StateIndex, messageId: string): number | undefined {
   const lastIdx = messages.length - 1;
@@ -70,10 +86,7 @@ function concatFlat(prev: string, delta: string): string {
   return next;
 }
 
-function applyToolUpdate(
-  prev: ToolPart,
-  action: Extract<ChatAction, { type: 'tool-input-delta' | 'tool-input' | 'tool-output' | 'tool-error' | 'tool-denied' }>,
-): ToolPart {
+function applyToolUpdate(prev: ToolPart, action: DirectToolAction): ToolPart {
   switch (action.type) {
     case 'tool-input-delta':
       return prev.state === 'input-streaming' ? { ...prev, inputText: concatFlat(prev.inputText, action.delta) } : prev;
@@ -103,17 +116,29 @@ function updateTextPart(state: ChatState, messageId: string, partId: string, kin
     return appendPartToMessage(state, messageId, { type: kind, id: partId, text: delta ?? '', done: delta === null }, 'assistant');
   }
   const msg = state.messages[msgIdx]!;
-  const partIdx = findTextPartIdx(idx, msgIdx, msg.parts, kind, partId);
+  const parts = msg.parts;
+  // Monomorphic fast path for the 99% case: single active text/reasoning part at the tail
+  if (parts.length === 1 && delta !== null) {
+    const p0 = parts[0]!;
+    if (p0.type === kind && p0.id === partId) {
+      if (p0.done) return state;
+      return replaceMsg(state, idx, msgIdx, {
+        ...msg,
+        parts: [{ type: kind, id: partId, text: concatFlat(p0.text, delta), done: false }],
+      });
+    }
+  }
+  const partIdx = findTextPartIdx(idx, msgIdx, parts, kind, partId);
   let nextParts: ChatPart[];
   if (partIdx === -1) {
-    nextParts = partPush(msg.parts, { type: kind, id: partId, text: delta ?? '', done: delta === null });
+    nextParts = partPush(parts, { type: kind, id: partId, text: delta ?? '', done: delta === null });
     idx.partMaps[msgIdx]?.set(`${kind === 'text' ? 't:' : 'r:'}${partId}`, nextParts.length - 1);
     if (delta !== null) idx.openTextMsgs.add(msgIdx);
   } else {
-    const existing = partAt(msg.parts, partIdx) as TextPart | ReasoningPart;
+    const existing = partAt(parts, partIdx) as TextPart | ReasoningPart;
     if (existing.done) return state;
     if (delta === null && existing.text.length >= 1024) existing.text.indexOf('\uFFFF');
-    nextParts = partSet(msg.parts, partIdx, {
+    nextParts = partSet(parts, partIdx, {
       type: kind,
       id: partId,
       text: delta === null ? existing.text : concatFlat(existing.text, delta),
@@ -123,19 +148,61 @@ function updateTextPart(state: ChatState, messageId: string, partId: string, kin
   return replaceMsg(state, idx, msgIdx, { ...msg, parts: nextParts });
 }
 
-/** Fused single-lookup O(1) tool mutation using structural-sharing chunked parts. */
-function updateToolDirect(state: ChatState, toolCallId: string, change: (part: ToolPart) => ToolPart): ChatState {
+/** Fused single-lookup O(1) tool mutation using structural-sharing chunked parts (zero closure for direct actions). */
+function updateToolDirect(
+  state: ChatState,
+  toolCallId: string,
+  change: DirectToolAction | ((part: ToolPart) => ToolPart),
+): ChatState {
   const idx = getStateIndex(state);
   const loc = idx.toolLoc.get(toolCallId);
   if (!loc) return state;
   const msg = state.messages[loc.msgIdx];
   const prevPart = msg ? partAt(msg.parts, loc.partIdx) : undefined;
   if (!msg || !prevPart || prevPart.type !== 'tool' || prevPart.toolCallId !== toolCallId) return state;
-  const nextPart = change(prevPart);
+  const nextPart = typeof change === 'function' ? change(prevPart) : applyToolUpdate(prevPart, change);
   if (nextPart === prevPart) return state;
   const nextParts = partSet(msg.parts, loc.partIdx, nextPart);
   syncToolIndex(idx, loc.msgIdx, loc.partIdx, nextPart);
   return replaceMsg(state, idx, loc.msgIdx, { ...msg, parts: nextParts });
+}
+
+function applyToolRunBatch(state: ChatState, actions: readonly ChatAction[], start: number, end: number): ChatState {
+  const idx = getStateIndex(state);
+  const drafts = new Map<number, PartsDraft>();
+  let changed = false;
+
+  for (let i = start; i < end; i += 1) {
+    const action = actions[i] as DirectToolAction;
+    const loc = idx.toolLoc.get(action.toolCallId);
+    const msg = loc ? state.messages[loc.msgIdx] : undefined;
+    if (!loc || !msg) continue;
+
+    let draft = drafts.get(loc.msgIdx);
+    if (!draft) {
+      draft = createPartsDraft(msg.parts);
+      drafts.set(loc.msgIdx, draft);
+    }
+    const prev = draft.get(loc.partIdx);
+    if (!prev || prev.type !== 'tool' || prev.toolCallId !== action.toolCallId) continue;
+    const next = applyToolUpdate(prev, action);
+    if (next === prev) continue;
+    draft.set(loc.partIdx, next);
+    syncToolIndex(idx, loc.msgIdx, loc.partIdx, next);
+    changed = true;
+  }
+
+  if (!changed) return state;
+  const messages = state.messages.slice();
+  for (const [mIdx, d] of drafts) {
+    const msg = messages[mIdx]!;
+    const parts = d.finish();
+    if (parts !== msg.parts) messages[mIdx] = { ...msg, parts };
+  }
+  const nextState: ChatState =
+    state.status === 'submitted' ? { ...state, status: 'streaming', messages } : { ...state, messages };
+  transferStateIndex(state, nextState, idx);
+  return nextState;
 }
 
 function expired(part: ToolPart, at: number | undefined): boolean {
@@ -166,29 +233,36 @@ export function chatReducer(state: ChatState, action: ChatAction): ChatState {
 }
 
 /**
- * Applies a batch of chat actions in one pass, coalescing adjacent `text-delta`, `reasoning-delta`,
- * and `tool-input-delta` actions for the same part before touching state arrays.
+ * Applies a batch of chat actions in one pass, coalescing adjacent `text-delta`/`reasoning-delta` chunks
+ * and batching runs of parallel tool updates onto a single structural-sharing `PartsDraft` per frame.
  */
 export function reduceChatBatch(state: ChatState, actions: readonly ChatAction[]): ChatState {
   const n = actions.length;
   let cur = state;
   for (let i = 0; i < n; ) {
     const a = actions[i]!;
-    if (a.type === 'text-delta' || a.type === 'reasoning-delta' || a.type === 'tool-input-delta') {
+    if (a.type === 'text-delta' || a.type === 'reasoning-delta') {
       let j = i + 1;
       let delta = a.delta;
       while (j < n) {
         const b = actions[j]!;
-        const same =
-          b.type === a.type &&
-          (a.type === 'tool-input-delta'
-            ? (b as typeof a).toolCallId === a.toolCallId
-            : (b as typeof a).messageId === a.messageId && (b as typeof a).partId === a.partId);
-        if (!same) break;
-        delta += (b as typeof a).delta;
-        j += 1;
+        if (b.type === a.type && b.messageId === a.messageId && b.partId === a.partId) {
+          delta += b.delta;
+          j += 1;
+        } else {
+          break;
+        }
       }
       cur = chatReducer(cur, j === i + 1 ? a : { ...a, delta });
+      i = j;
+    } else if (isDirectToolAction(a)) {
+      let j = i + 1;
+      while (j < n && isDirectToolAction(actions[j]!)) j += 1;
+      if (j - i >= 2) {
+        cur = applyToolRunBatch(cur, actions, i, j);
+      } else {
+        cur = chatReducer(cur, a);
+      }
       i = j;
     } else {
       cur = chatReducer(cur, a);
@@ -310,7 +384,7 @@ function reduce(state: ChatState, action: ChatAction): ChatState {
     case 'tool-output':
     case 'tool-error':
     case 'tool-denied':
-      return updateToolDirect(state, action.toolCallId, (part) => applyToolUpdate(part, action));
+      return updateToolDirect(state, action.toolCallId, action);
     case 'tool-approval-request': {
       const approval = {
         id: action.approvalId,

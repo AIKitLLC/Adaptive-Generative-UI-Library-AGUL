@@ -35,7 +35,8 @@ export async function readReply(response: Response, protocol: ChatProtocol, disp
     await readStream(response, framingOf(protocol), {
       onChunk: (value) => {
         options.onChunk?.(value);
-        for (const action of decode(value)) send(action);
+        const actions = decode(value);
+        for (let i = 0; i < actions.length; i += 1) send(actions[i]!);
       },
     });
     send({ type: 'run-error', message: CUT_SHORT });

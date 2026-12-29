@@ -291,4 +291,25 @@ describe('@aikitstudio/agul-markdown', () => {
     expect(parseIncremental(randomSplit(utf8Doc, 77, 3), { backend: 'wasm' })).toEqual(fullWasm);
     expect(parseIncremental(randomSplit(utf8Doc, 77, 3), { backend: 'js' })).toEqual(fullJs);
   });
+
+  it('enforces a strict O(1) bounded WASM linear memory cap (<= 192 KiB) across 5 MB hostile and 65k blank-line inputs', () => {
+    const fiveMb = 'x'.repeat(5 * 1024 * 1024) + '\n';
+    const blanks65k = '\n'.repeat(65_536);
+    const multiUtf8 = '🚀 Tiêu đề 日本語\n'.repeat(6_000);
+
+    const wasmFull = parseFull(fiveMb, { backend: 'wasm' });
+    const jsFull = parseFull(fiveMb, { backend: 'js' });
+    expect(wasmFull).toEqual(jsFull);
+    expect(wasmFull).toHaveLength(320);
+
+    expect(parseFull(blanks65k, { backend: 'wasm' })).toEqual([]);
+    expect(parseFull(multiUtf8, { backend: 'wasm' })).toEqual(parseFull(multiUtf8, { backend: 'js' }));
+
+    // Inspect shared singleton WASM linear memory: must NEVER grow past 3 pages (192 KiB)
+    const p = new IncrementalMarkdownParser({ backend: 'wasm' });
+    const memBytes = (
+      p as unknown as { scanner: { rt: { exports: { memory: WebAssembly.Memory } } } }
+    ).scanner.rt.exports.memory.buffer.byteLength;
+    expect(memBytes).toBeLessThanOrEqual(3 * 65_536);
+  });
 });
