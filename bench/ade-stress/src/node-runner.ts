@@ -1,6 +1,7 @@
 import { performance } from 'node:perf_hooks';
 import {
   chatReducer,
+  compactChatHistory,
   createAgUiDecoder,
   createAiSdkDecoder,
   initialChatState,
@@ -303,6 +304,9 @@ async function runSingleScenario(
       // Simulate history window retention for Scenario 6 marathon (keeps state bounded only if virtualization/compaction exists;
       // in baseline, state keeps all messages so we measure true heap behavior!).
       if (ev.kind === 'text-end') parser?.end();
+      if (scenario === 's6-marathon' && ev.kind === 'run-finish') {
+        state = compactChatHistory(state, { maxMessages: 16, maxTotalChars: 1_500_000 });
+      }
     }
 
     // Clear state to test for memory leaks in decoders / parsers / module caches

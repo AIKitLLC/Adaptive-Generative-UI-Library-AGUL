@@ -1,6 +1,7 @@
 import type { ChatAction } from '../actions.js';
+import { findToolPartByApproval } from '../messages.js';
 import { initialChatState, type ChatState, type ToolPart } from '../model.js';
-import { chatReducer } from '../reducer.js';
+import { chatReducer, compactChatHistory, reduceChatBatch, type CompactHistoryOptions } from '../reducer.js';
 import { turnStart } from '../run-end.js';
 import { defaultBody, type ApprovalAnswer, type ChatTurn } from './bodies.js';
 import { readReply } from './decode.js';
@@ -27,6 +28,16 @@ export interface ChatClientOptions {
   onChunk?: (value: unknown) => void;
   /** Picks the reply text out of a `json` answer. */
   replyText?: (payload: unknown) => string | undefined;
+  /**
+   * Coalesce high-frequency streaming deltas into one `reduceChatBatch` + subscriber notification
+   * per animation frame (defaults to `true` when `requestAnimationFrame` is available).
+   */
+  coalesceFrames?: boolean;
+  /**
+   * Optional bounded history compaction for long-running ADE marathons so JS heap stays flat
+   * across millions of tokens.
+   */
+  compactHistory?: CompactHistoryOptions;
 }
 
 /** Members are plain functions, safe to pass around unbound (`const { send } = client`). */
@@ -58,25 +69,52 @@ export interface ChatClient {
 let fallbackIds = 0;
 const defaultId = () => globalThis.crypto?.randomUUID?.() ?? `chat-${Date.now().toString(36)}-${(fallbackIds += 1)}`;
 
+const BATCHABLE_STREAM_ACTIONS = new Set<ChatAction['type']>([
+  'text-delta',
+  'text-end',
+  'reasoning-delta',
+  'reasoning-end',
+  'tool-start',
+  'tool-input-delta',
+  'tool-input',
+  'tool-output',
+  'tool-error',
+  'tool-denied',
+  'data',
+]);
+
 /**
  * Answers a continuation run carries: the user's answers in the latest reply that have not reached the server.
  * Only the latest reply counts, so an old card can never send an answer after the user moved on.
  */
 function pendingAnswers(state: ChatState): { waiting: boolean; answers: ApprovalAnswer[] } {
-  const parts = state.messages
-    .slice(turnStart(state.messages))
-    .flatMap((message) => message.parts)
-    .filter((part): part is ToolPart => part.type === 'tool');
-  const answers = parts
-    .filter((part) => part.state === 'approval-responded' && part.approval?.approved !== undefined && !part.approval.sent)
-    .map((part) => ({ approvalId: part.approval!.id, toolCallId: part.toolCallId, approved: part.approval!.approved!, ...(part.approval!.reason !== undefined ? { reason: part.approval!.reason } : {}) }));
-  return { waiting: parts.some((part) => part.state === 'approval-requested'), answers };
+  const start = turnStart(state.messages);
+  let waiting = false;
+  const answers: ApprovalAnswer[] = [];
+  for (let m = start; m < state.messages.length; m += 1) {
+    const parts = state.messages[m]!.parts;
+    for (let p = 0; p < parts.length; p += 1) {
+      const part = parts[p]!;
+      if (part.type !== 'tool') continue;
+      if (part.state === 'approval-requested') waiting = true;
+      else if (part.state === 'approval-responded' && part.approval?.approved !== undefined && !part.approval.sent) {
+        answers.push({
+          approvalId: part.approval.id,
+          toolCallId: part.toolCallId,
+          approved: part.approval.approved,
+          ...(part.approval.reason !== undefined ? { reason: part.approval.reason } : {}),
+        });
+      }
+    }
+  }
+  return { waiting, answers };
 }
 
 export function createChatClient(options: ChatClientOptions): ChatClient {
   const createId = options.createId ?? defaultId;
   // read per request, so a host (the React hook) can change url, fetch, init or body after creation
   const doFetch: typeof fetch = (...args) => (options.fetch ?? globalThis.fetch)(...args);
+  const useFrameCoalescing = options.coalesceFrames ?? typeof requestAnimationFrame === 'function';
   let state: ChatState = initialChatState;
   let threadId = options.threadId ?? createId();
   let controller: AbortController | undefined;
@@ -84,20 +122,67 @@ export function createChatClient(options: ChatClientOptions): ChatClient {
   let lastText: string | undefined;
   const listeners = new Set<() => void>();
 
+  let pendingQueue: ChatAction[] = [];
+  let frameHandle: number | null = null;
+
+  const notify = () => {
+    for (const listener of listeners) listener();
+  };
+
+  const cancelFrame = () => {
+    if (frameHandle !== null) {
+      if (typeof cancelAnimationFrame === 'function') cancelAnimationFrame(frameHandle);
+      frameHandle = null;
+    }
+  };
+
   const save = () => void options.history?.save(state.messages);
+
+  const flushQueue = (shouldNotify: boolean) => {
+    cancelFrame();
+    if (pendingQueue.length === 0) return;
+    const batch = pendingQueue;
+    pendingQueue = [];
+    const next = reduceChatBatch(state, batch);
+    if (next === state) return;
+    state = next;
+    if (shouldNotify) notify();
+  };
+
+  const scheduleFrame = () => {
+    if (frameHandle !== null) return;
+    frameHandle = requestAnimationFrame(() => {
+      frameHandle = null;
+      flushQueue(true);
+    });
+  };
+
   const dispatch = (action: ChatAction) => {
-    const next = chatReducer(state, action);
+    // Coalesce high-frequency streaming deltas into one commit per animation frame once already streaming
+    if (useFrameCoalescing && state.status === 'streaming' && BATCHABLE_STREAM_ACTIONS.has(action.type)) {
+      pendingQueue.push(action);
+      scheduleFrame();
+      return;
+    }
+
+    if (pendingQueue.length > 0) {
+      flushQueue(false);
+    }
+    let next = chatReducer(state, action);
+    if (options.compactHistory && (action.type === 'run-finish' || action.type === 'user-message')) {
+      next = compactChatHistory(next, options.compactHistory);
+    }
     if (next === state) return;
     state = next;
     if (state.status !== 'streaming' && state.status !== 'submitted') save();
-    for (const listener of listeners) listener();
+    notify();
   };
 
   const ready = Promise.resolve(options.history?.load() ?? [])
     .then((messages) => {
       if (messages.length > 0 && state.messages.length === 0) {
         state = { ...state, messages: settleLoadedHistory(messages) };
-        for (const listener of listeners) listener();
+        notify();
       }
     })
     .catch(() => {});
@@ -139,6 +224,7 @@ export function createChatClient(options: ChatClientOptions): ChatClient {
         onChunk: options.onChunk,
         replyText: options.replyText,
       });
+      flushQueue(true);
       finished = controller === current && !current.signal.aborted;
     } catch (error) {
       if (current.signal.aborted || controller !== current) return;
@@ -152,6 +238,7 @@ export function createChatClient(options: ChatClientOptions): ChatClient {
 
   /** Sends the latest reply's answers once no call in it still waits for one. */
   async function flush(): Promise<void> {
+    flushQueue(false);
     const pending = pendingAnswers(state);
     if (!controller && !pending.waiting && pending.answers.length > 0) await request(undefined, pending.answers);
   }
@@ -169,7 +256,10 @@ export function createChatClient(options: ChatClientOptions): ChatClient {
     getState: () => state,
     subscribe: (listener) => {
       listeners.add(listener);
-      return () => void listeners.delete(listener);
+      return () => {
+        listeners.delete(listener);
+        if (listeners.size === 0) cancelFrame();
+      };
     },
     ready,
     send: async (text) => {
@@ -181,7 +271,8 @@ export function createChatClient(options: ChatClientOptions): ChatClient {
     },
     stop,
     respondApproval: async (approvalId, approved, reason) => {
-      const asked = state.messages.flatMap((message) => message.parts).find((part): part is ToolPart => part.type === 'tool' && part.approval?.id === approvalId);
+      flushQueue(false);
+      const asked: ToolPart | undefined = findToolPartByApproval(state, approvalId);
       if (asked?.approval?.isAutomatic) return;
       const before = state;
       dispatch({ type: 'tool-approval-response', approvalId, approved, at: Date.now(), ...(reason !== undefined ? { reason } : {}) });
@@ -198,6 +289,8 @@ export function createChatClient(options: ChatClientOptions): ChatClient {
       controller?.abort();
       controller = undefined;
       lastText = undefined;
+      pendingQueue = [];
+      cancelFrame();
       threadId = createId();
       dispatch({ type: 'reset' });
       save();
