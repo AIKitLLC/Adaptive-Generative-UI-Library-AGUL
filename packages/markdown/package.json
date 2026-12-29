@@ -1,0 +1,60 @@
+{
+  "name": "@aikitstudio/agul-markdown",
+  "version": "0.2.0",
+  "description": "Incremental O(delta) streaming markdown parser for AGUL: Alien zero-import WASM core with Hermes JS fallback and Lean 4 equivalence proof",
+  "license": "MIT",
+  "type": "module",
+  "sideEffects": false,
+  "main": "./dist/index.js",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist",
+    "wasm",
+    "alien",
+    "proofs"
+  ],
+  "keywords": [
+    "markdown",
+    "streaming",
+    "incremental",
+    "wasm",
+    "alien",
+    "agul"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/AIKitLLC/Adaptive-Generative-UI-Library-AGUL.git",
+    "directory": "packages/markdown"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "build:wasm": "node scripts/build-wasm.mjs",
+    "build": "vp pack && tsc -p tsconfig.build.json",
+    "dev": "vp pack --watch",
+    "typecheck": "tsc --noEmit",
+    "test": "vp test run",
+    "test:watch": "vp test",
+    "lint": "vp lint src"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.6",
+    "typescript": "^7.0.2",
+    "vite-plus": "1.10.0"
+  },
+  "homepage": "https://github.com/AIKitLLC/Adaptive-Generative-UI-Library-AGUL",
+  "bugs": {
+    "url": "https://github.com/AIKitLLC/Adaptive-Generative-UI-Library-AGUL/issues"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}
