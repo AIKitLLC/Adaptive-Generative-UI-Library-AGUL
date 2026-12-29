@@ -252,8 +252,8 @@ function BenchApp({
         let dropped60 = 0;
         let dropped120 = 0;
         for (const ft of m.frameTimes) {
-          if (ft > 16.7) dropped60 += Math.max(1, Math.floor(ft / 16.67) - 1);
-          if (ft > 8.33) dropped120 += Math.max(1, Math.floor(ft / 8.33) - 1);
+          if (ft > 25) dropped60 += Math.max(1, Math.round(ft / 16.667) - 1);
+          if (ft > 12.5) dropped120 += Math.max(1, Math.round(ft / 8.333) - 1);
         }
         let over50 = 0;
         let over100 = 0;

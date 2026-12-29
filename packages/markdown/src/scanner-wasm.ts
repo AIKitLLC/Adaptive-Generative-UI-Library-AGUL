@@ -9,7 +9,16 @@ interface AlienMarkdownExports {
   md_scan_chunk(ptr: number, len: number, statePtr: number, outPtr: number, cap: number): number;
 }
 
-let compiledModule: WebAssembly.Module | null = null;
+interface SharedWasmRuntime {
+  exports: AlienMarkdownExports;
+  statePtr: number;
+  inPtr: number;
+  inCap: number;
+  outPtr: number;
+  outCapRecs: number;
+}
+
+let sharedRuntime: SharedWasmRuntime | null = null;
 let wasmUnavailable = false;
 
 function decodeBase64(b64: string): Uint8Array<ArrayBuffer> {
@@ -30,53 +39,53 @@ export function isWasmSupported(): boolean {
   return typeof WebAssembly === 'object' && typeof WebAssembly.Module === 'function' && typeof WebAssembly.Instance === 'function';
 }
 
-function getCompiledModule(): WebAssembly.Module {
-  if (!compiledModule) {
-    compiledModule = new WebAssembly.Module(decodeBase64(AGUL_MARKDOWN_WASM_BASE64));
+function getSharedRuntime(): SharedWasmRuntime {
+  if (!sharedRuntime) {
+    const mod = new WebAssembly.Module(decodeBase64(AGUL_MARKDOWN_WASM_BASE64));
+    const inst = new WebAssembly.Instance(mod, {});
+    const exports = inst.exports as unknown as AlienMarkdownExports;
+    const statePtr = exports.alien_wasm_alloc(64);
+    const inCap = 65_536;
+    const inPtr = exports.alien_wasm_alloc(inCap);
+    const outCapRecs = 4096;
+    const outPtr = exports.alien_wasm_alloc(outCapRecs * 16);
+    exports.md_state_init(statePtr);
+    sharedRuntime = { exports, statePtr, inPtr, inCap, outPtr, outCapRecs };
   }
-  return compiledModule;
+  return sharedRuntime;
+}
+
+function ensureCapacity(rt: SharedWasmRuntime, inLen: number, minRecs: number): void {
+  if (inLen > rt.inCap) {
+    rt.exports.alien_wasm_free(rt.inPtr);
+    rt.inCap = Math.max(inLen, rt.inCap * 2);
+    rt.inPtr = rt.exports.alien_wasm_alloc(rt.inCap);
+  }
+  if (minRecs > rt.outCapRecs) {
+    rt.exports.alien_wasm_free(rt.outPtr);
+    rt.outCapRecs = Math.max(minRecs, rt.outCapRecs * 2);
+    rt.outPtr = rt.exports.alien_wasm_alloc(rt.outCapRecs * 16);
+  }
 }
 
 /**
  * Zero-import Alien Wasm32 incremental markdown byte scanner.
- * Allocates reusable linear-memory scratch buffers once; crossing the JS/WASM boundary
- * happens at most once per animation frame (via `FrameBatcher`), never per token.
+ * Shares ONE singleton WebAssembly.Instance across all parser instances (constant 1 MiB linear
+ * memory regardless of how many concurrent ChatViews or marathon turns exist); each parser holds
+ * only a 16-byte saved scanner state synced in O(1) around each frame-batched `scan()` call.
  */
 export class WasmByteScanner implements ByteScanner {
   readonly backend = 'wasm' as const;
-  private readonly exports: AlienMarkdownExports;
-  private readonly statePtr: number;
-  private inPtr: number;
-  private inCap: number;
-  private outPtr: number;
-  private outCapRecs: number;
+  private readonly rt: SharedWasmRuntime;
+  private readonly savedState = new Int32Array(4);
 
   constructor() {
-    const inst = new WebAssembly.Instance(getCompiledModule(), {});
-    this.exports = inst.exports as unknown as AlienMarkdownExports;
-    this.statePtr = this.exports.alien_wasm_alloc(64);
-    this.inCap = 65_536;
-    this.inPtr = this.exports.alien_wasm_alloc(this.inCap);
-    this.outCapRecs = 4096;
-    this.outPtr = this.exports.alien_wasm_alloc(this.outCapRecs * 16);
-    this.exports.md_state_init(this.statePtr);
+    this.rt = getSharedRuntime();
+    this.savedState.fill(0);
   }
 
   reset(): void {
-    this.exports.md_state_init(this.statePtr);
-  }
-
-  private ensureCapacity(inLen: number, minRecs: number): void {
-    if (inLen > this.inCap) {
-      this.exports.alien_wasm_free(this.inPtr);
-      this.inCap = Math.max(inLen, this.inCap * 2);
-      this.inPtr = this.exports.alien_wasm_alloc(this.inCap);
-    }
-    if (minRecs > this.outCapRecs) {
-      this.exports.alien_wasm_free(this.outPtr);
-      this.outCapRecs = Math.max(minRecs, this.outCapRecs * 2);
-      this.outPtr = this.exports.alien_wasm_alloc(this.outCapRecs * 16);
-    }
+    this.savedState.fill(0);
   }
 
   scan(bytes: Uint8Array, out: ScannedLine[]): number {
@@ -84,26 +93,41 @@ export class WasmByteScanner implements ByteScanner {
     const len = bytes.length;
     if (len === 0) return 0;
 
-    // Worst case: every byte is a newline -> len + 2 records
+    const rt = this.rt;
     let recCap = Math.min(Math.max(256, (len >> 3) + 64), len + 4);
-    this.ensureCapacity(len, recCap);
+    ensureCapacity(rt, len, recCap);
 
-    // Re-read buffer view after any alloc (memory may have grown)
-    new Uint8Array(this.exports.memory.buffer, this.inPtr, len).set(bytes);
+    // Load this parser's 16-byte state into shared WASM linear memory
+    let dv = new DataView(rt.exports.memory.buffer);
+    dv.setInt32(rt.statePtr, this.savedState[0]!, true);
+    dv.setInt32(rt.statePtr + 4, this.savedState[1]!, true);
+    dv.setInt32(rt.statePtr + 8, 0, true);
+    dv.setInt32(rt.statePtr + 12, this.savedState[3]!, true);
 
-    let count = this.exports.md_scan_chunk(this.inPtr, len, this.statePtr, this.outPtr, this.outCapRecs);
+    new Uint8Array(rt.exports.memory.buffer, rt.inPtr, len).set(bytes);
+
+    let count = rt.exports.md_scan_chunk(rt.inPtr, len, rt.statePtr, rt.outPtr, rt.outCapRecs);
     if (count < 0) {
-      // Output buffer overflow on ultra-dense newline chunk: resize to exact worst case and retry
       recCap = len + 4;
-      this.ensureCapacity(len, recCap);
-      // Re-init would lose fence state — re-copy only if input was moved (inCap didn't shrink)
-      new Uint8Array(this.exports.memory.buffer, this.inPtr, len).set(bytes);
-      count = this.exports.md_scan_chunk(this.inPtr, len, this.statePtr, this.outPtr, this.outCapRecs);
+      ensureCapacity(rt, len, recCap);
+      dv = new DataView(rt.exports.memory.buffer);
+      dv.setInt32(rt.statePtr, this.savedState[0]!, true);
+      dv.setInt32(rt.statePtr + 4, this.savedState[1]!, true);
+      dv.setInt32(rt.statePtr + 8, 0, true);
+      dv.setInt32(rt.statePtr + 12, this.savedState[3]!, true);
+      new Uint8Array(rt.exports.memory.buffer, rt.inPtr, len).set(bytes);
+      count = rt.exports.md_scan_chunk(rt.inPtr, len, rt.statePtr, rt.outPtr, rt.outCapRecs);
       if (count < 0) return 0;
     }
 
-    const dv = new DataView(this.exports.memory.buffer);
-    let base = this.outPtr;
+    // Save updated 16-byte state back to this parser instance
+    dv = new DataView(rt.exports.memory.buffer);
+    this.savedState[0] = dv.getInt32(rt.statePtr, true);
+    this.savedState[1] = dv.getInt32(rt.statePtr + 4, true);
+    this.savedState[2] = dv.getInt32(rt.statePtr + 8, true);
+    this.savedState[3] = dv.getInt32(rt.statePtr + 12, true);
+
+    let base = rt.outPtr;
     for (let i = 0; i < count; i += 1) {
       const flags = dv.getInt32(base, true);
       const km = dv.getInt32(base + 4, true);

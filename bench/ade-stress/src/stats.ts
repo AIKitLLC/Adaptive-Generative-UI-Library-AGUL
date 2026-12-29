@@ -78,9 +78,21 @@ export function round3(n: number): number {
 }
 
 export function summarizeArray(values: readonly number[]): SummaryStats {
-  const h = new StreamingHistogram();
-  for (let i = 0; i < values.length; i += 1) h.record(values[i]!);
-  return h.summary();
+  const n = values.length;
+  if (n === 0) return { count: 0, mean: 0, p50: 0, p95: 0, p99: 0, max: 0, total: 0 };
+  const sorted = Float64Array.from(values).sort();
+  let total = 0;
+  for (let i = 0; i < n; i += 1) total += sorted[i]!;
+  const q = (p: number) => sorted[Math.min(n - 1, Math.max(0, Math.ceil(n * p) - 1))]!;
+  return {
+    count: n,
+    mean: round3(total / n),
+    p50: round3(q(0.5)),
+    p95: round3(q(0.95)),
+    p99: round3(q(0.99)),
+    max: round3(sorted[n - 1]!),
+    total: round3(total),
+  };
 }
 
 /**

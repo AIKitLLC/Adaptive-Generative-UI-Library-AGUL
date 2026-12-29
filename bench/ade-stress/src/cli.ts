@@ -1,5 +1,6 @@
 import { execSync } from 'node:child_process';
 import { resolve } from 'node:path';
+import { IncrementalMarkdownParser } from '../../../packages/markdown/dist/index.js';
 import { runBrowserBenchmarks, type BrowserScenarioResult } from './browser-runner.js';
 import { measureBundleSizes } from './bundle-size.js';
 import { runNodeBenchmarks, type NodeScenarioResult } from './node-runner.js';
@@ -62,6 +63,36 @@ async function main(): Promise<void> {
       protocols,
       timeoutMs,
       scale,
+      createParser: ({ forceJs }) => {
+        const parser = new IncrementalMarkdownParser({ backend: forceJs ? 'js' : 'wasm' });
+        let buf = '';
+        let buffered = 0;
+        return {
+          push(delta: string) {
+            buf += delta;
+            buffered += 1;
+            // Frame-batched JS <-> WASM boundary (never cross per token)
+            if (buffered >= 64 || buf.length >= 2048) {
+              parser.push(buf);
+              buf = '';
+              buffered = 0;
+            }
+          },
+          end() {
+            if (buf) {
+              parser.push(buf);
+              buf = '';
+              buffered = 0;
+            }
+            parser.end();
+          },
+          reset() {
+            buf = '';
+            buffered = 0;
+            parser.reset();
+          },
+        };
+      },
     });
   }
 
