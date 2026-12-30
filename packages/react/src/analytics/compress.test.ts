@@ -275,6 +275,15 @@ describe('@aikitstudio/agul-react/analytics/compress', () => {
 
       // 7. Huge minSavingsBytes forces Raw fallback
       expect(compressTile(seq, { minSavingsBytes: TILE * 8 }).codec).toBe(CodecId.Raw);
+
+      // 8. Tight 1.00x ArrayBuffer backing (zero slab retention across Gorilla/LZ4/Delta/DoubleDelta)
+      for (const t of [seqTile, quadTile, telTile]) {
+        expect(t.data.buffer.byteLength).toBe(t.data.byteLength);
+      }
+      const gorOnly = encodeTileWith(CodecId.Gorilla, telemetry)!;
+      const lz4Only = encodeTileWith(CodecId.Lz4, telemetry)!;
+      expect(gorOnly.buffer.byteLength).toBe(gorOnly.byteLength);
+      expect(lz4Only.buffer.byteLength).toBe(lz4Only.byteLength);
     });
 
     it('rejects every truncated prefix and malformed payload across all 5 codecs', () => {

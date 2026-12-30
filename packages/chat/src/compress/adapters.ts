@@ -10,13 +10,6 @@ import type { HistoryStore } from '../client/history.js';
 import type { ChatMessage, ChatPart, ChatState, ToolPart } from '../model.js';
 import type { CompactHistoryOptions } from '../reducer.js';
 import {
-  shouldKeepCompressed,
-  type AdaptiveTransferPolicy,
-  type CompressionConfig,
-  type CompressionMode,
-  type CompressionProfile,
-} from './config.js';
-import {
   ENVELOPE_TEXT_PREFIX,
   compressEnvelope,
   decodeEnvelopeFromText,
@@ -24,14 +17,19 @@ import {
   encodeEnvelopeToText,
   resolveCompressionConfig,
   resolveScopeMode,
+  shouldKeepCompressed,
   utf8Decode,
   utf8Encode,
+  type AdaptiveTransferPolicy,
+  type CompressionConfig,
+  type CompressionMode,
+  type CompressionProfile,
   type CompressionScope,
   type EnvelopeCodec,
   type EnvelopeCodecPreference,
   type ScopeControlOptions,
-} from './envelope.js';
-import type { ZstdBackend } from './rulz.js';
+  type ZstdBackend,
+} from '@aikitstudio/agul-codec';
 
 const SENTINEL_MSG_ID = '__agul_compressed_history_v1__';
 const SENTINEL_PART_NAME = 'agul:compressed-history:v1';

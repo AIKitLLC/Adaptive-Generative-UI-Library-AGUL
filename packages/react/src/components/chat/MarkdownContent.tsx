@@ -1,4 +1,5 @@
 import React from 'react';
+import { dequeueSharedFrame, enqueueSharedFrame } from '@aikitstudio/agul-frame-loop';
 import {
   IncrementalMarkdownParser,
   parseInline,
@@ -461,8 +462,9 @@ export const MarkdownContent = React.memo(function MarkdownContent({ text, done 
 
   React.useEffect(() => {
     if (!hasMoreToParse || typeof requestAnimationFrame !== 'function') return;
-    const id = requestAnimationFrame(() => setCatchupTick((t) => t + 1));
-    return () => cancelAnimationFrame(id);
+    const tick = () => setCatchupTick((t) => t + 1);
+    enqueueSharedFrame(tick);
+    return () => dequeueSharedFrame(tick);
   }, [hasMoreToParse, text.length, catchupTick]);
 
   // Fast plain-text path for simple single-line messages without markdown syntax (preserves exact DOM cleanliness)

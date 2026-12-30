@@ -58,7 +58,6 @@ export interface NodeZlibZstdModule {
 
 /**
  * Synchronously wrap a Node `node:zlib` module into a `ZstdBackend`.
- * Throws if the provided module does not expose `zstdCompressSync`/`zstdDecompressSync`.
  */
 export function createNodeZstdBackend(zlib: NodeZlibZstdModule): ZstdBackend {
   const compressFn = zlib.zstdCompressSync;

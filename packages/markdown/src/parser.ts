@@ -1,3 +1,4 @@
+import { dequeueSharedFrame, enqueueSharedFrame } from '@aikitstudio/agul-frame-loop';
 import { sanitizeUrl } from './inline.js';
 import { JsByteScanner } from './scanner-js.js';
 import { tryCreateWasmScanner } from './scanner-wasm.js';
@@ -656,80 +657,9 @@ export function parseIncremental(chunks: Iterable<string>, options?: ParserOptio
   return parser.getBlocks();
 }
 
-const sharedBatchActive = new Set<() => void>();
-const sharedBatchPending = new Set<() => void>();
-let sharedBatchTickId: number | ReturnType<typeof setTimeout> | null = null;
-let sharedBatchUsesRaf = false;
-let sharedBatchTicking = false;
-
-function cancelSharedBatchTick(): void {
-  if (sharedBatchTickId === null) return;
-  if (sharedBatchUsesRaf) {
-    if (typeof cancelAnimationFrame === 'function') {
-      cancelAnimationFrame(sharedBatchTickId as number);
-    }
-  } else {
-    clearTimeout(sharedBatchTickId as ReturnType<typeof setTimeout>);
-  }
-  sharedBatchTickId = null;
-}
-
-function scheduleSharedBatchTick(): void {
-  if (sharedBatchTickId !== null) return;
-  if (typeof requestAnimationFrame === 'function') {
-    sharedBatchUsesRaf = true;
-    sharedBatchTickId = requestAnimationFrame(runSharedBatchFrame);
-  } else {
-    sharedBatchUsesRaf = false;
-    sharedBatchTickId = setTimeout(runSharedBatchFrame, 16);
-  }
-}
-
-function runSharedBatchFrame(): void {
-  sharedBatchTickId = null;
-  for (const task of sharedBatchPending) {
-    sharedBatchActive.add(task);
-  }
-  sharedBatchPending.clear();
-  if (sharedBatchActive.size === 0) return;
-
-  sharedBatchTicking = true;
-  try {
-    for (const task of sharedBatchActive) {
-      sharedBatchActive.delete(task);
-      task();
-    }
-  } finally {
-    sharedBatchTicking = false;
-    if (sharedBatchActive.size > 0 || sharedBatchPending.size > 0) {
-      scheduleSharedBatchTick();
-    }
-  }
-}
-
-function enqueueSharedBatchTask(task: () => void): void {
-  // Defer tasks enqueued during an active tick so callbacks never loop within one frame.
-  if (sharedBatchTicking) {
-    sharedBatchPending.add(task);
-    return;
-  }
-  if (sharedBatchActive.has(task) || sharedBatchPending.has(task)) return;
-  sharedBatchPending.add(task);
-  scheduleSharedBatchTick();
-}
-
-function dequeueSharedBatchTask(task: () => void): void {
-  const removedPending = sharedBatchPending.delete(task);
-  const removedActive = sharedBatchActive.delete(task);
-  if (!removedPending && !removedActive) return;
-  if (!sharedBatchTicking && sharedBatchActive.size === 0 && sharedBatchPending.size === 0) {
-    cancelSharedBatchTick();
-  }
-}
-
 /**
- * Batches incoming token deltas through one shared animation-frame loop so the JS <-> WASM boundary
- * is crossed at most once per frame per stream (~60/120 Hz), never once per token.
+ * Batches incoming token deltas through one shared animation-frame loop (`@aikitstudio/agul-frame-loop`)
+ * so the JS <-> WASM boundary is crossed at most once per frame per stream (~60/120 Hz), never once per token.
  */
 export class FrameBatcher {
   private readonly parser: IncrementalMarkdownParser;
@@ -752,11 +682,11 @@ export class FrameBatcher {
   enqueue(delta: string): void {
     if (!delta || this.closed) return;
     this.buffer += delta;
-    enqueueSharedBatchTask(this.flushTask);
+    enqueueSharedFrame(this.flushTask);
   }
 
   flush(): BlockOp[] {
-    dequeueSharedBatchTask(this.flushTask);
+    dequeueSharedFrame(this.flushTask);
     if (!this.buffer) return [];
     const batch = this.buffer;
     this.buffer = '';
@@ -775,7 +705,7 @@ export class FrameBatcher {
 
   dispose(): void {
     this.closed = true;
-    dequeueSharedBatchTask(this.flushTask);
+    dequeueSharedFrame(this.flushTask);
     this.buffer = '';
   }
 }

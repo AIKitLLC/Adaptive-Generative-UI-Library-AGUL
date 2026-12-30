@@ -60,9 +60,9 @@ export function crc32cUpdate(seed: number, data: Uint8Array): number {
 }
 
 /**
- * Compute the Castagnoli CRC32C checksum of `data`.
+ * Compute the Castagnoli CRC32C checksum of `data` (optional running `seed = 0`).
  * Matches `rul-sqlite::crc32c_bytes(data)`.
  */
-export function crc32c(data: Uint8Array): number {
-  return crc32cUpdate(0, data);
+export function crc32c(data: Uint8Array, seed = 0): number {
+  return crc32cUpdate(seed, data);
 }

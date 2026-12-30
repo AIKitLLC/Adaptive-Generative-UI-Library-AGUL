@@ -47,6 +47,7 @@
     "lint": "vp lint src"
   },
   "devDependencies": {
+    "@aikitstudio/agul-frame-loop": "0.2.0",
     "@types/node": "^26.6.6",
     "typescript": "^7.0.2",
     "vite-plus": "1.10.0"
