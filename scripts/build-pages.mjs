@@ -47,13 +47,19 @@ if (!html.includes('property="og:url"')) {
 writeFileSync(landing, html);
 // GitHub Pages serves 404.html for unknown paths: hand deep links like /demo/tickets/T-1001 to the demo app
 copyFileSync(path.join(out, 'demo/index.html'), path.join(out, '404.html'));
+// Expose the interactive 10M-token stress demo at <base>stress-10m/ (assets stay rooted at <base>demo/assets/*)
+mkdirSync(path.join(out, 'stress-10m'), { recursive: true });
+copyFileSync(path.join(out, 'demo/stress-10m.html'), path.join(out, 'stress-10m/index.html'));
 writeFileSync(path.join(out, '.nojekyll'), '');
 
 if (!existsSync(path.join(out, 'demo/mock-sw.js'))) throw new Error('mock-sw.js missing');
 if (!existsSync(path.join(out, 'studio/index.html'))) throw new Error('studio/index.html missing');
+if (!existsSync(path.join(out, 'stress-10m/index.html'))) throw new Error('stress-10m/index.html missing');
 if (base !== SITE_SPEC_BASE && readFileSync(landing, 'utf8').includes(encodeURIComponent(SITE_SPEC_BASE))) {
   throw new Error(`index.html still links specs under ${SITE_SPEC_BASE}`);
 }
 if (html.includes('github.com/tuannx/')) throw new Error('index.html still links to the old repo');
 if (!/property="og:image" content="https:/.test(html)) throw new Error('og:image is not an absolute URL');
-console.log(`\nPages site ready in ${path.relative(root, out)}/ (demo at ${demoBase}, live Studio at ${base}studio/)`);
+console.log(
+  `\nPages site ready in ${path.relative(root, out)}/ (demo at ${demoBase}, 10M stress at ${base}stress-10m/, live Studio at ${base}studio/)`,
+);
