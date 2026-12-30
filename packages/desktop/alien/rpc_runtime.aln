@@ -188,9 +188,20 @@
       ((not (fx= (byte txt (fx+ i j)) (byte pfx j))) nil)
       (t (prefix-at-p txt i n pfx (fx+ j 1) plen))))
 
-  ;; Return secret prefix length at index i, or 0 if none matches.
+  ;; Return true when byte b is ASCII alphanumeric ([A-Za-z0-9]).
+  (def- alnum-byte-p ((b i64)) -> bool
+    (or (and (fx>= b 65) (fx<= b 90))
+        (and (fx>= b 97) (fx<= b 122))
+        (and (fx>= b 48) (fx<= b 57))))
+
+  ;; Return true when index i is at start-of-string or preceded by a non-alnum boundary.
+  (def- word-boundary-before-p ((txt str) (i i64)) -> bool
+    (or (fx= i 0) (not (alnum-byte-p (byte txt (fx- i 1))))))
+
+  ;; Return secret prefix length at index i (only on word boundary), or 0 if none matches.
   (def- secret-prefix-len ((txt str) (i i64) (n i64)) -> i64
     (cond
+      ((not (word-boundary-before-p txt i)) 0)
       ((prefix-at-p txt i n "sk-" 0 3) 3)
       ((prefix-at-p txt i n "ghp_" 0 4) 4)
       ((prefix-at-p txt i n "AIza" 0 4) 4)
