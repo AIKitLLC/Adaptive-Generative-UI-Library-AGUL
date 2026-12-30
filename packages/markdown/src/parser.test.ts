@@ -1,3 +1,6 @@
+import { createHash } from 'node:crypto';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { describe, expect, it } from 'vite-plus/test';
 import {
   FrameBatcher,
@@ -78,8 +81,18 @@ const RICH_FIXTURE = [
 ].join('\n');
 
 describe('@aikitstudio/agul-markdown', () => {
-  it('ships a zero-import WebAssembly binary compiled from Alien', () => {
+  it('ships a zero-import WebAssembly binary pinned by SHA-256 and matching wasm/agul_markdown.wasm', () => {
+    const wasmDir = join(import.meta.dirname, '..', 'wasm');
+    const wasmFile = readFileSync(join(wasmDir, 'agul_markdown.wasm'));
+    const shaManifest = readFileSync(join(wasmDir, 'agul_markdown.wasm.sha256'), 'utf8').trim();
+    const shaMatch = shaManifest.match(/^([0-9a-f]{64})\s+\*?agul_markdown\.wasm$/);
+    expect(shaMatch).not.toBeNull();
+    const expectedSha = shaMatch![1]!;
     const bytes = Buffer.from(AGUL_MARKDOWN_WASM_BASE64, 'base64');
+    expect(createHash('sha256').update(wasmFile).digest('hex')).toBe(expectedSha);
+    expect(createHash('sha256').update(bytes).digest('hex')).toBe(expectedSha);
+    expect(bytes.equals(wasmFile)).toBe(true);
+
     const mod = new WebAssembly.Module(bytes);
     expect(WebAssembly.Module.imports(mod)).toEqual([]);
     const names = WebAssembly.Module.exports(mod).map((e) => e.name);
@@ -160,6 +173,66 @@ describe('@aikitstudio/agul-markdown', () => {
     expect(ops.length).toBeGreaterThan(0);
     expect(callbackCount).toBeLessThanOrEqual(2);
     expect(parser.getBlocks().some((b) => b.kind === 'heading' && b.text === 'Done')).toBe(true);
+  });
+
+  it('shares one animation frame across 20 FrameBatchers and handles re-entrant enqueue and sibling dispose', () => {
+    const origRaf = globalThis.requestAnimationFrame;
+    const origCancel = globalThis.cancelAnimationFrame;
+    const scheduled = new Map<number, FrameRequestCallback>();
+    let nextId = 1;
+    let rafCalls = 0;
+    globalThis.requestAnimationFrame = (cb: FrameRequestCallback) => {
+      rafCalls += 1;
+      const id = nextId++;
+      scheduled.set(id, cb);
+      return id;
+    };
+    globalThis.cancelAnimationFrame = (id: number) => {
+      scheduled.delete(id);
+    };
+    const runNextFrame = () => {
+      const entries = [...scheduled.entries()];
+      scheduled.clear();
+      for (const [, cb] of entries) cb(0);
+    };
+
+    try {
+      const batchers: FrameBatcher[] = [];
+      const flushes = Array.from({ length: 20 }, () => 0);
+      for (let i = 0; i < 20; i += 1) {
+        const parser = new IncrementalMarkdownParser({ backend: 'wasm' });
+        const batcher = new FrameBatcher(parser, () => {
+          flushes[i]! += 1;
+          if (i === 0 && flushes[0] === 1) {
+            batcher.enqueue('second frame\n\n');
+            batchers[1]!.dispose();
+          }
+        });
+        batchers.push(batcher);
+        batcher.enqueue(`stream ${i}\n\n`);
+      }
+      // All 20 batchers coalesce onto ONE shared rAF registration.
+      expect(rafCalls).toBe(1);
+      expect(scheduled.size).toBe(1);
+
+      runNextFrame();
+      // Batcher 0 flushed once (re-entrant enqueue deferred); batcher 1 skipped after sibling dispose.
+      expect(flushes[0]).toBe(1);
+      expect(flushes[1]).toBe(0);
+      expect(flushes.slice(2).every((count) => count === 1)).toBe(true);
+      // Re-entrant enqueue scheduled exactly one follow-up frame.
+      expect(rafCalls).toBe(2);
+      expect(scheduled.size).toBe(1);
+
+      runNextFrame();
+      expect(flushes[0]).toBe(2);
+      expect(scheduled.size).toBe(0);
+
+      for (const b of batchers) b.dispose();
+    } finally {
+      globalThis.requestAnimationFrame = origRaf;
+      globalThis.cancelAnimationFrame = origCancel;
+    }
   });
 
   it('sanitizes dangerous URLs and never parses raw HTML in inline nodes', () => {

@@ -38,6 +38,7 @@
   },
   "scripts": {
     "build:wasm": "node scripts/build-wasm.mjs",
+    "verify:wasm": "node scripts/build-wasm.mjs --check",
     "build": "vp pack && tsc -p tsconfig.build.json",
     "dev": "vp pack --watch",
     "typecheck": "tsc --noEmit",

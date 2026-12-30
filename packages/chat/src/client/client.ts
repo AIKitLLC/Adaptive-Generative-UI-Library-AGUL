@@ -8,6 +8,7 @@ import { turnStart } from '../run-end.js';
 import { defaultBody, type ApprovalAnswer, type ChatTurn } from './bodies.js';
 import { readReply } from './decode.js';
 import { httpError } from './errors.js';
+import { dequeueSharedFrame, enqueueSharedFrame } from './frame-scheduler.js';
 import { settleLoadedHistory, type HistoryStore } from './history.js';
 import { acceptHeader, protocolOf, type ChatProtocol } from './protocol.js';
 
@@ -85,48 +86,6 @@ const BATCHABLE_STREAM_ACTIONS = new Set<ChatAction['type']>([
   'tool-denied',
   'data',
 ]);
-
-/**
- * Shared module-level rAF coordinator so multiple concurrent ChatClients (e.g. 20 parallel agents)
- * coalesce all frame flushes into a single browser animation frame with zero interleaved reflows.
- */
-const FRAME_FLUSH_BUDGET_MS = 2.5;
-const MAX_CLIENTS_PER_FRAME = 4;
-const sharedFrameSet = new Set<() => void>();
-let sharedRafId: number | null = null;
-
-function runSharedFrame(): void {
-  sharedRafId = null;
-  const start = typeof performance !== 'undefined' ? performance.now() : 0;
-  let processed = 0;
-  for (const fn of sharedFrameSet) {
-    sharedFrameSet.delete(fn);
-    fn();
-    processed += 1;
-    if (
-      sharedFrameSet.size > 0 &&
-      (processed >= MAX_CLIENTS_PER_FRAME ||
-        (typeof performance !== 'undefined' && performance.now() - start >= FRAME_FLUSH_BUDGET_MS))
-    ) {
-      sharedRafId = requestAnimationFrame(runSharedFrame);
-      return;
-    }
-  }
-}
-
-function enqueueSharedFrame(fn: () => void): void {
-  if (sharedFrameSet.has(fn)) return;
-  sharedFrameSet.add(fn);
-  if (sharedRafId === null) sharedRafId = requestAnimationFrame(runSharedFrame);
-}
-
-function dequeueSharedFrame(fn: () => void): void {
-  if (!sharedFrameSet.delete(fn)) return;
-  if (sharedFrameSet.size === 0 && sharedRafId !== null) {
-    if (typeof cancelAnimationFrame === 'function') cancelAnimationFrame(sharedRafId);
-    sharedRafId = null;
-  }
-}
 
 const NO_PENDING: { waiting: boolean; answers: ApprovalAnswer[] } = { waiting: false, answers: [] };
 
