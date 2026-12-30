@@ -59,7 +59,8 @@ export function resolveScopeMode(
   if (mode === 'off') return 'off';
   const scopes = options?.scopes;
   if (!scopes) return mode;
-  const enabled = scopes instanceof Set ? scopes.has(scope) : (scopes as readonly CompressionScope[]).includes(scope);
+  const enabled =
+    scopes instanceof Set ? scopes.has(scope) : (scopes as readonly CompressionScope[]).includes(scope);
   return enabled ? mode : 'off';
 }
 
@@ -140,7 +141,6 @@ function chooseCodec(
     if (!zstd) throw new Error("Codec 'rulz' requires a ZstdBackend");
     return 'rulz';
   }
-  // 'auto' codec selection:
   if (!zstd) return 'lz4';
   if (
     config.parallelChunkBytes >= MIN_PARALLEL_CHUNK_BYTES &&
@@ -148,7 +148,6 @@ function chooseCodec(
   ) {
     return 'rulz';
   }
-  // 'fast' profile prefers zero-overhead LZ4 unless Zstd is explicitly requested or chunked.
   if (config.profile === 'fast') return 'lz4';
   return 'zstd';
 }
@@ -212,7 +211,7 @@ export function compressEnvelope(
   out[4] = ENVELOPE_VERSION;
   out[5] = CODEC_TO_ID[codec];
   out[6] = hasChecksum ? FLAG_CRC32C : 0;
-  out[7] = 0; // reserved
+  out[7] = 0;
   view.setUint32(8, rawLen, true);
 
   let checksum: number | undefined;
@@ -353,60 +352,102 @@ export function decompressEnvelope(
 }
 
 // ---------------------------------------------------------------------------
-// Strict, zero-dep Base64 codec (Browser + Node + Workers + Hermes safe)
+// High-speed strict RFC 4648 Base64 codec (TC39 native fast path + Latin1 fallback)
 // ---------------------------------------------------------------------------
 
+interface NativeBase64Uint8Array extends Uint8Array {
+  toBase64?: () => string;
+}
+
+interface NativeBase64Constructor {
+  fromBase64?: (
+    input: string,
+    options?: { readonly lastChunkHandling?: 'loose' | 'strict' | 'stop-before-partial' },
+  ) => Uint8Array;
+}
+
+const HAS_NATIVE_TO_BASE64 =
+  typeof (Uint8Array.prototype as NativeBase64Uint8Array).toBase64 === 'function';
+const NATIVE_FROM_BASE64 = (Uint8Array as unknown as NativeBase64Constructor).fromBase64;
+const HAS_NATIVE_FROM_BASE64 = typeof NATIVE_FROM_BASE64 === 'function';
+const WHITESPACE_RE = /\s/;
+
+const B64_CODES = new Uint8Array(64);
 const B64_ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
 const B64_DECODE = new Int8Array(128).fill(-1);
 for (let i = 0; i < 64; i += 1) {
-  B64_DECODE[B64_ALPHABET.charCodeAt(i)] = i;
+  const code = B64_ALPHABET.charCodeAt(i);
+  B64_CODES[i] = code;
+  B64_DECODE[code] = i;
 }
 
-/** Encode bytes to standard RFC 4648 base64 without Node `Buffer` or `btoa` stack limits. */
+let latin1Decoder: TextDecoder | null = null;
+function getLatin1Decoder(): TextDecoder {
+  if (latin1Decoder === null) latin1Decoder = new TextDecoder('latin1');
+  return latin1Decoder;
+}
+
+/**
+ * Encode bytes to standard RFC 4648 base64.
+ * Uses native TC39 `Uint8Array.prototype.toBase64()` when available (>2 GB/s),
+ * falling back to single-allocation `Uint8Array` + `TextDecoder('latin1')` on older runtimes/Hermes.
+ */
 export function bytesToBase64(bytes: Uint8Array): string {
   const len = bytes.length;
   if (len === 0) return '';
-  const chunks: string[] = [];
-  const fullLen = len - (len % 3);
-  const CHUNK_STRIDE = 16_383; // multiple of 3 for chunked string joins
+  if (HAS_NATIVE_TO_BASE64) {
+    return (bytes as NativeBase64Uint8Array).toBase64!();
+  }
 
-  for (let start = 0; start < fullLen; start += CHUNK_STRIDE) {
-    const end = Math.min(start + CHUNK_STRIDE, fullLen);
-    let s = '';
-    for (let i = start; i < end; i += 3) {
-      const n = (bytes[i]! << 16) | (bytes[i + 1]! << 8) | bytes[i + 2]!;
-      s +=
-        B64_ALPHABET[(n >>> 18) & 63]! +
-        B64_ALPHABET[(n >>> 12) & 63]! +
-        B64_ALPHABET[(n >>> 6) & 63]! +
-        B64_ALPHABET[n & 63]!;
-    }
-    chunks.push(s);
+  const outLen = Math.ceil(len / 3) * 4;
+  const out = new Uint8Array(outLen);
+  const fullLen = len - (len % 3);
+  let op = 0;
+
+  for (let i = 0; i < fullLen; i += 3) {
+    const n = (bytes[i]! << 16) | (bytes[i + 1]! << 8) | bytes[i + 2]!;
+    out[op++] = B64_CODES[(n >>> 18) & 63]!;
+    out[op++] = B64_CODES[(n >>> 12) & 63]!;
+    out[op++] = B64_CODES[(n >>> 6) & 63]!;
+    out[op++] = B64_CODES[n & 63]!;
   }
 
   const rem = len - fullLen;
   if (rem === 1) {
     const n = bytes[fullLen]! << 16;
-    chunks.push(B64_ALPHABET[(n >>> 18) & 63]! + B64_ALPHABET[(n >>> 12) & 63]! + '==');
+    out[op++] = B64_CODES[(n >>> 18) & 63]!;
+    out[op++] = B64_CODES[(n >>> 12) & 63]!;
+    out[op++] = 61;
+    out[op++] = 61;
   } else if (rem === 2) {
     const n = (bytes[fullLen]! << 16) | (bytes[fullLen + 1]! << 8);
-    chunks.push(
-      B64_ALPHABET[(n >>> 18) & 63]! +
-        B64_ALPHABET[(n >>> 12) & 63]! +
-        B64_ALPHABET[(n >>> 6) & 63]! +
-        '=',
-    );
+    out[op++] = B64_CODES[(n >>> 18) & 63]!;
+    out[op++] = B64_CODES[(n >>> 12) & 63]!;
+    out[op++] = B64_CODES[(n >>> 6) & 63]!;
+    out[op++] = 61;
   }
-  return chunks.length === 1 ? chunks[0]! : chunks.join('');
+
+  return getLatin1Decoder().decode(out);
 }
 
-/** Decode standard RFC 4648 base64 fail-closed on invalid characters or malformed padding. */
+/** Decode standard RFC 4648 base64 fail-closed on invalid characters, whitespace, or non-canonical padding. */
 export function base64ToBytes(str: string): Uint8Array {
   const len = str.length;
   if (len === 0) return new Uint8Array(0);
   if ((len & 3) !== 0) {
     throw new RangeError('Invalid base64 length');
   }
+  if (HAS_NATIVE_FROM_BASE64) {
+    if (WHITESPACE_RE.test(str)) {
+      throw new RangeError('Invalid base64 character');
+    }
+    try {
+      return NATIVE_FROM_BASE64!(str, { lastChunkHandling: 'strict' });
+    } catch (err) {
+      throw new RangeError(err instanceof Error ? err.message : 'Invalid base64 input');
+    }
+  }
+
   let pad = 0;
   if (str.charCodeAt(len - 1) === 61) pad += 1;
   if (str.charCodeAt(len - 2) === 61) pad += 1;

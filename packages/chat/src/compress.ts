@@ -1,5 +1,5 @@
 // `@aikitstudio/agul-chat/compress`: zero-dependency, rul-sqlite wire-compatible compression
-// codecs (LZ4 block, RULZ chunked Zstd, Castagnoli CRC32C) and opt-in chat history/cold-archive/tool adapters.
+// codecs (re-exported from `@aikitstudio/agul-codec`, bundled at build time) and opt-in chat adapters.
 
 export {
   AdaptiveTransferPolicy,
@@ -10,67 +10,55 @@ export {
   DEFAULT_MAX_RATIO,
   DEFAULT_MIN_BYTES,
   DEFAULT_PARALLEL_CHUNK_BYTES,
+  ENVELOPE_MAGIC,
+  ENVELOPE_TEXT_PREFIX,
+  ENVELOPE_VERSION,
   MAX_PARALLEL_CHUNK_BYTES,
   MIN_PARALLEL_CHUNK_BYTES,
+  RULZ_MAGIC,
   ZSTD_LEVEL,
   ZSTD_MAX_LEVEL,
   ZSTD_MAX_WINDOW_LOG,
   ZSTD_MIN_LEVEL,
   ZSTD_MIN_WINDOW_LOG,
+  base64ToBytes,
+  bytesToBase64,
   chunkedWindowLog,
+  compressEnvelope,
   compressionConfigForLinkMbps,
   compressionConfigForProfile,
+  crc32c,
+  crc32cUpdate,
+  createNodeZstdBackend,
+  decodeEnvelopeFromText,
+  decodeRulz,
+  decompressEnvelope,
   effectiveChunkWindowBytes,
+  encodeEnvelopeToText,
+  encodeRulz,
   estimatedDecoderWindowBytes,
   isCompressionEnabled,
+  isRulzFrame,
+  loadNodeZstdBackend,
+  lz4CompressBytes,
+  lz4DecompressBytes,
+  lz4DecompressInto,
+  lz4MaxCompressedSize,
+  lz4TryDecompressBytes,
+  lz4TryDecompressInto,
+  parseEnvelopeHeader,
+  parseRulzHeader,
+  resolveCompressionConfig,
+  resolveScopeMode,
   shouldKeepCompressed,
+  utf8Decode,
+  utf8Encode,
   validateCompressionConfig,
   type AdaptiveTransferPolicyOptions,
   type CompressionConfig,
   type CompressionConfigOverrides,
   type CompressionMode,
   type CompressionProfile,
-} from './compress/config.js';
-
-export { crc32c, crc32cUpdate } from './compress/crc32c.js';
-
-export {
-  lz4CompressBytes,
-  lz4DecompressBytes,
-  lz4DecompressInto,
-  lz4MaxCompressedSize,
-} from './compress/lz4.js';
-
-export {
-  RULZ_MAGIC,
-  createNodeZstdBackend,
-  decodeRulz,
-  encodeRulz,
-  isRulzFrame,
-  loadNodeZstdBackend,
-  parseRulzHeader,
-  type NodeZlibZstdModule,
-  type RulzHeader,
-  type ZstdBackend,
-  type ZstdCompressOptions,
-  type ZstdDecompressOptions,
-} from './compress/rulz.js';
-
-export {
-  ENVELOPE_MAGIC,
-  ENVELOPE_TEXT_PREFIX,
-  ENVELOPE_VERSION,
-  base64ToBytes,
-  bytesToBase64,
-  compressEnvelope,
-  decodeEnvelopeFromText,
-  decompressEnvelope,
-  encodeEnvelopeToText,
-  parseEnvelopeHeader,
-  resolveCompressionConfig,
-  resolveScopeMode,
-  utf8Decode,
-  utf8Encode,
   type CompressionScope,
   type EnvelopeCodec,
   type EnvelopeCodecPreference,
@@ -78,8 +66,13 @@ export {
   type EnvelopeCompressResult,
   type EnvelopeDecompressOptions,
   type EnvelopeHeader,
+  type NodeZlibZstdModule,
+  type RulzHeader,
   type ScopeControlOptions,
-} from './compress/envelope.js';
+  type ZstdBackend,
+  type ZstdCompressOptions,
+  type ZstdDecompressOptions,
+} from '@aikitstudio/agul-codec';
 
 export {
   compressMessageToolPayloads,

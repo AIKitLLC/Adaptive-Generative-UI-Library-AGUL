@@ -321,7 +321,6 @@ export class AdaptiveTransferPolicy {
     if (!Number.isFinite(bytes) || bytes <= 0 || !Number.isFinite(elapsedMs) || elapsedMs <= 0) {
       return;
     }
-    // (bytes * 8 bits) / ((elapsedMs / 1000) * 1_000_000) = (bytes * 8) / (elapsedMs * 1_000)
     const sampleMbps = (bytes * 8) / (elapsedMs * 1_000);
     if (!Number.isFinite(sampleMbps) || sampleMbps <= 0) return;
     this.currentMbps =

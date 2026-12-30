@@ -9,7 +9,9 @@ export default defineConfig({
     entry: ['src/index.ts', 'src/text.ts', 'src/react.ts', 'src/compress.ts'],
     format: ['esm'],
     fixedExtension: false,
-    dts: false,
+    dts: {
+      resolve: ['@aikitstudio/agul-codec', '@aikitstudio/agul-frame-loop'],
+    },
     sourcemap: true,
     clean: true,
     target: false,

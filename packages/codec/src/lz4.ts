@@ -1,7 +1,13 @@
 /**
  * Synchronous, zero-dependency raw LZ4 block codec — 100% wire-compatible with
  * `lz4_flex::block::compress` / `rulite-columns::codec::lz4_compress_bytes` and `lz4_decompress_bytes`.
- * Safe in Browsers, Node.js, Workers, and Hermes; fail-closed against truncated/malformed/zip-bomb inputs.
+ *
+ * Memory & Speed properties:
+ * - Reusable 64 KiB epoch-cleared hash table (zero `.fill(-1)` per tile/call).
+ * - Reusable 256 KiB output scratch buffer + exact `.slice(0, op)` return (`1.00×` backing ArrayBuffer,
+ *   zero slab retention even on highly compressible tiles).
+ * - 4-byte match-extension fast path + skip-trigger miss acceleration.
+ * - Fail-closed against truncated, malformed, overlapping-overflow, and zip-bomb inputs.
  */
 
 import { DEFAULT_MAX_DECOMPRESSED_BYTES } from './config.js';
@@ -14,12 +20,13 @@ const HASH_LOG = 14;
 const HASH_SIZE = 1 << HASH_LOG;
 const HASH_SHIFT = 32 - HASH_LOG;
 const HASH_PRIME = 2_654_435_761;
-const SKIP_TRIGGER = 6; // acceleration = 1 + (searchMatchNb >>> 6)
+const SKIP_TRIGGER = 6;
+const OUT_SCRATCH_CAP = 262_144; // 256 KiB reusable encode scratch
 
-// Reusable hash table (64 KiB) to avoid per-call allocation churn; cleared lazily via generation epoch.
 const hashTable = new Int32Array(HASH_SIZE);
 const hashEpoch = new Uint32Array(HASH_SIZE);
 let currentEpoch = 1;
+let outScratch: Uint8Array | null = null;
 
 function nextEpoch(): number {
   currentEpoch = (currentEpoch + 1) >>> 0;
@@ -28,6 +35,11 @@ function nextEpoch(): number {
     currentEpoch = 1;
   }
   return currentEpoch;
+}
+
+function getOutScratch(): Uint8Array {
+  if (outScratch === null) outScratch = new Uint8Array(OUT_SCRATCH_CAP);
+  return outScratch;
 }
 
 /** Worst-case compressed byte length for a raw LZ4 block of `inputLen` bytes. */
@@ -41,14 +53,15 @@ export function lz4MaxCompressedSize(inputLen: number): number {
 
 /**
  * Compress arbitrary bytes into a raw LZ4 block (no size prefix), wire-compatible with
- * `rulite-columns::codec::lz4_compress_bytes`.
+ * `rulite-columns::codec::lz4_compress_bytes`. Always returns an exact-sized `1.00×` buffer.
  */
 export function lz4CompressBytes(src: Uint8Array): Uint8Array {
   const len = src.length;
   if (len === 0) return new Uint8Array([0]);
 
   const maxOut = lz4MaxCompressedSize(len);
-  const out = new Uint8Array(maxOut);
+  const usingScratch = maxOut <= OUT_SCRATCH_CAP;
+  const out = usingScratch ? getOutScratch() : new Uint8Array(maxOut);
   let op = 0;
   let anchor = 0;
 
@@ -58,7 +71,6 @@ export function lz4CompressBytes(src: Uint8Array): Uint8Array {
     const matchLimit = len - LAST_LITERALS;
     let ip = 1;
 
-    // Seed position 0 in hash table.
     const seq0 = (src[0]! | (src[1]! << 8) | (src[2]! << 16) | (src[3]! << 24)) | 0;
     const h0 = Math.imul(seq0, HASH_PRIME) >>> HASH_SHIFT;
     hashTable[h0] = 0;
@@ -70,7 +82,6 @@ export function lz4CompressBytes(src: Uint8Array): Uint8Array {
       let searchMatchNb = 1 << SKIP_TRIGGER;
       let ref = -1;
 
-      // Search for a 4-byte match within MAX_DISTANCE.
       while (true) {
         ip = forwardIp;
         forwardIp += step;
@@ -102,13 +113,11 @@ export function lz4CompressBytes(src: Uint8Array): Uint8Array {
         }
       }
 
-      // Catch up backwards if literals match earlier bytes.
       while (ip > anchor && ref > 0 && src[ip - 1] === src[ref - 1]) {
         ip -= 1;
         ref -= 1;
       }
 
-      // Encode literals + match sequence(s).
       while (true) {
         const litLen = ip - anchor;
         const tokenPos = op++;
@@ -123,7 +132,6 @@ export function lz4CompressBytes(src: Uint8Array): Uint8Array {
           out[op++] = rem;
         }
 
-        // Copy literals.
         if (litLen >= 16) {
           out.set(src.subarray(anchor, ip), op);
           op += litLen;
@@ -134,14 +142,24 @@ export function lz4CompressBytes(src: Uint8Array): Uint8Array {
           op += litLen;
         }
 
-        // Write 16-bit little-endian match offset.
         const offset = ip - ref;
         out[op++] = offset & 0xff;
         out[op++] = (offset >>> 8) & 0xff;
 
-        // Extend match forward.
+        // 4-byte fast step match extension followed by tail byte loop.
         let matchIp = ip + MIN_MATCH;
         let matchRef = ref + MIN_MATCH;
+        const matchLimit4 = matchLimit - 3;
+        while (
+          matchIp < matchLimit4 &&
+          src[matchIp] === src[matchRef] &&
+          src[matchIp + 1] === src[matchRef + 1] &&
+          src[matchIp + 2] === src[matchRef + 2] &&
+          src[matchIp + 3] === src[matchRef + 3]
+        ) {
+          matchIp += 4;
+          matchRef += 4;
+        }
         while (matchIp < matchLimit && src[matchIp] === src[matchRef]) {
           matchIp += 1;
           matchRef += 1;
@@ -167,7 +185,6 @@ export function lz4CompressBytes(src: Uint8Array): Uint8Array {
 
         if (ip > mflimit) break mainLoop;
 
-        // Fill hash table at ip - 2.
         const prevPos = ip - 2;
         const prevSeq =
           (src[prevPos]! | (src[prevPos + 1]! << 8) | (src[prevPos + 2]! << 16) | (src[prevPos + 3]! << 24)) | 0;
@@ -175,7 +192,6 @@ export function lz4CompressBytes(src: Uint8Array): Uint8Array {
         hashTable[ph] = prevPos;
         hashEpoch[ph] = epoch;
 
-        // Test immediate next position for back-to-back matches.
         const nextSeq = (src[ip]! | (src[ip + 1]! << 8) | (src[ip + 2]! << 16) | (src[ip + 3]! << 24)) | 0;
         const nh = Math.imul(nextSeq, HASH_PRIME) >>> HASH_SHIFT;
         const nextPrev = hashEpoch[nh] === epoch ? hashTable[nh]! : -1;
@@ -200,7 +216,6 @@ export function lz4CompressBytes(src: Uint8Array): Uint8Array {
     }
   }
 
-  // Emit final literal-only sequence.
   const lastLitLen = len - anchor;
   if (lastLitLen >= 15) {
     out[op++] = 0xf0;
@@ -223,28 +238,22 @@ export function lz4CompressBytes(src: Uint8Array): Uint8Array {
     op += lastLitLen;
   }
 
-  // Return a tight copy when slack is meaningful so long-lived archives never retain excess backing memory.
-  return op < maxOut * 0.85 ? out.slice(0, op) : out.subarray(0, op);
+  // Always return a tight 1.00x buffer (never retain reusable scratch or oversized slab).
+  return !usingScratch && op === maxOut ? out : out.slice(0, op);
 }
 
 /**
- * Decompress a raw LZ4 block directly into `dst`, whose length must match the exact expected
- * uncompressed byte length (fail-closed on truncation, invalid offsets, overflow, or trailing bytes).
- * Returns the exact number of bytes written (`dst.length`).
+ * Non-throwing raw LZ4 block decode directly into `dst` (must match exact expected length).
+ * Returns `dst.length` on success or `-1` on any truncation, invalid offset, overflow, or size mismatch.
  */
-export function lz4DecompressInto(src: Uint8Array, dst: Uint8Array): number {
+export function lz4TryDecompressInto(src: Uint8Array, dst: Uint8Array): number {
   const srcLen = src.length;
   const dstLen = dst.length;
 
   if (dstLen === 0) {
-    if (srcLen === 1 && src[0] === 0) {
-      return 0;
-    }
-    throw new RangeError('Invalid LZ4 payload for zero-length output (expected single 0x00 token)');
+    return srcLen === 1 && src[0] === 0 ? 0 : -1;
   }
-  if (srcLen === 0) {
-    throw new RangeError('Truncated LZ4 block: empty input for non-empty output');
-  }
+  if (srcLen === 0) return -1;
 
   let ip = 0;
   let op = 0;
@@ -252,30 +261,19 @@ export function lz4DecompressInto(src: Uint8Array, dst: Uint8Array): number {
   while (ip < srcLen) {
     const token = src[ip++]!;
 
-    // 1. Decode literal length.
     let litLen = token >>> 4;
     if (litLen === 15) {
       let b: number;
       do {
-        if (ip >= srcLen) {
-          throw new RangeError('Truncated LZ4 literal length');
-        }
+        if (ip >= srcLen) return -1;
         b = src[ip++]!;
         litLen += b;
-        if (litLen > dstLen - op) {
-          throw new RangeError('LZ4 literal length exceeds destination buffer');
-        }
+        if (litLen > dstLen - op) return -1;
       } while (b === 255);
     }
 
-    if (ip + litLen > srcLen) {
-      throw new RangeError('Truncated LZ4 literal bytes');
-    }
-    if (op + litLen > dstLen) {
-      throw new RangeError('LZ4 literals overflow destination buffer');
-    }
+    if (ip + litLen > srcLen || op + litLen > dstLen) return -1;
 
-    // Copy literals.
     if (litLen >= 16) {
       dst.set(src.subarray(ip, ip + litLen), op);
     } else {
@@ -286,45 +284,29 @@ export function lz4DecompressInto(src: Uint8Array, dst: Uint8Array): number {
     ip += litLen;
     op += litLen;
 
-    // End of block is valid ONLY immediately after the final literal run (and token low nibble must be 0).
     if (ip === srcLen) {
-      if ((token & 0x0f) !== 0) {
-        throw new RangeError('Truncated LZ4 block: missing match offset');
-      }
+      if ((token & 0x0f) !== 0) return -1;
       break;
     }
 
-    // 2. Decode match offset (2-byte little-endian).
-    if (ip + 2 > srcLen) {
-      throw new RangeError('Truncated LZ4 match offset');
-    }
+    if (ip + 2 > srcLen) return -1;
     const offset = src[ip]! | (src[ip + 1]! << 8);
     ip += 2;
-    if (offset === 0 || offset > op) {
-      throw new RangeError(`Invalid LZ4 match offset: ${offset} (output cursor ${op})`);
-    }
+    if (offset === 0 || offset > op) return -1;
 
-    // 3. Decode match length.
     let matchLen = (token & 0x0f) + MIN_MATCH;
     if ((token & 0x0f) === 15) {
       let b: number;
       do {
-        if (ip >= srcLen) {
-          throw new RangeError('Truncated LZ4 match length');
-        }
+        if (ip >= srcLen) return -1;
         b = src[ip++]!;
         matchLen += b;
-        if (matchLen > dstLen - op) {
-          throw new RangeError('LZ4 match length exceeds destination buffer');
-        }
+        if (matchLen > dstLen - op) return -1;
       } while (b === 255);
     }
 
-    if (op + matchLen > dstLen) {
-      throw new RangeError('LZ4 match overflows destination buffer');
-    }
+    if (op + matchLen > dstLen) return -1;
 
-    // 4. Copy match (handles RLE and arbitrary overlapping offsets).
     const matchStart = op - offset;
     if (offset >= matchLen) {
       if (matchLen >= 16) {
@@ -344,10 +326,39 @@ export function lz4DecompressInto(src: Uint8Array, dst: Uint8Array): number {
     op += matchLen;
   }
 
-  if (op !== dstLen) {
-    throw new RangeError(`LZ4 decompressed length mismatch: got ${op}, expected ${dstLen}`);
+  return op === dstLen ? op : -1;
+}
+
+/**
+ * Decompress a raw LZ4 block directly into `dst`, throwing `RangeError` on any violation.
+ */
+export function lz4DecompressInto(src: Uint8Array, dst: Uint8Array): number {
+  const n = lz4TryDecompressInto(src, dst);
+  if (n < 0) {
+    throw new RangeError(`Invalid or truncated LZ4 block (expected ${dst.length} uncompressed bytes)`);
   }
-  return op;
+  return n;
+}
+
+/**
+ * Non-throwing raw LZ4 block decompress returning `Uint8Array | null` (with zip-bomb guard).
+ */
+export function lz4TryDecompressBytes(
+  src: Uint8Array,
+  uncompressedLen: number,
+  maxDecompressedBytes: number = DEFAULT_MAX_DECOMPRESSED_BYTES,
+): Uint8Array | null {
+  if (
+    !Number.isSafeInteger(uncompressedLen) ||
+    uncompressedLen < 0 ||
+    !Number.isSafeInteger(maxDecompressedBytes) ||
+    maxDecompressedBytes <= 0 ||
+    uncompressedLen > maxDecompressedBytes
+  ) {
+    return null;
+  }
+  const out = new Uint8Array(uncompressedLen);
+  return lz4TryDecompressInto(src, out) === uncompressedLen ? out : null;
 }
 
 /**

@@ -1,0 +1,78 @@
+{
+  "name": "@aikitstudio/agul-codec",
+  "version": "0.2.0",
+  "description": "Zero-dependency, rul-sqlite wire-compatible codecs for AGUL: Castagnoli CRC32C, LZ4 block, RULZ chunked Zstd, AGUC envelope, and F1 columnar tiles + RULB1 snapshots",
+  "license": "MIT",
+  "type": "module",
+  "sideEffects": false,
+  "main": "./dist/index.js",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./crc32c": {
+      "types": "./dist/crc32c.d.ts",
+      "import": "./dist/crc32c.js"
+    },
+    "./lz4": {
+      "types": "./dist/lz4.d.ts",
+      "import": "./dist/lz4.js"
+    },
+    "./rulz": {
+      "types": "./dist/rulz.d.ts",
+      "import": "./dist/rulz.js"
+    },
+    "./envelope": {
+      "types": "./dist/envelope.d.ts",
+      "import": "./dist/envelope.js"
+    },
+    "./tiles": {
+      "types": "./dist/tiles.d.ts",
+      "import": "./dist/tiles.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "keywords": [
+    "lz4",
+    "zstd",
+    "crc32c",
+    "gorilla",
+    "columnar",
+    "compression",
+    "rul-sqlite",
+    "agul"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/AIKitLLC/Adaptive-Generative-UI-Library-AGUL.git",
+    "directory": "packages/codec"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "build": "vp pack && tsc -p tsconfig.build.json",
+    "dev": "vp pack --watch",
+    "typecheck": "tsc --noEmit",
+    "test": "vp test run",
+    "test:watch": "vp test",
+    "lint": "vp lint src"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.6",
+    "typescript": "^7.0.2",
+    "vite-plus": "1.10.0"
+  },
+  "homepage": "https://github.com/AIKitLLC/Adaptive-Generative-UI-Library-AGUL",
+  "bugs": {
+    "url": "https://github.com/AIKitLLC/Adaptive-Generative-UI-Library-AGUL/issues"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}
