@@ -1,0 +1,64 @@
+;;; packages/desktop/alien/protocol_router.aln -- Pure-Alien (--strict-types --caps none)
+;;; ACP v1 and MCP 2025-03-26 protocol negotiation, loopback bind validation, and prompt planning.
+
+(module protocol_router
+  (export
+    acp-negotiate-ver mcp-negotiate-ver loopback-bind-valid-p
+    classify-acp-method classify-mcp-method plan-protocol-prompt)
+
+  (import rpc_runtime :as rr)
+
+  ;; Negotiate ACP major version (0 when < 1, else 1).
+  (def acp-negotiate-ver ((client-ver i64)) -> i64
+    (if (fx< client-ver 1) 0 1))
+
+  ;; Negotiate MCP protocol version string.
+  (def mcp-negotiate-ver ((client-ver str)) -> str
+    (if (equal client-ver "2024-11-05") "2024-11-05" "2025-03-26"))
+
+  ;; Fail-closed validation: allow ONLY loopback hosts and unprivileged ports [1024..65535].
+  (def loopback-bind-valid-p ((host str) (port i64)) -> bool
+    (and (or (equal host "127.0.0.1")
+             (equal host "::1")
+             (equal host "localhost"))
+         (fx>= port 1024)
+         (fx<= port 65535)))
+
+  ;; Classify incoming ACP v1 JSON-RPC 2.0 method name.
+  (def classify-acp-method ((m str)) -> sym
+    (cond
+      ((equal m "initialize") 'acp-init)
+      ((equal m "authenticate") 'acp-auth)
+      ((equal m "session/new") 'acp-new)
+      ((equal m "session/load") 'acp-load)
+      ((equal m "session/set_mode") 'acp-set-mode)
+      ((equal m "session/set_model") 'acp-set-model)
+      ((equal m "session/cancel") 'acp-cancel)
+      ((equal m "session/prompt") 'acp-prompt)
+      (t 'acp-unknown)))
+
+  ;; Classify incoming MCP 2025-03-26 JSON-RPC 2.0 method name.
+  (def classify-mcp-method ((m str)) -> sym
+    (cond
+      ((equal m "initialize") 'mcp-init)
+      ((equal m "notifications/initialized") 'mcp-initialized)
+      ((equal m "ping") 'mcp-ping)
+      ((equal m "tools/list") 'mcp-tools-list)
+      ((equal m "tools/call") 'mcp-tools-call)
+      ((equal m "resources/list") 'mcp-res-list)
+      ((equal m "resources/read") 'mcp-res-read)
+      (t 'mcp-unknown)))
+
+  ;; Plan a protocol-triggered prompt + alien-harness argv pair.
+  ;; Offline local slash commands NEVER emit --live-llm/--api-base/--api-key-env.
+  (def plan-protocol-prompt ((prompt str) (provider str) (model str)
+                             (api-base str) (api-dialect str) (api-key-env str)
+                             (has-key bool) (workspace str))
+      -> (pair rr/PromptRoute rr/ConnectPlan)
+    (let* ((can-live (or has-key (equal provider "ollama")))
+           (route (rr/route-user-prompt prompt can-live workspace 1 8))
+           (act (rr/promptroute-action route))
+           (use-live-args (or (eq act 'send-live-goal) (eq act 'send-live-prompt)))
+           (plan (rr/build-harness-argv provider model api-base api-dialect api-key-env
+                                        (and use-live-args has-key) "plan" workspace)))
+      (cons route plan))))
