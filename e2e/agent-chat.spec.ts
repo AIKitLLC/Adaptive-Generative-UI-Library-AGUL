@@ -18,7 +18,7 @@ async function openAgent(page: Page, item: string) {
   const entry = sidebar(page).locator('.ant-menu-item').filter({ hasText: item });
   if (!(await entry.isVisible())) await sidebar(page).locator('.ant-menu-submenu-title').filter({ hasText: /^Agents$/ }).click();
   await entry.click();
-  await expect(page.getByTestId('agul-chat-view')).toBeVisible();
+  await expect(page.getByTestId('agul-chat-view').locator('.ant-card-head-title')).toHaveText(item);
 }
 
 async function say(page: Page, text: string) {

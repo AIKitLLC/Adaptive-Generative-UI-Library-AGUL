@@ -21,8 +21,15 @@ function mergeAllOf(parts: SchemaObject[]): SchemaObject {
 /** How many `$ref` hops are inlined below a schema; UI never renders deeper than this. */
 export const MAX_REF_DEPTH = 3;
 
-const refCache = new WeakMap<Record<string, SchemaObject>, Map<string, SchemaObject>>();
+const refCache = new WeakMap<Record<string, SchemaObject>, Array<Map<string, SchemaObject> | undefined>>();
 const inlineCache = new WeakMap<Record<string, SchemaObject>, WeakMap<SchemaObject, Map<number, SchemaObject>>>();
+
+function hasRefSiblings(schema: SchemaObject): boolean {
+  for (const key in schema) {
+    if (key !== '$ref') return true;
+  }
+  return false;
+}
 
 /**
  * Inline `$ref`s (up to `depth` hops) and flatten `allOf`, so UI code never needs the schema registry.
@@ -44,20 +51,25 @@ export function dereferenceSchema(
       return { type: 'object', title: name };
     }
 
-    let cache = refCache.get(schemas);
+    let byDepth = refCache.get(schemas);
+    if (!byDepth) {
+      byDepth = [];
+      refCache.set(schemas, byDepth);
+    }
+    let cache = byDepth[depth];
     if (!cache) {
       cache = new Map();
-      refCache.set(schemas, cache);
+      byDepth[depth] = cache;
     }
-    const key = `${depth}:${name}`;
-    let resolved = cache.get(key);
+    let resolved = cache.get(name);
     if (!resolved) {
       resolved = { title: name, ...dereferenceSchema(target, schemas, depth - 1)! };
-      cache.set(key, resolved);
+      cache.set(name, resolved);
     }
 
+    if (!hasRefSiblings(schema)) return resolved;
     const { $ref: _ref, ...siblings } = schema;
-    return Object.keys(siblings).length > 0 ? { ...resolved, ...siblings } : resolved;
+    return { ...resolved, ...siblings };
   }
 
   // Zero-copy fast path for leaf/primitive schemas that have no nested `$ref` or combinators.
@@ -186,4 +198,155 @@ const PRIMITIVE_TYPES = new Set(['string', 'number', 'integer', 'boolean']);
 
 export function isPrimitiveSchema(schema: SchemaObject | undefined): boolean {
   return !!schema && PRIMITIVE_TYPES.has(schema.type ?? '');
+}
+
+function hasPrimitiveProperty(schema: SchemaObject | undefined): boolean {
+  const props = schema?.properties;
+  if (!props) return false;
+  for (const key in props) {
+    if (isPrimitiveSchema(props[key])) return true;
+  }
+  return false;
+}
+
+/**
+ * Returns a concrete object schema carrying primitive properties if `schema` is either an object with
+ * primitive fields or a `oneOf`/`anyOf` union containing one (e.g. Stripe `Customer | DeletedCustomer`).
+ */
+export function unwrapRecordVariant(schema: SchemaObject | undefined): SchemaObject | undefined {
+  if (!schema) return undefined;
+  if (hasPrimitiveProperty(schema)) return schema;
+  const variants = schema.anyOf ?? schema.oneOf;
+  if (variants?.length) {
+    for (const variant of variants) {
+      if (hasPrimitiveProperty(variant)) return variant;
+    }
+    for (const variant of variants) {
+      if (variant?.properties) return variant;
+    }
+  }
+  return schema;
+}
+
+export interface ResolveListRowOptions {
+  /** Max `$ref` hops followed along the single envelope/array chain (default `6`). */
+  maxEnvelopeHops?: number;
+  /** Dereference depth applied only to the discovered row item schema (default `1`). */
+  maxItemDepth?: number;
+}
+
+function followSingleRef(
+  schema: SchemaObject | undefined,
+  schemas: Record<string, SchemaObject>,
+  visited: Set<string>,
+  remainingHops: { count: number },
+): SchemaObject | undefined {
+  let current = schema;
+  while (current?.$ref && remainingHops.count > 0) {
+    const name = refName(current.$ref);
+    if (visited.has(name)) return { type: 'object', title: name };
+    const target = schemas[name];
+    if (!target) return { type: 'object', title: name };
+    visited.add(name);
+    remainingHops.count -= 1;
+    current = target;
+  }
+  if (current?.allOf?.length) {
+    const mergedProps: Record<string, SchemaObject> = {};
+    let merged: SchemaObject = { ...current };
+    for (const part of current.allOf) {
+      const resolved = followSingleRef(part, schemas, visited, remainingHops);
+      if (resolved?.properties) Object.assign(mergedProps, resolved.properties);
+      if (resolved?.type && !merged.type) merged.type = resolved.type;
+      if (resolved?.items && !merged.items) merged.items = resolved.items;
+    }
+    if (current.properties) Object.assign(mergedProps, current.properties);
+    if (Object.keys(mergedProps).length > 0) merged = { ...merged, type: 'object', properties: mergedProps };
+    return merged;
+  }
+  return current;
+}
+
+/**
+ * Bounded envelope-walk list row resolver (Issue #64): walks ONLY the single response -> envelope ->
+ * array -> item `$ref` chain (cycle-guarded, O(hops) memory, zero recursive sibling expansion) and
+ * dereferences only the discovered row schema at `maxItemDepth` (default 1) so deeply nested list
+ * responses (> `MAX_REF_DEPTH`) still yield table columns without unbounded `$ref` inlining.
+ */
+export function resolveListRowSchema(
+  rawResponse: SchemaObject | undefined,
+  schemas: Record<string, SchemaObject>,
+  options: ResolveListRowOptions = {},
+): { path: string[]; schema: SchemaObject | undefined } | undefined {
+  if (!rawResponse) return undefined;
+  const maxEnvelopeHops = options.maxEnvelopeHops ?? 6;
+  const maxItemDepth = options.maxItemDepth ?? 0;
+  const visited = new Set<string>();
+  const hops = { count: maxEnvelopeHops };
+
+  const walk = (
+    node: SchemaObject | undefined,
+    allowNestedObject: boolean,
+  ): { path: string[]; rawItem: SchemaObject | undefined } | undefined => {
+    const resolved = followSingleRef(node, schemas, visited, hops);
+    if (!resolved) return undefined;
+    if (resolved.type === 'array') return { path: [], rawItem: resolved.items };
+
+    const props = resolved.properties;
+    if (!props) return undefined;
+
+    for (const key of ROW_KEYS) {
+      const prop = followSingleRef(props[key], schemas, visited, hops);
+      if (prop?.type === 'array') return { path: [key], rawItem: prop.items };
+    }
+
+    let singleArrayKey: string | undefined;
+    let singleArrayItem: SchemaObject | undefined;
+    let arrayCount = 0;
+    let singleObjectKey: string | undefined;
+    let singleObjectProp: SchemaObject | undefined;
+    let objectCount = 0;
+
+    for (const key in props) {
+      const prop = followSingleRef(props[key], schemas, visited, hops);
+      if (!prop) continue;
+      if (prop.type === 'array') {
+        const item = followSingleRef(prop.items, schemas, visited, hops);
+        if (item && (item.type === 'object' || !!item.properties || !!item.title || !!item.allOf || !!item.anyOf || !!item.oneOf)) {
+          arrayCount += 1;
+          singleArrayKey = key;
+          singleArrayItem = prop.items;
+        }
+      } else if (prop.type === 'object' || !!prop.properties || !!prop.title) {
+        objectCount += 1;
+        singleObjectKey = key;
+        singleObjectProp = prop;
+      }
+    }
+
+    if (arrayCount === 1 && singleArrayKey) {
+      return { path: [singleArrayKey], rawItem: singleArrayItem };
+    }
+    if (allowNestedObject && arrayCount === 0 && objectCount === 1 && singleObjectKey && singleObjectProp) {
+      const inner = walk(singleObjectProp, false);
+      if (inner && inner.path.length > 0) {
+        return { path: [singleObjectKey, ...inner.path], rawItem: inner.rawItem };
+      }
+    }
+    return undefined;
+  };
+
+  const found = walk(rawResponse, true);
+  if (!found) return undefined;
+  if (!found.rawItem) return { path: found.path, schema: undefined };
+
+  // Follow any remaining wrapper `$ref` hops on the row item itself, then dereference at shallow depth
+  const itemVisited = new Set<string>();
+  const itemTarget = followSingleRef(found.rawItem, schemas, itemVisited, { count: maxEnvelopeHops });
+  const itemTitle = found.rawItem.$ref ? refName(found.rawItem.$ref) : itemTarget?.title;
+  const dereferenced = dereferenceSchema(itemTarget, schemas, maxItemDepth);
+  const schema = dereferenced
+    ? unwrapRecordVariant(itemTitle && !dereferenced.title ? { title: itemTitle, ...dereferenced } : dereferenced)
+    : undefined;
+  return { path: found.path, schema };
 }

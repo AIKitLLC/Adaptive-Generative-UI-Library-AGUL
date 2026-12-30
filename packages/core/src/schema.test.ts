@@ -1,5 +1,14 @@
 import { describe, it, expect } from 'vite-plus/test';
-import { findListRows, getListItemSchema, isPrimitiveSchema } from './schema.js';
+import {
+  findListRows,
+  getListItemSchema,
+  isPrimitiveSchema,
+  MAX_REF_DEPTH,
+  resolveListRowSchema,
+  unwrapRecordVariant,
+} from './schema.js';
+import { parseOpenAPISync } from './parser.js';
+import { buildResources } from './resources.js';
 import type { SchemaObject } from './types.js';
 
 const rowSchema: SchemaObject = { type: 'object', properties: { id: { type: 'string' } } };
@@ -112,5 +121,139 @@ describe('isPrimitiveSchema', () => {
   it('rejects absent and untyped schemas', () => {
     expect(isPrimitiveSchema(undefined)).toBe(false);
     expect(isPrimitiveSchema({})).toBe(false);
+  });
+});
+
+describe('resolveListRowSchema & Issue #64 deeply nested schemas', () => {
+  it('resolves list table columns across 5-hop $ref chains without raising MAX_REF_DEPTH', () => {
+    expect(MAX_REF_DEPTH).toBe(3);
+    const spec = {
+      openapi: '3.0.2',
+      info: { title: 'Deep Nesting', version: '1.0.0' },
+      paths: {
+        '/realms': {
+          get: {
+            operationId: 'listRealms',
+            responses: {
+              '2XX': {
+                description: 'ok',
+                content: {
+                  'application/json': {
+                    schema: { $ref: '#/components/schemas/Hop1Envelope' },
+                  },
+                },
+              },
+            },
+          },
+        },
+      },
+      components: {
+        schemas: {
+          Hop1Envelope: { $ref: '#/components/schemas/Hop2Page' },
+          Hop2Page: {
+            type: 'object',
+            properties: {
+              items: { $ref: '#/components/schemas/Hop3Array' },
+            },
+          },
+          Hop3Array: {
+            type: 'array',
+            items: { $ref: '#/components/schemas/Hop4ItemAlias' },
+          },
+          Hop4ItemAlias: { $ref: '#/components/schemas/RealmRepresentation' },
+          RealmRepresentation: {
+            type: 'object',
+            properties: {
+              id: { type: 'string' },
+              realm: { type: 'string' },
+              enabled: { type: 'boolean' },
+              parent: { $ref: '#/components/schemas/RealmRepresentation' },
+            },
+          },
+        },
+      },
+    };
+
+    const parsed = parseOpenAPISync(spec);
+    const [resource] = buildResources(parsed);
+    expect(resource).toBeDefined();
+    expect(resource!.list?.rowsPath).toEqual(['items']);
+    expect(resource!.recordSchema?.properties?.id).toEqual({ type: 'string' });
+    expect(resource!.recordSchema?.properties?.realm).toEqual({ type: 'string' });
+    expect(resource!.recordSchema?.properties?.enabled).toEqual({ type: 'boolean' });
+    // Self-referential child stays bounded (never infinitely expanded)
+    expect(resource!.recordSchema?.properties?.parent).toEqual({ type: 'object', title: 'RealmRepresentation' });
+  });
+
+  it('terminates safely on circular $ref chains inside envelopes and items', () => {
+    const schemas: Record<string, SchemaObject> = {
+      LoopA: { $ref: '#/components/schemas/LoopB' },
+      LoopB: { $ref: '#/components/schemas/LoopA' },
+    };
+    expect(resolveListRowSchema({ $ref: '#/components/schemas/LoopA' }, schemas)).toBeUndefined();
+  });
+
+  it('unwraps anyOf/oneOf record variants (Stripe Customer | DeletedCustomer pattern) so columns survive', () => {
+    const customer: SchemaObject = {
+      type: 'object',
+      title: 'Customer',
+      properties: { id: { type: 'string' }, email: { type: 'string' } },
+    };
+    const deleted: SchemaObject = {
+      type: 'object',
+      title: 'DeletedCustomer',
+      properties: { id: { type: 'string' }, deleted: { type: 'boolean' } },
+    };
+    const union: SchemaObject = { anyOf: [customer, deleted] };
+    expect(unwrapRecordVariant(union)).toEqual(customer);
+
+    const spec = {
+      openapi: '3.0.0',
+      info: { title: 'Stripe-like', version: '1.0.0' },
+      paths: {
+        '/v1/customers': {
+          get: {
+            operationId: 'listCustomers',
+            responses: {
+              '200': {
+                description: 'ok',
+                content: {
+                  'application/json': {
+                    schema: {
+                      type: 'object',
+                      properties: { data: { type: 'array', items: { $ref: '#/components/schemas/Customer' } } },
+                    },
+                  },
+                },
+              },
+            },
+          },
+        },
+        '/v1/customers/{id}': {
+          get: {
+            operationId: 'getCustomer',
+            responses: {
+              '200': {
+                description: 'ok',
+                content: {
+                  'application/json': {
+                    schema: {
+                      anyOf: [
+                        { $ref: '#/components/schemas/Customer' },
+                        { $ref: '#/components/schemas/DeletedCustomer' },
+                      ],
+                    },
+                  },
+                },
+              },
+            },
+          },
+        },
+      },
+      components: { schemas: { Customer: customer, DeletedCustomer: deleted } },
+    };
+
+    const [resource] = buildResources(parseOpenAPISync(spec));
+    expect(Object.keys(resource!.recordSchema?.properties ?? {})).toEqual(['id', 'email']);
   });
 });

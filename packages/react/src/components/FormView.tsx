@@ -139,8 +139,22 @@ export const FormView: React.FC<FormViewProps> = ({ resource, mode }) => {
     }
   };
 
+  const initialValues = React.useMemo(
+    () => (isEdit ? undefined : schemaDefaults(schema)),
+    [isEdit, schema],
+  );
+
+  const renderedFields = React.useMemo(
+    () => (schema ? renderObjectFields(schema, [], { schemas, plugins, topLevel: true }) : []),
+    [schema, schemas, plugins],
+  );
+
   const renderFields = (visibleFields?: Set<string>) =>
-    schema ? renderObjectFields(schema, [], { schemas, plugins, visibleFields, topLevel: true }) : [];
+    !visibleFields
+      ? renderedFields
+      : schema
+        ? renderObjectFields(schema, [], { schemas, plugins, visibleFields, topLevel: true })
+        : [];
 
   if (isLoading && !existing) {
     return (
@@ -155,7 +169,7 @@ export const FormView: React.FC<FormViewProps> = ({ resource, mode }) => {
       data-testid="agul-form-view"
       title={
         <Space>
-          <Button type="text" icon={<ArrowLeftOutlined />} onClick={handleBack} />
+          <Button type="text" icon={<ArrowLeftOutlined />} aria-label="Back" onClick={handleBack} />
           {operation.summary ?? `${isEdit ? 'Edit' : 'Create'} ${resource.label}`}
         </Space>
       }
@@ -168,7 +182,7 @@ export const FormView: React.FC<FormViewProps> = ({ resource, mode }) => {
           onFinish={handleSubmit}
           onValuesChange={() => setDirty(true)}
           scrollToFirstError
-          initialValues={isEdit ? undefined : schemaDefaults(schema)}
+          initialValues={initialValues}
           style={{ maxWidth: 800 }}
         >
           {wizard ? (

@@ -369,6 +369,41 @@ interface FrozenTail {
 }
 
 /**
+ * Zero-alloc O(N) check for single-line plain text containing no block or inline markdown tokens.
+ * Lets completed plain turns bypass `IncrementalMarkdownParser` instantiation completely.
+ */
+function isFastPlainText(text: string): boolean {
+  const len = text.length;
+  if (len === 0 || len > MAX_VISIBLE_PARAGRAPH_CHARS) return false;
+  const first = text.charCodeAt(0);
+  const last = text.charCodeAt(len - 1);
+  if (first <= 32 || last <= 32) return false;
+  // Exclude leading ordered-list digits or '+' unordered-list marker
+  if (first === 43 /* + */ || (first >= 48 && first <= 57)) return false;
+  for (let i = 0; i < len; i += 1) {
+    const c = text.charCodeAt(i);
+    if (
+      c === 10 /* \n */ ||
+      c === 13 /* \r */ ||
+      c === 35 /* # */ ||
+      c === 42 /* * */ ||
+      c === 45 /* - */ ||
+      c === 60 /* < */ ||
+      c === 62 /* > */ ||
+      c === 91 /* [ */ ||
+      c === 92 /* \ */ ||
+      c === 95 /* _ */ ||
+      c === 96 /* ` */ ||
+      c === 124 /* | */ ||
+      c === 126 /* ~ */
+    ) {
+      return false;
+    }
+  }
+  return true;
+}
+
+/**
  * Incremental O(delta) markdown renderer backed by `@aikitstudio/agul-markdown` (Alien zero-import WASM
  * with automatic Hermes JS fallback). Never renders raw HTML; virtualizes oversized replies (>16 blocks)
  * and releases completed parsers immediately so DOM node count and heap stay O(viewport) across
@@ -394,13 +429,18 @@ export const MarkdownContent = React.memo(function MarkdownContent({ text, done 
     };
   }, []);
 
+  // Pre-parser fast path: completed single-line plain text skips IncrementalMarkdownParser completely
+  const plainFastPath = done && !expandedAll && !parserRef.current && !frozenRef.current && isFastPlainText(text);
+
   // Fast frozen path: completed non-expanded messages retain only their <=16 visible tail blocks
   // and zero IncrementalMarkdownParser state.
   let visibleBlocks: readonly MarkdownBlock[];
   let hiddenCount = 0;
   let hasMoreToParse = false;
 
-  if (done && !expandedAll && frozenRef.current && frozenRef.current.text === text) {
+  if (plainFastPath) {
+    visibleBlocks = [];
+  } else if (done && !expandedAll && frozenRef.current && frozenRef.current.text === text) {
     visibleBlocks = frozenRef.current.visibleBlocks;
     hiddenCount = Math.max(0, frozenRef.current.totalBlocks - visibleBlocks.length);
   } else {
@@ -469,12 +509,13 @@ export const MarkdownContent = React.memo(function MarkdownContent({ text, done 
 
   // Fast plain-text path for simple single-line messages without markdown syntax (preserves exact DOM cleanliness)
   if (
-    hiddenCount === 0 &&
-    visibleBlocks.length === 1 &&
-    visibleBlocks[0]!.kind === 'paragraph' &&
-    text.length <= MAX_VISIBLE_PARAGRAPH_CHARS &&
-    visibleBlocks[0]!.text === text &&
-    !/[`*_~[\]<]/.test(text)
+    plainFastPath ||
+    (hiddenCount === 0 &&
+      visibleBlocks.length === 1 &&
+      visibleBlocks[0]!.kind === 'paragraph' &&
+      text.length <= MAX_VISIBLE_PARAGRAPH_CHARS &&
+      visibleBlocks[0]!.text === text &&
+      !/[`*_~[\]<]/.test(text))
   ) {
     return <span>{text}</span>;
   }

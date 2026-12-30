@@ -20,14 +20,27 @@ const COMPACT_HISTORY = { maxMessages: 24, maxTotalChars: 512_000 };
 const DISABLED_WAVE = { disabled: true } as const;
 
 interface ChatComposerProps {
-  draft: string;
   busy: boolean;
-  onDraftChange: (value: string) => void;
-  onSend: () => void;
+  onSend: (text: string, clearDraft: () => void) => void;
   onStop: () => void;
 }
 
-const ChatComposer = React.memo(function ChatComposer({ draft, busy, onDraftChange, onSend, onStop }: ChatComposerProps) {
+/**
+ * Owns `draft` keystroke state locally so typing never re-renders `ChatView`, `Card`, `ChatSettings`,
+ * or `ConnectedMessageList`.
+ */
+const ChatComposer = React.memo(function ChatComposer({ busy, onSend, onStop }: ChatComposerProps) {
+  const [draft, setDraft] = React.useState('');
+  const draftRef = React.useRef('');
+
+  const clearDraft = React.useCallback(() => {
+    draftRef.current = '';
+    setDraft('');
+  }, []);
+  const submit = React.useCallback(() => {
+    onSend(draftRef.current, clearDraft);
+  }, [onSend, clearDraft]);
+
   const needsAutoSize = draft.length > 60 || draft.includes('\n');
   return (
     <Space.Compact style={COMPOSER_SPACE_STYLE}>
@@ -38,7 +51,11 @@ const ChatComposer = React.memo(function ChatComposer({ draft, busy, onDraftChan
         placeholder="Type a message"
         aria-label="Message"
         autoSize={needsAutoSize ? AUTO_SIZE : false}
-        onChange={(event) => onDraftChange(event.target.value)}
+        onChange={(event) => {
+          const next = event.target.value;
+          draftRef.current = next;
+          setDraft(next);
+        }}
         onKeyDown={(event) => {
           if (event.key === 'Escape' && busy) {
             event.preventDefault();
@@ -48,7 +65,7 @@ const ChatComposer = React.memo(function ChatComposer({ draft, busy, onDraftChan
         onPressEnter={(event) => {
           if (!event.shiftKey) {
             event.preventDefault();
-            onSend();
+            submit();
           }
         }}
       />
@@ -56,7 +73,7 @@ const ChatComposer = React.memo(function ChatComposer({ draft, busy, onDraftChan
       <Button
         type={busy ? 'default' : 'primary'}
         icon={busy ? <StopOutlined /> : <SendOutlined />}
-        onClick={busy ? onStop : onSend}
+        onClick={busy ? onStop : submit}
         data-testid={busy ? 'agul-chat-stop' : 'agul-chat-send'}
         style={SEND_BUTTON_STYLE}
       >
@@ -140,7 +157,6 @@ const getServerFalse = () => false;
 export function ChatView({ page }: { page: OperationPage }) {
   const binding = page.chat!;
   const { baseUrl, fetch: agulFetch } = useAgulChatRuntime();
-  const [draft, setDraft] = React.useState('');
   const [warning, setWarning] = React.useState<string | null>(null);
   const extra = React.useMemo(() => settingsSchema(page), [page]);
   // read by the client at request time, never during render
@@ -149,24 +165,15 @@ export function ChatView({ page }: { page: OperationPage }) {
   const validateSettingsRef = React.useRef<(() => Promise<Record<string, unknown>>) | null>(null);
   const fetcher = React.useMemo(() => chatFetch(agulFetch), [agulFetch]);
 
-  const liveRef = React.useRef({
-    url: chatApiUrl(baseUrl, page.apiEndpoint),
-    protocol: chatProtocol(page.stream),
-    fetcher,
-    method: page.method.toUpperCase(),
-    accept: chatAccept(page.stream),
-    page,
-    binding,
-  });
-  liveRef.current = {
-    url: chatApiUrl(baseUrl, page.apiEndpoint),
-    protocol: chatProtocol(page.stream),
-    fetcher,
-    method: page.method.toUpperCase(),
-    accept: chatAccept(page.stream),
-    page,
-    binding,
-  };
+  const url = chatApiUrl(baseUrl, page.apiEndpoint);
+  const protocol = chatProtocol(page.stream);
+  const method = page.method.toUpperCase();
+  const accept = chatAccept(page.stream);
+
+  const liveRef = React.useRef({ url, protocol, fetcher, method, accept, page, binding });
+  React.useLayoutEffect(() => {
+    liveRef.current = { url, protocol, fetcher, method, accept, page, binding };
+  }, [url, protocol, fetcher, method, accept, page, binding]);
 
   const [client] = React.useState<ChatClient>(() =>
     createChatClient({
@@ -228,34 +235,40 @@ export function ChatView({ page }: { page: OperationPage }) {
     void retry();
   }, [retry]);
 
-  const draftRef = React.useRef(draft);
-  draftRef.current = draft;
   const busyRef = React.useRef(busy);
-  busyRef.current = busy;
+  React.useLayoutEffect(() => {
+    busyRef.current = busy;
+  }, [busy]);
 
-  const send = React.useCallback(async () => {
-    const text = draftRef.current.trim();
-    if (!text) return;
-    if (busyRef.current) {
-      setWarning('Still replying — wait for the answer to finish or press Stop');
-      return;
-    }
-    if (extra && validateSettingsRef.current) {
-      try {
-        settingsRef.current = await validateSettingsRef.current();
-      } catch {
-        setWarning('Fill in the required settings first');
+  const send = React.useCallback(
+    async (raw: string, clearDraft: () => void) => {
+      const text = raw.trim();
+      if (!text) return;
+      if (busyRef.current) {
+        setWarning('Still replying — wait for the answer to finish or press Stop');
         return;
       }
-    }
-    setDraft('');
-    setWarning(null);
-    await chatSend(text);
-  }, [extra, chatSend]);
+      if (extra && validateSettingsRef.current) {
+        try {
+          settingsRef.current = await validateSettingsRef.current();
+        } catch {
+          setWarning('Fill in the required settings first');
+          return;
+        }
+      }
+      clearDraft();
+      setWarning(null);
+      await chatSend(text);
+    },
+    [extra, chatSend],
+  );
 
-  const handleSend = React.useCallback(() => {
-    void send();
-  }, [send]);
+  const handleSend = React.useCallback(
+    (raw: string, clearDraft: () => void) => {
+      void send(raw, clearDraft);
+    },
+    [send],
+  );
 
   const reset = React.useCallback(() => {
     sessionRef.current = undefined;
@@ -314,7 +327,7 @@ export function ChatView({ page }: { page: OperationPage }) {
 
         {warning && <Alert type="warning" showIcon title={warning} closable={{ onClose: () => setWarning(null) }} />}
 
-        <ChatComposer draft={draft} busy={busy} onDraftChange={setDraft} onSend={handleSend} onStop={stop} />
+        <ChatComposer busy={busy} onSend={handleSend} onStop={stop} />
       </Card>
     </ConfigProvider>
   );

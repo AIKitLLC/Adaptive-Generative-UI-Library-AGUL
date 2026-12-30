@@ -99,21 +99,37 @@ const CHAT_WORDS = new Set([
   'completion', 'completions', 'reply', 'assistant', 'oracle', 'advice', 'respond', 'response', 'responses',
 ]);
 
-function words(text: string): string[] {
-  return text
-    .replace(/([a-z0-9])([A-Z])/g, '$1 $2')
-    .toLowerCase()
-    .split(/[^a-z0-9]+/)
-    .filter(Boolean);
+const CAMEL_SPLIT_RE = /([a-z0-9])([A-Z])/g;
+const NON_ALNUM_RE = /[^a-z0-9]+/;
+
+function hasChatWord(text: string): boolean {
+  const tokens = text.replace(CAMEL_SPLIT_RE, '$1 $2').toLowerCase().split(NON_ALNUM_RE);
+  for (let i = 0; i < tokens.length; i += 1) {
+    const token = tokens[i];
+    if (token && CHAT_WORDS.has(token)) return true;
+  }
+  return false;
 }
 
 function isChatMessageArray(schema: SchemaObject | undefined): boolean {
   const item = schema?.type === 'array' ? schema.items : undefined;
-  const variants = [item, ...(item?.oneOf ?? []), ...(item?.anyOf ?? [])];
-  return variants.some((variant) => {
-    const keys = Object.keys(variant?.properties ?? {});
-    return keys.includes('role') && keys.includes('content');
-  });
+  if (!item) return false;
+  if (item.properties && 'role' in item.properties && 'content' in item.properties) return true;
+  const oneOf = item.oneOf;
+  if (oneOf) {
+    for (let i = 0; i < oneOf.length; i += 1) {
+      const p = oneOf[i]?.properties;
+      if (p && 'role' in p && 'content' in p) return true;
+    }
+  }
+  const anyOf = item.anyOf;
+  if (anyOf) {
+    for (let i = 0; i < anyOf.length; i += 1) {
+      const p = anyOf[i]?.properties;
+      if (p && 'role' in p && 'content' in p) return true;
+    }
+  }
+  return false;
 }
 
 function isRecordLike(schema: SchemaObject | undefined): schema is SchemaObject {
@@ -121,22 +137,40 @@ function isRecordLike(schema: SchemaObject | undefined): schema is SchemaObject 
 }
 
 function pickField(schema: SchemaObject | undefined, names: string[], test: (field: SchemaObject) => boolean): string | undefined {
-  const properties = schema?.properties ?? {};
-  const lower = new Map(Object.keys(properties).map((key) => [key.toLowerCase(), key]));
-  for (const name of names) {
-    const key = lower.get(name.toLowerCase());
-    if (key && test(properties[key])) return key;
+  const properties = schema?.properties;
+  if (!properties) return undefined;
+  for (let i = 0; i < names.length; i += 1) {
+    const target = names[i]!;
+    if (target in properties && test(properties[target]!)) return target;
+  }
+  for (let i = 0; i < names.length; i += 1) {
+    const targetLower = names[i]!.toLowerCase();
+    for (const key in properties) {
+      if (key.toLowerCase() === targetLower && test(properties[key]!)) return key;
+    }
   }
   return undefined;
 }
 
 function requestContentType(endpoint: ParsedEndpoint): string | undefined {
-  return Object.keys(endpoint.requestBody?.content ?? {})[0];
+  const content = endpoint.requestBody?.content;
+  if (!content) return undefined;
+  for (const key in content) return key;
+  return undefined;
 }
 
 function responseContentType(endpoint: ParsedEndpoint): string | undefined {
-  const success = Object.entries(endpoint.responses ?? {}).find(([code]) => /^2/.test(code))?.[1];
-  return Object.keys(success?.content ?? {})[0];
+  const responses = endpoint.responses;
+  if (!responses) return undefined;
+  for (const code in responses) {
+    if (code.charCodeAt(0) === 50 /* '2' */) {
+      const content = responses[code]?.content;
+      if (!content) return undefined;
+      for (const key in content) return key;
+      return undefined;
+    }
+  }
+  return undefined;
 }
 
 /**
@@ -148,17 +182,26 @@ export function detectChatBinding(endpoint: ParsedEndpoint, schemas: Record<stri
   if (endpoint.method !== 'post') return undefined;
   const contentType = requestContentType(endpoint);
   if (contentType && !contentType.includes('json')) return undefined;
-  const body = dereferenceSchema(getRequestSchema(endpoint.requestBody) ?? undefined, schemas);
+  const rawReq = getRequestSchema(endpoint.requestBody);
+  if (!rawReq) return undefined;
+
+  const stream = streamFormatOf(endpoint);
+  if (
+    stream === 'none' &&
+    !hasChatWord(endpoint.path) &&
+    !hasChatWord(endpoint.operationId) &&
+    !(endpoint.summary && hasChatWord(endpoint.summary))
+  ) {
+    return undefined;
+  }
+
+  const body = dereferenceSchema(rawReq, schemas);
   if (!isRecordLike(body)) return undefined;
 
   const conversationField = pickField(body, ['messages', 'conversation', 'history'], isChatMessageArray);
   const messageField =
     pickField(body, MESSAGE_FIELDS, (field) => field.type === 'string' || !field.type) ?? conversationField;
   if (!messageField) return undefined;
-
-  const stream = streamFormatOf(endpoint);
-  const named = words(`${endpoint.path} ${endpoint.operationId} ${endpoint.summary ?? ''}`).some((word) => CHAT_WORDS.has(word));
-  if (!named && stream === 'none') return undefined;
 
   const response = dereferenceSchema(getResponseSchema(endpoint.responses ?? {}) ?? undefined, schemas);
   const replyPath = pickField(response, REPLY_FIELDS, (field) => field.type === 'string' || !field.type);

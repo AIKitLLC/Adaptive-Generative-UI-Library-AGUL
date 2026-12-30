@@ -181,6 +181,7 @@ export const DetailView: React.FC<DetailViewProps> = ({ resource }) => {
             <Button
               type="text"
               icon={<ArrowLeftOutlined />}
+              aria-label="Back"
               onClick={handleBack}
               data-testid="agul-detail-back"
             />

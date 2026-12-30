@@ -1,11 +1,21 @@
 import { hasFileExtension } from '@aikitstudio/agul-core';
 
 export function formatLabel(key: string): string {
-  return key
+  const spaced = key
     .replace(/([a-z0-9])([A-Z])/g, '$1 $2')
+    .replace(/([A-Z]+)([A-Z][a-z])/g, '$1 $2')
     .replace(/[_-]+/g, ' ')
-    .replace(/^./, (char) => char.toUpperCase())
     .trim();
+  if (!spaced) return '';
+  const words = spaced.split(/\s+/);
+  return words
+    .map((word, index) => {
+      if (word.length > 1 && word === word.toUpperCase()) return word;
+      return index === 0
+        ? word.charAt(0).toUpperCase() + word.slice(1).toLowerCase()
+        : word.toLowerCase();
+    })
+    .join(' ');
 }
 
 export function formatCellValue(value: unknown): string {

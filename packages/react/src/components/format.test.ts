@@ -9,16 +9,19 @@ import {
 } from './format.js';
 
 describe('formatLabel', () => {
-  it('splits camelCase, snake_case and kebab-case and capitalizes each first letter', () => {
-    // A camelCase split keeps the capital it separated on ('First Name'); that is
-    // issue #70, so this file records today's output and changes nothing.
-    expect(formatLabel('firstName')).toBe('First Name');
+  it('splits camelCase, snake_case and kebab-case into consistent sentence case (Issue #70)', () => {
+    expect(formatLabel('firstName')).toBe('First name');
     expect(formatLabel('created_at')).toBe('Created at');
     expect(formatLabel('user-id')).toBe('User id');
+    expect(formatLabel('petId')).toBe('Pet id');
+    expect(formatLabel('')).toBe('');
   });
 
-  it('keeps uppercase runs together', () => {
+  it('preserves uppercase acronyms while sentence-casing following words', () => {
     expect(formatLabel('userID')).toBe('User ID');
+    expect(formatLabel('apiURL')).toBe('Api URL');
+    expect(formatLabel('HTMLParser')).toBe('HTML parser');
+    expect(formatLabel('ID')).toBe('ID');
   });
 });
 

@@ -37,9 +37,28 @@ interface ListViewProps {
 
 const MAX_COLUMNS = 6;
 const SEARCH_DEBOUNCE_MS = 300;
+const MAX_REMEMBERED_LISTS = 64;
 
-/** List state per list (resource + path params), kept for the session so "back" returns to the same page. */
+/** Bounded LRU list state per list (resource + path params) so "back" returns to the same page without leaking memory. */
 const rememberedState = new Map<string, ListQueryState>();
+
+function getRememberedState(key: string): ListQueryState | undefined {
+  const existing = rememberedState.get(key);
+  if (!existing) return undefined;
+  rememberedState.delete(key);
+  rememberedState.set(key, existing);
+  return existing;
+}
+
+function setRememberedState(key: string, value: ListQueryState): void {
+  if (rememberedState.has(key)) {
+    rememberedState.delete(key);
+  } else if (rememberedState.size >= MAX_REMEMBERED_LISTS) {
+    const oldest = rememberedState.keys().next().value;
+    if (oldest !== undefined) rememberedState.delete(oldest);
+  }
+  rememberedState.set(key, value);
+}
 
 function useDebounced<T>(value: T, delay: number): T {
   const [debounced, setDebounced] = React.useState(value);
@@ -81,13 +100,13 @@ export const ListView: React.FC<ListViewProps> = ({ resource }) => {
 
   const stateKey = `${resource.key}|${JSON.stringify(routeParams)}`;
   const [queryState, setQueryState] = React.useState<ListQueryState>(() => {
-    const saved = rememberedState.get(stateKey);
+    const saved = getRememberedState(stateKey);
     if (saved) return saved;
     const defaults = getDefaultListQueryState(queryBindings);
     return defaultPageSize ? { ...defaults, pageSize: defaultPageSize } : defaults;
   });
   React.useEffect(() => {
-    rememberedState.set(stateKey, queryState);
+    setRememberedState(stateKey, queryState);
   }, [stateKey, queryState]);
   const [selectedKeys, setSelectedKeys] = React.useState<React.Key[]>([]);
   const [bulkDeleting, setBulkDeleting] = React.useState(false);
@@ -223,12 +242,14 @@ export const ListView: React.FC<ListViewProps> = ({ resource }) => {
     [routeParams, navigate],
   );
 
+  const schemaProperties = resource.recordSchema?.properties;
+  // Only depend on sample row when the schema does not declare properties (keeps Table columns referentially stable)
+  const sampleRow = schemaProperties ? undefined : rows[0];
+
   const columns = React.useMemo<TableColumnsType<Row>>(() => {
-    const properties = resource.recordSchema?.properties;
-    const sample = rows[0];
-    const keys = properties
-      ? Object.keys(properties).filter((key) => isPrimitiveSchema(properties[key]))
-      : Object.keys(sample ?? {}).filter((key) => key !== 'key' && (sample[key] === null || typeof sample[key] !== 'object'));
+    const keys = schemaProperties
+      ? Object.keys(schemaProperties).filter((key) => isPrimitiveSchema(schemaProperties[key]))
+      : Object.keys(sampleRow ?? {}).filter((key) => key !== 'key' && (sampleRow![key] === null || typeof sampleRow![key] !== 'object'));
 
     const dataColumns: TableColumnsType<Row> = keys.slice(0, MAX_COLUMNS).map((key) => ({
       title: formatLabel(key),
@@ -236,7 +257,7 @@ export const ListView: React.FC<ListViewProps> = ({ resource }) => {
       key,
       ellipsis: true,
       sorter: (a: Row, b: Row) => compareValues(a[key], b[key]),
-      render: (value: unknown) => renderValue(value, key, properties?.[key], { compact: true }),
+      render: (value: unknown) => renderValue(value, key, schemaProperties?.[key], { compact: true }),
     }));
 
     const { paths, remove } = resource;
@@ -297,7 +318,7 @@ export const ListView: React.FC<ListViewProps> = ({ resource }) => {
         ),
       },
     ];
-  }, [resource, rows, goToRecord, handleDelete]);
+  }, [resource, schemaProperties, sampleRow, goToRecord, handleDelete]);
 
   // Cards / timeline are offered when the rows suit them; the table stays the default unless the
   // schema pins a view with `x-agul-present`.
@@ -308,22 +329,25 @@ export const ListView: React.FC<ListViewProps> = ({ resource }) => {
   const mode: ListMode = offeredMode ? chosenMode ?? pinnedMode ?? 'table' : 'table';
   const openDetail = resource.paths.detail ? (record: Row) => goToRecord(resource.paths.detail, record) : undefined;
 
-  const pagination = {
-    current: queryState.page,
-    pageSize: queryState.pageSize,
-    total,
-    showSizeChanger: true,
-    pageSizeOptions: ['10', '20', '50', '100'],
-    showQuickJumper: total > queryState.pageSize * 2,
-    showTotal: (count: number, range: [number, number]) =>
-      count > 0 ? `${range[0]}–${range[1]} of ${count} items` : 'Total 0 items',
-    onChange: (page: number, pageSize?: number) =>
-      setQueryState((current) => ({
-        ...current,
-        page: pageSize && pageSize !== current.pageSize ? 1 : page,
-        pageSize: pageSize ?? current.pageSize,
-      })),
-  };
+  const pagination = React.useMemo(
+    () => ({
+      current: queryState.page,
+      pageSize: queryState.pageSize,
+      total,
+      showSizeChanger: true,
+      pageSizeOptions: ['10', '20', '50', '100'],
+      showQuickJumper: total > queryState.pageSize * 2,
+      showTotal: (count: number, range: [number, number]) =>
+        count > 0 ? `${range[0]}–${range[1]} of ${count} items` : 'Total 0 items',
+      onChange: (page: number, pageSize?: number) =>
+        setQueryState((current) => ({
+          ...current,
+          page: pageSize && pageSize !== current.pageSize ? 1 : page,
+          pageSize: pageSize ?? current.pageSize,
+        })),
+    }),
+    [queryState.page, queryState.pageSize, total],
+  );
 
   const updateQueryState = (patch: Partial<ListQueryState>) => {
     setQueryState((current) => ({ ...current, page: 1, ...patch }));
@@ -369,6 +393,7 @@ export const ListView: React.FC<ListViewProps> = ({ resource }) => {
           allowClear
           prefix={<SearchOutlined />}
           placeholder="Search"
+          aria-label={`Search ${resource.label}`}
           value={queryState.search}
           data-testid="agul-list-search"
           onChange={(event) => updateQueryState({ search: event.target.value })}
@@ -383,7 +408,12 @@ export const ListView: React.FC<ListViewProps> = ({ resource }) => {
           />
         ))}
         <Tooltip title="Refresh">
-          <Button icon={<ReloadOutlined spin={isValidating && !isLoading} />} onClick={() => mutate()} data-testid="agul-list-refresh" />
+          <Button
+            icon={<ReloadOutlined spin={isValidating && !isLoading} />}
+            aria-label="Refresh"
+            onClick={() => mutate()}
+            data-testid="agul-list-refresh"
+          />
         </Tooltip>
         {offeredMode && (
           <Segmented<ListMode>
@@ -494,6 +524,7 @@ function FilterControl({
         allowClear
         value={value || undefined}
         placeholder={label}
+        aria-label={label}
         data-testid={`agul-list-filter-${binding.name}`}
         style={{ minWidth: 160 }}
         options={options.map((option) => ({ value: String(option), label: String(option) }))}
@@ -507,6 +538,7 @@ function FilterControl({
       allowClear
       value={value}
       placeholder={label}
+      aria-label={label}
       data-testid={`agul-list-filter-${binding.name}`}
       style={{ width: 180 }}
       onChange={(event) => onChange(event.target.value)}
