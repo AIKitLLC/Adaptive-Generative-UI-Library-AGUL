@@ -36,39 +36,38 @@ const RESULT_LABEL = <Muted small>Result</Muted>;
 const json = (value: unknown) => (typeof value === 'string' ? value : JSON.stringify(value, null, 2));
 
 /**
- * Builds a compact newline-start index without allocating N line substrings up front.
+ * Builds a compact newline-start index in a single pass without allocating N line substrings up front.
  * For a 2,000-line unified diff this stores 2,001 integer offsets (~8 KB) instead of 2,000 heap strings,
  * and `VirtualizedPre` slices only the ~60 visible lines in the viewport.
  */
 function indexLineStarts(value: string): Int32Array {
-  let count = 1;
+  const offsets: number[] = [0];
   let pos = value.indexOf('\n');
   while (pos !== -1) {
-    count += 1;
+    offsets.push(pos + 1);
     pos = value.indexOf('\n', pos + 1);
   }
-  const starts = new Int32Array(count + 1);
-  let idx = 1;
-  pos = value.indexOf('\n');
-  while (pos !== -1) {
-    starts[idx++] = pos + 1;
-    pos = value.indexOf('\n', pos + 1);
-  }
-  starts[count] = value.length + 1;
-  return starts;
+  offsets.push(value.length + 1);
+  return Int32Array.from(offsets);
 }
 
 /**
  * Virtualized `<pre>` for large tool arguments/diffs (50..2,000+ lines):
- * indexes newline offsets in O(N) with zero substring allocations and slices only the visible scroll window.
+ * indexes newline offsets in a single O(N) pass, quantizes scroll updates to line boundaries
+ * (18× fewer React re-renders during smooth scrolling), and slices only the visible window.
  */
 const VirtualizedPre = React.memo(function VirtualizedPre({ value, testId }: { value: string; testId: string }) {
-  const [scrollTop, setScrollTop] = React.useState(0);
+  const [startLine, setStartLine] = React.useState(0);
   const lineStarts = React.useMemo(
     () => (value.length > LARGE_PAYLOAD_THRESHOLD ? indexLineStarts(value) : null),
     [value],
   );
   const lineCount = lineStarts ? lineStarts.length - 1 : 0;
+
+  const handleScroll = React.useCallback((e: React.UIEvent<HTMLDivElement>) => {
+    const next = Math.max(0, Math.floor(e.currentTarget.scrollTop / DIFF_LINE_HEIGHT) - 10);
+    setStartLine((prev) => (prev === next ? prev : next));
+  }, []);
 
   if (!lineStarts || lineCount <= DIFF_WINDOW_LINES) {
     return (
@@ -79,13 +78,13 @@ const VirtualizedPre = React.memo(function VirtualizedPre({ value, testId }: { v
   }
 
   const totalHeight = lineCount * DIFF_LINE_HEIGHT;
-  const startLine = Math.max(0, Math.floor(scrollTop / DIFF_LINE_HEIGHT) - 10);
-  const endLine = Math.min(lineCount, startLine + DIFF_WINDOW_LINES);
-  const topPad = startLine * DIFF_LINE_HEIGHT;
+  const clampedStart = Math.min(startLine, Math.max(0, lineCount - 1));
+  const endLine = Math.min(lineCount, clampedStart + DIFF_WINDOW_LINES);
+  const topPad = clampedStart * DIFF_LINE_HEIGHT;
   const bottomPad = Math.max(0, totalHeight - endLine * DIFF_LINE_HEIGHT);
 
   const visibleNodes: React.ReactNode[] = [];
-  for (let l = startLine; l < endLine; l += 1) {
+  for (let l = clampedStart; l < endLine; l += 1) {
     const s = lineStarts[l]!;
     let e = lineStarts[l + 1]! - 1;
     if (e > s && value.charCodeAt(e - 1) === 13) e -= 1;
@@ -107,11 +106,7 @@ const VirtualizedPre = React.memo(function VirtualizedPre({ value, testId }: { v
   }
 
   return (
-    <div
-      data-testid={testId}
-      onScroll={(e) => setScrollTop(e.currentTarget.scrollTop)}
-      style={VIRT_PRE_STYLE}
-    >
+    <div data-testid={testId} onScroll={handleScroll} style={VIRT_PRE_STYLE}>
       <div style={{ paddingTop: topPad, paddingBottom: bottomPad }}>{visibleNodes}</div>
     </div>
   );

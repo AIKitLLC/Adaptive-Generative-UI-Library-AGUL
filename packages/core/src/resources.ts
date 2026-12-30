@@ -7,7 +7,13 @@ import type {
   SchemaObject,
 } from './types.js';
 import { getRequestSchema, getResponseSchema } from './parser.js';
-import { dereferenceSchema, findListRows, isPrimitiveSchema } from './schema.js';
+import {
+  dereferenceSchema,
+  findListRows,
+  isPrimitiveSchema,
+  resolveListRowSchema,
+  unwrapRecordVariant,
+} from './schema.js';
 import { PATH_PARAM, trimTrailingSlashes } from './text.js';
 import type { ResolvedHierarchyLink } from './hierarchy.js';
 
@@ -152,6 +158,26 @@ function humanize(text: string): string {
     .join(' ');
 }
 
+function hasPrimitiveColumns(schema: SchemaObject | undefined): boolean {
+  const props = schema?.properties;
+  if (!props) return false;
+  for (const key in props) {
+    if (isPrimitiveSchema(props[key])) return true;
+  }
+  return false;
+}
+
+function pickBestRecordSchema(candidates: ReadonlyArray<SchemaObject | undefined>): SchemaObject | undefined {
+  for (const raw of candidates) {
+    const unwrapped = unwrapRecordVariant(raw);
+    if (hasPrimitiveColumns(unwrapped)) return unwrapped;
+  }
+  for (const raw of candidates) {
+    if (raw) return raw;
+  }
+  return undefined;
+}
+
 export interface BuildResourcesOptions {
   /** Operation ids to leave out of CRUD wiring (they get action/chat pages or are hidden). */
   exclude?: ReadonlySet<string>;
@@ -184,13 +210,23 @@ export function buildResources(parsed: ParsedAPI, options: BuildResourcesOptions
     const listEndpoint = group.collection.get;
     if (!listEndpoint) continue;
 
-    const response = responseOf(listEndpoint);
+    const rawResponse = getResponseSchema(listEndpoint.responses ?? {}) ?? undefined;
+    const response = deref(rawResponse);
     if (isPrimitiveSchema(response)) continue;
     // an undocumented GET with nothing else on its path (`/user/logout`) is an action, not a list
     if (!response && !hasItemOperations(group) && !group.collection.post) continue;
 
-    const rows = findListRows(response);
-    const rowSchema = rows?.schema;
+    let rows = findListRows(response);
+    let rowSchema = unwrapRecordVariant(rows?.schema);
+    // Bounded envelope walk (Issue #64): if the 3-hop deref stopped before reaching row columns,
+    // follow only the envelope/array `$ref` chain without expanding sibling subtrees.
+    if (rawResponse && !hasPrimitiveColumns(rowSchema)) {
+      const deepRows = resolveListRowSchema(rawResponse, schemas);
+      if (deepRows && (!rows || hasPrimitiveColumns(deepRows.schema))) {
+        rows = deepRows;
+        rowSchema = deepRows.schema;
+      }
+    }
     const isSingleton = !!response && !rows && (response.type === 'object' || !!response.properties);
 
     let source = group;
@@ -271,7 +307,7 @@ export function buildResources(parsed: ParsedAPI, options: BuildResourcesOptions
       create,
       update,
       remove,
-      recordSchema: detail?.schema ?? extra.rowSchema ?? update?.schema ?? create?.schema,
+      recordSchema: pickBestRecordSchema([detail?.schema, extra.rowSchema, update?.schema, create?.schema]),
       paths: {
         list: extra.list ? base : undefined,
         detail: detail && idParam ? `${base}/:${idParam}` : undefined,

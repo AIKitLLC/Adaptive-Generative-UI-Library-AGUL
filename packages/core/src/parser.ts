@@ -57,24 +57,41 @@ export function parseOpenAPISync(spec: any): ParsedAPI {
   };
 }
 
+const HTTP_METHODS: readonly HttpMethod[] = ['get', 'post', 'put', 'patch', 'delete'];
+const SUCCESS_STATUS_RE = /^2(?:\d\d|xx)$/i;
+
 /**
  * Follow a local `$ref` (`#/components/responses/X`, `#/parameters/Y`, ...) to its target.
  * Schema refs are left alone; `dereferenceSchema` handles those lazily.
  */
-function resolveLocalRef(doc: any, value: any, hops = 0): any {
+function resolveLocalRef(doc: any, value: any, cache?: Map<string, any>, hops = 0): any {
   if (!value || typeof value !== 'object' || typeof value.$ref !== 'string' || hops > 10) {
     return value;
   }
   const ref: string = value.$ref;
   if (!ref.startsWith('#/')) return value;
 
-  const target = ref
-    .slice(2)
-    .split('/')
-    .map((segment) => segment.replace(/~1/g, '/').replace(/~0/g, '~'))
-    .reduce((node: any, key) => (node == null ? undefined : node[key]), doc);
+  if (cache && cache.has(ref)) {
+    return cache.get(ref);
+  }
 
-  return target === undefined ? value : resolveLocalRef(doc, target, hops + 1);
+  let node: any = doc;
+  const hasEscape = ref.includes('~');
+  let start = 2;
+  const len = ref.length;
+  while (start <= len && node != null) {
+    const slash = ref.indexOf('/', start);
+    const end = slash === -1 ? len : slash;
+    let key = ref.slice(start, end);
+    if (hasEscape) key = key.replace(/~1/g, '/').replace(/~0/g, '~');
+    node = node[key];
+    if (slash === -1) break;
+    start = slash + 1;
+  }
+
+  const resolved = node === undefined ? value : resolveLocalRef(doc, node, cache, hops + 1);
+  if (cache && hops === 0) cache.set(ref, resolved);
+  return resolved;
 }
 
 /**
@@ -277,44 +294,80 @@ function extractTags(spec: any): string[] {
  */
 function parseEndpoints(spec: any): ParsedEndpoint[] {
   const endpoints: ParsedEndpoint[] = [];
+  const paths = spec.paths;
+  if (!paths || typeof paths !== 'object') return endpoints;
+  const refCache = new Map<string, any>();
 
-  Object.entries(spec.paths || {}).forEach(([path, rawPathItem]: [string, any]) => {
-    const pathItem = resolveLocalRef(spec, rawPathItem) ?? {};
-    const methods: HttpMethod[] = ['get', 'post', 'put', 'patch', 'delete'];
+  for (const path in paths) {
+    const rawPathItem = paths[path];
+    const pathItem = resolveLocalRef(spec, rawPathItem, refCache) ?? {};
+    let pathParams: ParameterObject[] | undefined;
+    if (pathItem.parameters?.length) {
+      pathParams = pathItem.parameters.map((param: any) => resolveLocalRef(spec, param, refCache));
+    }
 
-    methods.forEach(method => {
-      if (pathItem[method]) {
-        const operation = pathItem[method];
-        const resolveAll = (params?: any[]) => params?.map((param) => resolveLocalRef(spec, param));
-        const parameters = mergeParameters(resolveAll(pathItem.parameters), resolveAll(operation.parameters));
-        const responses = Object.fromEntries(
-          Object.entries(operation.responses ?? {}).map(([code, response]) => [code, resolveLocalRef(spec, response)]),
-        );
+    for (let m = 0; m < HTTP_METHODS.length; m += 1) {
+      const method = HTTP_METHODS[m]!;
+      const operation = pathItem[method];
+      if (!operation) continue;
 
-        endpoints.push({
-          path,
-          method,
-          operationId: operation.operationId || `${method}_${path.replace(/\//g, '_')}`,
-          tags: operation.tags || ['default'],
-          summary: operation.summary,
-          description: operation.description,
-          parameters,
-          requestBody: resolveLocalRef(spec, operation.requestBody) as RequestBodyObject,
-          responses: responses as Record<string, ResponseObject>,
-          security: operation.security ?? spec.security,
-          deprecated: operation.deprecated === true || undefined,
-          extensions: pickExtensions(operation),
-        });
+      const opParams = operation.parameters?.length
+        ? operation.parameters.map((param: any) => resolveLocalRef(spec, param, refCache))
+        : undefined;
+      const parameters = mergeParameters(pathParams, opParams);
+
+      let responses: Record<string, ResponseObject>;
+      const rawResponses = operation.responses;
+      if (!rawResponses) {
+        responses = {};
+      } else {
+        let needsCopy = false;
+        for (const code in rawResponses) {
+          const r = rawResponses[code];
+          if (r && typeof r === 'object' && typeof r.$ref === 'string') {
+            needsCopy = true;
+            break;
+          }
+        }
+        if (needsCopy) {
+          responses = {};
+          for (const code in rawResponses) {
+            responses[code] = resolveLocalRef(spec, rawResponses[code], refCache);
+          }
+        } else {
+          responses = rawResponses as Record<string, ResponseObject>;
+        }
       }
-    });
-  });
+
+      endpoints.push({
+        path,
+        method,
+        operationId: operation.operationId || `${method}_${path.replace(/\//g, '_')}`,
+        tags: operation.tags || ['default'],
+        summary: operation.summary,
+        description: operation.description,
+        parameters,
+        requestBody: resolveLocalRef(spec, operation.requestBody, refCache) as RequestBodyObject,
+        responses,
+        security: operation.security ?? spec.security,
+        deprecated: operation.deprecated === true || undefined,
+        extensions: pickExtensions(operation),
+      });
+    }
+  }
 
   return endpoints;
 }
 
 function pickExtensions(operation: Record<string, unknown>): Record<string, unknown> | undefined {
-  const entries = Object.entries(operation).filter(([key]) => key.startsWith('x-'));
-  return entries.length > 0 ? Object.fromEntries(entries) : undefined;
+  let out: Record<string, unknown> | undefined;
+  for (const key in operation) {
+    if (key.charCodeAt(0) === 120 /* x */ && key.charCodeAt(1) === 45 /* - */) {
+      if (!out) out = {};
+      out[key] = operation[key];
+    }
+  }
+  return out;
 }
 
 function mergeParameters(pathLevel?: ParameterObject[], operationLevel?: ParameterObject[]): ParameterObject[] | undefined {
@@ -365,9 +418,16 @@ export function getResponseSchema(
   responses: Record<string, ResponseObject>,
   statusCode = '200'
 ): SchemaObject | null {
-  const successCode = Object.keys(responses).find((code) => /^2\d\d$/.test(code));
-  const response =
-    responses[statusCode] || (successCode && responses[successCode]) || responses['default'];
+  let response = responses[statusCode];
+  if (!response) {
+    for (const code in responses) {
+      if (SUCCESS_STATUS_RE.test(code)) {
+        response = responses[code];
+        break;
+      }
+    }
+    if (!response) response = responses['default'];
+  }
   if (!response || !response.content) {
     return null;
   }

@@ -159,6 +159,7 @@ export const AppLayout: React.FC<AppLayoutProps> = ({ children, menu, apiTitle =
               allowClear
               prefix={<SearchOutlined />}
               placeholder={`Find a page (${items.length})`}
+              aria-label="Find a page"
               value={menuFilter}
               onChange={(event) => setMenuFilter(event.target.value)}
               data-testid="agul-menu-search"

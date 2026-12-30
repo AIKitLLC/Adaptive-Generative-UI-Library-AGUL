@@ -114,9 +114,12 @@ test.describe('AGUL Demo — resource model', () => {
 
   test('create-only resources are reachable from the menu', async ({ page }) => {
     await waitForAgulReady(page);
-    await page.getByTestId('agul-sidebar').getByText('Store', { exact: true }).click();
-    await page.getByTestId('agul-sidebar').getByText('Place an order for a pet').click();
+    const entry = page.getByTestId('agul-sidebar').getByText('Place an order for a pet');
+    if (!(await entry.isVisible())) {
+      await page.getByTestId('agul-sidebar').getByText('Store', { exact: true }).click();
+    }
+    await entry.click();
     await expect(page.getByTestId('agul-form-view')).toBeVisible();
-    await expect(page.getByLabel('Ship Date')).toBeVisible();
+    await expect(page.getByLabel('Ship date')).toBeVisible();
   });
 });
