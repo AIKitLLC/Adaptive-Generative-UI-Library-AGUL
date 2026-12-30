@@ -223,4 +223,17 @@ describe('AI SDK decoder, other chunks', () => {
     expect(actions.filter((action) => action.type === 'run-start')).toHaveLength(1);
     expect(actions.map((action) => action.type)).toEqual(['run-start', 'message-start', 'message-start']);
   });
+
+  it('clears tracked tool ids on new-message start across multi-turn marathons without leaking', () => {
+    const decode = createAiSdkDecoder();
+    for (let i = 0; i < 500; i += 1) {
+      decode({ type: 'start', messageId: `msg-${i}` });
+      decode({ type: 'tool-input-start', toolCallId: `tc-${i}`, toolName: 'search' });
+      decode({ type: 'finish' });
+    }
+    decode({ type: 'start', messageId: 'msg-final' });
+    // Reusing an earlier toolCallId in a fresh message emits tool-start cleanly (Set was cleared)
+    const actions = decode({ type: 'tool-input-start', toolCallId: 'tc-0', toolName: 'search' });
+    expect(actions).toEqual([{ type: 'tool-start', messageId: 'msg-final', toolCallId: 'tc-0', toolName: 'search' }]);
+  });
 });

@@ -385,4 +385,190 @@ describe('@aikitstudio/agul-markdown', () => {
     ).scanner.rt.exports.memory.buffer.byteLength;
     expect(memBytes).toBeLessThanOrEqual(3 * 65_536);
   });
+
+  it('enforces exact CommonMark/GFM indent, heading, list, fence, blockquote, and thematic boundaries (WASM + JS)', () => {
+    const boundaryDoc = [
+      // Indent = 3 (valid) vs Indent = 4 (paragraph) across all block constructs
+      '   # h1 indent 3',
+      '    # not heading indent 4',
+      '###### h6 exact',
+      '####### not h7',
+      '#',
+      '#\ttab heading',
+      '#nospace',
+      '',
+      '   > bq indent 3',
+      '    > not bq indent 4',
+      '>nospace',
+      '>',
+      '>   ',
+      '>    > inner indented',
+      `${'> '.repeat(16)}exact16`,
+      `${'> '.repeat(17)}clamp16`,
+      '',
+      '   ---',
+      '    ---',
+      '- - -',
+      '*\t*\t*',
+      '_ _ _',
+      '--',
+      '---x',
+      '',
+      '   ```ts',
+      '   ',
+      '',
+      '   ``` not-close',
+      '    ```',
+      '   ```   \t ',
+      '',
+      '````js',
+      '```',
+      '````',
+      '',
+      '0. zero',
+      '10. ten',
+      '9. nine',
+      '123456789. nine-digits',
+      '1234567890. ten-digits',
+      '1)\tparen-tab',
+      '1.no-space',
+      '1.',
+      '12345',
+      '2026 starts with digits',
+      '. dot-start',
+      ') paren-start',
+      '',
+      '- dash',
+      '*\tstar-tab',
+      '+ plus',
+      '-',
+      '-nospace',
+      '',
+      '   | A | B |',
+      '   |---|---|',
+      '   | 1 | 2 |',
+      '',
+      '    | not table |',
+      '',
+      '   <thinking>indent3-tag</thinking>',
+      '    <thinking>indent4-para</thinking>',
+    ].join('\n') + '\n';
+
+    const wasmBlocks = parseFull(boundaryDoc, { backend: 'wasm' });
+    const jsBlocks = parseFull(boundaryDoc, { backend: 'js' });
+    expect(wasmBlocks).toEqual(jsBlocks);
+
+    // Verify exact classifications
+    expect(wasmBlocks.some((b) => b.kind === 'heading' && b.level === 1 && b.text === 'h1 indent 3')).toBe(true);
+    expect(wasmBlocks.some((b) => b.kind === 'heading' && b.level === 6 && b.text === 'h6 exact')).toBe(true);
+    expect(wasmBlocks.some((b) => b.kind === 'heading' && b.level === 1 && b.text === '')).toBe(true);
+    expect(wasmBlocks.some((b) => b.kind === 'heading' && b.level === 1 && b.text === 'tab heading')).toBe(true);
+    expect(wasmBlocks.some((b) => b.kind === 'paragraph' && b.text.includes('####### not h7'))).toBe(true);
+    expect(wasmBlocks.some((b) => b.kind === 'paragraph' && b.text.includes('#nospace'))).toBe(true);
+    expect(wasmBlocks.some((b) => b.kind === 'paragraph' && b.text.includes('# not heading indent 4'))).toBe(true);
+
+    // Blockquotes: exact 16 vs clamped 17 (17th '>' preserved in text) & 4-space skip-spaces limit
+    const bqs = wasmBlocks.filter((b) => b.kind === 'blockquote');
+    expect(bqs.some((b) => b.depth === 1 && b.text.includes('bq indent 3'))).toBe(true);
+    expect(bqs.some((b) => b.depth === 16 && b.text.includes('exact16') && b.text.includes('> clamp16'))).toBe(true);
+
+    // Thematic breaks: 3 spaces valid, spaced/tabbed valid, 4 spaces invalid
+    const hrs = wasmBlocks.filter((b) => b.kind === 'thematic-break');
+    expect(hrs).toHaveLength(4);
+
+    // Code fences: 3-space open + trailing spaces/tabs close; 4-backtick ignores 3-backtick inner line
+    const codes = wasmBlocks.filter((b) => b.kind === 'code');
+    expect(codes).toHaveLength(2);
+    expect(codes[0]!.lang).toBe('ts');
+    expect(codes[0]!.text).toContain('``` not-close');
+    expect(codes[0]!.text).toContain('    ```');
+    expect(codes[1]!.fenceLen).toBe(4);
+    expect(codes[1]!.text).toBe('```');
+
+    // Ordered list: 0., 10., 9., 9 digits, 1)\t valid; 10 digits, 1., 12345, 2026 text stay paragraph
+    const orderedItems = wasmBlocks
+      .filter((b): b is Extract<typeof b, { kind: 'list' }> => b.kind === 'list' && b.ordered)
+      .flatMap((b) => b.items.map((x) => x.text));
+    expect(orderedItems).toEqual([
+      'zero',
+      'ten',
+      'nine',
+      'nine-digits',
+      'paren-tab',
+    ]);
+    expect(wasmBlocks.some((b) => b.kind === 'paragraph' && b.text.includes('1234567890. ten-digits'))).toBe(true);
+    expect(wasmBlocks.some((b) => b.kind === 'paragraph' && b.text.includes('1.no-space'))).toBe(true);
+    expect(wasmBlocks.some((b) => b.kind === 'paragraph' && b.text.includes('2026 starts with digits'))).toBe(true);
+
+    // Unordered list: -, *\t, + valid; bare - and -nospace stay paragraph
+    const unordered = wasmBlocks.find((b) => b.kind === 'list' && !b.ordered);
+    expect(unordered?.kind === 'list' && unordered.items.map((x) => x.text)).toEqual([
+      'dash',
+      'star-tab',
+      'plus',
+    ]);
+
+    // Table & custom tag at indent 3 vs indent 4
+    expect(wasmBlocks.some((b) => b.kind === 'table' && b.rows.length === 1)).toBe(true);
+    expect(wasmBlocks.some((b) => b.kind === 'custom-tag' && b.tag === 'thinking' && b.text === 'indent3-tag')).toBe(true);
+    expect(wasmBlocks.some((b) => b.kind === 'paragraph' && b.text.includes('indent4-para'))).toBe(true);
+  });
+
+  it('enforces direct WASM md_scan_chunk argument bounds and ignores poison bytes past len', () => {
+    const bytes = Buffer.from(AGUL_MARKDOWN_WASM_BASE64, 'base64');
+    const mod = new WebAssembly.Module(bytes);
+    const inst = new WebAssembly.Instance(mod, {});
+    const exp = inst.exports as unknown as {
+      memory: WebAssembly.Memory;
+      md_state_init(st: number): number;
+      md_scan_chunk(ptr: number, len: number, st: number, out: number, cap: number): number;
+    };
+    const base = exp.memory.buffer.byteLength;
+    exp.memory.grow(1);
+    const u8 = new Uint8Array(exp.memory.buffer);
+    const i32 = new Int32Array(exp.memory.buffer);
+    const st = base;
+    const ptr = base + 64;
+    const out = base + 256;
+    exp.md_state_init(st);
+
+    // Argument validation: len < 0 or cap <= 0 returns -1; len === 0 with cap > 0 returns 0
+    expect(exp.md_scan_chunk(ptr, -1, st, out, 16)).toBe(-1);
+    expect(exp.md_scan_chunk(ptr, 4, st, out, 0)).toBe(-1);
+    expect(exp.md_scan_chunk(ptr, 4, st, out, -1)).toBe(-1);
+    expect(exp.md_scan_chunk(ptr, 0, st, out, 16)).toBe(0);
+
+    // Dirty memory poison: place LF (10) right at ptr[len] (outside slice) -> must emit partial tail (flags=0)
+    const sample = Buffer.from('hello');
+    u8.set(sample, ptr);
+    u8[ptr + sample.length] = 10; // poison LF immediately past len!
+    const count = exp.md_scan_chunk(ptr, sample.length, st, out, 16);
+    expect(count).toBe(1);
+    expect(i32[out >> 2]! & 3).toBe(0); // flags === 0 (partial tail, NOT complete line!)
+    expect(i32[(out >> 2) + 2]).toBe(0);
+    expect(i32[(out >> 2) + 3]).toBe(sample.length);
+
+    // Raw WASM blockquote depth clamp: 17 '>' must report meta === 16 (not 17) directly from WASM
+    exp.md_state_init(st);
+    const deepBq = Buffer.from(`${'> '.repeat(17)}leaf\n`);
+    u8.set(deepBq, ptr);
+    const bqCount = exp.md_scan_chunk(ptr, deepBq.length, st, out, 16);
+    expect(bqCount).toBe(1);
+    const km = i32[(out >> 2) + 1]!;
+    expect(km & 255).toBe(7); // LineKind.Blockquote
+    expect(km >> 8).toBe(16); // strictly clamped at MAX_NESTING_DEPTH = 16 in WASM!
+  });
+
+  it('shares O(1) scratch buffers across 20 concurrent JsByteScanner instances', () => {
+    const parsers = Array.from({ length: 20 }, () => new IncrementalMarkdownParser({ backend: 'js' }));
+    for (let i = 0; i < parsers.length; i += 1) {
+      parsers[i]!.push(`# Agent ${i}\n\nParagraph for stream ${i}.\n`);
+      parsers[i]!.end();
+      expect(parsers[i]!.getBlocks()).toEqual(parseFull(`# Agent ${i}\n\nParagraph for stream ${i}.\n`, { backend: 'wasm' }));
+      // Verify no per-instance scratch/recBuf buffers are retained on JsByteScanner
+      const scanner = (parsers[i] as unknown as { scanner: Record<string, unknown> }).scanner;
+      expect('scratch' in scanner).toBe(false);
+      expect('recBuf' in scanner).toBe(false);
+    }
+  });
 });

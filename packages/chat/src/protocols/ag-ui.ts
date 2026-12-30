@@ -113,6 +113,7 @@ export function createAgUiDecoder(): (event: unknown) => ChatAction[] {
         if (!str(rec.runId)) return [];
         runId = rec.runId;
         reply = lastTextId = lastTextHost = undefined;
+        textHost.clear();
         return [{ type: 'run-start', runId }];
       case 'RUN_FINISHED': {
         const outcome = rec.outcome as { type?: unknown; interrupts?: AgUiInterrupt[] } | undefined;
