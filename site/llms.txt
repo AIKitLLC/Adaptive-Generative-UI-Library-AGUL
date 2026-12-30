@@ -1,0 +1,42 @@
+# AGUL — Adaptive Generative UI Library
+
+> OpenAPI/Swagger to React admin UI, streaming AI chat, and zero-import Alien SWAR WASM markdown engine. Five core/leaf packages ship with 0 external runtime dependencies.
+
+## Live Demos (GitHub Pages)
+- Landing Page: https://aikitllc.github.io/Adaptive-Generative-UI-Library-AGUL/
+- Live 10M-Token Stress Demo & Multi-Framework Bouncing-Ball LAPS Race: https://aikitllc.github.io/Adaptive-Generative-UI-Library-AGUL/stress-10m/
+- Interactive OpenAPI Demo: https://aikitllc.github.io/Adaptive-Generative-UI-Library-AGUL/demo/
+- Live Studio: https://aikitllc.github.io/Adaptive-Generative-UI-Library-AGUL/studio/
+
+## Canonical Docs & Benchmarks
+- Repository: https://github.com/AIKitLLC/Adaptive-Generative-UI-Library-AGUL
+- Benchmark Hub: https://github.com/AIKitLLC/Adaptive-Generative-UI-Library-AGUL/blob/main/docs/benchmarks.md
+- Developer Press Kit: https://github.com/AIKitLLC/Adaptive-Generative-UI-Library-AGUL/blob/main/docs/press-kit-10m-benchmarks.md
+- ADR 0001 (Incremental Markdown Parser): https://github.com/AIKitLLC/Adaptive-Generative-UI-Library-AGUL/blob/main/docs/adr/0001-incremental-markdown-parser.md
+- Real-World OpenAPI Coverage (19 specs): https://github.com/AIKitLLC/Adaptive-Generative-UI-Library-AGUL/blob/main/docs/real-world-coverage.md
+- Multi-Framework 10M-Token Race (JSON): https://github.com/AIKitLLC/Adaptive-Generative-UI-Library-AGUL/blob/main/bench/results/2026-12-30-f96cb41-framework-race.json
+- 10-Competitor 30-Axis Weighted Benchmark (JSON): https://github.com/AIKitLLC/Adaptive-Generative-UI-Library-AGUL/blob/main/bench/results/2026-12-30-65d979f-competitor-30axis.json
+- alien-pit v2.0.0 Mutation Report (JSON): https://github.com/AIKitLLC/Adaptive-Generative-UI-Library-AGUL/blob/main/bench/results/2026-12-30-902aac1-alien-pit-markdown.json
+- rul-sqlite Compression A/B Vitals (JSON): https://github.com/AIKitLLC/Adaptive-Generative-UI-Library-AGUL/blob/main/bench/results/2026-12-29-8fc5d6c-rul-compression-ab.json
+
+## Verified Headline Metrics (Node v26.15.1, Apple M5 Pro, Real Chrome CDP)
+- 30-Axis Multi-Level Weighted Benchmark (11 libraries): #1 AGUL at 98.31 / 100 (Grade S, 30/30 axes, 0 unsafe DOM sinks)
+- 100K Tokens (64-tok frames): 3.04 ms (Alien SWAR WASM) / 3.11 ms (Hermes JS) vs 38.33 ms deltadown (12.61x slower)
+- 1M Tokens: 18.04 ms (83.95 MB peak) vs 255.87 ms deltadown (14.18x slower, 162.97 MB)
+- 10M Tokens (40 MB Marathon): 133.51 ms (363.89 MB peak, 192 KiB bounded WASM linear memory) vs 2,423.75 ms deltadown (18.15x slower, 1,408.23 MB)
+- Hostile Input (10,000-deep nesting + 5 MB single line + XSS): 4.53 ms OK (deltadown, marked, streamdown, react-markdown all crash with stack overflow)
+- 10,000-Tool Storm: 11.37 ms (AI SDK batch) / 15.07 ms (AG-UI batch) vs 59.96 ms assistant-stream / 40,596 ms @ag-ui/client
+- WASM Scanner: 6,659 B raw / 2,967 B gz, 0 host imports, SHA-256 pinned, permanent 192 KiB (3-page) cap
+- Mutation Testing (alien-pit v2.0.0): 109 / 112 killed (97.32%)
+- Compression (rul-sqlite wire-compatible): 210 / 210 Rust rulite-columns 0.6.0 interop, 30.71x 5 MiB localStorage turn capacity
+- Lean 4 Proof: 6 theorems, 0 sorry, 0 axiom (packages/markdown/proofs/IncrementalEquiv.lean)
+- Browser Vitals: 14/14 Chrome CDP scenarios locked 16.7-16.8 ms p99, 0 dropped 60 Hz frames, 0 Long Tasks >50ms, 41/41 Playwright E2E, 741/741 unit tests
+
+## Packages
+- @aikitstudio/agul-core (0 runtime deps): OpenAPI/Swagger parser & UI planner
+- @aikitstudio/agul-chat (0 runtime deps): O(1) normalized chat state, AI SDK & AG-UI adapters, optional ./compress subpath
+- @aikitstudio/agul-markdown (0 runtime deps): Alien SWAR zero-import WASM + Hermes JS incremental markdown parser
+- @aikitstudio/agul-codec (0 runtime deps): CRC32C, LZ4, RULZ Zstd, F1 columnar tiles, RULB1 snapshots
+- @aikitstudio/agul-frame-loop (0 runtime deps): Re-entrant shared requestAnimationFrame scheduler
+- @aikitstudio/agul-react: AGULRenderer, CRUD/action/chat views, ChatView (36.03 KB gz), analytics
+- @aikitstudio/agul-mcp: MCP server (stdio + Streamable HTTP)

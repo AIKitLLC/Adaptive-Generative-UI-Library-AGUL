@@ -27,6 +27,23 @@ import { AGULRenderer } from '@aikitstudio/agul-react';
 - **Built for agents.** The same spec also becomes MCP tools (below), and an agent can answer a user with one editable AGUL view inside a chat thread instead of a wall of text.
 - **Dogfooded in production.** `@aikitstudio/agul-core` is vendored into the AI Kit Studio frontend (`lumilink-fe/src/vendor/agul-core`), where it powers Studio's dynamic-apps feature — AGUL renders real product UI, not just demos.
 
+## 10M-Token Stress Benchmarks & Multi-Framework Race
+
+**[▶ Try the Live Bouncing-Ball LAPS Race & 10M-Token Playground](https://aikitllc.github.io/Adaptive-Generative-UI-Library-AGUL/stress-10m/)** — runs `$0` seeded synthetic streams directly in your browser using real AGUL packages (including a **"Race LIVE in this browser"** mode on your own CPU).
+
+Full tables, methodology & raw JSON: **[docs/benchmarks.md](./docs/benchmarks.md)** · Parser decision: **[ADR 0001](./docs/adr/0001-incremental-markdown-parser.md)** · Developer press kit: **[docs/press-kit-10m-benchmarks.md](./docs/press-kit-10m-benchmarks.md)** · AI index: **[llms.txt](https://aikitllc.github.io/Adaptive-Generative-UI-Library-AGUL/llms.txt)**.
+
+| Scenario (Node `v26.15.1`, Apple M5 Pro) | **AGUL Alien WASM** | AGUL Hermes JS | `deltadown@1.1.0` | `markdown-it@15.3` | `marked@18.4` | `streamdown@2.8` / `react-markdown@10.1` |
+| --- | ---: | ---: | ---: | ---: | ---: | --- |
+| **S1a (100K tok, 64-tok frames)** | **3.04 ms** | 3.11 ms | 38.33 ms (`12.6×`) | 9,780 ms (`3,217×`) | 10,825.5 ms (`3,561×`) | `TIMEOUT > 12s` |
+| **S1 (1M tok)** | **18.04 ms** (`84 MB`) | 20.12 ms | 255.87 ms (`14.2×`, `163 MB`) | `TIMEOUT > 15s` | `TIMEOUT > 15s` | `TIMEOUT > 15s` |
+| **S6 (10M Marathon, 40 MB)** | **133.51 ms** (`364 MB`, `192 KiB` WASM) | 136.73 ms | 2,423.75 ms (`18.2×`, `1,408 MB`) | `TIMEOUT > 18s` | `TIMEOUT > 18s` | `TIMEOUT > 18s` |
+| **S5 (Hostile: 10k nesting + 5 MB line)** | **4.53 ms · OK** | 12.70 ms · OK | **CRASH** *(stack)* | 12.68 ms · OK | **CRASH** *(stack)* | **CRASH** *(stack)* |
+
+- **S3 (10,000-Tool Storm):** AGUL AI SDK batch **11.37 ms** · AGUL AG-UI batch **15.07 ms** vs `assistant-stream` `59.96 ms` (`5.27×`), `@ag-ui/client` `40,596 ms` (`3,570×`), `ai` `readUIMessageStream` `TIMEOUT > 12s`.
+- **10-Competitor × 30-Axis Weighted Benchmark:** **#1 AGUL at `98.31 / 100` (Grade S, `30/30` axes, `0` unsafe DOM sinks)** — [full report & In-Scope Means](./docs/benchmarks.md#2-10-competitor--30-axis-multi-level-weighted-benchmark-head-65d979f).
+- **WASM, Security & Compression Vitals:** `6,659 B` raw / `2,967 B` gz zero-import SHA-256-pinned Alien SWAR WASM with permanent **`192 KiB`** cap · **`97.32%`** `alien-pit` v2.0.0 mutation score (`109/112`) · Lean 4 equivalence proof (`0 sorry`) · **`210/210`** Rust `rulite-columns 0.6.0` compression interop (**`30.71×`** 5 MiB `localStorage` turn capacity) · `14/14` Chrome CDP scenarios locked **`16.7–16.8 ms` p99** (`0` dropped 60 Hz frames, `0` Long Tasks >50 ms, `41/41` E2E, `741/741` unit tests).
+
 ## Screenshots
 
 | | |
@@ -79,12 +96,15 @@ Also available as a remote server over **Streamable HTTP**. Full client-by-clien
 
 ## Packages
 
-| Package | What it is |
-|---|---|
-| [`@aikitstudio/agul-core`](https://www.npmjs.com/package/@aikitstudio/agul-core) | Spec → resources/routes planner. Pure TypeScript, zero React. |
-| [`@aikitstudio/agul-react`](https://www.npmjs.com/package/@aikitstudio/agul-react) | `AGULRenderer` + CRUD/action/chat views (React 19, Ant Design 6). |
-| [`@aikitstudio/agul-mcp`](https://www.npmjs.com/package/@aikitstudio/agul-mcp) | MCP server (stdio + Streamable HTTP) for agents. |
-| `@aikitstudio/agul-chat` | Chat primitives used by the generative-UI demo. |
+| Package | What it is | Runtime Deps |
+|---|---|---:|
+| [`@aikitstudio/agul-core`](https://www.npmjs.com/package/@aikitstudio/agul-core) | Spec → resources/routes planner. Pure TypeScript, zero React. | `0` |
+| [`@aikitstudio/agul-chat`](https://www.npmjs.com/package/@aikitstudio/agul-chat) | O(1) normalized chat state, AG-UI and AI SDK adapters, React hook, opt-in `./compress` subpath. | `0` |
+| `@aikitstudio/agul-markdown` | Incremental `O(delta)` streaming markdown parser (Alien SWAR zero-import WASM + Hermes JS + Lean 4 proof). | `0` |
+| `@aikitstudio/agul-codec` | `rul-sqlite` wire-compatible `CRC32C`, `LZ4`, `RULZ` Zstd, F1 columnar tiles & `RULB1` snapshots. | `0` |
+| `@aikitstudio/agul-frame-loop` | Re-entrant shared `requestAnimationFrame` scheduler. | `0` |
+| [`@aikitstudio/agul-react`](https://www.npmjs.com/package/@aikitstudio/agul-react) | `AGULRenderer` + CRUD/action/chat views (`ChatView` `36.03 KB gz`, analytics). | workspace leaves |
+| [`@aikitstudio/agul-mcp`](https://www.npmjs.com/package/@aikitstudio/agul-mcp) | MCP server (stdio + Streamable HTTP) for agents. | MCP SDK |
 
 ## See it before you install
 
@@ -289,12 +309,15 @@ npm run verify-pack        # verify tarballs before publish
 ## Monorepo Structure
 
 ```
-packages/core/   @aikitstudio/agul-core   — parser, generator (no React)
-packages/chat/   @aikitstudio/agul-chat   — chat state and client, AG-UI and AI SDK adapters, React hook (no UI)
-packages/react/  @aikitstudio/agul-react  — AGULRenderer, CRUD views
-packages/mcp/    @aikitstudio/agul-mcp    — MCP server for agents
-apps/demo/       @aikitstudio/agul-demo   — Vite demo app
-apps/validate-consumer/      — ship-validate: workspace import smoke test
+packages/core/       @aikitstudio/agul-core       — parser, generator (no React, 0 deps)
+packages/chat/       @aikitstudio/agul-chat       — chat state/client, AG-UI & AI SDK adapters (0 deps)
+packages/markdown/   @aikitstudio/agul-markdown   — Alien SWAR WASM + Hermes JS markdown (0 deps)
+packages/codec/      @aikitstudio/agul-codec      — CRC32C, LZ4, RULZ Zstd, F1 tiles, RULB1 (0 deps)
+packages/frame-loop/ @aikitstudio/agul-frame-loop — re-entrant shared rAF scheduler (0 deps)
+packages/react/      @aikitstudio/agul-react      — AGULRenderer, CRUD/Chat views, analytics
+packages/mcp/        @aikitstudio/agul-mcp        — MCP server for agents
+apps/demo/           @aikitstudio/agul-demo       — Vite demo app + live /stress-10m/ playground
+apps/validate-consumer/                           — ship-validate: workspace import smoke test
 ```
 
 ## Swarm Development
