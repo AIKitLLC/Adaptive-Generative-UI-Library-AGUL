@@ -56,10 +56,15 @@ function hasAllowedSchemeOrRelative(s: string): boolean {
 export function sanitizeUrl(raw: string): string | null {
   const trimmed = raw.trim();
   if (!trimmed) return null;
+  let hasSpaceOrAmp = false;
   for (let i = 0; i < trimmed.length; i += 1) {
-    if (isForbiddenUrlChar(trimmed.charCodeAt(i))) return null;
+    const c = trimmed.charCodeAt(i);
+    if (isForbiddenUrlChar(c)) return null;
+    if (c === 32 || c === 38) hasSpaceOrAmp = true;
   }
   if (!hasAllowedSchemeOrRelative(trimmed)) return null;
+  // Zero-alloc fast path: no HTML entities or spaces that could obfuscate a scheme
+  if (!hasSpaceOrAmp) return trimmed;
 
   // Normalize entity- and whitespace-obfuscated forms before final scheme check
   const decoded = decodeHtmlEntitiesForSchemeCheck(trimmed);
@@ -96,18 +101,12 @@ export function parseInline(text: string, depth = 0): InlineNode[] {
   let noUnder = false;
   let noCloseBracket = false;
 
-  const flushPlain = (end: number) => {
-    if (end > plainStart) {
-      out.push({ type: 'text', value: text.slice(plainStart, end) });
-    }
-  };
-
   while (i < n) {
     const ch = text.charCodeAt(i);
 
     // Escaped ASCII punctuation
     if (ch === 92 /* \ */ && i + 1 < n) {
-      flushPlain(i);
+      if (i > plainStart) out.push({ type: 'text', value: text.slice(plainStart, i) });
       out.push({ type: 'text', value: text[i + 1]! });
       i += 2;
       plainStart = i;
@@ -118,7 +117,7 @@ export function parseInline(text: string, depth = 0): InlineNode[] {
     if (ch === 96 /* ` */ && !noBacktick) {
       const close = text.indexOf('`', i + 1);
       if (close !== -1) {
-        flushPlain(i);
+        if (i > plainStart) out.push({ type: 'text', value: text.slice(plainStart, i) });
         out.push({ type: 'code', value: text.slice(i + 1, close) });
         i = close + 1;
         plainStart = i;
@@ -133,7 +132,7 @@ export function parseInline(text: string, depth = 0): InlineNode[] {
       if (!(isStar ? noStrongStar : noStrongUnder)) {
         const close = text.indexOf(isStar ? '**' : '__', i + 2);
         if (close !== -1 && close > i + 2) {
-          flushPlain(i);
+          if (i > plainStart) out.push({ type: 'text', value: text.slice(plainStart, i) });
           out.push({ type: 'strong', children: parseInline(text.slice(i + 2, close), depth + 1) });
           i = close + 2;
           plainStart = i;
@@ -150,7 +149,7 @@ export function parseInline(text: string, depth = 0): InlineNode[] {
     if (ch === 126 /* ~ */ && !noStrike && i + 1 < n && text.charCodeAt(i + 1) === 126) {
       const close = text.indexOf('~~', i + 2);
       if (close !== -1 && close > i + 2) {
-        flushPlain(i);
+        if (i > plainStart) out.push({ type: 'text', value: text.slice(plainStart, i) });
         out.push({ type: 'strike', children: parseInline(text.slice(i + 2, close), depth + 1) });
         i = close + 2;
         plainStart = i;
@@ -167,7 +166,7 @@ export function parseInline(text: string, depth = 0): InlineNode[] {
         if (!(ch === 95 && prevAlpha)) {
           const close = text.indexOf(isStar ? '*' : '_', i + 1);
           if (close !== -1 && close > i + 1 && text.charCodeAt(i + 1) !== 32) {
-            flushPlain(i);
+            if (i > plainStart) out.push({ type: 'text', value: text.slice(plainStart, i) });
             out.push({ type: 'em', children: parseInline(text.slice(i + 1, close), depth + 1) });
             i = close + 1;
             plainStart = i;
@@ -192,7 +191,7 @@ export function parseInline(text: string, depth = 0): InlineNode[] {
           const label = text.slice(i + 1, closeBracket);
           const rawHref = text.slice(closeBracket + 2, closeParen);
           const safeHref = sanitizeUrl(rawHref);
-          flushPlain(i);
+          if (i > plainStart) out.push({ type: 'text', value: text.slice(plainStart, i) });
           if (safeHref !== null) {
             out.push({ type: 'link', href: safeHref, children: parseInline(label, depth + 1) });
           } else {
@@ -208,7 +207,7 @@ export function parseInline(text: string, depth = 0): InlineNode[] {
     i += 1;
   }
 
-  flushPlain(n);
+  if (n > plainStart) out.push({ type: 'text', value: text.slice(plainStart, n) });
   return out;
 }
 

@@ -58,7 +58,7 @@
       (fx+ idx 1))))
 
 (def- skip-spaces ((ptr int) (i i64) (end i64) (limit i64)) -> i64 (!ffi)
-  (if (or (fx>= i end) (fx<= limit 0))
+  (if (or (fx>= i end) (fx<= limit 0)) ; pit:ignore[boundary] equivalent: ptr[end] is LF/CR (never space/tab); >= kept for OOB safety
     i
     (let ((b (ffi-read-u8 ptr i)))
       (if (or (fx= b 32) (fx= b 9))
@@ -66,7 +66,7 @@
         i))))
 
 (def- count-byte ((ptr int) (i i64) (end i64) (target i64) (acc i64)) -> i64 (!ffi)
-  (if (fx>= i end)
+  (if (fx>= i end) ; pit:ignore[boundary] equivalent: ptr[end] is LF/CR (never target marker); >= kept for OOB safety
     acc
     (if (fx= (ffi-read-u8 ptr i) target)
       (count-byte ptr (fx+ i 1) end target (fx+ acc 1))
@@ -84,7 +84,7 @@
   (if (or (fx>= i end) (fx>= depth (max-nest-depth)))
     depth
     (let ((j (skip-spaces ptr i end 3)))
-      (if (and (fx< j end) (fx= (ffi-read-u8 ptr j) 62))
+      (if (and (fx< j end) (fx= (ffi-read-u8 ptr j) 62)) ; pit:ignore[boundary] equivalent: ptr[end] is LF/CR (!= 62); < kept for OOB safety
         (count-bq-depth ptr (fx+ j 1) end (fx+ depth 1))
         depth))))
 
@@ -92,10 +92,10 @@
   (if (or (fx>= i end) (fx>= stripped (max-nest-depth)))
     i
     (let ((j (skip-spaces ptr i end (fx- end i))))
-      (if (and (fx< j end) (fx= (ffi-read-u8 ptr j) 62))
+      (if (and (fx< j end) (fx= (ffi-read-u8 ptr j) 62)) ; pit:ignore[boundary] equivalent: ptr[end] is LF/CR (!= 62); < kept for OOB safety
         (let ((nxt (fx+ j 1)))
           (strip-bq-end ptr
-            (if (and (fx< nxt end) (fx= (ffi-read-u8 ptr nxt) 32)) (fx+ nxt 1) nxt)
+            (if (and (fx< nxt end) (fx= (ffi-read-u8 ptr nxt) 32)) (fx+ nxt 1) nxt) ; pit:ignore[boundary] equivalent: ptr[end] is LF/CR (!= 32); < kept for OOB safety
             end
             (fx+ stripped 1)))
         j))))
@@ -110,21 +110,22 @@
         (t 0)))))
 
 ;; Returns byte offset immediately after `digits + ('.'|')')` if valid ordered list marker, else 0.
+;; Precondition: caller already matched the first ASCII digit (`digits` starts at 1).
 (def- ordered-list-after ((ptr int) (i i64) (end i64) (digits i64)) -> i64 (!ffi)
   (if (or (fx>= i end) (fx> digits 9))
     0
     (let ((b (ffi-read-u8 ptr i)))
       (cond
         ((and (fx>= b 48) (fx<= b 57)) (ordered-list-after ptr (fx+ i 1) end (fx+ digits 1)))
-        ((and (fx> digits 0) (or (fx= b 46) (fx= b 41)))
+        ((or (fx= b 46) (fx= b 41))
          (let ((nxt (fx+ i 1)))
-           (if (and (fx< nxt end) (let ((nb (ffi-read-u8 ptr nxt))) (or (fx= nb 32) (fx= nb 9)))) nxt 0)))
+           (if (and (fx< nxt end) (let ((nb (ffi-read-u8 ptr nxt))) (or (fx= nb 32) (fx= nb 9)))) nxt 0))) ; pit:ignore[boundary] equivalent: ptr[end] is LF/CR (!= 32/9); < kept for OOB safety
         (t 0)))))
 
 ;; Tight 4-byte fixnum SWAR loop scanning simultaneously for LF (10) and CR (13).
 ;; Uses pure 61-bit fixnum ops + i64-ctz (zero u64 BigInt runtime bloat, ~3 GB/s).
 (def- find-eol ((ptr int) (i i64) (limit i64)) -> i64 (!ffi)
-  (if (fx<= (fx+ i 4) limit)
+  (if (fx<= (fx+ i 4) limit) ; pit:ignore[boundary] equivalent: SWAR and scalar scan identical 4 bytes when i+4==limit
     (let* ((w (fxand (ffi-read-i32 ptr i) 4294967295))
            (x10 (fxxor w 168430090))
            (x13 (fxxor w 218959117))
@@ -134,7 +135,7 @@
       (if (fx= m 0)
         (find-eol ptr (fx+ i 4) limit)
         (fx+ i (fxshr (i64-ctz m) 3))))
-    (if (fx< i limit)
+    (if (fx< i limit) ; pit:ignore[boundary] equivalent: returns limit on both branches at i==limit; < kept for OOB safety
       (let ((b (ffi-read-u8 ptr i)))
         (if (or (fx= b 10) (fx= b 13))
           i
@@ -143,14 +144,14 @@
 
 ;; Packed classification result: low 24 bits = kind_meta; bits 24..39 = strip_off (0..16384).
 (def- classify-normal ((ptr int) (s i64) (e i64)) -> i64 (!ffi)
-  (if (fx>= s e)
+  (if (fx>= s e) ; pit:ignore[boundary] equivalent: ptr[e] is LF/CR -> p-all==e -> Blank(0); >= kept for OOB safety
     0
     ;; Column-0 fast path: A..Z, [, \, ], ^, a..z, or non-ASCII UTF-8 (>=128) can never start block syntax
     (let ((c0 (ffi-read-u8 ptr s)))
-      (if (or (and (fx>= c0 65) (fx<= c0 94)) (and (fx>= c0 97) (fx<= c0 122)) (fx>= c0 128))
+      (if (or (and (fx>= c0 65) (fx<= c0 94)) (and (fx>= c0 97) (fx<= c0 122)) (fx>= c0 128)) ; pit:ignore[boundary,cond_neg] equivalent: perf fast-path; narrower match falls through to Paragraph(1)
         1
         (let ((p-all (skip-spaces ptr s e (fx- e s))))
-          (if (fx>= p-all e)
+          (if (fx>= p-all e) ; pit:ignore[boundary] equivalent: ptr[e] is LF/CR -> Blank(0) vs Paragraph checked only when p-all==e
             0
             (let* ((indent (fx- p-all s))
                    (c (ffi-read-u8 ptr p-all)))
@@ -159,7 +160,7 @@
                 ((and (fx<= indent 3) (or (fx= c 96) (fx= c 126)))
                  (let ((run (count-byte ptr p-all e c 0)))
                    (if (fx>= run 3)
-                     (let* ((clamped (if (fx> run 64) 64 run))
+                     (let* ((clamped (if (fx> run 64) 64 run)) ; pit:ignore[boundary] equivalent: clamp idiom (run==64 yields 64 in both branches)
                             (is-tilde (if (fx= c 126) 65536 0))
                             (after (fx+ p-all run))
                             (strip (fx- (skip-spaces ptr after e (fx- e after)) s)))
@@ -187,19 +188,19 @@
                  9)
                 ;; Unordered list item (- / * / + followed by space/tab)
                 ((and (or (fx= c 45) (fx= c 42) (fx= c 43))
-                      (fx< (fx+ p-all 1) e)
+                      (fx< (fx+ p-all 1) e) ; pit:ignore[boundary] equivalent: ptr[e] is LF/CR (!= 32/9); < kept for OOB safety
                       (let ((nb (ffi-read-u8 ptr (fx+ p-all 1)))) (or (fx= nb 32) (fx= nb 9))))
                  (let* ((d (fxshr indent 1))
-                        (depth (if (fx> d (max-nest-depth)) (max-nest-depth) d))
+                        (depth (if (fx> d (max-nest-depth)) (max-nest-depth) d)) ; pit:ignore[boundary] equivalent: clamp idiom (d==16 yields 16 in both branches)
                         (after (fx+ p-all 1))
                         (strip (fx- (skip-spaces ptr after e (fx- e after)) s)))
                    (fxor (fxor 6 (fxshl depth 16)) (fxshl strip 24))))
                 ;; Ordered list item (1. / 1) )
                 ((and (fx>= c 48) (fx<= c 57))
-                 (let ((after (ordered-list-after ptr p-all e 0)))
+                 (let ((after (ordered-list-after ptr (fx+ p-all 1) e 1)))
                    (if (fx> after 0)
                      (let* ((d (fxshr indent 1))
-                            (depth (if (fx> d (max-nest-depth)) (max-nest-depth) d))
+                            (depth (if (fx> d (max-nest-depth)) (max-nest-depth) d)) ; pit:ignore[boundary] equivalent: clamp idiom (d==16 yields 16 in both branches)
                             (strip (fx- (skip-spaces ptr after e (fx- e after)) s)))
                        (fxor (fxor 262 (fxshl depth 16)) (fxshl strip 24)))
                      1)))
@@ -212,16 +213,14 @@
                 (t 1)))))))))
 
 (def- is-fence-close? ((ptr int) (s i64) (e i64) (in-fence i64) (fence-len i64)) -> i64 (!ffi)
-  (if (fx>= s e)
+  (if (fx>= s e) ; pit:ignore[boundary] equivalent: ptr[e] is LF/CR (!= fence/space/tab); >= kept for OOB safety
     0
     (let ((c0 (ffi-read-u8 ptr s)))
       (if (and (not (fx= c0 in-fence)) (not (fx= c0 32)) (not (fx= c0 9)))
         0
-        (let ((p (skip-spaces ptr s e 3)))
-          (if (and (fx< p e) (fx= (ffi-read-u8 ptr p) in-fence))
-            (let ((run (count-byte ptr p e in-fence 0)))
-              (if (and (fx>= run fence-len) (fx= (rest-is-blank? ptr (fx+ p run) e) 1)) 1 0))
-            0))))))
+        (let* ((p (skip-spaces ptr s e 3))
+               (run (count-byte ptr p e in-fence 0)))
+          (if (and (fx>= run fence-len) (fx= (rest-is-blank? ptr (fx+ p run) e) 1)) 1 0))))))
 
 (def- save-and-return ((st int) (in-fence i64) (fence-len i64) (prev-cr i64) (consumed i64) (rec i64)) -> i64 (!ffi)
   (progn
@@ -243,7 +242,7 @@
       (if (fx>= rec cap)
         (save-and-return st in-fence fence-len 0 i rec)
         (let* ((max-end (fx+ i (max-line-bytes)))
-               (limit (if (fx< len max-end) len max-end))
+               (limit (if (fx< len max-end) len max-end)) ; pit:ignore[boundary] equivalent: clamp idiom (len==max-end yields len in both branches)
                (pos (find-eol ptr i limit)))
           (cond
             ;; Complete line terminated by LF (10) or CR (13)

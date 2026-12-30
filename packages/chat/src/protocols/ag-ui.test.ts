@@ -188,4 +188,19 @@ describe('AG-UI decoder', () => {
     state = second.flatMap((event) => decode(event)).reduce(chatReducer, state);
     expect(tools(state)[0]).toMatchObject({ state: 'output-available', output: 'deleted', approval: { approved: true } });
   });
+
+  it('clears per-run textHost mapping across multi-run marathons so prior messageIds are not leaked', () => {
+    const decode = createAgUiDecoder();
+    for (let i = 0; i < 500; i += 1) {
+      decode({ type: 'RUN_STARTED', threadId: 't1', runId: `r-${i}` });
+      decode({ type: 'TEXT_MESSAGE_START', messageId: `m-${i}`, role: 'user' });
+      decode({ type: 'TEXT_MESSAGE_CONTENT', messageId: `m-${i}`, delta: 'hi' });
+      decode({ type: 'TEXT_MESSAGE_END', messageId: `m-${i}` });
+      decode({ type: 'RUN_FINISHED', threadId: 't1', runId: `r-${i}` });
+    }
+    // After RUN_STARTED clears textHost, an old user messageId must resolve to the new run's reply, not stale host
+    decode({ type: 'RUN_STARTED', threadId: 't1', runId: 'r-final' });
+    const actions = decode({ type: 'TEXT_MESSAGE_CONTENT', messageId: 'm-0', delta: 'fresh' });
+    expect(actions).toEqual([{ type: 'text-delta', messageId: 'r-final:reply', partId: 'm-0', delta: 'fresh' }]);
+  });
 });

@@ -20,6 +20,21 @@ const EMPTY_U8 = new Uint8Array(0);
 const IN_CAP = 65_536;
 const OUT_CAP_RECS = 4092;
 
+// Shared O(1) module-level scratch buffers across all JsByteScanner instances (matching WasmByteScanner singleton).
+// Saves ~128 KiB per concurrent ChatView/parser in Hermes & non-WASM runtimes.
+let sharedScratch: Uint8Array | null = null;
+let sharedRecBuf: Int32Array | null = null;
+
+function getSharedScratch(): Uint8Array {
+  if (sharedScratch === null) sharedScratch = new Uint8Array(IN_CAP);
+  return sharedScratch;
+}
+
+function getSharedRecBuf(): Int32Array {
+  if (sharedRecBuf === null) sharedRecBuf = new Int32Array(OUT_CAP_RECS * 4);
+  return sharedRecBuf;
+}
+
 /**
  * Pure-JS byte-level incremental markdown scanner (Hermes / no-WebAssembly fallback).
  * Mirrors `alien/markdown_scanner.aln` state transitions and pre-computed strip offsets bit-for-bit.
@@ -29,15 +44,11 @@ export class JsByteScanner implements ByteScanner {
   private inFence = 0; // 0 = none, 96 = '`', 126 = '~'
   private fenceLen = 0;
   private prevCr = 0;
-  private scratch: Uint8Array | null = null;
-  private recBuf: Int32Array | null = null;
 
   reset(): void {
     this.inFence = 0;
     this.fenceLen = 0;
     this.prevCr = 0;
-    this.scratch = null;
-    this.recBuf = null;
   }
 
   private skipSpaces(bytes: Uint8Array, i: number, end: number, limit = end - i): number {
@@ -271,7 +282,7 @@ export class JsByteScanner implements ByteScanner {
 
   scan(bytes: Uint8Array, out: ScannedLine[], byteLen = bytes.length): number {
     if (byteLen === 0) return 0;
-    const recBuf = (this.recBuf ??= new Int32Array(OUT_CAP_RECS * 4));
+    const recBuf = getSharedRecBuf();
     const pool = out as MutableScannedLine[];
     let outIdx = 0;
     let subOff = 0;
@@ -306,8 +317,8 @@ export class JsByteScanner implements ByteScanner {
   scanWindow(text: string, consume: Int32ScanConsumer): void {
     const textLen = text.length;
     if (textLen === 0) return;
-    const scratch = (this.scratch ??= new Uint8Array(IN_CAP));
-    const recBuf = (this.recBuf ??= new Int32Array(OUT_CAP_RECS * 4));
+    const scratch = getSharedScratch();
+    const recBuf = getSharedRecBuf();
     const { written } = encoder.encodeInto(text, scratch);
     const ascii = written === textLen;
     const byteView = ascii ? EMPTY_U8 : scratch;

@@ -147,6 +147,18 @@ function extractFenceLang(afterFence: string): string {
 type Mutable<T> = { -readonly [K in keyof T]: T[K] };
 
 /**
+ * Amortized O(N) V8 ConsString flattening at power-of-2 boundaries (>= 64 KiB)
+ * prevents large streaming code blocks & paragraphs from retaining deep ConsString trees.
+ */
+function appendLineFlat(prev: string, line: string): string {
+  const next = `${prev}\n${line}`;
+  if (next.length >= 65_536 && Math.clz32(prev.length) !== Math.clz32(next.length)) {
+    next.indexOf('\uFFFF');
+  }
+  return next;
+}
+
+/**
  * Incremental O(delta) streaming markdown parser emitting immutable block-level ops:
  *  - `append`
  *  - `replace-last-block`
@@ -322,7 +334,7 @@ export class IncrementalMarkdownParser {
       if (last && last.kind === 'custom-tag' && !last.closed) {
         if (idx !== -1) {
           const piece = text.slice(0, idx);
-          const nextText = last.text ? (piece ? `${last.text}\n${piece}` : last.text) : piece;
+          const nextText = last.text ? (piece ? appendLineFlat(last.text, piece) : last.text) : piece;
           if (this.batchMutableIdx === lastIdx) {
             (last as Mutable<CustomTagBlock>).text = nextText;
             (last as Mutable<CustomTagBlock>).closed = true;
@@ -336,7 +348,7 @@ export class IncrementalMarkdownParser {
           this.openCustomTag = null;
           return;
         }
-        const nextText = last.text ? `${last.text}\n${text}` : text;
+        const nextText = last.text ? appendLineFlat(last.text, text) : text;
         if (this.batchMutableIdx === lastIdx) {
           (last as Mutable<CustomTagBlock>).text = nextText;
         } else {
@@ -394,7 +406,7 @@ export class IncrementalMarkdownParser {
     if (kind === LineKind.FenceBody) {
       const last = lastIdx >= 0 ? this.blocks[lastIdx] : undefined;
       if (last && last.kind === 'code' && !last.closed) {
-        const nextText = last.text.length === 0 ? text : `${last.text}\n${text}`;
+        const nextText = last.text.length === 0 ? text : appendLineFlat(last.text, text);
         if (this.batchMutableIdx === lastIdx) {
           (last as Mutable<CodeBlock>).text = nextText;
         } else {
@@ -460,7 +472,7 @@ export class IncrementalMarkdownParser {
       const depth = Math.min(MAX_NESTING_DEPTH, Math.max(1, meta & 255));
       const last = lastIdx >= 0 ? this.blocks[lastIdx] : undefined;
       if (last && last.kind === 'blockquote' && !last.closed) {
-        const nextText = last.text ? `${last.text}\n${text}` : text;
+        const nextText = last.text ? appendLineFlat(last.text, text) : text;
         const nextDepth = last.depth > depth ? last.depth : depth;
         if (this.batchMutableIdx === lastIdx) {
           (last as Mutable<BlockquoteBlock>).depth = nextDepth;
@@ -528,7 +540,7 @@ export class IncrementalMarkdownParser {
 
     const last = lastIdx >= 0 ? this.blocks[lastIdx] : undefined;
     if (last && last.kind === 'paragraph' && !last.closed) {
-      const nextText = last.text ? `${last.text}\n${text}` : text;
+      const nextText = last.text ? appendLineFlat(last.text, text) : text;
       if (this.batchMutableIdx === lastIdx) {
         (last as Mutable<ParagraphBlock>).text = nextText;
       } else {

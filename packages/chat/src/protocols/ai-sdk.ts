@@ -58,7 +58,12 @@ export function createAiSdkDecoder(options: AiSdkDecoderOptions = {}): (chunk: u
           ? [{ type: 'tool-output', toolCallId: rec.toolCallId, output: rec.output }]
           : [];
       case 'start': {
-        if (str(rec.messageId)) messageId = rec.messageId;
+        if (str(rec.messageId) && rec.messageId !== messageId) {
+          messageId = rec.messageId;
+          tools.clear();
+        } else if (started) {
+          tools.clear();
+        }
         const msgStart: ChatAction = { type: 'message-start', messageId, role: 'assistant' };
         if (started) return [msgStart];
         started = true;
