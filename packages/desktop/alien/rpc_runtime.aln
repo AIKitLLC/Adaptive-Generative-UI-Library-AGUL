@@ -1,0 +1,227 @@
+;;; packages/desktop/alien/rpc_runtime.aln -- Pure-Alien (--strict-types --caps none)
+;;; desktop RPC runtime kernel: CLI argv planning, prompt & /goal routing,
+;;; usage/cache-hit accounting, and deterministic secret masking.
+
+(module rpc_runtime
+  (export
+    ConnectPlan make-connectplan connectplan-live-llm connectplan-writable connectplan-args
+    PromptRoute make-promptroute promptroute-action promptroute-message promptroute-objective
+    UsageStats make-usagestats usagestats-in-tok usagestats-out-tok
+    usagestats-cache-read usagestats-cost-micro usagestats-cache-hit-pct
+    writable-mode-p local-slash-cmd-p build-harness-argv
+    route-user-prompt compute-cache-hit-pct accumulate-usage mask-secrets-line)
+
+  ;; Planned alien-harness --mode rpc launch configuration.
+  (struct ConnectPlan
+    (live-llm bool)
+    (writable bool)
+    (args (list str)))
+
+  ;; Routed user prompt decision returned to any desktop UI shell.
+  (struct PromptRoute
+    (action sym)
+    (message str)
+    (objective str))
+
+  ;; Cumulative token, cache, and micro-USD usage snapshot.
+  (struct UsageStats
+    (in-tok i64)
+    (out-tok i64)
+    (cache-read i64)
+    (cost-micro i64)
+    (cache-hit-pct i64))
+
+  ;; Clamp integer v below to inclusive minimum lo.
+  (def- floor-i64 ((v i64) (lo i64)) -> i64
+    (if (fx< v lo) lo v))
+
+  ;; Return true when byte b is ASCII whitespace (space, tab, CR, LF).
+  (def- ws-byte-p ((b i64)) -> bool
+    (or (fx= b 32) (fx= b 9) (fx= b 13) (fx= b 10)))
+
+  ;; Find first non-whitespace index from i.
+  (def- trim-left-idx ((s str) (i i64) (n i64)) -> i64
+    (if (and (fx< i n) (ws-byte-p (byte s i))) (trim-left-idx s (fx+ i 1) n) i))
+
+  ;; Find last non-whitespace exclusive index ending at hi.
+  (def- trim-right-idx ((s str) (lo i64) (hi i64)) -> i64
+    (if (and (fx> hi lo) (ws-byte-p (byte s (fx- hi 1)))) (trim-right-idx s lo (fx- hi 1)) hi))
+
+  ;; Trim ASCII whitespace from both ends of s.
+  (def- trim-ws ((s str)) -> str
+    (let* ((n (len s))
+           (lo (trim-left-idx s 0 n))
+           (hi (trim-right-idx s lo n)))
+      (if (fx>= lo hi) "" (sub s lo hi))))
+
+  ;; Find index of first ASCII whitespace byte starting at i, or n.
+  (def- first-ws-idx ((s str) (i i64) (n i64)) -> i64
+    (if (and (fx< i n) (not (ws-byte-p (byte s i)))) (first-ws-idx s (fx+ i 1) n) i))
+
+  ;; Extract first whitespace-delimited token from trimmed string s.
+  (def- first-word ((s str)) -> str
+    (sub s 0 (first-ws-idx s 0 (len s))))
+
+  ;; Return true when txt begins with prefix verbatim.
+  (def- starts-with-p ((txt str) (pfx str)) -> bool
+    (let ((tn (len txt))
+          (pn (len pfx)))
+      (and (fx>= tn pn) (equal (sub txt 0 pn) pfx))))
+
+  ;; Return true when execution mode grants write and bash capabilities.
+  (def writable-mode-p ((mode str)) -> bool
+    (or (equal mode "act") (equal mode "architect")))
+
+  ;; Return true when cmd is one of the 38 built-in offline alien-harness slash commands.
+  (def local-slash-cmd-p ((cmd str)) -> bool
+    (or (equal cmd "/graph") (equal cmd "/map") (equal cmd "/cost") (equal cmd "/fleet")
+        (equal cmd "/recall") (equal cmd "/recall-hybrid") (equal cmd "/note")
+        (equal cmd "/branches") (equal cmd "/fork") (equal cmd "/switch") (equal cmd "/diff")
+        (equal cmd "/merge") (equal cmd "/rewind") (equal cmd "/checkpoint")
+        (equal cmd "/worktree") (equal cmd "/index") (equal cmd "/fuzzy") (equal cmd "/verify")
+        (equal cmd "/mode") (equal cmd "/budget") (equal cmd "/tree") (equal cmd "/todo")
+        (equal cmd "/pair") (equal cmd "/trajectory") (equal cmd "/principles")
+        (equal cmd "/mcp") (equal cmd "/hooks") (equal cmd "/sandbox") (equal cmd "/skills")
+        (equal cmd "/help") (equal cmd "/spawn") (equal cmd "/spawn-branch")
+        (equal cmd "/stop") (equal cmd "/reset") (equal cmd "/crash") (equal cmd "/msg")
+        (equal cmd "/lock") (equal cmd "/webfetch")))
+
+  ;; Append flag and value pair to args when val is non-empty.
+  (def- append-flag-if ((args (list str)) (flag str) (val str)) -> (list str)
+    (if (fx> (len val) 0) (append args (list flag val)) args))
+
+  ;; Build exact fail-closed alien-harness --mode rpc argv.
+  ;; CRITICAL: Never emit --api-base or --api-key-env when live-llm is false,
+  ;; because alien-harness treats either flag as implicitly enabling --live-llm.
+  (def build-harness-argv ((provider str) (model str) (api-base str) (api-dialect str)
+                           (api-key-env str) (has-key bool) (mode str) (workspace str))
+      -> ConnectPlan
+    (let* ((enable-live (or has-key (equal provider "ollama")))
+           (writable (writable-mode-p mode))
+           (base-args (list "--mode" "rpc" "--no-session"
+                            "--provider" provider
+                            "--model" model
+                            "--api-dialect" api-dialect
+                            "--workspace" workspace))
+           (live-args (if enable-live
+                        (append (append-flag-if (append-flag-if base-args "--api-base" api-base)
+                                                "--api-key-env" api-key-env)
+                                (list "--live-llm"))
+                        base-args))
+           (final-args (if writable
+                         (append live-args (list "--allow-write" "--allow-bash"))
+                         live-args)))
+      (make-connectplan enable-live writable final-args)))
+
+  ;; Build structured non-slash prompt text for live Goal Mode turns.
+  (def- format-goal-prompt ((objective str) (workspace str) (goal-round i64) (goal-max i64)) -> str
+    (let ((rr (floor-i64 goal-round 1))
+          (rm (floor-i64 goal-max 1)))
+      (cat "Goal Mode [Round " (str rr) "/" (str rm) "] -- Objective: " objective
+           "\n\nWork systematically on this objective using available tools in workspace "
+           workspace ". Provide concrete findings, metrics, and next steps.")))
+
+  ;; Route a raw user prompt into a deterministic action without falling through to offline stubs.
+  (def route-user-prompt ((raw str) (live-llm bool) (workspace str)
+                          (goal-round i64) (goal-max i64)) -> PromptRoute
+    (let ((trimmed (trim-ws raw)))
+      (cond
+        ((fx= (len trimmed) 0) (make-promptroute 'empty "" ""))
+        ((equal trimmed "/compact") (make-promptroute 'cmd-compact "" ""))
+        ((or (equal trimmed "/goal") (starts-with-p trimmed "/goal "))
+         (let ((obj (trim-ws (sub trimmed 5 (len trimmed)))))
+           (cond
+             ((fx= (len obj) 0) (make-promptroute 'goal-usage "" ""))
+             (live-llm
+              (make-promptroute 'send-live-goal
+                                (format-goal-prompt obj workspace goal-round goal-max)
+                                obj))
+             (t (make-promptroute 'missing-key "" obj)))))
+        ((starts-with-p trimmed "/")
+         (let ((cmd (first-word trimmed)))
+           (cond
+             ((local-slash-cmd-p cmd) (make-promptroute 'send-local-slash trimmed ""))
+             ((and (starts-with-p trimmed "/skill:") live-llm)
+              (make-promptroute 'send-live-prompt trimmed ""))
+             (live-llm (make-promptroute 'send-live-prompt trimmed ""))
+             (t (make-promptroute 'missing-key "" "")))))
+        (live-llm (make-promptroute 'send-live-prompt trimmed ""))
+        (t (make-promptroute 'missing-key "" "")))))
+
+  ;; Compute integer-rounded cache hit percentage [0..100] with safe zero/negative guards.
+  (def compute-cache-hit-pct ((in-tok i64) (cache-read i64)) -> i64
+    (let* ((it (floor-i64 in-tok 0))
+           (cr (floor-i64 cache-read 0))
+           (denom (fx+ it cr)))
+      (if (fx<= denom 0)
+        0
+        (let ((pct (fx/ (fx+ (fx* cr 100) (fx/ denom 2)) denom)))
+          (cond ((fx< pct 0) 0) ((fx> pct 100) 100) (t pct))))))
+
+  ;; Accumulate turn usage deltas (clamping negatives to 0) and recompute cache-hit percentage.
+  (def accumulate-usage ((prev UsageStats) (d-in i64) (d-out i64)
+                         (d-cache i64) (d-cost-micro i64)) -> UsageStats
+    (let* ((di (floor-i64 d-in 0))
+           (dout (floor-i64 d-out 0))
+           (dc (floor-i64 d-cache 0))
+           (dm (floor-i64 d-cost-micro 0))
+           (ni (fx+ (usagestats-in-tok prev) di))
+           (no (fx+ (usagestats-out-tok prev) dout))
+           (nc (fx+ (usagestats-cache-read prev) dc))
+           (nm (fx+ (usagestats-cost-micro prev) dm)))
+      (make-usagestats ni no nc nm (compute-cache-hit-pct ni nc))))
+
+  ;; Return true when byte b is allowed inside a secret token ([A-Za-z0-9._-]).
+  (def- token-byte-p ((b i64)) -> bool
+    (or (and (fx>= b 65) (fx<= b 90))
+        (and (fx>= b 97) (fx<= b 122))
+        (and (fx>= b 48) (fx<= b 57))
+        (fx= b 46)
+        (fx= b 95)
+        (fx= b 45)))
+
+  ;; Check whether txt matches prefix verbatim starting at index i.
+  (def- prefix-at-p ((txt str) (i i64) (n i64) (pfx str) (j i64) (plen i64)) -> bool
+    (cond
+      ((fx>= j plen) t)
+      ((fx>= (fx+ i j) n) nil)
+      ((not (fx= (byte txt (fx+ i j)) (byte pfx j))) nil)
+      (t (prefix-at-p txt i n pfx (fx+ j 1) plen))))
+
+  ;; Return secret prefix length at index i, or 0 if none matches.
+  (def- secret-prefix-len ((txt str) (i i64) (n i64)) -> i64
+    (cond
+      ((prefix-at-p txt i n "sk-" 0 3) 3)
+      ((prefix-at-p txt i n "ghp_" 0 4) 4)
+      ((prefix-at-p txt i n "AIza" 0 4) 4)
+      ((prefix-at-p txt i n "AKIA" 0 4) 4)
+      ((prefix-at-p txt i n "Bearer " 0 7) 7)
+      (t 0)))
+
+  ;; Advance past contiguous secret token characters.
+  (def- scan-token-end ((txt str) (i i64) (n i64)) -> i64
+    (if (and (fx< i n) (token-byte-p (byte txt i)))
+      (scan-token-end txt (fx+ i 1) n)
+      i))
+
+  ;; Single-pass deterministic scanner replacing known secret tokens with [REDACTED].
+  (def- mask-loop ((txt str) (i i64) (n i64) (sb !strbuf)) -> str
+    (if (fx>= i n)
+      (strbuf-to-str sb)
+      (let ((plen (secret-prefix-len txt i n)))
+        (if (fx> plen 0)
+          (let* ((tok-start (fx+ i plen))
+                 (tok-end (scan-token-end txt tok-start n))
+                 (tok-len (fx- tok-end tok-start)))
+            (cond
+              ((and (fx>= tok-len 8) (fx= plen 7))
+               (mask-loop txt tok-end n (strbuf-push-str! sb "Bearer [REDACTED]")))
+              ((fx>= tok-len 8)
+               (mask-loop txt tok-end n (strbuf-push-str! sb "[REDACTED]")))
+              (t
+               (mask-loop txt (fx+ i 1) n (strbuf-push-byte! sb (byte txt i))))))
+          (mask-loop txt (fx+ i 1) n (strbuf-push-byte! sb (byte txt i)))))))
+
+  ;; Replace sk-, ghp_, AIza, AKIA, and Bearer tokens (len >= 8) with [REDACTED].
+  (def mask-secrets-line ((text str)) -> str
+    (mask-loop text 0 (len text) (strbuf-new (len text)))))

@@ -1,0 +1,92 @@
+;;; packages/desktop/alien/protocol_router_test.aln -- Unit and PIT tests for protocol_router.aln
+
+(import protocol_router :as pr)
+(import rpc_runtime :as rr)
+
+;; Assert condition holds, printing failure label otherwise.
+(def- assert-true ((ok bool) (label str)) -> bool !io
+  (if ok t (progn (print (cat "[FAIL] " label)) nil)))
+
+;; Return true when needle appears verbatim in list xs.
+(def- has-arg? ((xs (list str)) (needle str)) -> bool
+  (cond
+    ((null xs) nil)
+    ((equal (car xs) needle) t)
+    (t (has-arg? (cdr xs) needle))))
+
+;; Test ACP/MCP version negotiation and loopback-only bind validation.
+(def- test-negotiate-and-bind () -> bool !io
+  (and (assert-true (fx= (pr/acp-negotiate-ver 0) 0) "acp-v0")
+       (assert-true (fx= (pr/acp-negotiate-ver -1) 0) "acp-vneg")
+       (assert-true (fx= (pr/acp-negotiate-ver 1) 1) "acp-v1")
+       (assert-true (fx= (pr/acp-negotiate-ver 3) 1) "acp-v3-clamp")
+       (assert-true (equal (pr/mcp-negotiate-ver "2024-11-05") "2024-11-05") "mcp-2024")
+       (assert-true (equal (pr/mcp-negotiate-ver "2025-03-26") "2025-03-26") "mcp-2025")
+       (assert-true (equal (pr/mcp-negotiate-ver "1999-01-01") "2025-03-26") "mcp-fallback")
+       (assert-true (pr/loopback-bind-valid-p "127.0.0.1" 1024) "bind-lo-1024")
+       (assert-true (pr/loopback-bind-valid-p "::1" 65535) "bind-v6-65535")
+       (assert-true (pr/loopback-bind-valid-p "localhost" 7341) "bind-localhost")
+       (assert-true (not (pr/loopback-bind-valid-p "0.0.0.0" 7341)) "bind-reject-any")
+       (assert-true (not (pr/loopback-bind-valid-p "127.0.0.1" 1023)) "bind-reject-1023")
+       (assert-true (not (pr/loopback-bind-valid-p "127.0.0.1" 65536)) "bind-reject-65536")))
+
+;; Test ACP and MCP method classification tables.
+(def- test-methods () -> bool !io
+  (and (assert-true (eq (pr/classify-acp-method "initialize") 'acp-init) "acp-init")
+       (assert-true (eq (pr/classify-acp-method "authenticate") 'acp-auth) "acp-auth")
+       (assert-true (eq (pr/classify-acp-method "session/new") 'acp-new) "acp-new")
+       (assert-true (eq (pr/classify-acp-method "session/load") 'acp-load) "acp-load")
+       (assert-true (eq (pr/classify-acp-method "session/set_mode") 'acp-set-mode) "acp-mode")
+       (assert-true (eq (pr/classify-acp-method "session/set_model") 'acp-set-model) "acp-model")
+       (assert-true (eq (pr/classify-acp-method "session/cancel") 'acp-cancel) "acp-cancel")
+       (assert-true (eq (pr/classify-acp-method "session/prompt") 'acp-prompt) "acp-prompt")
+       (assert-true (eq (pr/classify-acp-method "bad/x") 'acp-unknown) "acp-unk")
+       (assert-true (eq (pr/classify-mcp-method "initialize") 'mcp-init) "mcp-init")
+       (assert-true (eq (pr/classify-mcp-method "notifications/initialized") 'mcp-initialized) "mcp-initd")
+       (assert-true (eq (pr/classify-mcp-method "ping") 'mcp-ping) "mcp-ping")
+       (assert-true (eq (pr/classify-mcp-method "tools/list") 'mcp-tools-list) "mcp-tlist")
+       (assert-true (eq (pr/classify-mcp-method "tools/call") 'mcp-tools-call) "mcp-tcall")
+       (assert-true (eq (pr/classify-mcp-method "resources/list") 'mcp-res-list) "mcp-rlist")
+       (assert-true (eq (pr/classify-mcp-method "resources/read") 'mcp-res-read) "mcp-rread")
+       (assert-true (eq (pr/classify-mcp-method "bad/y") 'mcp-unknown) "mcp-unk")))
+
+;; Test integrated protocol prompt + argv planning.
+(def- test-plan-prompt () -> bool !io
+  (let* ((p-cost (pr/plan-protocol-prompt "/cost" "deepseek" "deepseek-flash"
+                                          "https://api.deepseek.com" "openai" "DEEPSEEK_API_KEY"
+                                          nil "/ws"))
+         (p-cost-k (pr/plan-protocol-prompt "/cost" "deepseek" "deepseek-flash"
+                                            "https://api.deepseek.com" "openai" "DEEPSEEK_API_KEY"
+                                            t "/ws"))
+         (p-live (pr/plan-protocol-prompt "hello" "deepseek" "deepseek-flash"
+                                          "https://api.deepseek.com" "openai" "DEEPSEEK_API_KEY"
+                                          t "/ws"))
+         (p-goal (pr/plan-protocol-prompt "/goal check cache" "deepseek" "deepseek-flash"
+                                          "https://api.deepseek.com" "openai" "DEEPSEEK_API_KEY"
+                                          t "/ws"))
+         (p-miss (pr/plan-protocol-prompt "hello" "deepseek" "deepseek-flash"
+                                          "https://api.deepseek.com" "openai" "DEEPSEEK_API_KEY"
+                                          nil "/ws"))
+         (p-oll (pr/plan-protocol-prompt "hello" "ollama" "gpt-oss:120b"
+                                         "" "openai" "" nil "/ws")))
+    (and (assert-true (and (eq (rr/promptroute-action (car p-cost)) 'send-local-slash)
+                           (not (rr/connectplan-live-llm (cdr p-cost)))
+                           (not (has-arg? (rr/connectplan-args (cdr p-cost)) "--api-base"))) "plan-cost-nokey")
+         (assert-true (and (eq (rr/promptroute-action (car p-cost-k)) 'send-local-slash)
+                           (not (rr/connectplan-live-llm (cdr p-cost-k)))
+                           (not (has-arg? (rr/connectplan-args (cdr p-cost-k)) "--live-llm"))) "plan-cost-withkey")
+         (assert-true (and (eq (rr/promptroute-action (car p-live)) 'send-live-prompt)
+                           (rr/connectplan-live-llm (cdr p-live))
+                           (has-arg? (rr/connectplan-args (cdr p-live)) "--live-llm")) "plan-live")
+         (assert-true (and (eq (rr/promptroute-action (car p-goal)) 'send-live-goal)
+                           (rr/connectplan-live-llm (cdr p-goal))) "plan-goal")
+         (assert-true (and (eq (rr/promptroute-action (car p-miss)) 'missing-key)
+                           (not (rr/connectplan-live-llm (cdr p-miss)))) "plan-miss")
+         (assert-true (and (eq (rr/promptroute-action (car p-oll)) 'send-live-prompt)
+                           (rr/connectplan-live-llm (cdr p-oll))) "plan-ollama"))))
+
+;; Run all protocol_router tests.
+(def xa-cli-main () -> i64 !io
+  (if (and (test-negotiate-and-bind) (test-methods) (test-plan-prompt))
+    (progn (print "[PASS] protocol_router_test: all assertions passed") 0)
+    (progn (print "[FAIL] protocol_router_test") 1)))

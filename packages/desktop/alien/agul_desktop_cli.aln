@@ -1,0 +1,62 @@
+;;; packages/desktop/alien/agul_desktop_cli.aln -- Pure-Alien AGUL Desktop CLI & JSONL kernel.
+;;; Supports --check, --emit-ir <out.aln>, and --serve-kernel.
+
+(import desktop_ir :as dir)
+(import rpc_runtime :as rr)
+(import protocol_router :as pr)
+(import surface_planner :as sp)
+(import agul_kernel :as ak)
+
+;; Read command-line arguments uniformly across native binaries and alien-run.
+(def- get-args () -> (list str) !io
+  (let ((sa (sys-argv)))
+    (if (null sa) (cli-args) (cdr sa))))
+
+;; Check whether a bare flag is present in args.
+(def- has-flag? ((args (list str)) (flag str)) -> bool
+  (cond
+    ((null args) nil)
+    ((equal (car args) flag) t)
+    (t (has-flag? (cdr args) flag))))
+
+;; Find the value following flag in args, or return fallback.
+(def- opt-val ((args (list str)) (flag str) (fallback str)) -> str
+  (cond
+    ((null args) fallback)
+    ((and (equal (car args) flag) (not (null (cdr args)))) (car (cdr args)))
+    (t (opt-val (cdr args) flag fallback))))
+
+;; Run end-to-end Pure-Alien AGUL Desktop self-check.
+(def- cmd-check () -> i64 !io
+  (let* ((panes (sp/default-ade-panes))
+         (binds (sp/default-ade-keybinds))
+         (verr (sp/validate-desktop-spec "Alien Harness ADE" "alien-harness" panes binds))
+         (ir (sp/emit-surface-ir-aln "alien_harness_desktop" "Alien Harness ADE"
+                                     "alien-touch-macos" "alien-harness" panes binds))
+         (ok (and (fx= (len verr) 0)
+                  (fx>= (string-find ir "(module agul_desktop.alien_harness_desktop" 0) 0)
+                  (ak/run-kernel-self-check))))
+    (if ok
+      (progn (print "[PASS] agul-desktop --check: 4 modules + 9/9 kernel ops verified") 0)
+      (progn (print-err (cat "[FAIL] agul-desktop --check: " verr)) 1))))
+
+;; Emit Pure-Alien surface IR module to out-path using zero Node/TS.
+(def- cmd-emit-ir ((out-path str)) -> i64 (!io !fs)
+  (let* ((panes (sp/default-ade-panes))
+         (binds (sp/default-ade-keybinds))
+         (ir (sp/emit-surface-ir-aln "alien_harness_desktop" "Alien Harness ADE"
+                                     "alien-touch-macos" "alien-harness" panes binds)))
+    (write-file out-path ir)
+    (print (cat "[PASS] emit-ir: " out-path " (" (str (len ir)) " bytes)"))
+    0))
+
+;; CLI entrypoint dispatching --check, --emit-ir, and --serve-kernel.
+(def xa-cli-main () -> i64 (!io !fs)
+  (let ((args (get-args)))
+    (cond
+      ((has-flag? args "--serve-kernel") (ak/serve-kernel-stdio))
+      ((has-flag? args "--emit-ir") (cmd-emit-ir (opt-val args "--emit-ir" "ade_surface_ir.aln")))
+      ((has-flag? args "--check") (cmd-check))
+      (t (progn
+           (print "Usage: agul-desktop [--check | --emit-ir <out.aln> | --serve-kernel]")
+           0)))))

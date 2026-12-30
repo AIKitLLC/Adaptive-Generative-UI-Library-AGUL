@@ -1,0 +1,160 @@
+;;; packages/desktop/alien/agul_kernel.aln -- Shared Pure-Alien JSONL kernel dispatcher
+;;; Serves persistent stdio JSONL ops for native desktop shells over AGUL Desktop modules.
+
+(module agul_kernel
+  (export
+    handle-kernel-line serve-kernel-stdio run-kernel-self-check)
+
+  (import desktop_ir :as dir)
+  (import rpc_runtime :as rr)
+  (import protocol_router :as pr)
+  (import json :as js)
+
+  ;; Read string field from JSON map object with fallback.
+  (def- (j-str v) ((obj (map str v)) (k str) (fb str)) -> str
+    (js/json-get-str obj k fb))
+
+  ;; Read boolean field from JSON map object with fallback.
+  (def- (j-bool v) ((obj (map str v)) (k str) (fb bool)) -> bool
+    (js/json-get-bool obj k fb))
+
+  ;; Read integer field from JSON map object with fallback.
+  (def- (j-int v) ((obj (map str v)) (k str) (fb i64)) -> i64
+    (js/json-get-int obj k fb))
+
+  ;; Encode a list of strings as a JSON string array.
+  (def- json-str-list-loop ((xs (list str)) (first bool) (sb !strbuf)) -> str
+    (if (null xs)
+      (strbuf-to-str (strbuf-push-byte! sb 93))
+      (let* ((pfx (if first "" ","))
+             (item (cat pfx (js/json-quote-str (car xs)))))
+        (json-str-list-loop (cdr xs) nil (strbuf-push-str! sb item)))))
+
+  ;; Serialize string list to JSON array string.
+  (def- json-str-list ((xs (list str))) -> str
+    (json-str-list-loop xs t (strbuf-push-byte! (strbuf-new 256) 91)))
+
+  ;; Handle one decoded JSONL kernel op object.
+  (def- (dispatch-op v) ((id str) (op str) (obj (map str v))) -> str
+    (cond
+      ((equal op "ping")
+       (cat "{\"id\":" (js/json-quote-str id)
+            ",\"ok\":true,\"engine\":\"agul-desktop-pure-alien\",\"version\":\"0.3.0\"}"))
+      ((equal op "plan_connect")
+       (let ((plan (rr/build-harness-argv
+                     (j-str obj "provider" "deepseek")
+                     (j-str obj "model" "deepseek-flash")
+                     (j-str obj "apiBase" "")
+                     (j-str obj "apiDialect" "openai")
+                     (j-str obj "apiKeyEnv" "")
+                     (j-bool obj "hasKey" nil)
+                     (j-str obj "mode" "plan")
+                     (j-str obj "workspace" "."))))
+         (cat "{\"id\":" (js/json-quote-str id)
+              ",\"ok\":true,\"liveLlmEnabled\":" (if (rr/connectplan-live-llm plan) "true" "false")
+              ",\"writable\":" (if (rr/connectplan-writable plan) "true" "false")
+              ",\"args\":" (json-str-list (rr/connectplan-args plan)) "}")))
+      ((equal op "route_prompt")
+       (let ((rt (rr/route-user-prompt
+                   (j-str obj "prompt" "")
+                   (j-bool obj "liveLlmEnabled" nil)
+                   (j-str obj "workspace" ".")
+                   (j-int obj "goalRound" 1)
+                   (j-int obj "goalMaxRounds" 8))))
+         (cat "{\"id\":" (js/json-quote-str id)
+              ",\"ok\":true,\"action\":" (js/json-quote-str (str (rr/promptroute-action rt)))
+              ",\"message\":" (js/json-quote-str (rr/promptroute-message rt))
+              ",\"objective\":" (js/json-quote-str (rr/promptroute-objective rt)) "}")))
+      ((equal op "classify_event")
+       (let ((rt (dir/classify-rpc-event (j-str obj "eventType" ""))))
+         (cat "{\"id\":" (js/json-quote-str id)
+              ",\"ok\":true,\"route\":" (js/json-quote-str (str rt)) "}")))
+      ((equal op "solve_layout")
+       (let ((af (dir/solve-appframe-3col
+                   (j-int obj "width" 1280)
+                   (j-int obj "leftWidth" 276)
+                   (j-int obj "rightWidth" 316)
+                   (j-bool obj "showLeft" t)
+                   (j-bool obj "showRight" t))))
+         (cat "{\"id\":" (js/json-quote-str id)
+              ",\"ok\":true,\"valid\":" (if (dir/appframe3col-valid af) "true" "false")
+              ",\"leftWidth\":" (str (dir/appframe3col-left-w af))
+              ",\"centerWidth\":" (str (dir/appframe3col-center-w af))
+              ",\"rightWidth\":" (str (dir/appframe3col-right-w af)) "}")))
+      ((equal op "mask_secrets")
+       (cat "{\"id\":" (js/json-quote-str id)
+            ",\"ok\":true,\"text\":" (js/json-quote-str (rr/mask-secrets-line (j-str obj "text" ""))) "}"))
+      ((equal op "usage_calc")
+       (let ((pct (rr/compute-cache-hit-pct (j-int obj "inputTokens" 0) (j-int obj "cacheReadTokens" 0))))
+         (cat "{\"id\":" (js/json-quote-str id)
+              ",\"ok\":true,\"cacheHitPct\":" (str pct) "}")))
+      ((equal op "protocol_plan")
+       (let* ((pair (pr/plan-protocol-prompt
+                      (j-str obj "prompt" "")
+                      (j-str obj "provider" "deepseek")
+                      (j-str obj "model" "deepseek-flash")
+                      (j-str obj "apiBase" "")
+                      (j-str obj "apiDialect" "openai")
+                      (j-str obj "apiKeyEnv" "")
+                      (j-bool obj "hasKey" nil)
+                      (j-str obj "workspace" ".")))
+              (rt (car pair))
+              (pl (cdr pair)))
+         (cat "{\"id\":" (js/json-quote-str id)
+              ",\"ok\":true,\"action\":" (js/json-quote-str (str (rr/promptroute-action rt)))
+              ",\"message\":" (js/json-quote-str (rr/promptroute-message rt))
+              ",\"objective\":" (js/json-quote-str (rr/promptroute-objective rt))
+              ",\"liveLlmEnabled\":" (if (rr/connectplan-live-llm pl) "true" "false")
+              ",\"args\":" (json-str-list (rr/connectplan-args pl)) "}")))
+      ((equal op "protocol_check")
+       (let ((acp-v (pr/acp-negotiate-ver (j-int obj "acpVersion" 1)))
+             (mcp-v (pr/mcp-negotiate-ver (j-str obj "mcpVersion" "2025-03-26")))
+             (bind-ok (pr/loopback-bind-valid-p (j-str obj "host" "127.0.0.1") (j-int obj "port" 7341))))
+         (cat "{\"id\":" (js/json-quote-str id)
+              ",\"ok\":true,\"acpVersion\":" (str acp-v)
+              ",\"mcpVersion\":" (js/json-quote-str mcp-v)
+              ",\"loopbackOk\":" (if bind-ok "true" "false") "}")))
+      (t
+       (cat "{\"id\":" (js/json-quote-str id)
+            ",\"ok\":false,\"error\":" (js/json-quote-str (cat "unknown op: " op)) "}"))))
+
+  ;; Process one JSONL request line and return one JSONL response line.
+  (def handle-kernel-line ((line str)) -> str
+    (let ((parsed (js/parse line)))
+      (if (not (car parsed))
+        "{\"id\":\"\",\"ok\":false,\"error\":\"parse_error\"}"
+        (let ((v (cdr parsed)))
+          (if (not (mapp v))
+            "{\"id\":\"\",\"ok\":false,\"error\":\"non_object\"}"
+            (dispatch-op (j-str v "id" "") (j-str v "op" "") v))))))
+
+  ;; Persistent stdio JSONL server loop (exits cleanly on EOF).
+  (def serve-kernel-stdio () -> i64 !io
+    (let ((ln (read-line)))
+      (if (null ln)
+        0
+        (progn
+          (print (handle-kernel-line ln))
+          (serve-kernel-stdio)))))
+
+  ;; Verify all 9 kernel JSONL ops in-process.
+  (def run-kernel-self-check () -> bool
+    (let ((r1 (handle-kernel-line "{\"id\":\"1\",\"op\":\"ping\"}"))
+          (r2 (handle-kernel-line "{\"id\":\"2\",\"op\":\"plan_connect\",\"provider\":\"deepseek\",\"model\":\"deepseek-flash\",\"apiBase\":\"https://api.deepseek.com\",\"apiDialect\":\"openai\",\"apiKeyEnv\":\"DEEPSEEK_API_KEY\",\"hasKey\":false,\"mode\":\"plan\",\"workspace\":\".\"}"))
+          (r3 (handle-kernel-line "{\"id\":\"3\",\"op\":\"route_prompt\",\"prompt\":\"/goal audit cache\",\"liveLlmEnabled\":true,\"workspace\":\".\",\"goalRound\":1,\"goalMaxRounds\":8}"))
+          (r4 (handle-kernel-line "{\"id\":\"4\",\"op\":\"classify_event\",\"eventType\":\"message_start\"}"))
+          (r5 (handle-kernel-line "{\"id\":\"5\",\"op\":\"solve_layout\",\"width\":1280,\"leftWidth\":276,\"rightWidth\":316,\"showLeft\":true,\"showRight\":true}"))
+          (r6 (handle-kernel-line "{\"id\":\"6\",\"op\":\"mask_secrets\",\"text\":\"k=sk-1234567890\"}"))
+          (r7 (handle-kernel-line "{\"id\":\"7\",\"op\":\"usage_calc\",\"inputTokens\":200,\"cacheReadTokens\":800}"))
+          (r8 (handle-kernel-line "{\"id\":\"8\",\"op\":\"protocol_plan\",\"prompt\":\"/cost\",\"provider\":\"deepseek\",\"model\":\"deepseek-flash\",\"apiBase\":\"https://api.deepseek.com\",\"apiDialect\":\"openai\",\"apiKeyEnv\":\"DEEPSEEK_API_KEY\",\"hasKey\":true,\"workspace\":\".\"}"))
+          (r9 (handle-kernel-line "{\"id\":\"9\",\"op\":\"protocol_check\",\"acpVersion\":1,\"mcpVersion\":\"2025-03-26\",\"host\":\"127.0.0.1\",\"port\":7341}")))
+      (and (fx>= (string-find r1 "\"agul-desktop-pure-alien\"" 0) 0)
+           (fx>= (string-find r2 "\"liveLlmEnabled\":false" 0) 0)
+           (fx< (string-find r2 "--api-base" 0) 0)
+           (fx>= (string-find r3 "\"send-live-goal\"" 0) 0)
+           (fx>= (string-find r4 "\"assistant-start\"" 0) 0)
+           (fx>= (string-find r5 "\"centerWidth\":678" 0) 0)
+           (fx>= (string-find r6 "[REDACTED]" 0) 0)
+           (fx>= (string-find r7 "\"cacheHitPct\":80" 0) 0)
+           (fx>= (string-find r8 "\"send-local-slash\"" 0) 0)
+           (fx>= (string-find r9 "\"loopbackOk\":true" 0) 0)))))

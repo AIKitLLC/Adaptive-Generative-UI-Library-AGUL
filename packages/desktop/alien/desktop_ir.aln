@@ -1,0 +1,154 @@
+;;; packages/desktop/alien/desktop_ir.aln -- Pure-Alien (--caps none) native desktop IR kernel
+;;; Provides deterministic split-pane solving, scope-aware keybind conflict detection,
+;;; harness RPC event routing, and bounded touch_kit desktop pane formatting.
+
+(module desktop_ir
+  (export
+    PaneRect make-panerect panerect-x panerect-y panerect-w panerect-h
+    SplitSpec make-splitspec splitspec-dir splitspec-ratio-bps splitspec-min-a splitspec-min-b
+    AppFrame3Col make-appframe3col appframe3col-left-w appframe3col-center-w
+    appframe3col-right-w appframe3col-valid
+    KeyBind make-keybind keybind-scope keybind-chord keybind-action
+    clamp-pane-size solve-split-2 solve-appframe-3col normalize-chord detect-chord-conflict
+    classify-rpc-event format-touch-pane-spec)
+
+  ;; Solved axis-aligned desktop pane rectangle in logical pixels.
+  (struct PaneRect
+    (x i64)
+    (y i64)
+    (w i64)
+    (h i64))
+
+  ;; Binary split specification (dir: 'h or 'v, ratio-bps: 1000..9000).
+  (struct SplitSpec
+    (dir sym)
+    (ratio-bps i64)
+    (min-a i64)
+    (min-b i64))
+
+  ;; Solved 3-column desktop AppFrame dimensions (left, center, right, valid).
+  (struct AppFrame3Col
+    (left-w i64)
+    (center-w i64)
+    (right-w i64)
+    (valid bool))
+
+  ;; Scoped keyboard chord binding for native desktop menus and panes.
+  (struct KeyBind
+    (scope sym)
+    (chord str)
+    (action str))
+
+  ;; Clamp integer v below to inclusive minimum lo.
+  (def- floor-i64 ((v i64) (lo i64)) -> i64
+    (if (fx< v lo) lo v))
+
+  ;; Clamp integer v into inclusive range [lo, hi].
+  (def- clamp-i64 ((v i64) (lo i64) (hi i64)) -> i64
+    (cond ((fx< v lo) lo) ((fx> v hi) hi) (t v)))
+
+  ;; Clamp pane dimension with safe floor of 120 logical pixels.
+  (def clamp-pane-size ((size i64) (min-sz i64) (max-sz i64)) -> i64
+    (let* ((lo (floor-i64 min-sz 120))
+           (hi (floor-i64 max-sz lo)))
+      (clamp-i64 size lo hi)))
+
+  ;; Compute primary split size clamped to child minimums inside total span.
+  (def- split-first-dim ((total i64) (ratio-bps i64) (min-a i64) (min-b i64)) -> i64
+    (let* ((rb (clamp-i64 ratio-bps 1000 9000))
+           (ma (floor-i64 min-a 120))
+           (mb (floor-i64 min-b 120))
+           (raw (fx/ (fx* total rb) 10000)))
+      (if (fx>= total (fx+ ma mb))
+        (clamp-i64 raw ma (fx- total mb))
+        (fx/ (fx* total ma) (fx+ ma mb)))))
+
+  ;; Solve a horizontal or vertical 2-pane split inside (x, y, w, h).
+  (def solve-split-2 ((spec SplitSpec) (x i64) (y i64) (w i64) (h i64))
+      -> (pair PaneRect PaneRect)
+    (let ((cw (floor-i64 w 0))
+          (ch (floor-i64 h 0)))
+      (if (eq (splitspec-dir spec) 'h)
+        (let* ((fw (split-first-dim cw (splitspec-ratio-bps spec)
+                     (splitspec-min-a spec) (splitspec-min-b spec)))
+               (sw (fx- cw fw)))
+          (cons (make-panerect x y fw ch) (make-panerect (fx+ x fw) y sw ch)))
+        (let* ((fh (split-first-dim ch (splitspec-ratio-bps spec)
+                     (splitspec-min-a spec) (splitspec-min-b spec)))
+               (sh (fx- ch fh)))
+          (cons (make-panerect x y cw fh) (make-panerect x (fx+ y fh) cw sh))))))
+
+  ;; Solve deterministic 3-column desktop AppFrame widths (total >= 960,
+  ;; left in [220, 360] when shown, right in [260, 440] when shown, 5px divider each, center >= 360).
+  (def solve-appframe-3col ((total-w i64) (left-w i64) (right-w i64)
+                            (show-left bool) (show-right bool)) -> AppFrame3Col
+    (let* ((tw (floor-i64 total-w 960))
+           (lw (if show-left (clamp-i64 left-w 220 360) 0))
+           (rw (if show-right (clamp-i64 right-w 260 440) 0))
+           (divs (fx* (fx+ (if show-left 1 0) (if show-right 1 0)) 5))
+           (raw-cw (fx- (fx- tw (fx+ lw rw)) divs))
+           (cw (floor-i64 raw-cw 360)))
+      (make-appframe3col lw cw rw (fx>= raw-cw 360))))
+
+  ;; Convert ASCII uppercase byte to lowercase, dropping spaces/tabs/CR.
+  (def- norm-chord-loop ((s str) (i i64) (n i64) (sb !strbuf)) -> str
+    (if (fx>= i n)
+      (strbuf-to-str sb)
+      (let ((b (byte s i)))
+        (cond
+          ((or (fx= b 32) (fx= b 9) (fx= b 13))
+           (norm-chord-loop s (fx+ i 1) n sb))
+          ((and (fx>= b 65) (fx<= b 90))
+           (norm-chord-loop s (fx+ i 1) n (strbuf-push-byte! sb (fx+ b 32))))
+          (t
+           (norm-chord-loop s (fx+ i 1) n (strbuf-push-byte! sb b)))))))
+
+  ;; Normalize a key chord string by trimming ASCII whitespace and lowercasing.
+  (def normalize-chord ((chord str)) -> str
+    (norm-chord-loop chord 0 (len chord) (strbuf-new (len chord))))
+
+  ;; Return t when two KeyBinds share the same scope and normalized chord.
+  (def- bind-conflicts-p ((a KeyBind) (b KeyBind)) -> bool
+    (and (eq (keybind-scope a) (keybind-scope b))
+         (equal (normalize-chord (keybind-chord a)) (normalize-chord (keybind-chord b)))))
+
+  ;; Check whether target conflicts with any binding in rest.
+  (def- conflicts-with-any-p ((target KeyBind) (rest (list KeyBind))) -> bool
+    (cond
+      ((null rest) nil)
+      ((bind-conflicts-p target (car rest)) t)
+      (t (conflicts-with-any-p target (cdr rest)))))
+
+  ;; Return the first conflicting normalized chord label, or "" when conflict-free.
+  (def detect-chord-conflict ((binds (list KeyBind))) -> str
+    (if (null binds)
+      ""
+      (let ((head (car binds))
+            (tail (cdr binds)))
+        (if (conflicts-with-any-p head tail)
+          (normalize-chord (keybind-chord head))
+          (detect-chord-conflict tail)))))
+
+  ;; Route an alien-harness --mode rpc event type string to a desktop surface patch symbol.
+  (def classify-rpc-event ((ev-type str)) -> sym
+    (cond
+      ((equal ev-type "message_start") 'assistant-start)
+      ((equal ev-type "response") 'response)
+      ((or (equal ev-type "message_update") (equal ev-type "agent_end") (equal ev-type "turn_end"))
+       'chat-stream)
+      ((equal ev-type "approval_request") 'approval-modal)
+      ((or (equal ev-type "tool_execution_start") (equal ev-type "tool_execution_end"))
+       'tool-activity)
+      ((or (equal ev-type "agent_start") (equal ev-type "turn_start")) 'status-busy)
+      ((equal ev-type "agent_settled") 'status-idle)
+      (t 'ignore)))
+
+  ;; Format a deterministic touch_kit desktop pane descriptor capped at budget bytes.
+  (def format-touch-pane-spec ((id str) (kind str) (rect PaneRect) (budget i64)) -> str
+    (let* ((cap (clamp-i64 budget 32 4096))
+           (line (cat "pane id=" id " kind=" kind
+                      " x=" (str (panerect-x rect))
+                      " y=" (str (panerect-y rect))
+                      " w=" (str (panerect-w rect))
+                      " h=" (str (panerect-h rect)))))
+      (sub line 0 cap))))

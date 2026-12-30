@@ -1,0 +1,186 @@
+;;; packages/desktop/alien/surface_planner.aln -- Pure-Alien (--strict-types --caps none)
+;;; AGUL Desktop Surface IR planner, validator, and Pure-Alien module emitter (zero Node/TS).
+
+(module surface_planner
+  (export
+    DesktopPane make-desktoppane desktoppane-id desktoppane-title desktoppane-kind
+    desktoppane-region desktoppane-min-w desktoppane-min-h
+    default-ade-panes default-ade-keybinds
+    validate-panes validate-desktop-spec emit-surface-ir-aln)
+
+  (import desktop_ir :as dir)
+
+  ;; Declared desktop pane descriptor (region: 0=left, 1=center, 2=right, 3=bottom, 4=modal).
+  (struct DesktopPane
+    (id str)
+    (title str)
+    (kind sym)
+    (region i64)
+    (min-w i64)
+    (min-h i64))
+
+  ;; Canonical 13-pane ADE surface layout specification.
+  (def default-ade-panes () -> (list DesktopPane)
+    (list
+      (make-desktoppane "files" "Workspace Files" 'file-tree 0 220 120)
+      (make-desktoppane "sessions" "Sessions & Worktrees" 'file-tree 0 220 120)
+      (make-desktoppane "chat" "Chat Thread" 'chat-thread 1 360 180)
+      (make-desktoppane "diff" "Diff Review" 'diff-viewer 1 300 180)
+      (make-desktoppane "codegraph" "CodeGraph Explorer" 'codegraph-view 2 260 160)
+      (make-desktoppane "action-cards" "Action Cards" 'action-cards 2 260 160)
+      (make-desktoppane "deliverables" "Goal & Deliverables" 'deliverables 2 260 160)
+      (make-desktoppane "plugins" "Plugin Manager" 'inspector 2 260 160)
+      (make-desktoppane "terminal" "Terminal Host" 'terminal 3 240 120)
+      (make-desktoppane "team" "Agent Team Lanes" 'agent-team 3 240 120)
+      (make-desktoppane "jobs" "Jobs & Schedule" 'job-queue 3 240 120)
+      (make-desktoppane "palette" "Command Palette" 'command-palette 4 360 240)
+      (make-desktoppane "approval" "Approval Guard" 'approval-sheet 4 320 180)))
+
+  ;; Canonical 6 scoped keyboard bindings for the desktop ADE shell.
+  (def default-ade-keybinds () -> (list dir/KeyBind)
+    (list
+      (dir/make-keybind 'global "Mod+K" "palette.toggle")
+      (dir/make-keybind 'global "Mod+B" "pane.toggle:files")
+      (dir/make-keybind 'global "Mod+J" "drawer.toggle")
+      (dir/make-keybind 'global "Mod+Shift+G" "pane.focus:codegraph")
+      (dir/make-keybind 'modal "Mod+Enter" "approval.confirm")
+      (dir/make-keybind 'modal "Escape" "modal.dismiss")))
+
+  ;; Return true if id already appears in seen.
+  (def- id-seen-p ((id str) (seen (list str))) -> bool
+    (cond
+      ((null seen) nil)
+      ((equal (car seen) id) t)
+      (t (id-seen-p id (cdr seen)))))
+
+  ;; Validate pane list invariants returning "" when valid or error message.
+  (def- validate-panes-loop ((panes (list DesktopPane)) (seen (list str))) -> str
+    (if (null panes)
+      ""
+      (let* ((p (car panes))
+             (pid (desktoppane-id p))
+             (title (desktoppane-title p))
+             (reg (desktoppane-region p))
+             (mw (desktoppane-min-w p))
+             (mh (desktoppane-min-h p)))
+        (cond
+          ((fx= (len pid) 0) "pane id must be non-empty")
+          ((id-seen-p pid seen) (cat "duplicate pane id: " pid))
+          ((fx= (len title) 0) (cat "empty pane title: " pid))
+          ((or (fx< reg 0) (fx> reg 4)) (cat "invalid pane region: " pid))
+          ((fx< mw 120) (cat "pane min-w below 120: " pid))
+          ((fx< mh 120) (cat "pane min-h below 120: " pid))
+          (t (validate-panes-loop (cdr panes) (cons pid seen)))))))
+
+  ;; Validate desktop panes list (must be non-empty and satisfy invariants).
+  (def validate-panes ((panes (list DesktopPane))) -> str
+    (if (null panes)
+      "pane list must be non-empty"
+      (validate-panes-loop panes nil)))
+
+  ;; Validate complete desktop app specification (returns "" when valid).
+  (def validate-desktop-spec ((title str) (transport-cmd str)
+                              (panes (list DesktopPane)) (binds (list dir/KeyBind))) -> str
+    (let ((pe (validate-panes panes))
+          (ce (dir/detect-chord-conflict binds)))
+      (cond
+        ((fx= (len title) 0) "app title must be non-empty")
+        ((fx= (len transport-cmd) 0) "transport command must be non-empty")
+        ((fx> (len pe) 0) pe)
+        ((fx> (len ce) 0) (cat "keybind conflict: " ce))
+        (t ""))))
+
+  ;; Escape ASCII string literal bytes for safe generated .aln output.
+  (def- esc-loop ((s str) (i i64) (n i64) (sb !strbuf)) -> str
+    (if (fx>= i n)
+      (strbuf-to-str sb)
+      (let ((b (byte s i)))
+        (cond
+          ((or (fx= b 92) (fx= b 34))
+           (esc-loop s (fx+ i 1) n (strbuf-push-byte! (strbuf-push-byte! sb 92) b)))
+          ((or (fx< b 32) (fx> b 126))
+           (esc-loop s (fx+ i 1) n (strbuf-push-byte! sb 32)))
+          (t
+           (esc-loop s (fx+ i 1) n (strbuf-push-byte! sb b)))))))
+
+  ;; Sanitize text as 7-bit printable ASCII escaped for Alien string literals.
+  (def- esc-ascii ((s str)) -> str
+    (esc-loop s 0 (len s) (strbuf-new (len s))))
+
+  ;; Emit cond clauses for pane titles.
+  (def- emit-titles ((panes (list DesktopPane)) (idx i64) (sb !strbuf)) -> str
+    (if (null panes)
+      (strbuf-to-str sb)
+      (let ((line (cat "      ((fx= idx " (str idx) ") \""
+                       (esc-ascii (desktoppane-title (car panes))) "\")\n")))
+        (emit-titles (cdr panes) (fx+ idx 1) (strbuf-push-str! sb line)))))
+
+  ;; Emit cond clauses for pane dock region codes.
+  (def- emit-regions ((panes (list DesktopPane)) (idx i64) (sb !strbuf)) -> str
+    (if (null panes)
+      (strbuf-to-str sb)
+      (let ((line (cat "      ((fx= idx " (str idx) ") "
+                       (str (desktoppane-region (car panes))) ")\n")))
+        (emit-regions (cdr panes) (fx+ idx 1) (strbuf-push-str! sb line)))))
+
+  ;; Emit cond clauses for symbolic pane kinds.
+  (def- emit-kinds ((panes (list DesktopPane)) (idx i64) (sb !strbuf)) -> str
+    (if (null panes)
+      (strbuf-to-str sb)
+      (let ((line (cat "      ((fx= idx " (str idx) ") '"
+                       (str (desktoppane-kind (car panes))) ")\n")))
+        (emit-kinds (cdr panes) (fx+ idx 1) (strbuf-push-str! sb line)))))
+
+  ;; Emit cond clauses for normalized keybind chord lookup.
+  (def- emit-binds ((binds (list dir/KeyBind)) (sb !strbuf)) -> str
+    (if (null binds)
+      (strbuf-to-str sb)
+      (let* ((kb (car binds))
+             (line (cat "      ((equal chord \""
+                        (esc-ascii (dir/normalize-chord (dir/keybind-chord kb)))
+                        "\") \"" (esc-ascii (dir/keybind-action kb)) "\")\n")))
+        (emit-binds (cdr binds) (strbuf-push-str! sb line)))))
+
+  ;; Emit a Pure-Alien (--strict-types --caps none) surface IR module with zero Node/TS.
+  (def emit-surface-ir-aln ((mod-name str) (title str) (target str) (transport-cmd str)
+                            (panes (list DesktopPane)) (binds (list dir/KeyBind))) -> str
+    (let ((err (validate-desktop-spec title transport-cmd panes binds)))
+      (if (fx> (len err) 0)
+        (cat ";;; INVALID: " err "\n")
+        (cat ";;; Generated by Pure-Alien AGUL Desktop (target=" (esc-ascii target) ")\n"
+             ";;; Pure-Alien (--strict-types --caps none) desktop surface descriptor.\n\n"
+             "(module agul_desktop." mod-name "\n"
+             "  (export\n"
+             "    app-title app-target pane-count keybind-count\n"
+             "    pane-title-by-idx pane-region-by-idx pane-kind-by-idx\n"
+             "    resolve-keybind-action transport-command)\n\n"
+             "  ;; Return desktop window title.\n"
+             "  (def app-title () -> str \"" (esc-ascii title) "\")\n\n"
+             "  ;; Return native compilation target identifier.\n"
+             "  (def app-target () -> str \"" (esc-ascii target) "\")\n\n"
+             "  ;; Return configured backend harness command.\n"
+             "  (def transport-command () -> str \"" (esc-ascii transport-cmd) "\")\n\n"
+             "  ;; Return total number of declared panes.\n"
+             "  (def pane-count () -> i64 " (str (len panes)) ")\n\n"
+             "  ;; Return total number of declared keybindings.\n"
+             "  (def keybind-count () -> i64 " (str (len binds)) ")\n\n"
+             "  ;; Return pane title for zero-based index.\n"
+             "  (def pane-title-by-idx ((idx i64)) -> str\n"
+             "    (cond\n"
+             (emit-titles panes 0 (strbuf-new 256))
+             "      (t \"\")))\n\n"
+             "  ;; Return dock region code (0=left,1=center,2=right,3=bottom,4=modal).\n"
+             "  (def pane-region-by-idx ((idx i64)) -> i64\n"
+             "    (cond\n"
+             (emit-regions panes 0 (strbuf-new 256))
+             "      (t -1)))\n\n"
+             "  ;; Return symbolic pane kind for zero-based index.\n"
+             "  (def pane-kind-by-idx ((idx i64)) -> sym\n"
+             "    (cond\n"
+             (emit-kinds panes 0 (strbuf-new 256))
+             "      (t 'unknown)))\n\n"
+             "  ;; Resolve a normalized lowercase key chord to its action string.\n"
+             "  (def resolve-keybind-action ((chord str)) -> str\n"
+             "    (cond\n"
+             (emit-binds binds (strbuf-new 256))
+             "      (t \"\"))))\n")))))

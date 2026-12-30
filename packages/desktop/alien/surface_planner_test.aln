@@ -1,0 +1,65 @@
+;;; packages/desktop/alien/surface_planner_test.aln -- Unit and PIT tests for surface_planner.aln
+
+(import desktop_ir :as dir)
+(import surface_planner :as sp)
+
+;; Assert condition holds, printing failure label otherwise.
+(def- assert-true ((ok bool) (label str)) -> bool !io
+  (if ok t (progn (print (cat "[FAIL] " label)) nil)))
+
+;; Test pane list invariants and spec validation error branches.
+(def- test-validate () -> bool !io
+  (let* ((panes (sp/default-ade-panes))
+         (binds (sp/default-ade-keybinds))
+         (p-ok (sp/make-desktoppane "a" "A" 'chat-thread 0 120 120))
+         (p-r4 (sp/make-desktoppane "b" "B" 'chat-thread 4 120 120))
+         (p-noid (sp/make-desktoppane "" "A" 'chat-thread 0 120 120))
+         (p-notitle (sp/make-desktoppane "a" "" 'chat-thread 0 120 120))
+         (p-reg-lo (sp/make-desktoppane "a" "A" 'chat-thread -1 120 120))
+         (p-reg-hi (sp/make-desktoppane "a" "A" 'chat-thread 5 120 120))
+         (p-mw (sp/make-desktoppane "a" "A" 'chat-thread 0 119 120))
+         (p-mh (sp/make-desktoppane "a" "A" 'chat-thread 0 120 119))
+         (dup-binds (list (dir/make-keybind 'global "Mod+K" "a")
+                          (dir/make-keybind 'global "mod+k" "b"))))
+    (and (assert-true (fx= (len panes) 13) "default-13-panes")
+         (assert-true (fx= (len binds) 6) "default-6-binds")
+         (assert-true (equal (sp/validate-panes (list p-ok p-r4)) "") "val-exact-bounds")
+         (assert-true (equal (sp/validate-panes nil) "pane list must be non-empty") "val-empty")
+         (assert-true (equal (sp/validate-panes (list p-noid)) "pane id must be non-empty") "val-noid")
+         (assert-true (equal (sp/validate-panes (list p-ok p-ok)) "duplicate pane id: a") "val-dup")
+         (assert-true (equal (sp/validate-panes (list p-notitle)) "empty pane title: a") "val-notitle")
+         (assert-true (equal (sp/validate-panes (list p-reg-lo)) "invalid pane region: a") "val-reg-lo")
+         (assert-true (equal (sp/validate-panes (list p-reg-hi)) "invalid pane region: a") "val-reg-hi")
+         (assert-true (equal (sp/validate-panes (list p-mw)) "pane min-w below 120: a") "val-mw-119")
+         (assert-true (equal (sp/validate-panes (list p-mh)) "pane min-h below 120: a") "val-mh-119")
+         (assert-true (equal (sp/validate-desktop-spec "" "cmd" panes binds) "app title must be non-empty") "spec-empty-title")
+         (assert-true (equal (sp/validate-desktop-spec "App" "" panes binds) "transport command must be non-empty") "spec-empty-cmd")
+         (assert-true (equal (sp/validate-desktop-spec "App" "cmd" nil binds) "pane list must be non-empty") "spec-bad-panes")
+         (assert-true (equal (sp/validate-desktop-spec "App" "cmd" panes dup-binds) "keybind conflict: mod+k") "spec-bad-bind")
+         (assert-true (equal (sp/validate-desktop-spec "Alien Harness ADE" "alien-harness" panes binds) "") "spec-valid"))))
+
+;; Test Pure-Alien surface IR module emitter output and escaping.
+(def- test-emit () -> bool !io
+  (let* ((panes (sp/default-ade-panes))
+         (binds (sp/default-ade-keybinds))
+         (src (sp/emit-surface-ir-aln "alien_harness_desktop" "Alien Harness ADE"
+                                      "alien-touch-macos" "alien-harness" panes binds))
+         (esc-src (sp/emit-surface-ir-aln "esc" "A\"B\\C\nD" "t" "c"
+                                          (list (sp/make-desktoppane "p" "Title" 'chat-thread 1 120 120))
+                                          (list (dir/make-keybind 'global "Mod+K" "act"))))
+         (bad (sp/emit-surface-ir-aln "bad" "" "t" "c" panes binds)))
+    (and (assert-true (fx>= (string-find src "(module agul_desktop.alien_harness_desktop" 0) 0) "emit-mod")
+         (assert-true (fx>= (string-find src "(def pane-count () -> i64 13)" 0) 0) "emit-13")
+         (assert-true (fx>= (string-find src "(def keybind-count () -> i64 6)" 0) 0) "emit-6")
+         (assert-true (fx>= (string-find src "((equal chord \"mod+shift+g\") \"pane.focus:codegraph\")" 0) 0) "emit-kb")
+         (assert-true (fx>= (string-find src "((fx= idx 2) 'chat-thread)" 0) 0) "emit-kind")
+         (assert-true (fx>= (string-find src "((fx= idx 0) 0)" 0) 0) "emit-region")
+         (assert-true (fx>= (string-find src "((fx= idx 1) \"Sessions & Worktrees\")" 0) 0) "emit-title")
+         (assert-true (fx>= (string-find esc-src "A\\\"B\\\\C D" 0) 0) "emit-escape")
+         (assert-true (equal (sub bad 0 12) ";;; INVALID:") "emit-invalid"))))
+
+;; Run all surface_planner tests.
+(def xa-cli-main () -> i64 !io
+  (if (and (test-validate) (test-emit))
+    (progn (print "[PASS] surface_planner_test: all assertions passed") 0)
+    (progn (print "[FAIL] surface_planner_test") 1)))

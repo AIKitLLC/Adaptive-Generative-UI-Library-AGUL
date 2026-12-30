@@ -1,0 +1,142 @@
+;;; packages/desktop/alien/rpc_runtime_test.aln -- Unit, boundary, and PIT tests for rpc_runtime.aln
+
+(import rpc_runtime :as rr)
+
+;; Assert condition holds, printing failure label otherwise.
+(def- assert-true ((ok bool) (label str)) -> bool !io
+  (if ok t (progn (print (cat "[FAIL] " label)) nil)))
+
+;; Return true when needle appears verbatim in list xs.
+(def- has-arg? ((xs (list str)) (needle str)) -> bool
+  (cond
+    ((null xs) nil)
+    ((equal (car xs) needle) t)
+    (t (has-arg? (cdr xs) needle))))
+
+;; Test writable modes and built-in offline slash command detection.
+(def- test-modes-and-slashes () -> bool !io
+  (and (assert-true (rr/writable-mode-p "act") "mode-act")
+       (assert-true (rr/writable-mode-p "architect") "mode-architect")
+       (assert-true (not (rr/writable-mode-p "plan")) "mode-plan")
+       (assert-true (not (rr/writable-mode-p "review")) "mode-review")
+       (assert-true (rr/local-slash-cmd-p "/graph") "slash-graph")
+       (assert-true (rr/local-slash-cmd-p "/cost") "slash-cost")
+       (assert-true (rr/local-slash-cmd-p "/fleet") "slash-fleet")
+       (assert-true (rr/local-slash-cmd-p "/webfetch") "slash-webfetch")
+       (assert-true (not (rr/local-slash-cmd-p "/goal")) "slash-goal-not-local")
+       (assert-true (not (rr/local-slash-cmd-p "/unknown")) "slash-unknown-not-local")))
+
+;; Test fail-closed build-harness-argv ensuring no api-base/api-key-env leak without key.
+(def- test-build-argv () -> bool !io
+  (let* ((p-off (rr/build-harness-argv "deepseek" "deepseek-flash" "https://api.deepseek.com"
+                                       "openai" "DEEPSEEK_API_KEY" nil "plan" "/ws"))
+         (p-live (rr/build-harness-argv "deepseek" "deepseek-flash" "https://api.deepseek.com"
+                                        "openai" "DEEPSEEK_API_KEY" t "act" "/ws"))
+         (p-ollama (rr/build-harness-argv "ollama" "gpt-oss:120b" ""
+                                          "openai" "" nil "architect" "/ws"))
+         (p-no-env (rr/build-harness-argv "openai" "gpt-5" "https://api.openai.com/v1"
+                                          "openai" "" t "review" "/ws")))
+    (and (assert-true (not (rr/connectplan-live-llm p-off)) "argv-off-not-live")
+         (assert-true (not (rr/connectplan-writable p-off)) "argv-off-not-writable")
+         (assert-true (not (has-arg? (rr/connectplan-args p-off) "--live-llm")) "argv-off-no-live-flag")
+         (assert-true (not (has-arg? (rr/connectplan-args p-off) "--api-base")) "argv-off-no-base")
+         (assert-true (not (has-arg? (rr/connectplan-args p-off) "--api-key-env")) "argv-off-no-key-env")
+         (assert-true (not (has-arg? (rr/connectplan-args p-off) "--allow-write")) "argv-off-no-write")
+         (assert-true (has-arg? (rr/connectplan-args p-off) "--workspace") "argv-off-has-ws")
+         (assert-true (rr/connectplan-live-llm p-live) "argv-live-enabled")
+         (assert-true (rr/connectplan-writable p-live) "argv-live-writable")
+         (assert-true (has-arg? (rr/connectplan-args p-live) "--live-llm") "argv-live-flag")
+         (assert-true (has-arg? (rr/connectplan-args p-live) "--api-base") "argv-live-base")
+         (assert-true (has-arg? (rr/connectplan-args p-live) "--api-key-env") "argv-live-key-env")
+         (assert-true (has-arg? (rr/connectplan-args p-live) "--allow-write") "argv-live-write")
+         (assert-true (has-arg? (rr/connectplan-args p-live) "--allow-bash") "argv-live-bash")
+         (assert-true (rr/connectplan-live-llm p-ollama) "argv-ollama-live")
+         (assert-true (rr/connectplan-writable p-ollama) "argv-ollama-arch-writable")
+         (assert-true (not (has-arg? (rr/connectplan-args p-ollama) "--api-base")) "argv-ollama-skip-empty-base")
+         (assert-true (not (has-arg? (rr/connectplan-args p-no-env) "--api-key-env")) "argv-skip-empty-key-env")
+         (assert-true (not (rr/connectplan-writable p-no-env)) "argv-review-not-writable"))))
+
+;; Test prompt and /goal routing across live and offline states.
+(def- test-route-prompt () -> bool !io
+  (let* ((r-empty (rr/route-user-prompt " \t\r\n " t "/ws" 1 8))
+         (r-cmp (rr/route-user-prompt " /compact " nil "/ws" 1 8))
+         (r-g-u (rr/route-user-prompt "/goal   " t "/ws" 1 8))
+         (r-g-off (rr/route-user-prompt "/goal audit cache" nil "/ws" 1 8))
+         (r-g-live (rr/route-user-prompt "/goal audit cache" t "/ws" 0 0))
+         (r-g-r2 (rr/route-user-prompt "/goal audit cache" t "/ws" 3 8))
+         (r-loc (rr/route-user-prompt "/graph audit" nil "/ws" 1 8))
+         (r-skill-on (rr/route-user-prompt "/skill:audit foo" t "/ws" 1 8))
+         (r-skill-off (rr/route-user-prompt "/skill:audit foo" nil "/ws" 1 8))
+         (r-norm-off (rr/route-user-prompt "hello" nil "/ws" 1 8))
+         (r-norm-on (rr/route-user-prompt "  hello world  " t "/ws" 1 8))
+         (r-slash-only (rr/route-user-prompt "/" nil "/ws" 1 8))
+         (r-loc-exact (rr/route-user-prompt "/cost" nil "/ws" 1 8)))
+    (and (assert-true (eq (rr/promptroute-action r-empty) 'empty) "rt-empty")
+         (assert-true (eq (rr/promptroute-action r-cmp) 'cmd-compact) "rt-compact")
+         (assert-true (eq (rr/promptroute-action r-g-u) 'goal-usage) "rt-goal-usage")
+         (assert-true (and (eq (rr/promptroute-action r-g-off) 'missing-key)
+                           (equal (rr/promptroute-objective r-g-off) "audit cache")) "rt-goal-off")
+         (assert-true (and (eq (rr/promptroute-action r-g-live) 'send-live-goal)
+                           (equal (rr/promptroute-objective r-g-live) "audit cache")
+                           (equal (sub (rr/promptroute-message r-g-live) 0 10) "Goal Mode ")
+                           (fx>= (string-find (rr/promptroute-message r-g-live) "[Round 1/1]" 0) 0)) "rt-goal-clamp")
+         (assert-true (fx>= (string-find (rr/promptroute-message r-g-r2) "[Round 3/8]" 0) 0) "rt-goal-r3")
+         (assert-true (and (eq (rr/promptroute-action r-loc) 'send-local-slash)
+                           (equal (rr/promptroute-message r-loc) "/graph audit")) "rt-local-slash")
+         (assert-true (eq (rr/promptroute-action r-skill-on) 'send-live-prompt) "rt-skill-on")
+         (assert-true (eq (rr/promptroute-action r-skill-off) 'missing-key) "rt-skill-off")
+         (assert-true (eq (rr/promptroute-action r-norm-off) 'missing-key) "rt-norm-off")
+         (assert-true (and (eq (rr/promptroute-action r-norm-on) 'send-live-prompt)
+                           (equal (rr/promptroute-message r-norm-on) "hello world")) "rt-norm-on")
+         (assert-true (eq (rr/promptroute-action r-slash-only) 'missing-key) "rt-slash-only")
+         (assert-true (and (eq (rr/promptroute-action r-loc-exact) 'send-local-slash)
+                           (equal (rr/promptroute-message r-loc-exact) "/cost")) "rt-cost-exact"))))
+
+;; Test token usage accumulation and rounded cache-hit percentage math.
+(def- test-usage () -> bool !io
+  (let* ((u0 (rr/make-usagestats 0 0 0 0 0))
+         (u1 (rr/accumulate-usage u0 200 40 800 1200))
+         (u2 (rr/accumulate-usage u1 -10 -5 -20 -100))
+         (u3 (rr/accumulate-usage u2 100 10 100 500)))
+    (and (assert-true (fx= (rr/compute-cache-hit-pct 0 0) 0) "hit-zero")
+         (assert-true (fx= (rr/compute-cache-hit-pct -50 -20) 0) "hit-neg")
+         (assert-true (fx= (rr/compute-cache-hit-pct -50 100) 100) "hit-neg-in-only")
+         (assert-true (fx= (rr/compute-cache-hit-pct 100 -50) 0) "hit-neg-cache-only")
+         (assert-true (fx= (rr/compute-cache-hit-pct 0 500) 100) "hit-100")
+         (assert-true (fx= (rr/compute-cache-hit-pct 200 800) 80) "hit-80")
+         (assert-true (fx= (rr/compute-cache-hit-pct 2 1) 33) "hit-33-round")
+         (assert-true (fx= (rr/compute-cache-hit-pct 1 2) 67) "hit-67-round")
+         (assert-true (and (fx= (rr/usagestats-in-tok u1) 200)
+                           (fx= (rr/usagestats-out-tok u1) 40)
+                           (fx= (rr/usagestats-cache-read u1) 800)
+                           (fx= (rr/usagestats-cost-micro u1) 1200)
+                           (fx= (rr/usagestats-cache-hit-pct u1) 80)) "usage-u1")
+         (assert-true (and (fx= (rr/usagestats-in-tok u2) 200)
+                           (fx= (rr/usagestats-out-tok u2) 40)
+                           (fx= (rr/usagestats-cache-read u2) 800)
+                           (fx= (rr/usagestats-cost-micro u2) 1200)) "usage-neg-clamped")
+         (assert-true (and (fx= (rr/usagestats-in-tok u3) 300)
+                           (fx= (rr/usagestats-cache-read u3) 900)
+                           (fx= (rr/usagestats-cache-hit-pct u3) 75)) "usage-u3"))))
+
+;; Test secret masking across prefixes, minimum lengths, and char boundaries.
+(def- test-mask () -> bool !io
+  (and (assert-true (equal (rr/mask-secrets-line "plain text") "plain text") "mask-plain")
+       (assert-true (equal (rr/mask-secrets-line "k=sk-12345678 ok") "k=[REDACTED] ok") "mask-sk-8")
+       (assert-true (equal (rr/mask-secrets-line "k=sk-1234567") "k=sk-1234567") "mask-sk-7-keep")
+       (assert-true (equal (rr/mask-secrets-line "ghp_abcdefgh AIza12345678 AKIA98765432")
+                           "[REDACTED] [REDACTED] [REDACTED]") "mask-multi")
+       (assert-true (equal (rr/mask-secrets-line "Bearer tok_a.b-c_1") "Bearer [REDACTED]") "mask-bearer")
+       (assert-true (equal (rr/mask-secrets-line "Bearer 12345678") "Bearer [REDACTED]") "mask-bearer-8")
+       (assert-true (equal (rr/mask-secrets-line "Bearer short") "Bearer short") "mask-bearer-short")
+       (assert-true (equal (rr/mask-secrets-line "sk-AZaz09._") "[REDACTED]") "mask-char-bounds")
+       (assert-true (equal (rr/mask-secrets-line "sk-12345") "sk-12345") "mask-eof-short")
+       (assert-true (equal (rr/mask-secrets-line "Bear") "Bear") "mask-eof-prefix")
+       (assert-true (equal (rr/mask-secrets-line "sk") "sk") "mask-eof-sk")
+       (assert-true (equal (rr/mask-secrets-line "ghp") "ghp") "mask-eof-ghp")))
+
+;; Run all rpc_runtime tests.
+(def xa-cli-main () -> i64 !io
+  (if (and (test-modes-and-slashes) (test-build-argv) (test-route-prompt) (test-usage) (test-mask))
+    (progn (print "[PASS] rpc_runtime_test: all assertions passed") 0)
+    (progn (print "[FAIL] rpc_runtime_test") 1)))
