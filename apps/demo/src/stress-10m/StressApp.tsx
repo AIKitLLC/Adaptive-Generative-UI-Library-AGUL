@@ -30,6 +30,7 @@ import {
   type ScenarioRunner,
   type SpeedMode,
 } from './scenarios.js';
+import { FrameworkRaceTrack } from './FrameworkRaceTrack.js';
 
 interface PerfMemoryLike {
   usedJSHeapSize?: number;
@@ -763,6 +764,9 @@ export function StressApp() {
       </header>
 
       <main style={{ maxWidth: 1260, margin: '0 auto', padding: '20px 16px 48px', display: 'flex', flexDirection: 'column', gap: 16 }}>
+        {/* rul-sqlite-style Bouncing-Ball LAPS Multi-Framework Race */}
+        <FrameworkRaceTrack />
+
         {/* Controls Panel */}
         <section
           style={{
