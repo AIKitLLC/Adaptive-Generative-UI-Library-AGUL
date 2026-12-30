@@ -17,6 +17,7 @@ export default defineConfig({
         chat: resolve(import.meta.dirname, 'chat.html'),
         integrations: resolve(import.meta.dirname, 'integrations.html'),
         analytics: resolve(import.meta.dirname, 'analytics.html'),
+        'stress-10m': resolve(import.meta.dirname, 'stress-10m.html'),
       },
       output: {
         manualChunks(id) {
