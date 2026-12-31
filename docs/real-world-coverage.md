@@ -44,12 +44,35 @@ Since the decision layer (`docs/ui-decisions.md`), operations outside CRUD get p
 | `application/x-www-form-urlencoded` / `multipart` bodies | Stripe, Twilio, Swagger 2.0 `formData` | Sent as JSON → rejected by the API |
 | Collections under a path param (`/orgs/{org}/…`) | GitHub, Keycloak, Twilio, Jira | Not in the menu; the UI now asks for the params |
 
+## CORS
+
+Measured 2026-12-31 by sending an unauthenticated `OPTIONS` preflight to the first server URL, no auth (`Origin: https://example.test`, `Access-Control-Request-Method: GET`). Specs with no absolute `https://` server URL are reported as self-hosted, n/a.
+
+| Spec | First server URL | Status | Allow-Origin | Allow-Methods | Allow-Headers |
+|---|---|---:|---|---|---|
+| asana.yaml | https://app.asana.com/api/1.0 | 200 | https://example.test | POST, GET, PUT, DELETE, OPTIONS | X-Requested-With, X-Allow-Asana-Client, X-Asana-Client-Lib, Content-Type, Aut... |
+| authentik.yaml | (none) | n/a | self-hosted, n/a |  |  |
+| box.json | https://api.box.com/2.0 | 204 | * | DELETE, HEAD, GET, OPTIONS, POST, PUT | (none) |
+| discourse.json | https://{defaultHost} | n/a | self-hosted, n/a |  |  |
+| gitea.json | {{AppSubUrl \| JSEscape}}/api/v1 | n/a | self-hosted, n/a |  |  |
+| github.json | https://api.github.com | 204 | * | GET, POST, PATCH, PUT, DELETE | Authorization, Content-Type, If-Match, If-Modified-Since, If-None-Match, If-U... |
+| immich.json | /api | n/a | self-hosted, n/a |  |  |
+| jira.yaml | https://your-domain.atlassian.net | 302 | (none) | (none) | (none) |
+| keycloak.yaml | (none) | n/a | self-hosted, n/a |  |  |
+| kubernetes.json | (none) | n/a | self-hosted, n/a |  |  |
+| netbox.json | (none) | n/a | self-hosted, n/a |  |  |
+| openai.yaml | https://api.openai.com/v1 | 404 | (none) | (none) | (none) |
+| petstore-expanded.yaml | https://petstore.swagger.io/v2 | 204 | * | GET, POST, OPTIONS | DNT,X-CustomHeader,Keep-Alive,User-Agent,X-Requested-With,If-Modified-Since,C... |
+| petstore3.yaml | https://petstore3.swagger.io/api/v3 | 404 | * | GET, POST, DELETE, PUT | Content-Type, api_key, Authorization |
+| realworld.yaml | https://api.realworld.show/api | 200 | https://example.test | DELETE, GET, HEAD, OPTIONS, PATCH, POST, PUT, QUERY | (none) |
+| spotify.yaml | https://api.spotify.com/v1 | 410 | (none) | (none) | (none) |
+| stripe.json | https://api.stripe.com/ | 204 | https://example.test | GET, HEAD, PUT, PATCH, POST, DELETE | (none) |
+| twilio.json | https://api.twilio.com | 200 | https://example.test | POST,GET,DELETE,OPTIONS | (none) |
+| vault.json | (none) | n/a | self-hosted, n/a |  |  |
+
 ## Known gaps
 
-- **CORS is unmeasured.** AGUL calls APIs from the browser; most public APIs (Stripe, Twilio, OpenAI) are
-  not meant to be called from a browser with a secret key. Use `proxyUrl` with a same-origin proxy — the
-  Cloudflare demo ships one (`apps/demo/worker`, host allowlist). Self-hosted backends that serve their own
-  spec (Authentik, NetBox, Immich, Keycloak — relative `servers[].url`) work as-is.
+- **CORS varies by API.** AGUL calls APIs from the browser. The table above shows an unauthenticated OPTIONS preflight to the first server URL, no auth (2026-12-31): some public APIs return browser-usable CORS headers, others do not. Most public APIs (Stripe, Twilio, OpenAI) are not meant to be called from a browser with a secret key. Use `proxyUrl` with a same-origin proxy — the Cloudflare demo ships one (`apps/demo/worker`, host allowlist). Self-hosted backends that serve their own spec (relative `servers[].url`) work as-is.
 - Keycloak lists: only 15 % get columns (schemas are deeper than the 3-hop inlining budget).
 - Vault and Spotify are mostly action/read-only APIs; low CRUD counts there are expected.
 - Arrays of objects with defined `items.properties` are editable in forms (`Form.List`), as are nested objects with `properties`; arrays of free-form/schemaless objects (missing `items.properties`, such as `additionalProperties`-only schemas or items truncated by the inlining budget) are omitted from forms.
