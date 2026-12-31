@@ -7,6 +7,7 @@ const root = resolve(import.meta.dirname, '..');
 const packages = [
   { dir: 'packages/frame-loop', name: '@aikitstudio/agul-frame-loop' },
   { dir: 'packages/production', name: '@aikitstudio/agul-production' },
+  { dir: 'packages/canvas', name: '@aikitstudio/agul-canvas' },
   { dir: 'packages/codec', name: '@aikitstudio/agul-codec' },
   { dir: 'packages/core', name: '@aikitstudio/agul-core' },
   { dir: 'packages/chat', name: '@aikitstudio/agul-chat' },
