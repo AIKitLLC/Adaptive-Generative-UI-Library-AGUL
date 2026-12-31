@@ -116,9 +116,9 @@ describe('useAuthController', () => {
     expect(result.current?.grants?.schemes.has('bearerAuth')).toBe(true);
     expect(result.current?.signIn).toEqual({ open: false });
 
-    // Memory storage is not persisted to sessionStorage.
-    const store = new AgulSessionStore('agul:auth:test-memory-check', 'memory');
-    expect(store.get()).toEqual({});
+    // Memory storage is not persisted to browser storage.
+    expect(window.sessionStorage.length).toBe(0);
+    expect(window.localStorage.length).toBe(0);
   });
 
   it('marks 401 as expired when credentials exist and required when none do', async () => {
