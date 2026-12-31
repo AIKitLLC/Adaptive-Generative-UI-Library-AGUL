@@ -1,0 +1,162 @@
+// @vitest-environment happy-dom
+import { beforeEach, expect, test } from 'vite-plus/test';
+import { createCast, createForm, createReview, createTaskList, type CastRow, type Quote, type ReviewIssue, type TaskItem, type TaskStatus, type Values } from './index.js';
+
+let host: HTMLElement;
+let log: unknown[][];
+const note = (name: string) => (...args: unknown[]) => void log.push([name, ...args]);
+const button = (text: string) => [...host.querySelectorAll('button')].find((b) => b.textContent?.startsWith(text));
+const task = (taskId: string, status: TaskStatus, extra: Partial<TaskItem> = {}): TaskItem =>
+  ({ taskId, kind: 'batch', title: `Task ${taskId}`, status, doneSteps: 1, totalSteps: 4, updatedAt: '2026-12-31T00:00:00Z', ...extra });
+const issue = (severity: ReviewIssue['severity'], code: string, options: ReviewIssue['options'] = []): ReviewIssue =>
+  ({ severity, code, subject: '', messageVi: `vi ${code}`, messageEn: `en ${code}`, options });
+const quote = (extra: Partial<Quote> = {}): Quote =>
+  ({ engineLabel: 'Painter', calls: 2, paid: false, measuredRuns: 0, cap: 8, issues: [], fingerprint: 'f1', ...extra });
+
+beforeEach(() => {
+  document.body.replaceChildren();
+  host = document.createElement('div');
+  document.body.append(host);
+  log = [];
+});
+
+const tasks = () => createTaskList(host, { kinds: { batch: 'Batch' }, onCancel: note('cancel'), onRetry: note('retry'), onOpen: note('open'), onReview: note('review') });
+
+test('each status offers what can be done with it', () => {
+  const list = tasks();
+  const offered = (status: TaskStatus, extra: Partial<TaskItem> = {}) => { list.setTasks([task('a', status, extra)]); return [...host.querySelectorAll('li button')].map((b) => b.textContent); };
+  expect(offered('running')).toEqual(['Cancel']);
+  expect(host.querySelector('progress')?.getAttribute('value')).toBe('1');
+  expect(offered('awaiting_confirmation')).toEqual(['Review and confirm', 'Cancel']);
+  expect(offered('failed', { error: '<b>boom</b>' })).toEqual(['Retry']);
+  expect(host.textContent).toContain('<b>boom</b>');
+  expect(host.querySelector('b')).toBeNull();
+  expect(offered('completed')).toEqual([]);
+  expect(offered('completed', { outputPath: '/x.png' })).toEqual(['Open result']);
+  button('Open')?.click();
+  expect(log).toEqual([['open', 'a']]);
+});
+
+test('a lost paid answer is sent again only after a second yes', () => {
+  tasks().setTasks([task('a', 'unknown')]);
+  button('Send again, although')?.click();
+  expect(log).toEqual([]);
+  button('No')?.click();
+  button('Send again, although')?.click();
+  button('Send again')?.click();
+  expect(log).toEqual([['retry', 'a', true]]);
+});
+
+test('filters, keeps the order it is given, and keeps unchanged rows and the focus', () => {
+  const list = tasks();
+  const [a, b] = [task('a', 'running'), task('b', 'failed')];
+  list.setTasks([a, b]);
+  const row = host.querySelector('[data-id=b]');
+  host.querySelector<HTMLElement>('[data-id=a] button')?.focus();
+  list.setTasks([task('c', 'queued'), task('a', 'running', { doneSteps: 2 }), b]);
+  expect([...host.querySelectorAll('li')].map((e) => e.dataset['id'])).toEqual(['c', 'a', 'b']);
+  expect(host.querySelector('[data-id=b]')).toBe(row);
+  expect(document.activeElement?.getAttribute('data-key')).toBe('a cancel');
+  const filter = host.querySelector('select')!;
+  filter.value = 'failed';
+  filter.dispatchEvent(new Event('change'));
+  expect([...host.querySelectorAll('li')].map((e) => e.dataset['id'])).toEqual(['b']);
+  filter.value = 'completed';
+  filter.dispatchEvent(new Event('change'));
+  expect(host.textContent).toContain('No tasks with this status.');
+});
+
+const review = (extra = {}) => createReview(host, { title: 'Draw', onConfirm: note('confirm'), onClose: note('close'), ...extra });
+
+test('unknown figures are said to be unknown, never zero', () => {
+  const r = review();
+  expect(button('Run')?.disabled).toBe(true);
+  r.setQuote(quote({ paid: true }));
+  expect(host.querySelector('dl')?.textContent).toBe('EnginePainterCalls2Estimated timeNot known (never measured)Estimated costNot known');
+  r.setQuote(quote({ paid: true, pricePerCall: 0.04, currency: 'USD', priceDate: '2026-12-01', priceSource: 'price page', seconds: 75, measuredRuns: 3 }));
+  expect(host.textContent).toContain('1 min 15 s (measured over 3 runs)');
+  expect(host.textContent).toContain('0.08 USD (0.04 USD per call) · price of 2026-12-01, source: price page');
+  button('Agree to pay and run: 0.08 USD')?.click();
+  expect(log).toEqual([['confirm', 'f1', {}]]);
+});
+
+test('errors block, warnings are named on the button, worst first', () => {
+  const r = review({ canApply: (id: string) => id === 'engine:x', onOption: note('option') });
+  r.setQuote(quote({ issues: [issue('unknown', 'u'), issue('warning', 'w', [{ id: 'split', labelVi: 'Tách', labelEn: 'Split' }, { id: 'engine:x', labelVi: 'Đổi', labelEn: 'Switch' }])] }));
+  expect([...host.querySelectorAll('[data-severity]')].map((e) => e.getAttribute('data-severity'))).toEqual(['warning', 'unknown']);
+  expect(button('Run anyway')?.disabled).toBe(false);
+  expect(button('Split')).toBeUndefined();
+  button('Switch')?.click();
+  expect(log).toEqual([['option', 'engine:x']]);
+  r.setQuote(quote({ issues: [issue('error', 'e')] }));
+  expect(button('Run')?.disabled).toBe(true);
+  r.setQuote(quote({ calls: 9 }));
+  expect(host.textContent).toContain('More than the 8 calls');
+  r.setError('offline');
+  expect(host.querySelector('[role=alert]')?.textContent).toBe('offline');
+  expect(button('Run')?.disabled).toBe(true);
+});
+
+test('a change takes the old quote away until a new one comes', () => {
+  const r = review({ fields: [{ key: 'variants', label: 'Variants', type: 'number', value: 1, min: 1, max: 16, required: true }], onChange: note('change') });
+  r.setQuote(quote());
+  r.setField('variants', 3);
+  expect(log).toEqual([['change', { variants: 3 }]]);
+  expect(button('Run')?.disabled).toBe(true);
+  r.setQuote(quote({ fingerprint: 'f2' }));
+  host.querySelector('input')!.value = '99';
+  button('Run')?.click();
+  expect(log.length).toBe(1);
+  host.querySelector('input')!.value = '4';
+  button('Run')?.click();
+  expect(log[1]).toEqual(['confirm', 'f2', { variants: 4 }]);
+});
+
+test('a form checks, keeps an empty number empty, and forgets a secret once it is handed over', () => {
+  const got: Values[] = [];
+  createForm(host, { title: 'Service', onSubmit: (v) => got.push(v), fields: [
+    { key: 'url', label: 'Address', type: 'text', required: true }, { key: 'price', label: 'Price', type: 'number', min: 0 },
+    { key: 'key', label: 'Key', type: 'secret' }, { key: 'on', label: 'On', type: 'checkbox', value: true },
+    { key: 'kind', label: 'Kind', type: 'select', value: 'b', options: [{ value: 'a', label: 'A' }, { value: 'b', label: 'B' }] }, { key: 'more', label: 'More', type: 'multiline', value: 'x\ny' }] });
+  const submit = () => host.querySelector('form')!.dispatchEvent(new Event('submit', { cancelable: true }));
+  submit();
+  expect(got).toEqual([]);
+  expect(host.querySelector('[name=url]')?.getAttribute('aria-invalid')).toBe('true');
+  host.querySelector<HTMLInputElement>('[name=url]')!.value = 'https://a.test';
+  const key = host.querySelector<HTMLInputElement>('[name=key]')!;
+  expect(key.type).toBe('password');
+  key.value = 's3cret';
+  submit();
+  expect(got).toEqual([{ url: 'https://a.test', price: '', key: 's3cret', on: true, kind: 'b', more: 'x\ny' }]);
+  expect(key.value).toBe('');
+});
+
+test('the cast says who speaks with which voice', () => {
+  let rows: readonly CastRow[] = [];
+  const cast = createCast(host, { lang: 'vi', voices: [{ id: 'l', name: 'Linh', language: 'vi-VN' }, { id: 's', name: 'Sam', language: 'en-US' }], onChange: (r) => { rows = r; }, onListen: note('listen') });
+  cast.setRows([{ speaker: 'An', voiceId: 'gone', rate: 1, language: 'vi-VN' }, { speaker: 'Bo', voiceId: 'l', rate: 1, language: 'vi-VN' }]);
+  const [first] = host.querySelectorAll('select');
+  expect(first!.value).toBe('');
+  first!.value = 's';
+  first!.dispatchEvent(new Event('change'));
+  const rate = host.querySelector('input')!;
+  rate.value = '9';
+  rate.dispatchEvent(new Event('change'));
+  expect(rows[0]).toEqual({ speaker: 'An', voiceId: 's', rate: 2, language: 'en-US' });
+  button('Nghe thử')?.click();
+  expect(log).toEqual([['listen', rows[0]]]);
+  cast.destroy();
+  expect(host.childElementCount).toBe(0);
+});
+
+test('settings of the app itself stay in place while the estimate changes', () => {
+  const extra = document.createElement('div');
+  const input = document.createElement('input');
+  extra.append(input);
+  const review = createReview(host, { title: 'Film', extra, onConfirm: note('confirm'), onClose: note('close') });
+  input.focus();
+  review.setQuote(quote());
+  review.setQuote(null);
+  expect(extra.isConnected).toBe(true);
+  expect(document.activeElement).toBe(input);
+});
