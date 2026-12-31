@@ -57,7 +57,7 @@ Measured 2026-12-31 by sending an unauthenticated `OPTIONS` preflight to the fir
 | gitea.json | {{AppSubUrl \| JSEscape}}/api/v1 | n/a | self-hosted, n/a |  |  |
 | github.json | https://api.github.com | 204 | * | GET, POST, PATCH, PUT, DELETE | Authorization, Content-Type, If-Match, If-Modified-Since, If-None-Match, If-U... |
 | immich.json | /api | n/a | self-hosted, n/a |  |  |
-| jira.yaml | https://your-domain.atlassian.net | 302 | (none) | (none) | (none) |
+| jira.yaml | https://your-domain.atlassian.net | n/a | templated URL, n/a |  |  |
 | keycloak.yaml | (none) | n/a | self-hosted, n/a |  |  |
 | kubernetes.json | (none) | n/a | self-hosted, n/a |  |  |
 | netbox.json | (none) | n/a | self-hosted, n/a |  |  |
@@ -69,6 +69,8 @@ Measured 2026-12-31 by sending an unauthenticated `OPTIONS` preflight to the fir
 | stripe.json | https://api.stripe.com/ | 204 | https://example.test | GET, HEAD, PUT, PATCH, POST, DELETE | (none) |
 | twilio.json | https://api.twilio.com | 200 | https://example.test | POST,GET,DELETE,OPTIONS | (none) |
 | vault.json | (none) | n/a | self-hosted, n/a |  |  |
+
+Note: this preflight did not send `Access-Control-Request-Headers`, so a missing `Access-Control-Allow-Headers` value does not prove a header like `Authorization` is refused. Requests went to the base server URL, so a 404 or 410 does not describe real API operations.
 
 ## Known gaps
 
