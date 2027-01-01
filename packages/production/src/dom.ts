@@ -32,7 +32,7 @@ const CSS = `
 .agul-prod :is(input:not([type=checkbox]),select,textarea){width:100%}
 .agul-prod textarea{min-height:120px;resize:vertical}
 .agul-prod input[type=checkbox]{min-height:0;width:18px;height:18px}
-.agul-prod button{cursor:pointer}.agul-prod button:disabled{opacity:.5;cursor:default}
+.agul-prod button{cursor:pointer}.agul-prod button:is(:disabled,[aria-disabled=true]){opacity:.5;cursor:default}
 .agul-prod :is(button,select,input,textarea):focus-visible{outline:3px solid var(--agul-prod-accent,Highlight);outline-offset:1px}
 .agul-prod button[data-main]{background:var(--agul-prod-accent,Highlight);color:var(--agul-prod-on-accent,HighlightText);border-color:transparent;font-weight:600}
 .agul-prod-bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center}

@@ -78,21 +78,53 @@ export interface FormOptions {
   readonly title: string;
   readonly fields: readonly Field[];
   readonly submitLabel?: string;
-  readonly onSubmit: (values: Values) => void;
+  /**
+   * Return a promise so that the form waits for the answer. When it fails, the message is shown, the secret
+   * is kept and the user can send again.
+   */
+  readonly onSubmit: (values: Values) => unknown;
 }
 
-/** A small form. Values of `secret` fields go to `onSubmit` and stay nowhere else. */
+/** A small form. Values of `secret` fields go to `onSubmit` and stay nowhere else. What was sent is not sent again until something is changed. */
 export function createForm(host: HTMLElement, options: FormOptions): { destroy(): void } {
   const doc = begin(host);
   const w = words(options.lang ?? 'en');
-  const fields = buildFields(doc, options.fields, () => { note.textContent = ''; });
+  let sent = false;
+  const lock = (on: boolean): void => {
+    sent = on;
+    if (on) save.setAttribute('aria-disabled', 'true'); else save.removeAttribute('aria-disabled');
+  };
+  const edited = (): void => { if (!waiting) { note.textContent = ''; lock(false); } };
+  let waiting = false;
+  const fields = buildFields(doc, options.fields, edited);
+  fields.el.addEventListener('input', edited);
+  const save = h(doc, 'button', { type: 'submit', 'data-main': true }, options.submitLabel ?? w.save);
+
+  async function send(): Promise<void> {
+    const values = fields.values();
+    lock(true);
+    waiting = true;
+    try {
+      await options.onSubmit(values);
+      // Edited while it was being saved: that is not saved yet.
+      const changedSince = JSON.stringify(fields.values()) !== JSON.stringify(values);
+      for (const f of options.fields) if (f.type === 'secret') fields.set(f.key, '');
+      waiting = false;
+      if (changedSince) lock(false);
+    } catch (e) {
+      waiting = false;
+      note.textContent = e instanceof Error ? e.message : String(e);
+      lock(false);
+    }
+  }
   const note = h(doc, 'p', { 'data-tone': 'bad', role: 'status' });
   host.replaceChildren(h(doc, 'form', {
     class: 'agul-prod-form', novalidate: true, 'aria-label': options.title,
     onsubmit: (e) => {
       e.preventDefault();
-      if (fields.check()) { options.onSubmit(fields.values()); for (const f of options.fields) if (f.type === 'secret') fields.set(f.key, ''); } else note.textContent = w.required;
+      if (sent) return;
+      if (fields.check()) void send(); else note.textContent = w.required;
     },
-  }, h(doc, 'h3', {}, options.title), fields.el, note, h(doc, 'div', { class: 'agul-prod-bar' }, h(doc, 'button', { type: 'submit', 'data-main': true }, options.submitLabel ?? w.save))));
+  }, h(doc, 'h3', {}, options.title), fields.el, note, h(doc, 'div', { class: 'agul-prod-bar' }, save)));
   return { destroy: () => end(host) };
 }

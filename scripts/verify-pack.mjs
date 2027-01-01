@@ -21,7 +21,7 @@ function run(cmd, cwd = root) {
 }
 
 console.log('Building publishable packages...');
-run('npm run build --workspace=@aikitstudio/agul-frame-loop --workspace=@aikitstudio/agul-production --workspace=@aikitstudio/agul-codec --workspace=@aikitstudio/agul-core --workspace=@aikitstudio/agul-chat --workspace=@aikitstudio/agul-markdown --workspace=@aikitstudio/agul-react --workspace=@aikitstudio/agul-mcp');
+run('npm run build --workspace=@aikitstudio/agul-frame-loop --workspace=@aikitstudio/agul-production --workspace=@aikitstudio/agul-canvas --workspace=@aikitstudio/agul-codec --workspace=@aikitstudio/agul-core --workspace=@aikitstudio/agul-chat --workspace=@aikitstudio/agul-markdown --workspace=@aikitstudio/agul-react --workspace=@aikitstudio/agul-mcp');
 
 const packDir = mkdtempSync(join(tmpdir(), 'agul-pack-verify-'));
 

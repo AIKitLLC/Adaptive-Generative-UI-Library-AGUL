@@ -109,10 +109,79 @@ test('a change takes the old quote away until a new one comes', () => {
   expect(log.length).toBe(1);
   host.querySelector('input')!.value = '4';
   button('Run')?.click();
-  expect(log[1]).toEqual(['confirm', 'f2', { variants: 4 }]);
+  expect(log[1]).toEqual(['change', { variants: 4 }]);
+  r.setQuote(quote({ fingerprint: 'f3' }));
+  button('Run')?.click();
+  button('Run')?.click();
+  expect(log.slice(2)).toEqual([['confirm', 'f3', { variants: 4 }]]);
+  r.setQuote(quote({ fingerprint: 'f4' }));
+  button('Run')?.click();
+  expect(log[3]).toEqual(['confirm', 'f4', { variants: 4 }]);
 });
 
-test('a form checks, keeps an empty number empty, and forgets a secret once it is handed over', () => {
+test('a late quote for older values is left out, and typing alone stops the run', async () => {
+  const answers: ((q: Quote) => void)[] = [];
+  const r = review({ fields: [{ key: 'n', label: 'N', type: 'number', value: 1 }], onChange: () => new Promise<Quote>((done) => answers.push(done)) });
+  r.setQuote(quote());
+  const input = host.querySelector('input')!;
+  const set = (value: string, type: string) => { input.value = value; input.dispatchEvent(new Event(type, { bubbles: true })); };
+  const close = button('Close');
+  set('9', 'input');
+  expect(button('Run')?.disabled).toBe(true);
+  set('1', 'input');
+  expect(button('Run')?.disabled).toBe(false);
+  set('9', 'change');
+  set('2', 'change');
+  answers[1]!(quote({ fingerprint: 'for2' }));
+  await Promise.resolve();
+  answers[0]!(quote({ fingerprint: 'for9' }));
+  await Promise.resolve();
+  button('Run')?.click();
+  expect(log).toEqual([['confirm', 'for2', { n: 2 }]]);
+  expect(button('Close')).toBe(close);
+});
+
+test('a failed quote is shown', async () => {
+  const r = review({ fields: [{ key: 'n', label: 'N', type: 'number', value: 1 }], onChange: () => Promise.reject(new Error('offline')) });
+  r.setField('n', 2);
+  await new Promise((done) => setTimeout(done, 0));
+  expect(host.querySelector('[role=alert]')?.textContent).toBe('offline');
+});
+
+test('retry asks once per list, and a bad date or a new order breaks nothing', () => {
+  const list = tasks();
+  list.setTasks([task('a', 'failed', { updatedAt: '' }), task('b', 'running')]);
+  expect(host.querySelectorAll('li').length).toBe(2);
+  button('Retry')?.click();
+  button('Retry')?.click();
+  expect(log).toEqual([['retry', 'a', false]]);
+  const cancel = host.querySelector<HTMLElement>('[data-id=b] button')!;
+  cancel.focus();
+  list.setTasks([task('b', 'running'), task('a', 'failed', { updatedAt: '' })]);
+  expect(document.activeElement).toBe(cancel);
+  button('Retry')?.click();
+  expect(log.length).toBe(2);
+});
+
+test('a form is sent once, and keeps the secret when saving fails', async () => {
+  const got: Values[] = [];
+  let works = false;
+  createForm(host, { title: 'Service', fields: [{ key: 'key', label: 'Key', type: 'secret', required: true }], onSubmit: async (v) => { got.push(v); if (!works) throw new Error('disk full'); } });
+  const form = host.querySelector('form')!;
+  const submit = async () => { form.dispatchEvent(new Event('submit', { cancelable: true })); form.dispatchEvent(new Event('submit', { cancelable: true })); await new Promise((r) => setTimeout(r, 0)); };
+  const key = host.querySelector('input')!;
+  key.value = 's3cret';
+  await submit();
+  expect(host.textContent).toContain('disk full');
+  expect(key.value).toBe('s3cret');
+  works = true;
+  await submit();
+  await submit();
+  expect(got).toEqual([{ key: 's3cret' }, { key: 's3cret' }]);
+  expect(key.value).toBe('');
+});
+
+test('a form checks, keeps an empty number empty, and forgets a secret once it is handed over', async () => {
   const got: Values[] = [];
   createForm(host, { title: 'Service', onSubmit: (v) => got.push(v), fields: [
     { key: 'url', label: 'Address', type: 'text', required: true }, { key: 'price', label: 'Price', type: 'number', min: 0 },
@@ -128,6 +197,7 @@ test('a form checks, keeps an empty number empty, and forgets a secret once it i
   key.value = 's3cret';
   submit();
   expect(got).toEqual([{ url: 'https://a.test', price: '', key: 's3cret', on: true, kind: 'b', more: 'x\ny' }]);
+  await Promise.resolve();
   expect(key.value).toBe('');
 });
 

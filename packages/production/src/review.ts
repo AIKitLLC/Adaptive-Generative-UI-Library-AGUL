@@ -8,13 +8,17 @@ export interface ReviewOptions {
   readonly title: string;
   /** What the user can still change. Every change needs a new quote. */
   readonly fields?: readonly Field[];
-  readonly onChange?: (values: Values) => void;
+  /**
+   * Return the new quote, or a promise of it, and a late answer for older values is left out. A promise
+   * that fails is shown as an error. Return nothing to call `setQuote` yourself.
+   */
+  readonly onChange?: (values: Values) => void | Quote | null | Promise<Quote | null | void>;
   /** More settings of the app itself, such as a cast. Shown under the fields. */
   readonly extra?: Element;
   /** The way out the user picked, for those `canApply` says yes to. The others are shown as advice. */
   readonly canApply?: (optionId: string) => boolean;
   readonly onOption?: (optionId: string) => void;
-  /** The user accepts exactly the quote with this fingerprint. */
+  /** The user accepts exactly the quote with this fingerprint. Called once per quote. */
   readonly onConfirm: (fingerprint: string, values: Values) => void;
   readonly onClose: () => void;
 }
@@ -34,10 +38,56 @@ export function createReview(host: HTMLElement, options: ReviewOptions): Review 
   const doc = begin(host);
   const lang = options.lang ?? 'en';
   const w = words(lang);
-  const fields = buildFields(doc, options.fields ?? [], (values) => { setQuote(null); options.onChange?.(values); });
+  const fields = buildFields(doc, options.fields ?? [], changed);
+  const now = (): string => JSON.stringify(fields.values());
+  /** The values the next quote is for. */
+  let asked = now();
+  let quote: Quote | null = null;
+  /** What the screen shows: the quote, or null while there is none for these values. */
+  let drawn: Quote | null | undefined;
+  let sent = false;
+  let turn = 0;
   const body = h(doc, 'div', { 'aria-live': 'polite' });
-  const foot = h(doc, 'div', { class: 'agul-prod-bar' });
+  const run = h(doc, 'button', { type: 'button', 'data-key': 'run', 'data-main': true, onclick: confirm });
+  const close = h(doc, 'button', { type: 'button', 'data-key': 'close', onclick: () => options.onClose() }, w.close);
+  const foot = h(doc, 'div', { class: 'agul-prod-bar' }, run, close);
+  fields.el.addEventListener('input', typed);
   host.replaceChildren(h(doc, 'section', { 'aria-label': options.title }, h(doc, 'h2', {}, options.title), fields.el, options.extra, body, foot));
+
+  /** The button works only for the quote on the screen, the values it was made for, and once. */
+  function ready(): void {
+    const off = !quote || quote.issues.some((i) => i.severity === 'error') || now() !== asked;
+    const held = doc.activeElement === run;
+    run.disabled = off;
+    if (off && held) close.focus();
+    if (sent) run.setAttribute('aria-disabled', 'true'); else run.removeAttribute('aria-disabled');
+  }
+
+  /** The estimate leaves as soon as the values differ, not on the way out of the field: that would move what is clicked next. */
+  function typed(): void {
+    const q = now() === asked ? quote : null;
+    if (q !== drawn) draw(q);
+    ready();
+  }
+
+  function changed(values: Values): void {
+    setQuote(null);
+    asked = now();
+    const mine = turn;
+    const fail = (e: unknown): void => { if (mine === turn) api.setError(e instanceof Error ? e.message : String(e)); };
+    const answer = options.onChange?.(values);
+    if (answer === undefined) return;
+    Promise.resolve(answer).then((q) => { if (q !== undefined && mine === turn) setQuote(q); }, fail);
+  }
+
+  function confirm(): void {
+    if (!quote || sent || !fields.check()) return;
+    const values = fields.values();
+    if (now() !== asked) { changed(values); return; }
+    sent = true;
+    ready();
+    options.onConfirm(quote.fingerprint, values);
+  }
 
   const vi = lang === 'vi';
   const known = (q: Quote) => {
@@ -64,10 +114,19 @@ export function createReview(host: HTMLElement, options: ReviewOptions): Review 
   }
 
   function setQuote(q: Quote | null): void {
-    const close = h(doc, 'button', { type: 'button', 'data-key': 'close', onclick: () => options.onClose() }, w.close);
+    turn++;
+    quote = q;
+    sent = false;
+    draw(q);
+    ready();
+  }
+
+  function draw(q: Quote | null): void {
+    if (q === null && drawn === null) return;
+    drawn = q;
     if (!q) {
       refill(body, h(doc, 'p', { class: 'agul-prod-note', role: 'status' }, w.checking));
-      refill(foot, h(doc, 'button', { type: 'button', 'data-key': 'run', disabled: true }, w.run), close);
+      run.textContent = w.run;
       return;
     }
     const { cost, time } = known(q);
@@ -81,15 +140,15 @@ export function createReview(host: HTMLElement, options: ReviewOptions): Review 
       h(doc, 'ul', { class: 'agul-prod-list' }, ...found.map(issue)),
       ...(stopped ? [h(doc, 'p', { 'data-tone': 'bad' }, w.blocked)] : []));
     const warned = q.issues.some((i) => i.severity === 'warning') || q.calls > q.cap;
-    const label = q.paid ? `${w.runPaid}: ${cost === null ? w.notKnown : money(cost, q.currency, lang)}` : warned ? w.runAnyway : w.run;
-    refill(foot, h(doc, 'button', { type: 'button', 'data-key': 'run', 'data-main': true, disabled: stopped, onclick: () => { if (fields.check()) options.onConfirm(q.fingerprint, fields.values()); } }, label), close);
+    run.textContent = q.paid ? `${w.runPaid}: ${cost === null ? w.notKnown : money(cost, q.currency, lang)}` : warned ? w.runAnyway : w.run;
   }
 
-  setQuote(null);
-  return {
+  const api: Review = {
     setQuote,
-    setError(message) { setQuote(null); refill(body, h(doc, 'p', { 'data-tone': 'bad', role: 'alert' }, message)); },
+    setError(message) { setQuote(null); drawn = undefined; refill(body, h(doc, 'p', { 'data-tone': 'bad', role: 'alert' }, message)); },
     setField: (key, value) => fields.set(key, value),
-    destroy: () => end(host),
+    destroy() { turn++; end(host); },
   };
+  setQuote(null);
+  return api;
 }
