@@ -8,8 +8,8 @@ export interface TaskListOptions {
   readonly kinds?: Readonly<Record<string, string>>;
   readonly onCancel: (taskId: string) => void;
   /**
-   * `resendUnknown` is true only after the user agreed to a second charge. Called once until the task changes, or until
-   * the promise you return is over.
+   * `resendUnknown` is true only after the user agreed to a second charge. Called once until the task changes. Return
+   * a promise to offer it again when the request itself fails.
    */
   readonly onRetry: (taskId: string, resendUnknown: boolean) => unknown;
   readonly onOpen: (taskId: string) => void;
@@ -49,9 +49,9 @@ export function createTaskList(host: HTMLElement, options: TaskListOptions): Tas
     if (retried.has(id)) return;
     const mine = JSON.stringify(t);
     retried.set(id, mine);
-    const over = (): void => { if (retried.get(id) === mine) { retried.delete(id); draw(); } };
+    const failed = (): void => { if (retried.get(id) === mine) { retried.delete(id); draw(); } };
     const answer = options.onRetry(id, resendUnknown);
-    if (answer instanceof Promise) answer.then(over, over);
+    if (answer instanceof Promise) answer.catch(failed);
     draw();
   }
 

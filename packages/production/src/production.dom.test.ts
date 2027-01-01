@@ -258,9 +258,9 @@ test('an option that leads to a new quote keeps the keyboard, and an error stays
   expect(host.querySelector('[role=alert]')?.textContent).toBe('offline');
 });
 
-test('retry is asked for once until the task changes or the request is over', async () => {
-  let over: () => void = () => {};
-  const list = createTaskList(host, { onCancel: note('cancel'), onRetry: (id) => { log.push(['retry', id]); return new Promise<void>((done) => { over = done; }); }, onOpen: note('open'), onReview: note('review') });
+test('retry is asked for once until the task changes or the request fails', async () => {
+  const answers: { ok: () => void; bad: (e: Error) => void }[] = [];
+  const list = createTaskList(host, { onCancel: note('cancel'), onRetry: (id) => { log.push(['retry', id]); return new Promise<void>((ok, bad) => answers.push({ ok, bad })); }, onOpen: note('open'), onReview: note('review') });
   list.setTasks([task('a', 'failed')]);
   button('Retry')?.focus();
   button('Retry')?.click();
@@ -269,9 +269,14 @@ test('retry is asked for once until the task changes or the request is over', as
   expect(log).toEqual([['retry', 'a']]);
   expect(button('Retry')?.getAttribute('aria-disabled')).toBe('true');
   expect(document.activeElement).toBe(button('Retry'));
-  over();
-  await Promise.resolve();
+  answers[0]!.bad(new Error('offline'));
+  await new Promise((done) => setTimeout(done));
   button('Retry')?.click();
+  // It worked, but the list does not show it yet.
+  answers[1]!.ok();
+  await new Promise((done) => setTimeout(done));
+  button('Retry')?.click();
+  expect(log.length).toBe(2);
   list.setTasks([task('a', 'failed', { updatedAt: '2026-12-31T01:00:00Z' })]);
   button('Retry')?.click();
   expect(log.length).toBe(3);
