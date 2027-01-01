@@ -314,6 +314,7 @@ packages/chat/       @aikitstudio/agul-chat       — chat state/client, AG-UI &
 packages/markdown/   @aikitstudio/agul-markdown   — Alien SWAR WASM + Hermes JS markdown (0 deps)
 packages/codec/      @aikitstudio/agul-codec      — CRC32C, LZ4, RULZ Zstd, F1 tiles, RULB1 (0 deps)
 packages/frame-loop/ @aikitstudio/agul-frame-loop — re-entrant shared rAF scheduler (0 deps)
+packages/canvas/     @aikitstudio/agul-canvas     — card board: drag, connect, group, zoom, keyboard, list on phones
 packages/react/      @aikitstudio/agul-react      — AGULRenderer, CRUD/Chat views, analytics
 packages/mcp/        @aikitstudio/agul-mcp        — MCP server for agents
 apps/demo/           @aikitstudio/agul-demo       — Vite demo app + live /stress-10m/ playground
