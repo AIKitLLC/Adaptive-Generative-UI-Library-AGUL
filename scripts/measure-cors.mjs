@@ -16,20 +16,30 @@ function load(file) {
   return ['.yaml', '.yml'].includes(extname(file)) ? loadYaml(text) : JSON.parse(text);
 }
 
+function isPlaceholderHost(url) {
+  try {
+    const host = new URL(url).hostname.toLowerCase();
+    return host === 'your-domain.atlassian.net' || host.includes('your-domain') || host === 'example.com' || host.endsWith('.example.com') || host === 'localhost';
+  } catch {
+    return false;
+  }
+}
 function firstAbsoluteHttpsServer(spec) {
   // OpenAPI 3: servers[].url
   if (Array.isArray(spec?.servers)) {
     for (const server of spec.servers) {
       const url = typeof server?.url === 'string' ? server.url.trim() : '';
       if (url.includes('{')) continue; // template URL, not directly callable
+      if (isPlaceholderHost(url)) continue; // placeholder host, not directly callable
       if (url.startsWith('https://')) return url;
       if (/^https?:\/\//i.test(url)) continue; // non-https absolute, skip per issue
     }
-    // If servers exist but none absolute https, report relative/template if present
+    // If servers exist but none absolute https, report relative/template/placeholder if present
     const first = spec.servers[0]?.url;
     if (typeof first === 'string' && first.trim()) {
       const value = first.trim();
-      if (value.includes('{') || !/^https?:\/\//i.test(value)) return { relative: value };
+      if (value.includes('{') || isPlaceholderHost(value)) return { template: value };
+      if (!/^https?:\/\//i.test(value)) return { relative: value };
     }
   }
 
@@ -107,6 +117,10 @@ for (const name of files) {
   const server = firstAbsoluteHttpsServer(spec);
   if (!server) {
     rows.push({ spec: name, server: '(none)', status: 'n/a', allowOrigin: 'self-hosted, n/a', allowMethods: '', allowHeaders: '' });
+    continue;
+  }
+  if (typeof server === 'object' && server.template) {
+    rows.push({ spec: name, server: server.template, status: 'n/a', allowOrigin: 'templated URL, n/a', allowMethods: '', allowHeaders: '' });
     continue;
   }
   if (typeof server === 'object' && server.relative) {
