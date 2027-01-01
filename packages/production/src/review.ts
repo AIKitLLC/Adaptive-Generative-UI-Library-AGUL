@@ -24,8 +24,11 @@ export interface ReviewOptions {
 }
 
 export interface Review {
-  /** null while a new quote is on its way: nothing can be confirmed then. */
-  setQuote(quote: Quote | null): void;
+  /**
+   * A quote for the values as they are now, or a promise of one: it is left out when the values have changed by the
+   * time it comes. null while a quote is on its way elsewhere. Nothing can be confirmed until there is one.
+   */
+  setQuote(quote: Quote | null | Promise<Quote | null>): void;
   setError(message: string): void;
   setField(key: string, value: FieldValue): void;
   destroy(): void;
@@ -66,18 +69,24 @@ export function createReview(host: HTMLElement, options: ReviewOptions): Review 
   /** The estimate leaves as soon as the values differ, not on the way out of the field: that would move what is clicked next. */
   function typed(): void {
     const q = now() === asked ? quote : null;
-    if (q !== drawn) draw(q);
+    // An error stays: nothing is being checked until the change is made.
+    if (q !== (drawn ?? null)) draw(q);
     ready();
   }
 
-  function changed(values: Values): void {
-    setQuote(null);
-    asked = now();
+  /** Takes a promised quote, unless something newer was asked for meanwhile. */
+  function expect(answer: Promise<Quote | null | void>): void {
     const mine = turn;
-    const fail = (e: unknown): void => { if (mine === turn) api.setError(e instanceof Error ? e.message : String(e)); };
+    answer.then((q) => { if (q !== undefined && mine === turn) show(q); }, (e: unknown) => {
+      if (mine === turn) api.setError(e instanceof Error ? e.message : String(e));
+    });
+  }
+
+  function changed(values: Values): void {
+    show(null);
+    asked = now();
     const answer = options.onChange?.(values);
-    if (answer === undefined) return;
-    Promise.resolve(answer).then((q) => { if (q !== undefined && mine === turn) setQuote(q); }, fail);
+    if (answer !== undefined) expect(Promise.resolve(answer));
   }
 
   function confirm(): void {
@@ -113,11 +122,14 @@ export function createReview(host: HTMLElement, options: ReviewOptions): Review 
       outs.length > 0 && h(doc, 'ul', {}, ...outs));
   }
 
-  function setQuote(q: Quote | null): void {
+  function show(q: Quote | null): void {
     turn++;
     quote = q;
     sent = false;
+    const inside = body.contains(doc.activeElement);
     draw(q);
+    // The option that was pressed is gone with the old quote.
+    if (inside && !body.contains(doc.activeElement)) close.focus();
     ready();
   }
 
@@ -144,11 +156,15 @@ export function createReview(host: HTMLElement, options: ReviewOptions): Review 
   }
 
   const api: Review = {
-    setQuote,
-    setError(message) { setQuote(null); drawn = undefined; refill(body, h(doc, 'p', { 'data-tone': 'bad', role: 'alert' }, message)); },
+    setQuote(q) {
+      if (!(q instanceof Promise)) { show(q); return; }
+      show(null);
+      expect(q);
+    },
+    setError(message) { show(null); drawn = undefined; refill(body, h(doc, 'p', { 'data-tone': 'bad', role: 'alert' }, message)); },
     setField: (key, value) => fields.set(key, value),
     destroy() { turn++; end(host); },
   };
-  setQuote(null);
+  show(null);
   return api;
 }

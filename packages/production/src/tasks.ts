@@ -7,8 +7,11 @@ export interface TaskListOptions {
   /** Names of the kinds of work, for people. */
   readonly kinds?: Readonly<Record<string, string>>;
   readonly onCancel: (taskId: string) => void;
-  /** `resendUnknown` is true only after the user agreed to a second charge. */
-  readonly onRetry: (taskId: string, resendUnknown: boolean) => void;
+  /**
+   * `resendUnknown` is true only after the user agreed to a second charge. Called once until the task changes, or until
+   * the promise you return is over.
+   */
+  readonly onRetry: (taskId: string, resendUnknown: boolean) => unknown;
   readonly onOpen: (taskId: string) => void;
   readonly onReview: (taskId: string) => void;
 }
@@ -28,8 +31,8 @@ export function createTaskList(host: HTMLElement, options: TaskListOptions): Tas
   let tasks: readonly TaskItem[] = [];
   let shown: TaskStatus | '' = '';
   let asking = '';
-  /** Retries asked for since the last list, so a double click asks once. */
-  const retried = new Set<string>();
+  /** Retries asked for, with the task as it was then, so a second click asks for nothing. */
+  const retried = new Map<string, string>();
   const rows = new Map<string, { sign: string; el: HTMLLIElement }>();
 
   const filter = h(doc, 'select', { 'aria-label': w.filter, onchange: () => { shown = filter.value as TaskStatus | ''; draw(); } });
@@ -41,10 +44,20 @@ export function createTaskList(host: HTMLElement, options: TaskListOptions): Tas
   const button = (t: TaskItem, name: string, label: string, run: () => void, main = false) =>
     h(doc, 'button', { type: 'button', 'data-key': `${t.taskId} ${name}`, 'data-main': main, 'aria-label': `${label}: ${t.title}`, onclick: run }, label);
 
-  function retry(id: string, resendUnknown: boolean): void {
+  function retry(t: TaskItem, resendUnknown: boolean): void {
+    const id = t.taskId;
     if (retried.has(id)) return;
-    retried.add(id);
-    options.onRetry(id, resendUnknown);
+    const mine = JSON.stringify(t);
+    retried.set(id, mine);
+    const over = (): void => { if (retried.get(id) === mine) { retried.delete(id); draw(); } };
+    const answer = options.onRetry(id, resendUnknown);
+    if (answer instanceof Promise) answer.then(over, over);
+    draw();
+  }
+
+  function lock(b: HTMLButtonElement, t: TaskItem): HTMLButtonElement {
+    if (retried.has(t.taskId)) b.setAttribute('aria-disabled', 'true');
+    return b;
   }
 
   function actions(t: TaskItem): HTMLElement[] {
@@ -52,8 +65,8 @@ export function createTaskList(host: HTMLElement, options: TaskListOptions): Tas
       case 'queued': case 'running': return [button(t, 'cancel', w.cancel, () => options.onCancel(t.taskId))];
       case 'awaiting_confirmation': return [button(t, 'review', w.review, () => options.onReview(t.taskId), true), button(t, 'cancel', w.cancel, () => options.onCancel(t.taskId))];
       case 'completed': return t.outputPath === null || t.outputPath === undefined ? [] : [button(t, 'open', w.open, () => options.onOpen(t.taskId), true)];
-      case 'failed': case 'cancelled': return [button(t, 'retry', w.retry, () => retry(t.taskId, false))];
-      case 'unknown': return asking === t.taskId ? question(t) : [button(t, 'ask', w.resend, () => ask(t.taskId))];
+      case 'failed': case 'cancelled': return [lock(button(t, 'retry', w.retry, () => retry(t, false)), t)];
+      case 'unknown': return asking === t.taskId ? question(t) : [lock(button(t, 'ask', w.resend, () => { if (!retried.has(t.taskId)) ask(t.taskId); }), t)];
     }
   }
 
@@ -61,7 +74,7 @@ export function createTaskList(host: HTMLElement, options: TaskListOptions): Tas
     return [
       h(doc, 'p', { 'data-tone': 'warn', role: 'alert' }, w.resendAsk),
       button(t, 'ask', w.no, () => ask('')),
-      button(t, 'yes', w.yes, () => { asking = ''; retry(t.taskId, true); draw(); }),
+      button(t, 'yes', w.yes, () => { asking = ''; retry(t, true); }),
     ];
   }
 
@@ -85,11 +98,17 @@ export function createTaskList(host: HTMLElement, options: TaskListOptions): Tas
     const visible = tasks.filter((t) => shown === '' || t.status === shown);
     const keep = new Set(visible.map((t) => t.taskId));
     for (const [id, row] of rows) if (!keep.has(id)) { row.el.remove(); rows.delete(id); }
-    const held = doc.activeElement;
+    let held = doc.activeElement;
     visible.forEach((t, i) => {
       const row = rows.get(t.taskId) ?? { sign: '', el: h(doc, 'li', { class: 'agul-prod-row', 'data-id': t.taskId }) };
-      const sign = `${JSON.stringify(t)}${asking === t.taskId}`;
-      if (row.sign !== sign) { fillRow(row.el, t); row.sign = sign; }
+      const sign = `${JSON.stringify(t)}${asking === t.taskId}${retried.has(t.taskId)}`;
+      if (row.sign !== sign) {
+        const inside = row.el.contains(doc.activeElement);
+        fillRow(row.el, t);
+        row.sign = sign;
+        // The button that had the keyboard was made anew.
+        if (inside && row.el.contains(doc.activeElement)) held = doc.activeElement;
+      }
       rows.set(t.taskId, row);
       if (list.children[i] !== row.el) list.insertBefore(row.el, list.children[i] ?? null);
     });
@@ -100,7 +119,12 @@ export function createTaskList(host: HTMLElement, options: TaskListOptions): Tas
 
   draw();
   return {
-    setTasks(next) { tasks = next; retried.clear(); draw(); },
+    setTasks(next) {
+      tasks = next;
+      const now = new Map(next.map((t) => [t.taskId, JSON.stringify(t)]));
+      for (const [id, was] of retried) if (now.get(id) !== was) retried.delete(id);
+      draw();
+    },
     destroy() { rows.clear(); end(host); },
   };
 }

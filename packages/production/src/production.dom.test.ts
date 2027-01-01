@@ -148,7 +148,7 @@ test('a failed quote is shown', async () => {
   expect(host.querySelector('[role=alert]')?.textContent).toBe('offline');
 });
 
-test('retry asks once per list, and a bad date or a new order breaks nothing', () => {
+test('retry asks once for the same task, and a bad date or a new order breaks nothing', () => {
   const list = tasks();
   list.setTasks([task('a', 'failed', { updatedAt: '' }), task('b', 'running')]);
   expect(host.querySelectorAll('li').length).toBe(2);
@@ -160,7 +160,7 @@ test('retry asks once per list, and a bad date or a new order breaks nothing', (
   list.setTasks([task('b', 'running'), task('a', 'failed', { updatedAt: '' })]);
   expect(document.activeElement).toBe(cancel);
   button('Retry')?.click();
-  expect(log.length).toBe(2);
+  expect(log.length).toBe(1);
 });
 
 test('a form is sent once, and keeps the secret when saving fails', async () => {
@@ -229,4 +229,70 @@ test('settings of the app itself stay in place while the estimate changes', () =
   review.setQuote(null);
   expect(extra.isConnected).toBe(true);
   expect(document.activeElement).toBe(input);
+});
+
+test('a slow first quote never replaces the one for what was chosen since, in either order', async () => {
+  for (const firstLast of [true, false]) {
+    log = [];
+    const answers: ((q: Quote) => void)[] = [];
+    const ask = () => new Promise<Quote>((done) => answers.push(done));
+    const r = review({ fields: [{ key: 'n', label: 'N', type: 'number', value: 1 }], onChange: ask });
+    r.setQuote(ask());
+    r.setField('n', 9);
+    const order = [() => answers[1]!(quote({ fingerprint: 'for9' })), () => answers[0]!(quote({ fingerprint: 'for1' }))];
+    for (const answer of firstLast ? order : order.reverse()) { answer(); await Promise.resolve(); }
+    button('Run')?.click();
+    expect(log).toEqual([['confirm', 'for9', { n: 9 }]]);
+  }
+});
+
+test('an option that leads to a new quote keeps the keyboard, and an error stays while typing', () => {
+  const r = review({ fields: [{ key: 'n', label: 'N', type: 'number', value: 1 }], canApply: () => true, onOption: () => r.setQuote(null) });
+  r.setQuote(quote({ issues: [issue('warning', 'w', [{ id: 'x', labelVi: 'Đổi', labelEn: 'Switch' }])] }));
+  button('Switch')?.focus();
+  button('Switch')?.click();
+  expect(document.activeElement).toBe(button('Close'));
+  r.setError('offline');
+  const input = host.querySelector('input')!;
+  for (const value of ['12', '1']) { input.value = value; input.dispatchEvent(new Event('input', { bubbles: true })); }
+  expect(host.querySelector('[role=alert]')?.textContent).toBe('offline');
+});
+
+test('retry is asked for once until the task changes or the request is over', async () => {
+  let over: () => void = () => {};
+  const list = createTaskList(host, { onCancel: note('cancel'), onRetry: (id) => { log.push(['retry', id]); return new Promise<void>((done) => { over = done; }); }, onOpen: note('open'), onReview: note('review') });
+  list.setTasks([task('a', 'failed')]);
+  button('Retry')?.focus();
+  button('Retry')?.click();
+  list.setTasks([task('a', 'failed')]);
+  button('Retry')?.click();
+  expect(log).toEqual([['retry', 'a']]);
+  expect(button('Retry')?.getAttribute('aria-disabled')).toBe('true');
+  expect(document.activeElement).toBe(button('Retry'));
+  over();
+  await Promise.resolve();
+  button('Retry')?.click();
+  list.setTasks([task('a', 'failed', { updatedAt: '2026-12-31T01:00:00Z' })]);
+  button('Retry')?.click();
+  expect(log.length).toBe(3);
+});
+
+test('a row that changes and moves keeps the keyboard', () => {
+  const list = tasks();
+  list.setTasks([task('a', 'running'), task('b', 'running')]);
+  host.querySelector<HTMLElement>('[data-id=b] button')?.focus();
+  list.setTasks([task('b', 'running', { updatedAt: '2026-12-31T02:00:00Z' }), task('a', 'running')]);
+  expect(document.activeElement?.getAttribute('data-key')).toBe('b cancel');
+});
+
+test('a secret typed again while the first is saved stays', async () => {
+  let saved: () => void = () => {};
+  createForm(host, { title: 'S', fields: [{ key: 'key', label: 'Key', type: 'secret' }], onSubmit: () => new Promise<void>((done) => { saved = done; }) });
+  const input = host.querySelector('input')!;
+  input.value = 'old';
+  host.querySelector('form')!.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+  input.value = 'new';
+  saved();
+  await new Promise((done) => setTimeout(done));
+  expect(input.value).toBe('new');
 });
