@@ -38,7 +38,8 @@ export interface BoardOptions<C extends BoardCard> {
   readonly onDelete?: (ids: readonly string[]) => void;
   /** Called after panning or zooming settles. */
   readonly onView?: (view: View) => void;
-  readonly say?: { connecting?: (label: string) => string; cancelled?: string };
+  /** Words for a screen reader, in the language of the page. */
+  readonly say?: { connecting?: (label: string) => string; cancelled?: string; connected?: (labels: readonly string[]) => string };
 }
 
 export interface Board<C extends BoardCard = BoardCard> {

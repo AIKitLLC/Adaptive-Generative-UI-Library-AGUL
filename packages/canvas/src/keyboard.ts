@@ -32,7 +32,7 @@ export function listenKeys<C extends BoardCard>(s: State<C>, c: Control, zoom: Z
     c.commitMove();
   }
 
-  function goTo(direction: Direction): void {
+  function goTo(direction: Direction, extend: boolean): void {
     const here = s.byId.get(s.current);
     let next: C | null | undefined;
     if (s.mode === 'list') {
@@ -44,7 +44,7 @@ export function listenKeys<C extends BoardCard>(s: State<C>, c: Control, zoom: Z
     if (!next) return;
     // While connecting, the source stays selected and only the focus moves.
     if (s.connectFrom) c.focus(next.id);
-    else c.select([next.id], true);
+    else c.select(extend ? [...s.selected.filter((id) => id !== next.id), next.id] : [next.id], true);
   }
 
   function boardKey(e: KeyboardEvent): boolean {
@@ -62,7 +62,7 @@ export function listenKeys<C extends BoardCard>(s: State<C>, c: Control, zoom: Z
     const direction = ARROWS[e.key];
     if (direction) {
       if (e.altKey && s.mode === 'board') moveByKey(direction, e.shiftKey);
-      else goTo(direction);
+      else goTo(direction, e.shiftKey);
     } else if (e.key === 'Enter') {
       if (s.connectFrom) c.activate(id, false);
       else options.onOpen?.(id);
