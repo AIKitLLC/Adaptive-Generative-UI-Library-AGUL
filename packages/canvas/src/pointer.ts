@@ -5,7 +5,7 @@ import type { BoardCard, BoardOptions } from './types.js';
 
 type Drag =
   | { readonly kind: 'pan'; readonly from: Point; readonly view: View }
-  | { readonly kind: 'cards'; readonly from: Point; readonly start: ReadonlyMap<string, Point>; moved: boolean };
+  | { readonly kind: 'cards'; readonly id: string; readonly from: Point; readonly start: ReadonlyMap<string, Point>; moved: boolean };
 
 /** Dragging, panning, pinching and the wheel. */
 export function listenPointer<C extends BoardCard>(s: State<C>, c: Control, schedule: () => void, options: BoardOptions<C>): void {
@@ -30,7 +30,7 @@ export function listenPointer<C extends BoardCard>(s: State<C>, c: Control, sche
     } else {
       if (!e.shiftKey && !s.connectFrom && !s.selected.includes(id)) c.select([id]);
       const ids = s.selected.includes(id) ? s.selected : [id];
-      drag = { kind: 'cards', from: at, start: new Map(ids.map((x) => [x, s.byId.get(x) as Point])), moved: false };
+      drag = { kind: 'cards', id, from: at, start: new Map(ids.map((x) => [x, s.byId.get(x) as Point])), moved: false };
     }
     s.root.setPointerCapture?.(e.pointerId);
   }
@@ -74,8 +74,7 @@ export function listenPointer<C extends BoardCard>(s: State<C>, c: Control, sche
       if (e.type === 'pointercancel') s.live.clear();
       c.commitMove();
     } else if (done?.kind === 'cards') {
-      const id = [...done.start.keys()].pop() as string;
-      c.activate(cardIdAt(s.root.ownerDocument.elementFromPoint?.(e.clientX, e.clientY) ?? null) || id, e.shiftKey);
+      c.activate(cardIdAt(s.root.ownerDocument.elementFromPoint?.(e.clientX, e.clientY) ?? null) || done.id, e.shiftKey);
       s.mounted.get(s.current)?.el.focus({ preventScroll: true });
     } else if (done?.kind === 'pan' && Math.hypot(localPoint(s.root, e).x - done.from.x, localPoint(s.root, e).y - done.from.y) < 4) {
       c.select([]);

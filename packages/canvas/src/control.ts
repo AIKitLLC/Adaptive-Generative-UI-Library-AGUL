@@ -58,9 +58,11 @@ export function createControl<C extends BoardCard>(
       painter.drawCards();
       s.mounted.get(last)?.el.focus({ preventScroll: s.mode === 'board' });
     }
-    for (const m of s.mounted.values()) markCard(s, m);
+    markAll();
     if (changed) options.onSelect?.(s.selected);
   }
+
+  const markAll = (): void => { for (const m of s.mounted.values()) markCard(s, m, options.say?.connected); };
 
   function activate(id: string, toggle: boolean): void {
     if (s.connectFrom && s.connectFrom !== id) {
@@ -70,7 +72,10 @@ export function createControl<C extends BoardCard>(
       return;
     }
     if (toggle) select(s.selected.includes(id) ? s.selected.filter((x) => x !== id) : [...s.selected, id]);
-    else if (!s.selected.includes(id)) select([id]);
+    else select([id]);
+    // The card that was acted on holds the keyboard, also when it just left the selection.
+    s.current = id;
+    markAll();
   }
 
   function startConnect(id: string): void {

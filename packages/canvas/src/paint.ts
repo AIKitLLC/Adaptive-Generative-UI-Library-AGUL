@@ -35,7 +35,10 @@ export function buildLayers(root: HTMLElement, label: string): Layers {
   return { world, svg, groups, status };
 }
 
-export function markCard<C extends BoardCard>(s: State<C>, m: Mounted<C>): void {
+export function markCard<C extends BoardCard>(s: State<C>, m: Mounted<C>, connected?: (labels: readonly string[]) => string): void {
+  const others = (s.edgesOf.get(m.card.id) ?? []).flatMap((e) => s.byId.get(e.from === m.card.id ? e.to : e.from)?.label ?? []);
+  if (others.length > 0) m.el.setAttribute('aria-description', connected?.(others) ?? `Connected to ${others.join(', ')}`);
+  else m.el.removeAttribute('aria-description');
   m.el.setAttribute('aria-label', m.card.label);
   m.el.setAttribute('aria-selected', String(s.selected.includes(m.card.id)));
   m.el.tabIndex = m.card.id === s.current ? 0 : -1;
@@ -76,12 +79,20 @@ export function createPainter<C extends BoardCard>(s: State<C>, layers: Layers, 
 
   function drawCards(): void {
     const seen = visibleRect(s.view, s.size.w, s.size.h);
-    const keep = new Set<string>();
+    // The current card stays mounted so keyboard focus is never lost.
+    const shown = s.data.cards.filter((c) => s.mode === 'list' || c.id === s.current || s.live.has(c.id) || overlaps(rectOf(s, c), seen));
+    const keep = new Set(shown.map((c) => c.id));
+    const held = doc.activeElement;
+    let orphaned = false;
+    // Cards leave first: what stays then keeps its place, and moving an element would take its focus.
+    for (const [id, m] of s.mounted) {
+      if (keep.has(id)) continue;
+      orphaned ||= m.el.contains(held);
+      m.el.remove();
+      s.mounted.delete(id);
+    }
     let before: Element = svg;
-    for (const card of s.data.cards) {
-      // The current card stays mounted so keyboard focus is never lost.
-      if (s.mode === 'board' && card.id !== s.current && !s.live.has(card.id) && !overlaps(rectOf(s, card), seen)) continue;
-      keep.add(card.id);
+    for (const card of shown) {
       const m = s.mounted.get(card.id) ?? mountCard(card);
       if (m.card !== card) {
         m.card = card;
@@ -89,22 +100,23 @@ export function createPainter<C extends BoardCard>(s: State<C>, layers: Layers, 
         options.renderCard(card, m.el);
       }
       placeCard(m);
-      markCard(s, m);
+      markCard(s, m, options.say?.connected);
       if (before.nextElementSibling !== m.el) before.after(m.el);
       before = m.el;
     }
-    for (const [id, m] of s.mounted) {
-      if (keep.has(id)) continue;
-      m.el.remove();
-      s.mounted.delete(id);
-    }
+    if (orphaned) (s.mounted.get(s.current)?.el ?? s.root).focus({ preventScroll: true });
+    else if (held instanceof HTMLElement && held !== doc.activeElement && world.contains(held)) held.focus({ preventScroll: true });
   }
 
   function drawEdge(e: BoardEdge): void {
     const a = s.byId.get(e.from);
     const b = s.byId.get(e.to);
-    if (!a || !b) return;
     let path = paths.get(e.id);
+    if (!a || !b) {
+      path?.remove();
+      paths.delete(e.id);
+      return;
+    }
     if (!path) {
       path = doc.createElementNS(SVG, 'path');
       paths.set(e.id, path);

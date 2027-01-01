@@ -129,3 +129,46 @@ test('only a changed card is drawn again', async () => {
   expect(el('c')).toBeNull();
   expect(host.querySelectorAll('path').length).toBe(0);
 });
+
+test('several cards can be chosen from the keyboard, and the keyboard stays on the card', async () => {
+  board.select(['b'], true);
+  key('b', 'ArrowLeft', { shiftKey: true });
+  expect(board.getSelection()).toEqual(['b', 'a']);
+  key('a', 'ArrowDown', { shiftKey: true });
+  expect(board.getSelection()).toEqual(['b', 'a', 'c']);
+  key('c', ' ');
+  expect(board.getSelection()).toEqual(['b', 'a']);
+  expect(document.activeElement).toBe(el('c'));
+  expect(el('c')?.tabIndex).toBe(0);
+});
+
+test('a plain click on one of several chosen cards chooses only that one', () => {
+  board.select(['a', 'b']);
+  pointer(el('a')!, 'pointerdown', 10, 10);
+  pointer(el('a')!, 'pointerup', 10, 10);
+  expect(board.getSelection()).toEqual(['a']);
+  expect(document.activeElement).toBe(el('a'));
+});
+
+test('a card that stays is not moved in the page when another one leaves', async () => {
+  board.select(['b'], true);
+  const moved: string[] = [];
+  const watch = new MutationObserver((all) => { for (const m of all) m.addedNodes.forEach((n) => moved.push((n as HTMLElement).dataset['id'] ?? '')); });
+  watch.observe(el('b')!.parentElement!, { childList: true });
+  board.setView({ x: -89900, y: 0, zoom: 1 });
+  await frame();
+  expect(el('a')).toBeNull();
+  expect(moved).toEqual(['far']);
+  expect(document.activeElement).toBe(el('b'));
+  watch.disconnect();
+});
+
+test('a removed card hands the keyboard on and takes its line along', async () => {
+  board.select(['a'], true);
+  expect(el('b')?.getAttribute('aria-description')).toBe('Connected to Card a');
+  board.setData({ cards: cards.slice(1), edges: [{ id: 'e', from: 'a', to: 'b' }], groups: [] });
+  await frame();
+  expect(document.activeElement).toBe(el('b'));
+  expect(host.querySelectorAll('path').length).toBe(0);
+  expect(el('b')?.hasAttribute('aria-description')).toBe(false);
+});
