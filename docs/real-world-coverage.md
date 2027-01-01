@@ -53,7 +53,7 @@ Measured 2026-12-31 by sending an unauthenticated `OPTIONS` preflight to the fir
 | asana.yaml | https://app.asana.com/api/1.0 | 200 | https://example.test | POST, GET, PUT, DELETE, OPTIONS | X-Requested-With, X-Allow-Asana-Client, X-Asana-Client-Lib, Content-Type, Aut... |
 | authentik.yaml | (none) | n/a | self-hosted, n/a |  |  |
 | box.json | https://api.box.com/2.0 | 204 | * | DELETE, HEAD, GET, OPTIONS, POST, PUT | (none) |
-| discourse.json | https://{defaultHost} | n/a | self-hosted, n/a |  |  |
+| discourse.json | https://{defaultHost} | n/a | templated URL, n/a |  |  |
 | gitea.json | {{AppSubUrl \| JSEscape}}/api/v1 | n/a | self-hosted, n/a |  |  |
 | github.json | https://api.github.com | 204 | * | GET, POST, PATCH, PUT, DELETE | Authorization, Content-Type, If-Match, If-Modified-Since, If-None-Match, If-U... |
 | immich.json | /api | n/a | self-hosted, n/a |  |  |
