@@ -34,12 +34,35 @@ function escapeAlnStr(s: string): string {
 }
 
 function escapeSwiftStr(s: string): string {
-  return s
-    .replace(/\\/g, '\\\\')
-    .replace(/"/g, '\\"')
-    .replace(/\n/g, '\\n')
-    .replace(/\r/g, '\\r')
-    .replace(/\t/g, '\\t');
+  let out = '';
+  for (let i = 0; i < s.length; i += 1) {
+    const code = s.charCodeAt(i);
+    if (code === 92 /* \ */) {
+      out += '\\\\';
+    } else if (code === 34 /* " */) {
+      out += '\\"';
+    } else if (code === 10 /* \n */) {
+      out += '\\n';
+    } else if (code === 13 /* \r */) {
+      out += '\\r';
+    } else if (code === 9 /* \t */) {
+      out += '\\t';
+    } else if (code < 0x20 || code === 0x7f || code === 0x2028 || code === 0x2029) {
+      out += `\\u{${code.toString(16).toUpperCase()}}`;
+    } else if (code >= 0xd800 && code <= 0xdfff) {
+      // Preserve valid surrogate pairs; replace lone surrogates with U+FFFD for strict Swift 6 UTF-8 safety
+      const next = i + 1 < s.length ? s.charCodeAt(i + 1) : 0;
+      if (code <= 0xdbff && next >= 0xdc00 && next <= 0xdfff) {
+        out += s[i]! + s[i + 1]!;
+        i += 1;
+      } else {
+        out += '\\u{FFFD}';
+      }
+    } else {
+      out += s[i]!;
+    }
+  }
+  return out;
 }
 
 function safeModuleIdent(raw: string): string {

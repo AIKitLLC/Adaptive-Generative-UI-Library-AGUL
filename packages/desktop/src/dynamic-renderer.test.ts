@@ -213,9 +213,29 @@ describe('@aikitstudio/agul-desktop/dynamic-renderer (Issue #188)', () => {
       try {
         const swiftFile = join(dir, 'AGULDynamicView.swift');
         writeFileSync(swiftFile, swift, 'utf8');
-        const res = spawnSync('swiftc', ['-typecheck', '-parse-as-library', swiftFile], { encoding: 'utf8' });
+        const res = spawnSync('swiftc', ['-swift-version', '6', '-typecheck', '-parse-as-library', swiftFile], {
+          encoding: 'utf8',
+        });
         expect(res.stderr).toBe('');
         expect(res.status).toBe(0);
+
+        // Hostile control-char + NUL + DEL + U+2028/U+2029 + interpolation escape test under Swift 6
+        const hostileTitle = 'Evil\x00\x07\x1b\x7f\u2028\u2029\\(1+1)"quote\n\r\t';
+        const hostileSwift = emitSwiftUiDynamicApp({
+          ...spec,
+          title: hostileTitle,
+          components: [{ id: 'h1', kind: 'callout', props: { title: hostileTitle } }],
+        });
+        expect(hostileSwift).toContain('\\u{0}\\u{7}\\u{1B}\\u{7F}\\u{2028}\\u{2029}\\\\(1+1)\\"quote\\n\\r\\t');
+        const hostileFile = join(dir, 'HostileAGULDynamicView.swift');
+        writeFileSync(hostileFile, hostileSwift, 'utf8');
+        const hostileRes = spawnSync(
+          'swiftc',
+          ['-swift-version', '6', '-typecheck', '-parse-as-library', hostileFile],
+          { encoding: 'utf8' },
+        );
+        expect(hostileRes.stderr).toBe('');
+        expect(hostileRes.status).toBe(0);
       } finally {
         rmSync(dir, { recursive: true, force: true });
       }
