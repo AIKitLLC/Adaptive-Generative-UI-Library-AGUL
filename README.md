@@ -5,6 +5,7 @@
 [![npm — agul-react](https://img.shields.io/npm/v/@aikitstudio/agul-react?label=%40aikitstudio%2Fagul-react)](https://www.npmjs.com/package/@aikitstudio/agul-react)
 [![npm — agul-mcp](https://img.shields.io/npm/v/@aikitstudio/agul-mcp?label=%40aikitstudio%2Fagul-mcp)](https://www.npmjs.com/package/@aikitstudio/agul-mcp)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](./LICENSE)
+[![Architecture report: arcade-agent](https://img.shields.io/badge/architecture%20report-arcade--agent-4c6ef5)](https://github.com/tuannx/arcade-agent-action)
 
 ```bash
 npm install @aikitstudio/agul-react
