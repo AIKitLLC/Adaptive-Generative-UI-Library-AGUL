@@ -96,4 +96,57 @@ describe('multi-level resource hierarchy', () => {
       'Work Items',
     ]);
   });
+
+  it('O(R) inferResourceHierarchy (#183) matches exact topology on deep, sibling, flat, multi-root, and shared-prefix graphs', () => {
+    const Node = Obj({ id: { type: 'string' }, name: { type: 'string' } });
+    const api = parseOpenAPISync({
+      openapi: '3.0.3',
+      info: { title: 'Complex Graph API', version: '1.0' },
+      paths: {
+        // Root A: 4-level deep chain with siblings at levels 2, 3, and 4
+        '/orgs': { get: { operationId: 'listOrgs', responses: ok(Arr(Node)) } },
+        '/orgs/{orgId}': { get: { operationId: 'getOrg', responses: ok(Node) } },
+        '/orgs/{orgId}/teams': { get: { operationId: 'listTeams', responses: ok(Arr(Node)) } },
+        '/orgs/{orgId}/teams/{teamId}': { get: { operationId: 'getTeam', responses: ok(Node) } },
+        '/orgs/{orgId}/teams/{teamId}/repos': { get: { operationId: 'listRepos', responses: ok(Arr(Node)) } },
+        '/orgs/{orgId}/teams/{teamId}/repos/{repoId}': { get: { operationId: 'getRepo', responses: ok(Node) } },
+        '/orgs/{orgId}/teams/{teamId}/repos/{repoId}/runs': { get: { operationId: 'listRuns', responses: ok(Arr(Node)) } },
+        '/orgs/{orgId}/teams/{teamId}/repos/{repoId}/artifacts': { get: { operationId: 'listArtifacts', responses: ok(Arr(Node)) } },
+        '/orgs/{orgId}/billing': { get: { operationId: 'listBilling', responses: ok(Arr(Node)) } },
+        // Shared string prefix (must NOT falsely nest under /orgs)
+        '/orgs-archive': { get: { operationId: 'listOrgsArchive', responses: ok(Arr(Node)) } },
+        '/orgs-archive/{archiveId}': { get: { operationId: 'getOrgsArchive', responses: ok(Node) } },
+        // Second independent root B with child
+        '/clusters': { get: { operationId: 'listClusters', responses: ok(Arr(Node)) } },
+        '/clusters/{clusterId}': { get: { operationId: 'getCluster', responses: ok(Node) } },
+        '/clusters/{clusterId}/nodes': { get: { operationId: 'listNodes', responses: ok(Arr(Node)) } },
+        // Flat unnested root C
+        '/audit-logs': { get: { operationId: 'listAuditLogs', responses: ok(Arr(Node)) } },
+      },
+    });
+
+    const plan = planUi(api);
+    const rootKeys = plan.hierarchy.map((n) => n.resourceKey);
+    expect(rootKeys).toEqual(['/orgs', '/orgs-archive', '/clusters', '/audit-logs']);
+
+    const byKey = new Map(plan.resources.map((r) => [r.key, r]));
+    expect(byKey.get('/orgs-archive')?.parentKey).toBeUndefined();
+    expect(byKey.get('/audit-logs')?.parentKey).toBeUndefined();
+    expect(byKey.get('/clusters/{clusterId}/nodes')?.parentKey).toBe('/clusters');
+    expect(byKey.get('/orgs/{orgId}/teams')?.parentKey).toBe('/orgs');
+    expect(byKey.get('/orgs/{orgId}/billing')?.parentKey).toBe('/orgs');
+    expect(byKey.get('/orgs/{orgId}/teams/{teamId}/repos')?.parentKey).toBe('/orgs/{orgId}/teams');
+    expect(byKey.get('/orgs/{orgId}/teams/{teamId}/repos/{repoId}/runs')?.parentKey).toBe(
+      '/orgs/{orgId}/teams/{teamId}/repos',
+    );
+    expect(byKey.get('/orgs/{orgId}/teams/{teamId}/repos/{repoId}/artifacts')?.parentKey).toBe(
+      '/orgs/{orgId}/teams/{teamId}/repos',
+    );
+    expect(getResourceAncestors('/orgs/{orgId}/teams/{teamId}/repos/{repoId}/runs', plan.resources).map((r) => r.key)).toEqual([
+      '/orgs',
+      '/orgs/{orgId}/teams',
+      '/orgs/{orgId}/teams/{teamId}/repos',
+      '/orgs/{orgId}/teams/{teamId}/repos/{repoId}/runs',
+    ]);
+  });
 });

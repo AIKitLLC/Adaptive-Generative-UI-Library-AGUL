@@ -571,4 +571,50 @@ describe('@aikitstudio/agul-markdown', () => {
       expect('recBuf' in scanner).toBe(false);
     }
   });
+
+  it('update() fast-path (#183) matches parseFull() across CRLF, multi-window (>64 KiB), and mid-doc edits', () => {
+    const normalize = (blocks: ReturnType<typeof parseFull>) =>
+      blocks.map(({ id: _id, ...rest }) => rest);
+
+    for (const backend of ['wasm', 'js'] as const) {
+      // 1. CRLF line endings + tail edit + mid-doc edit
+      const crlfV1 = '# Title\r\n\r\nFirst paragraph.\r\n\r\n- item one\r\n- item two\r\n\r\n```ts\r\nconst a = 1;\r\n```\r\n\r\nTail line.\r\n\r\n';
+      const crlfV2 = crlfV1.replace('Tail line.', 'Tail line edited!');
+      const crlfV3 = crlfV2.replace('First paragraph.', 'First paragraph CHANGED\r\n\r\nInserted block.');
+
+      const p1 = new IncrementalMarkdownParser({ backend });
+      p1.update(crlfV1);
+      expect(normalize(p1.getBlocks())).toEqual(normalize(parseFull(crlfV1, { backend })));
+      p1.update(crlfV2);
+      expect(normalize(p1.getBlocks())).toEqual(normalize(parseFull(crlfV2, { backend })));
+      expect(p1.getStats().prefixReusedBlocks).toBeGreaterThan(0);
+      p1.update(crlfV3);
+      expect(normalize(p1.getBlocks())).toEqual(normalize(parseFull(crlfV3, { backend })));
+
+      // 2. Multi-window document (> 64 KiB) with tail append & mid-document edits
+      const sections: string[] = [];
+      for (let i = 0; i < 400; i += 1) {
+        sections.push(`## Section ${i}\n\n${'word '.repeat(35)}end-${i}.\n\n`);
+      }
+      const bigV1 = sections.join('');
+      expect(bigV1.length).toBeGreaterThan(70_000);
+
+      const p2 = new IncrementalMarkdownParser({ backend });
+      p2.update(bigV1);
+      expect(normalize(p2.getBlocks())).toEqual(normalize(parseFull(bigV1, { backend })));
+
+      // Tail append reuses > 300 prefix blocks
+      const bigTail = `${bigV1}### Appended\n\nFinal tail paragraph.\n\n`;
+      p2.update(bigTail);
+      expect(normalize(p2.getBlocks())).toEqual(normalize(parseFull(bigTail, { backend })));
+      expect(p2.getStats().prefixReusedBlocks).toBeGreaterThan(300);
+
+      // Mid-document edit (~halfway through >64 KiB doc) matches parseFull identically
+      const midSections = sections.slice();
+      midSections[200] = '## Section 200 EDITED\n\n```js\nconst mid = 200;\n```\n\n';
+      const bigMid = midSections.join('');
+      p2.update(bigMid);
+      expect(normalize(p2.getBlocks())).toEqual(normalize(parseFull(bigMid, { backend })));
+    }
+  });
 });

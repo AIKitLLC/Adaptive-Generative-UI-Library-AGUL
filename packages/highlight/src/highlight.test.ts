@@ -68,4 +68,73 @@ describe('@aikitstudio/agul-highlight', () => {
     expect(performance.now() - t1).toBeLessThan(100);
     expect(tks.map((t) => t.text).join('')).toBe(nested);
   });
+
+  it('charCode scanner (#183) keeps lossless token parity for aln, yaml, ts, sql and respects maxChars cap vs uncapped', () => {
+    const cases: Array<{ lang: string; code: string; expected: Array<[string, string]> }> = [
+      {
+        lang: 'aln',
+        code: '; header comment\n(module demo (export main)\n  (def- main ((n i64)) -> bool\n    (let* ((s "hi\\"\\\\x") (ok true))\n      (and ok (fx> n 0x10)))))\n',
+        expected: [
+          ['comment', '; header comment'],
+          ['keyword', 'module'],
+          ['type', 'i64'],
+          ['type', 'bool'],
+          ['string', '"hi\\"\\\\x"'],
+          ['number', '0x10'],
+        ],
+      },
+      {
+        lang: 'yaml',
+        code: 'service: agul\n# lf-comment\nreplicas: 3 # scale\r\nenabled: true\r\nnotes: "hello: world"\r\n',
+        expected: [
+          ['comment', '# lf-comment'],
+          ['comment', '# scale\r'],
+          ['string', '"hello: world"'],
+          ['number', '3'],
+        ],
+      },
+      {
+        lang: 'ts',
+        code: 'interface User { id: number; name: string }\n/* block */\nconst u: User = { id: 0xff_10, name: `ok\\`1` }; // tail\n',
+        expected: [
+          ['keyword', 'interface'],
+          ['type', 'number'],
+          ['type', 'string'],
+          ['comment', '/* block */'],
+          ['number', '0xff_10'],
+          ['string', '`ok\\`1`'],
+          ['comment', '// tail'],
+        ],
+      },
+      {
+        lang: 'sql',
+        code: '-- top\nSELECT u.id, u.email FROM users u WHERE u.active = TRUE AND u.score >= 99.5;\n',
+        expected: [
+          ['comment', '-- top'],
+          ['keyword', 'SELECT'],
+          ['keyword', 'FROM'],
+          ['keyword', 'WHERE'],
+          ['number', '99.5'],
+        ],
+      },
+    ];
+
+    for (const { lang, code, expected } of cases) {
+      const tokens = tokenizeCode(code, lang);
+      expect(tokens.map((t) => t.text).join('')).toBe(code);
+      for (const [type, text] of expected) {
+        expect(tokens.some((t) => t.type === type && t.text === text), `${lang}: missing ${type}:${text}`).toBe(true);
+      }
+    }
+
+    // Explicit maxChars cap vs uncapped option
+    const medium = 'const n = 42;\n'.repeat(2000);
+    const capped = tokenizeCode(medium, 'ts', { maxChars: 100 });
+    expect(capped).toEqual([{ type: 'plain', text: medium }]);
+
+    const uncapped = tokenizeCode(medium, 'ts', { maxChars: Number.POSITIVE_INFINITY });
+    expect(uncapped.length).toBeGreaterThan(2000);
+    expect(uncapped.map((t) => t.text).join('')).toBe(medium);
+    expect(uncapped[0]).toEqual({ type: 'keyword', text: 'const' });
+  });
 });

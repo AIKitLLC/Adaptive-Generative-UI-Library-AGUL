@@ -49,7 +49,7 @@ export function parseToolInput(text: string): unknown {
 }
 
 export interface PartialJsonOptions {
-  /** Maximum characters scanned (default: 262_144 = 256 KiB). */
+  /** Maximum UTF-8 bytes scanned (default: 262_144 = 256 KiB). */
   readonly maxBytes?: number;
   /** Maximum container nesting depth (default: 32). */
   readonly maxDepth?: number;
@@ -57,6 +57,30 @@ export interface PartialJsonOptions {
 
 const DEFAULT_PARTIAL_MAX_BYTES = 262_144;
 const DEFAULT_PARTIAL_MAX_DEPTH = 32;
+
+/** Computes exact UTF-8 byte length without Node-only Buffer or TextEncoder allocation (Browser/Hermes safe). */
+function utf8ByteLength(s: string): number {
+  let bytes = 0;
+  for (let i = 0; i < s.length; i += 1) {
+    const c = s.charCodeAt(i);
+    if (c < 0x80) {
+      bytes += 1;
+    } else if (c < 0x800) {
+      bytes += 2;
+    } else if (c >= 0xd800 && c <= 0xdbff && i + 1 < s.length) {
+      const next = s.charCodeAt(i + 1);
+      if (next >= 0xdc00 && next <= 0xdfff) {
+        bytes += 4;
+        i += 1;
+      } else {
+        bytes += 3;
+      }
+    } else {
+      bytes += 3;
+    }
+  }
+  return bytes;
+}
 
 function isUnescapedQuote(s: string, pos: number): boolean {
   if (s.charCodeAt(pos) !== 34) return false;
@@ -112,7 +136,8 @@ function trimDangling(s: string): string {
  */
 export function parsePartialJson(text: string, options: PartialJsonOptions = {}): unknown {
   const n = text.length;
-  if (n === 0 || n > (options.maxBytes ?? DEFAULT_PARTIAL_MAX_BYTES)) return undefined;
+  const maxBytes = options.maxBytes ?? DEFAULT_PARTIAL_MAX_BYTES;
+  if (n === 0 || maxBytes <= 0 || n > maxBytes || (n * 3 > maxBytes && utf8ByteLength(text) > maxBytes)) return undefined;
   const maxDepth = options.maxDepth ?? DEFAULT_PARTIAL_MAX_DEPTH;
 
   let start = 0;
