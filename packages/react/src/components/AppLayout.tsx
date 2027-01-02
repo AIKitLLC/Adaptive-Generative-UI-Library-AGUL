@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Form, Input, Layout, Menu, Modal, Typography, theme } from 'antd';
-import { ApiOutlined, SearchOutlined } from '@ant-design/icons';
+import { ApiOutlined, LeftOutlined, RightOutlined, SearchOutlined } from '@ant-design/icons';
 import { matchPath, useLocation } from 'react-router-dom';
 import type { MenuItem } from '@aikitstudio/agul-core';
 import { useAgulNavigate, useAgulRuntime } from '../runtime.js';
@@ -145,6 +145,28 @@ export const AppLayout: React.FC<AppLayoutProps> = ({ children, menu, apiTitle =
         onBreakpoint={setNarrow}
         collapsedWidth={narrow ? 0 : 80}
         width={250}
+        trigger={
+          narrow ? undefined : (
+            <button
+              type="button"
+              aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+              aria-expanded={!collapsed}
+              style={{
+                background: 'none',
+                border: 0,
+                color: 'inherit',
+                width: '100%',
+                height: '100%',
+                cursor: 'pointer',
+                display: 'inline-flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+              }}
+            >
+              {collapsed ? <RightOutlined /> : <LeftOutlined />}
+            </button>
+          )
+        }
         style={narrow ? { position: 'fixed', zIndex: 1000, height: '100vh', left: 0, top: 0 } : undefined}
       >
         <div style={{ height: 64, display: 'flex', alignItems: 'center', padding: '0 24px' }}>

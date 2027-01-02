@@ -213,6 +213,8 @@ describe('Issue #146 & #63: React perf isolation, Markdown fast path, ToolCallCa
     const formBack = host!.querySelector('[data-testid="agul-form-view"] button[aria-label="Back"]');
     expect(formBack).not.toBeNull();
     expect(host!.querySelector('[data-testid="agul-menu-search"]')?.getAttribute('aria-label')).toBe('Find a page');
+    const siderToggle = host!.querySelector('.ant-layout-sider-trigger button[aria-label="Collapse sidebar"]');
+    expect(siderToggle).not.toBeNull();
     // Issue #70 consistent sentence case rendered in FormView label
     expect(host!.querySelector('[data-testid="agul-form-view"]')?.textContent).toContain('First name');
   });

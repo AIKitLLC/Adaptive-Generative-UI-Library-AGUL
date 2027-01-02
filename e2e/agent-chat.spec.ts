@@ -15,6 +15,7 @@ async function mockAgents(page: Page) {
 const sidebar = (page: Page) => page.getByTestId('agul-sidebar');
 
 async function openAgent(page: Page, item: string) {
+  await expect(sidebar(page)).toBeVisible();
   const entry = sidebar(page).locator('.ant-menu-item').filter({ hasText: item });
   if (!(await entry.isVisible())) await sidebar(page).locator('.ant-menu-submenu-title').filter({ hasText: /^Agents$/ }).click();
   await entry.click();

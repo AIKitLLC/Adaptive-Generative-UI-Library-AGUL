@@ -42,9 +42,10 @@ function headerParams(page: OperationPage, values: Values): Record<string, strin
 
 function ParamField({ param }: { param: ParameterObject }) {
   const schema: SchemaObject = param.schema ?? (param as unknown as SchemaObject);
+  const labelText = formatLabel(param.name);
   const label = (
     <span>
-      {formatLabel(param.name)} <Typography.Text type="secondary">({param.in})</Typography.Text>
+      {labelText} <Typography.Text type="secondary">({param.in})</Typography.Text>
     </span>
   );
   const enumValues = schema.enum ?? schema.items?.enum;
@@ -57,7 +58,7 @@ function ParamField({ param }: { param: ParameterObject }) {
   ) : schema.type === 'integer' || schema.type === 'number' ? (
     <InputNumber style={{ width: '100%' }} />
   ) : schema.type === 'boolean' ? (
-    <Switch />
+    <Switch aria-label={labelText} />
   ) : (
     <Input type={/password|secret|token/i.test(param.name) ? 'password' : undefined} />
   );
@@ -69,7 +70,7 @@ function ParamField({ param }: { param: ParameterObject }) {
       tooltip={param.description}
       initialValue={schema.default}
       valuePropName={schema.type === 'boolean' ? 'checked' : undefined}
-      rules={[{ required: !!param.required, message: `Please input ${formatLabel(param.name)}` }]}
+      rules={[{ required: !!param.required, message: `Please input ${labelText}` }]}
     >
       {control}
     </Form.Item>

@@ -21,6 +21,7 @@ const sidebar = (page: Page) => page.getByTestId('agul-sidebar');
 
 /** Clicks a menu entry, opening its group first only if the entry isn't visible yet. */
 async function openMenu(page: Page, group: string, item: string) {
+  await expect(sidebar(page)).toBeVisible();
   const entry = sidebar(page).locator('.ant-menu-item').filter({ hasText: item });
   if (!(await entry.isVisible())) {
     await sidebar(page).locator('.ant-menu-submenu-title').filter({ hasText: new RegExp(`^${group}$`) }).click();
