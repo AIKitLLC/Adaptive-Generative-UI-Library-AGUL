@@ -1,0 +1,179 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://aikitstudio.dev/schemas/agul-desktop/component-ir-v2.schema.json",
+  "title": "AGUL Desktop Dynamic Component Node IR (DesktopAppSpec v2)",
+  "description": "Fail-closed declarative component node IR schema shared between @aikitstudio/agul-desktop (TypeScript) and Pure-Alien (alien/component_ir.aln, --strict-types --caps none). Zero arbitrary HTML/code execution.",
+  "type": "object",
+  "properties": {
+    "specVersion": {
+      "type": "integer",
+      "enum": [1, 2]
+    },
+    "actions": {
+      "type": "array",
+      "description": "Allowlisted action identifiers callable by component actionId bindings.",
+      "items": {
+        "$ref": "#/$defs/safeIdent"
+      },
+      "uniqueItems": true
+    },
+    "components": {
+      "type": "array",
+      "description": "Root dynamic component nodes (max depth 16, max total nodes 1024).",
+      "items": {
+        "$ref": "#/$defs/componentNode"
+      }
+    }
+  },
+  "$defs": {
+    "safeIdent": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128,
+      "pattern": "^[A-Za-z0-9_.:-]+$"
+    },
+    "stateBinding": {
+      "type": "string",
+      "maxLength": 256,
+      "pattern": "^(|(/[A-Za-z0-9_.:-]+){1,16})$",
+      "not": {
+        "pattern": "/(__proto__|constructor|prototype)(/|$)"
+      }
+    },
+    "componentKind": {
+      "type": "string",
+      "enum": [
+        "stack",
+        "split",
+        "tabs",
+        "scroll",
+        "virtual-list",
+        "markdown",
+        "code-diff",
+        "tool-call-card",
+        "approval-card",
+        "thought-chain",
+        "action-card",
+        "deliverable-list",
+        "terminal-view",
+        "file-tree",
+        "codegraph-view",
+        "table",
+        "form",
+        "field",
+        "callout",
+        "badge",
+        "button",
+        "prompt-chips",
+        "status-bar"
+      ]
+    },
+    "propScalar": {
+      "type": ["string", "number", "boolean", "null"]
+    },
+    "propValue": {
+      "oneOf": [
+        { "$ref": "#/$defs/propScalar" },
+        {
+          "type": "array",
+          "maxItems": 256,
+          "items": { "$ref": "#/$defs/propScalar" }
+        }
+      ]
+    },
+    "virtualizeHint": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["enabled", "rowHeight"],
+      "properties": {
+        "enabled": { "type": "boolean" },
+        "rowHeight": { "type": "integer", "minimum": 16, "maximum": 512 },
+        "overscan": { "type": "integer", "minimum": 0, "maximum": 64 }
+      }
+    },
+    "whenPredicate": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["op", "path"],
+          "properties": {
+            "op": { "enum": ["exists", "not-empty"] },
+            "path": {
+              "allOf": [
+                { "$ref": "#/$defs/stateBinding" },
+                { "minLength": 1 }
+              ]
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["op", "path", "value"],
+          "properties": {
+            "op": { "enum": ["eq", "neq", "gt", "gte", "lt", "lte"] },
+            "path": {
+              "allOf": [
+                { "$ref": "#/$defs/stateBinding" },
+                { "minLength": 1 }
+              ]
+            },
+            "value": { "$ref": "#/$defs/propScalar" }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["op", "arg"],
+          "properties": {
+            "op": { "const": "not" },
+            "arg": { "$ref": "#/$defs/whenPredicate" }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["op", "args"],
+          "properties": {
+            "op": { "enum": ["and", "or"] },
+            "args": {
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 32,
+              "items": { "$ref": "#/$defs/whenPredicate" }
+            }
+          }
+        }
+      ]
+    },
+    "componentNode": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "kind"],
+      "properties": {
+        "id": { "$ref": "#/$defs/safeIdent" },
+        "kind": { "$ref": "#/$defs/componentKind" },
+        "props": {
+          "type": "object",
+          "maxProperties": 64,
+          "propertyNames": {
+            "allOf": [
+              { "$ref": "#/$defs/safeIdent" },
+              { "not": { "enum": ["__proto__", "constructor", "prototype"] } }
+            ]
+          },
+          "additionalProperties": { "$ref": "#/$defs/propValue" }
+        },
+        "stateBinding": { "$ref": "#/$defs/stateBinding" },
+        "actionId": { "$ref": "#/$defs/safeIdent" },
+        "when": { "$ref": "#/$defs/whenPredicate" },
+        "virtualize": { "$ref": "#/$defs/virtualizeHint" },
+        "children": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/componentNode" }
+        }
+      }
+    }
+  }
+}

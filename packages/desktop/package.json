@@ -12,11 +12,13 @@
     ".": {
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js"
-    }
+    },
+    "./schema/component-ir.schema.json": "./schema/component-ir.schema.json"
   },
   "files": [
     "dist",
-    "alien"
+    "alien",
+    "schema"
   ],
   "keywords": [
     "desktop",
