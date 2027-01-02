@@ -37,6 +37,16 @@ export interface AgulXp {
   next?: AgulLevel;
 }
 
+export interface AgulInfoItem {
+  title: string;
+  body?: string;
+}
+
+export interface AgulInfoCard {
+  title?: string;
+  items: AgulInfoItem[];
+}
+
 const ext = (schema: SchemaObject, key: `x-${string}`): unknown => schema[key];
 const isRecord = (value: unknown): value is Record<string, unknown> => !!value && typeof value === 'object';
 const clamp = (value: number, min: number, max: number) => Math.min(Math.max(value, min), max);
@@ -120,4 +130,39 @@ export function readXp(schema: SchemaObject, percent: unknown): AgulXp | null {
   if (reached) xp.level = reached;
   if (next) xp.next = next;
   return xp;
+}
+
+/**
+ * Pure reader for a static info card (Issue #163): `{ title?, items: [{ title, body? }] }`.
+ * Accepts either a schema with `x-agul-info` or a direct `{ title?, items }` object, drops
+ * unusable rows (non-objects or empty/non-string `title`), omits blank `body`, and returns `null`
+ * when neither a non-empty `title` nor any valid item exists.
+ */
+export function readInfoCard(input: unknown): AgulInfoCard | null {
+  if (!isRecord(input)) return null;
+  const declared = input['x-agul-info'];
+  const source = isRecord(declared) ? declared : input;
+
+  const rawTitle = typeof source.title === 'string' ? source.title : typeof input.title === 'string' ? input.title : undefined;
+  const title = rawTitle ? rawTitle.trim() : '';
+
+  const items: AgulInfoItem[] = [];
+  const rawItems = source.items;
+  if (Array.isArray(rawItems)) {
+    for (let i = 0; i < rawItems.length; i += 1) {
+      const row = rawItems[i];
+      if (!isRecord(row) || typeof row.title !== 'string') continue;
+      const itemTitle = row.title.trim();
+      if (!itemTitle) continue;
+      const item: AgulInfoItem = { title: itemTitle };
+      if (typeof row.body === 'string') {
+        const body = row.body.trim();
+        if (body) item.body = body;
+      }
+      items.push(item);
+    }
+  }
+
+  if (!title && items.length === 0) return null;
+  return title ? { title, items } : { items };
 }
