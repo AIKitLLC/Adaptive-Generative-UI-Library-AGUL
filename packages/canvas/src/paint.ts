@@ -36,12 +36,13 @@ export function buildLayers(root: HTMLElement, label: string): Layers {
 }
 
 export function markCard<C extends BoardCard>(s: State<C>, m: Mounted<C>, connected?: (labels: readonly string[]) => string): void {
-  const others = (s.edgesOf.get(m.card.id) ?? []).flatMap((e) => s.byId.get(e.from === m.card.id ? e.to : e.from)?.label ?? []);
-  if (others.length > 0) m.el.setAttribute('aria-description', connected?.(others) ?? `Connected to ${others.join(', ')}`);
+  const others = s.connectedLabels.get(m.card.id);
+  if (others && others.length > 0) m.el.setAttribute('aria-description', connected?.(others) ?? `Connected to ${others.join(', ')}`);
   else m.el.removeAttribute('aria-description');
   m.el.setAttribute('aria-label', m.card.label);
-  m.el.setAttribute('aria-selected', String(s.selected.includes(m.card.id)));
+  m.el.setAttribute('aria-selected', String(s.selectedSet.has(m.card.id)));
   m.el.tabIndex = m.card.id === s.current ? 0 : -1;
+  m.markedVersion = s.markVersion;
 }
 
 export interface Painter {
@@ -55,6 +56,7 @@ export function createPainter<C extends BoardCard>(s: State<C>, layers: Layers, 
   const doc = world.ownerDocument;
   const paths = new Map<string, SVGPathElement>();
   const groupEls = new Map<string, HTMLElement>();
+  const keep = new Set<string>();
 
   function mountCard(card: C): Mounted<C> {
     const el = doc.createElement('div');
@@ -62,7 +64,7 @@ export function createPainter<C extends BoardCard>(s: State<C>, layers: Layers, 
     el.setAttribute('role', 'option');
     el.dataset['id'] = card.id;
     options.renderCard(card, el);
-    const m = { el, card, at: '' };
+    const m: Mounted<C> = { el, card, at: '', markedVersion: -1 };
     s.mounted.set(card.id, m);
     return m;
   }
@@ -80,8 +82,15 @@ export function createPainter<C extends BoardCard>(s: State<C>, layers: Layers, 
   function drawCards(): void {
     const seen = visibleRect(s.view, s.size.w, s.size.h);
     // The current card stays mounted so keyboard focus is never lost.
-    const shown = s.data.cards.filter((c) => s.mode === 'list' || c.id === s.current || s.live.has(c.id) || overlaps(rectOf(s, c), seen));
-    const keep = new Set(shown.map((c) => c.id));
+    const shown: C[] = [];
+    keep.clear();
+    const isList = s.mode === 'list';
+    for (const c of s.data.cards) {
+      if (isList || c.id === s.current || s.live.has(c.id) || overlaps(rectOf(s, c), seen)) {
+        shown.push(c);
+        keep.add(c.id);
+      }
+    }
     const held = doc.activeElement;
     let orphaned = false;
     // Cards leave first: what stays then keeps its place, and moving an element would take its focus.
@@ -98,9 +107,10 @@ export function createPainter<C extends BoardCard>(s: State<C>, layers: Layers, 
         m.card = card;
         m.el.replaceChildren();
         options.renderCard(card, m.el);
+        m.markedVersion = -1;
       }
       placeCard(m);
-      markCard(s, m, options.say?.connected);
+      if (m.markedVersion !== s.markVersion) markCard(s, m, options.say?.connected);
       if (before.nextElementSibling !== m.el) before.after(m.el);
       before = m.el;
     }

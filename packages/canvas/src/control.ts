@@ -51,8 +51,11 @@ export function createControl<C extends BoardCard>(
     const next = ids.filter((id) => s.byId.has(id));
     const changed = next.length !== s.selected.length || next.some((id, i) => id !== s.selected[i]);
     s.selected = next;
+    s.selectedSet.clear();
+    for (const id of next) s.selectedSet.add(id);
     const last = next[next.length - 1];
     if (last) s.current = last;
+    s.markVersion += 1;
     if (focus && last) {
       if (s.mode === 'board') changeView(reveal(s.view, rectOf(s, s.byId.get(last) as C), s.size.w, s.size.h));
       painter.drawCards();
@@ -62,7 +65,11 @@ export function createControl<C extends BoardCard>(
     if (changed) options.onSelect?.(s.selected);
   }
 
-  const markAll = (): void => { for (const m of s.mounted.values()) markCard(s, m, options.say?.connected); };
+  const markAll = (): void => {
+    for (const m of s.mounted.values()) {
+      if (m.markedVersion !== s.markVersion) markCard(s, m, options.say?.connected);
+    }
+  };
 
   function activate(id: string, toggle: boolean): void {
     if (s.connectFrom && s.connectFrom !== id) {
@@ -71,11 +78,14 @@ export function createControl<C extends BoardCard>(
       options.onConnect?.(from, id);
       return;
     }
-    if (toggle) select(s.selected.includes(id) ? s.selected.filter((x) => x !== id) : [...s.selected, id]);
+    if (toggle) select(s.selectedSet.has(id) ? s.selected.filter((x) => x !== id) : [...s.selected, id]);
     else select([id]);
     // The card that was acted on holds the keyboard, also when it just left the selection.
-    s.current = id;
-    markAll();
+    if (s.current !== id) {
+      s.current = id;
+      s.markVersion += 1;
+      markAll();
+    }
   }
 
   function startConnect(id: string): void {
@@ -112,6 +122,7 @@ export function createControl<C extends BoardCard>(
 
   function focus(id: string): void {
     s.current = id;
+    s.markVersion += 1;
     const card = s.byId.get(id);
     changeView(s.mode === 'board' && card ? reveal(s.view, card, s.size.w, s.size.h) : s.view);
     painter.drawCards();

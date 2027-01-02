@@ -28,8 +28,8 @@ export function listenPointer<C extends BoardCard>(s: State<C>, c: Control, sche
     if (!id) {
       drag = { kind: 'pan', from: at, view: s.view };
     } else {
-      if (!e.shiftKey && !s.connectFrom && !s.selected.includes(id)) c.select([id]);
-      const ids = s.selected.includes(id) ? s.selected : [id];
+      if (!e.shiftKey && !s.connectFrom && !s.selectedSet.has(id)) c.select([id]);
+      const ids = s.selectedSet.has(id) ? s.selected : [id];
       drag = { kind: 'cards', id, from: at, start: new Map(ids.map((x) => [x, s.byId.get(x) as Point])), moved: false };
     }
     s.root.setPointerCapture?.(e.pointerId);

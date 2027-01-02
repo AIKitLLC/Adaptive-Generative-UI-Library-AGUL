@@ -87,7 +87,7 @@ export const AGUL_PACKAGE_CATALOG: readonly AgulPackageEntry[] = Object.freeze([
     externalRuntimeDeps: 0,
     gzipKb: 6.07,
     subpaths: ['.'],
-    summary: 'Infinite spatial node/edge canvas engine with viewport culling and frame-loop batching.',
+    summary: 'Framework-free interactive board of cards (createBoard): drag, connect, group, pan/zoom, keyboard navigation, and narrow-screen list.',
   }),
   Object.freeze({
     name: '@aikitstudio/agul-production',
@@ -96,7 +96,7 @@ export const AGUL_PACKAGE_CATALOG: readonly AgulPackageEntry[] = Object.freeze([
     externalRuntimeDeps: 0,
     gzipKb: 6.71,
     subpaths: ['.'],
-    summary: 'Production resilience primitives: circuit breakers, retry budgets, and structured telemetry hooks.',
+    summary: 'Framework-free UI widgets for long and paid jobs (createTaskList, createReview quote pre-flight, createForm, createCast; English & Vietnamese).',
   }),
   Object.freeze({
     name: '@aikitstudio/agul-chat',

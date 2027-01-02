@@ -23,8 +23,8 @@ Reference: `lumilink-be#8033` (Root WHY, SKY, SSOT, Non-Friction, Untrusted Tool
 | --- | ---: | ---: | --- |
 | `@aikitstudio/agul-frame-loop` | `0` | `0.66 KB` | Coalescing high-frequency streaming updates into one re-entrant rAF tick |
 | `@aikitstudio/agul-desktop` | `0` | `3.77 KB` | Native desktop Surface IR, split-pane solver, keybinds, Pure-Alien `touch_kit` emitter |
-| `@aikitstudio/agul-canvas` | `0` | `6.07 KB` | Infinite spatial node/edge canvas with viewport culling |
-| `@aikitstudio/agul-production` | `0` | `6.71 KB` | Circuit breakers, retry budgets, structured telemetry |
+| `@aikitstudio/agul-canvas` | `0` | `6.07 KB` | Framework-free interactive card board (`createBoard`: drag, connect, group, pan/zoom, keyboard, list) |
+| `@aikitstudio/agul-production` | `0` | `6.71 KB` | Framework-free UI widgets for long/paid jobs (`createTaskList`, `createReview`, `createForm`, `createCast`, en/vi) |
 | `@aikitstudio/agul-chat` | `0` | `11.37 KB` | Headless O(1) chat state, AI SDK / AG-UI adapters, `./compress` cold archive & 30.7× localStorage |
 | `@aikitstudio/agul-markdown` | `0` | `11.45 KB` | O(delta) streaming markdown with 6.6 KB zero-import Alien SWAR WASM (192 KiB cap) + Hermes JS |
 | `@aikitstudio/agul-codec` | `0` | `11.68 KB` | `rul-sqlite` wire-compatible CRC32C, LZ4, RULZ Zstd, AGUC envelope, F1 columnar tiles + RULB1 |

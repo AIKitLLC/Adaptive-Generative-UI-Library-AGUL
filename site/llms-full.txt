@@ -21,10 +21,10 @@
 - Pure-Alien `--caps none --strict-types` kernel (`alien/desktop_ir.aln`, `protocol_router.aln`, `rpc_runtime.aln`, `surface_planner.aln`) verified by `alien-pit` v2.0.0 (`100.00%` standard, `0` unviable).
 
 ### 3. `@aikitstudio/agul-canvas` (`0` external deps, `6.07 KB gz`)
-- Spatial infinite canvas engine built on `@aikitstudio/agul-frame-loop` with viewport culling and deterministic transforms.
+- Framework-free interactive board of cards (`createBoard`) built on `@aikitstudio/agul-frame-loop`: drag, connect, group, pan/zoom, keyboard navigation, and narrow-screen list mode.
 
 ### 4. `@aikitstudio/agul-production` (`0` runtime deps, `6.71 KB gz`)
-- Production runtime guards: circuit breakers, retry budgets, and structured telemetry hooks.
+- Framework-free UI widgets for long and paid jobs: `createTaskList`, `createReview` (quote pre-flight with fingerprint confirmation), `createForm`, and `createCast` (English & Vietnamese).
 
 ### 5. `@aikitstudio/agul-chat` (`0` runtime deps, `11.37 KB gz`)
 - Subpaths: `.`, `./text`, `./react`, `./compress`.

@@ -5,6 +5,7 @@ export interface Mounted<C> {
   readonly el: HTMLElement;
   card: C;
   at: string;
+  markedVersion: number;
 }
 
 /** What the parts of one board share. */
@@ -15,6 +16,10 @@ export interface State<C extends BoardCard> {
   mode: BoardMode;
   size: { w: number; h: number };
   selected: string[];
+  /** O(1) mirror of `selected` for render/pointer hot paths. */
+  readonly selectedSet: Set<string>;
+  /** Incremented whenever selection, focus, or edge connectivity changes. */
+  markVersion: number;
   /** The card that holds keyboard focus. */
   current: string;
   connectFrom: string;
@@ -22,6 +27,8 @@ export interface State<C extends BoardCard> {
   readonly live: Map<string, Point>;
   readonly byId: Map<string, C>;
   readonly edgesOf: Map<string, BoardEdge[]>;
+  /** Precomputed connected-neighbor labels per card id (avoids per-frame flatMap). */
+  readonly connectedLabels: Map<string, readonly string[]>;
   readonly mounted: Map<string, Mounted<C>>;
   readonly dirty: { layout: boolean; view: boolean };
   readonly moved: Set<string>;
@@ -35,11 +42,14 @@ export function newState<C extends BoardCard>(root: HTMLElement, view: View): St
     mode: 'board',
     size: { w: root.clientWidth, h: root.clientHeight },
     selected: [],
+    selectedSet: new Set(),
+    markVersion: 0,
     current: '',
     connectFrom: '',
     live: new Map(),
     byId: new Map(),
     edgesOf: new Map(),
+    connectedLabels: new Map(),
     mounted: new Map(),
     dirty: { layout: true, view: true },
     moved: new Set(),

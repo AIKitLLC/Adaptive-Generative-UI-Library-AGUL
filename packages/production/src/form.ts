@@ -107,8 +107,9 @@ export function createForm(host: HTMLElement, options: FormOptions): { destroy()
     try {
       await options.onSubmit(values);
       // Edited while it was being saved: that is not saved yet.
-      const changedSince = JSON.stringify(fields.values()) !== JSON.stringify(values);
-      for (const f of options.fields) if (f.type === 'secret' && fields.values()[f.key] === values[f.key]) fields.set(f.key, '');
+      const current = fields.values();
+      const changedSince = options.fields.some((f) => !Object.is(current[f.key], values[f.key]));
+      for (const f of options.fields) if (f.type === 'secret' && current[f.key] === values[f.key]) fields.set(f.key, '');
       waiting = false;
       if (changedSince) lock(false);
     } catch (e) {

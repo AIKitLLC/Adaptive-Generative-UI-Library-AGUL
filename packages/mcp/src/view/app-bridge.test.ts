@@ -40,7 +40,7 @@ describe('MCP Apps round trip with the official App and AppBridge', () => {
     const result = await client.callTool({ name: 'generate_ui_from_openapi', arguments: { spec } });
 
     const bridge = new AppBridge(null, { name: 'test-host', version: '0.0.0' }, {});
-    const app = new App({ name: 'agul-view', version: '0.1.0' }, {}, { autoResize: false });
+    const app = new App({ name: 'agul-view', version: '0.2.0' }, {}, { autoResize: false });
     const [bridgeSide, appSide] = InMemoryTransport.createLinkedPair();
 
     const initialized = new Promise<void>((resolve) => {

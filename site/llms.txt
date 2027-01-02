@@ -47,8 +47,8 @@
 ## Packages (10 Publishable — 8 Zero-External-Dep Leaves)
 - @aikitstudio/agul-frame-loop (0 runtime deps, 0.66 KB gz): Re-entrant shared requestAnimationFrame scheduler
 - @aikitstudio/agul-desktop (0 runtime deps, 3.77 KB gz): Native desktop Surface IR, split-pane layout solver, Pure-Alien touch_kit emitter
-- @aikitstudio/agul-canvas (0 ext deps, 6.07 KB gz): Infinite spatial node/edge canvas engine
-- @aikitstudio/agul-production (0 runtime deps, 6.71 KB gz): Circuit breakers, retry budgets, telemetry hooks
+- @aikitstudio/agul-canvas (0 ext deps, 6.07 KB gz): Framework-free interactive board of cards (createBoard: drag, connect, group, pan/zoom, keyboard, narrow-screen list)
+- @aikitstudio/agul-production (0 runtime deps, 6.71 KB gz): Framework-free UI widgets for long and paid jobs (createTaskList, createReview quote pre-flight, createForm, createCast; en/vi)
 - @aikitstudio/agul-chat (0 runtime deps, 11.37 KB gz): O(1) normalized chat state, AI SDK & AG-UI adapters, optional ./compress subpath
 - @aikitstudio/agul-markdown (0 runtime deps, 11.45 KB gz): Alien SWAR zero-import WASM + Hermes JS incremental markdown parser
 - @aikitstudio/agul-codec (0 runtime deps, 11.68 KB gz): CRC32C, LZ4, RULZ Zstd, AGUC envelope, F1 columnar tiles, RULB1 snapshots

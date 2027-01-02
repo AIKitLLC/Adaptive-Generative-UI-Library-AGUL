@@ -60,9 +60,12 @@ export function parseOpenAPISync(spec: any): ParsedAPI {
 const HTTP_METHODS: readonly HttpMethod[] = ['get', 'post', 'put', 'patch', 'delete'];
 const SUCCESS_STATUS_RE = /^2(?:\d\d|xx)$/i;
 
+const FORBIDDEN_REF_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
+
 /**
  * Follow a local `$ref` (`#/components/responses/X`, `#/parameters/Y`, ...) to its target.
  * Schema refs are left alone; `dereferenceSchema` handles those lazily.
+ * Guards against prototype-chain traversal (`__proto__`, `constructor`, `prototype`, inherited keys).
  */
 function resolveLocalRef(doc: any, value: any, cache?: Map<string, any>, hops = 0): any {
   if (!value || typeof value !== 'object' || typeof value.$ref !== 'string' || hops > 10) {
@@ -79,11 +82,15 @@ function resolveLocalRef(doc: any, value: any, cache?: Map<string, any>, hops = 
   const hasEscape = ref.includes('~');
   let start = 2;
   const len = ref.length;
-  while (start <= len && node != null) {
+  while (start <= len && node != null && typeof node === 'object') {
     const slash = ref.indexOf('/', start);
     const end = slash === -1 ? len : slash;
     let key = ref.slice(start, end);
     if (hasEscape) key = key.replace(/~1/g, '/').replace(/~0/g, '~');
+    if (FORBIDDEN_REF_KEYS.has(key) || !Object.hasOwn(node, key)) {
+      node = undefined;
+      break;
+    }
     node = node[key];
     if (slash === -1) break;
     start = slash + 1;

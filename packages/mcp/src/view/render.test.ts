@@ -1,6 +1,9 @@
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { describe, it, expect } from 'vite-plus/test';
-import { escapeHtml, renderView } from './render.js';
+import { escapeHtml, renderView, renderViewDom } from './render.js';
 import { generateUIFromOpenAPI } from '../generate-ui.js';
+import { AGUL_PACKAGE_CATALOG } from '../principles.js';
 
 const spec = {
   openapi: '3.0.0',
@@ -42,5 +45,18 @@ describe('renderView', () => {
   it('handles a missing result', () => {
     expect(renderView(undefined)).toContain('No UI was generated');
     expect(escapeHtml(`"a"&'b'`)).toBe('&quot;a&quot;&amp;&#39;b&#39;');
+  });
+
+  it('uses zero innerHTML sinks in main.ts and keeps SSOT catalog summaries accurate', () => {
+    const mainSrc = readFileSync(resolve(import.meta.dirname, 'main.ts'), 'utf8');
+    expect(mainSrc).not.toMatch(/\.innerHTML\s*=/);
+    expect(mainSrc).toContain("version: '0.2.0'");
+    expect(typeof renderViewDom).toBe('function');
+
+    const prod = AGUL_PACKAGE_CATALOG.find((p) => p.name === '@aikitstudio/agul-production');
+    const canvas = AGUL_PACKAGE_CATALOG.find((p) => p.name === '@aikitstudio/agul-canvas');
+    expect(prod?.summary).toContain('createTaskList');
+    expect(prod?.summary).not.toMatch(/circuit breaker/i);
+    expect(canvas?.summary).toContain('createBoard');
   });
 });
