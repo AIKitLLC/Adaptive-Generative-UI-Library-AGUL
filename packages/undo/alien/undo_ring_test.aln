@@ -1,0 +1,98 @@
+;;; packages/undo/alien/undo_ring_test.aln -- Unit, boundary & GC tests for undo_ring.aln
+
+(import undo_ring :as ur)
+
+(def- assert-true ((ok bool) (label str)) -> bool !io
+  (if ok t (progn (print (cat "[FAIL] " label)) nil)))
+
+(def- test-validators () -> bool !io
+  (and
+    ;; capacity bounds: 0, 1, 4096, 4097
+    (assert-true (not (ur/is-valid-capacity 0)) "cap-0")
+    (assert-true (ur/is-valid-capacity 1) "cap-1")
+    (assert-true (ur/is-valid-capacity 4096) "cap-4096")
+    (assert-true (not (ur/is-valid-capacity 4097)) "cap-4097")
+    ;; ttl bounds: -1, 0, 86400000, 86400001
+    (assert-true (not (ur/is-valid-ttl -1)) "ttl-neg")
+    (assert-true (ur/is-valid-ttl 0) "ttl-0")
+    (assert-true (ur/is-valid-ttl 86400000) "ttl-max")
+    (assert-true (not (ur/is-valid-ttl 86400001)) "ttl-over")
+    ;; proto keys
+    (assert-true (ur/is-proto-key-p "__proto__") "proto-1")
+    (assert-true (ur/is-proto-key-p "constructor") "proto-2")
+    (assert-true (ur/is-proto-key-p "prototype") "proto-3")
+    (assert-true (not (ur/is-proto-key-p "batch-1")) "proto-safe")))
+
+(def- test-ring-math () -> bool !io
+  (and
+    (assert-true (fx= (ur/ring-next-index 0 4) 1) "next-0")
+    (assert-true (fx= (ur/ring-next-index 2 4) 3) "next-2")
+    (assert-true (fx= (ur/ring-next-index 3 4) 0) "next-wrap")
+    (assert-true (fx= (ur/ring-next-index 0 1) 0) "next-cap1")
+    ;; ring-slot-for: sum < cap, sum == cap, sum > cap
+    (assert-true (fx= (ur/ring-slot-for 1 2 4) 3) "slot-lt")
+    (assert-true (fx= (ur/ring-slot-for 2 2 4) 0) "slot-eq")
+    (assert-true (fx= (ur/ring-slot-for 3 2 4) 1) "slot-gt")
+    ;; is-expired-p: expires=0, now < exp, now == exp, now > exp
+    (assert-true (not (ur/is-expired-p 0 0)) "exp-none-0")
+    (assert-true (not (ur/is-expired-p 50 0)) "exp-none-50")
+    (assert-true (not (ur/is-expired-p 9 10)) "exp-before")
+    (assert-true (ur/is-expired-p 10 10) "exp-exact")
+    (assert-true (ur/is-expired-p 11 10) "exp-after")))
+
+(def- test-plan-and-apply () -> bool !io
+  (let* ((st0 (ur/init-queue-stats 2 100))
+         (st1 (ur/apply-enqueue st0 nil))
+         (st2 (ur/apply-enqueue st1 nil))
+         (st3 (ur/apply-enqueue st2 t))
+         (bad-cap (ur/init-queue-stats 0 0)))
+    (and
+      (assert-true (fx= (ur/queuestats-capacity st0) 2) "st0-cap")
+      (assert-true (fx= (ur/queuestats-pending st0) 0) "st0-pend")
+      (assert-true (fx= (ur/queuestats-next-id st0) 1) "st0-id")
+      (assert-true (fx= (ur/queuestats-clock st0) 100) "st0-clk")
+      (assert-true (equal (ur/plan-enqueue bad-cap 10 0) 'invalid-cap) "plan-bad-cap")
+      (assert-true (equal (ur/plan-enqueue st0 -1 0) 'invalid-ttl) "plan-bad-ttl")
+      (assert-true (equal (ur/plan-enqueue st0 10 -1) 'invalid-batch) "plan-bad-batch")
+      (assert-true (equal (ur/plan-enqueue st0 10 0) 'enqueue) "plan-ok-b0")
+      (assert-true (equal (ur/plan-enqueue st1 10 1) 'enqueue) "plan-ok-b1")
+      (assert-true (equal (ur/plan-enqueue st2 10 1) 'evict-and-enqueue) "plan-evict")
+      (assert-true (fx= (ur/queuestats-pending st2) 2) "st2-pend")
+      (assert-true (fx= (ur/queuestats-evicted st2) 0) "st2-evict")
+      (assert-true (fx= (ur/queuestats-next-id st2) 3) "st2-id")
+      (assert-true (fx= (ur/queuestats-pending st3) 2) "st3-pend")
+      (assert-true (fx= (ur/queuestats-evicted st3) 1) "st3-evict")
+      (assert-true (fx= (ur/queuestats-next-id st3) 4) "st3-id")
+      (assert-true (fx= (ur/queuestats-clock st3) 100) "st3-clk"))))
+
+(def- test-transitions-and-counts () -> bool !io
+  (let* ((e1 (ur/make-undoentry 1 7 10 20 'pending))
+         (e2 (ur/make-undoentry 2 7 10 0 'committed))
+         (e3 (ur/make-undoentry 3 9 10 0 'pending))
+         (e4 (ur/make-undoentry 4 7 10 25 'pending))
+         (xs (list e1 e2 e3 e4)))
+    (and
+      (assert-true (equal (ur/transition-entry e2 'commit 15) 'noop) "tr-non-pending")
+      (assert-true (equal (ur/transition-entry e1 'commit 15) 'committed) "tr-commit")
+      (assert-true (equal (ur/transition-entry e1 'evict 15) 'evicted) "tr-evict")
+      (assert-true (equal (ur/transition-entry e1 'undo 19) 'undone) "tr-undo-ok")
+      (assert-true (equal (ur/transition-entry e1 'undo 20) 'expired) "tr-undo-exp")
+      (assert-true (equal (ur/transition-entry e1 'tick 19) 'pending) "tr-tick-wait")
+      (assert-true (equal (ur/transition-entry e1 'tick 20) 'committed) "tr-tick-exp")
+      (assert-true (equal (ur/transition-entry e1 'unknown 15) 'noop) "tr-unknown")
+      (assert-true (ur/can-undo-entry-p e1 19) "can-undo-yes")
+      (assert-true (not (ur/can-undo-entry-p e1 20)) "can-undo-exp")
+      (assert-true (not (ur/can-undo-entry-p e2 15)) "can-undo-committed")
+      (assert-true (fx= (ur/count-pending nil 0) 0) "cnt-empty")
+      (assert-true (fx= (ur/count-pending xs 0) 3) "cnt-pending")
+      (assert-true (fx= (ur/count-batch-pending nil 7 0) 0) "cnt-b-empty")
+      (assert-true (fx= (ur/count-batch-pending xs 7 0) 2) "cnt-b-7")
+      (assert-true (fx= (ur/count-batch-pending xs 9 0) 1) "cnt-b-9"))))
+
+(def xa-cli-main () -> i64 !io
+  (if (and (test-validators)
+           (test-ring-math)
+           (test-plan-and-apply)
+           (test-transitions-and-counts))
+    (progn (print "[PASS] undo_ring_test: all assertions passed") 0)
+    (progn (print "[FAIL] undo_ring_test") 1)))

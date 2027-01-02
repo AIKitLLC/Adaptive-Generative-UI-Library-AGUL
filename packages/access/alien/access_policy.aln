@@ -1,0 +1,125 @@
+;;; packages/access/alien/access_policy.aln -- Pure-Alien (--strict-types --caps none)
+;;; Default-deny RBAC/ABAC policy evaluator & audit-log redaction classifier (S29).
+
+(module access_policy
+  (export
+    AccessRule make-accessrule accessrule-role accessrule-resource
+    accessrule-action accessrule-effect
+    AccessDecision make-accessdecision accessdecision-allowed
+    accessdecision-reason accessdecision-matched-rules
+    is-proto-key-p is-valid-token-p ascii-lower-str
+    is-sensitive-key-p segment-match-p rule-matches-p
+    evaluate-policy is-valid-audit-capacity audit-ring-next)
+
+  (struct AccessRule
+    (role str)
+    (resource str)
+    (action str)
+    (effect sym))
+
+  (struct AccessDecision
+    (allowed bool)
+    (reason sym)
+    (matched-rules i64))
+
+  ;; Prototype-pollution key guard matching JS layer fail-closed.
+  (def is-proto-key-p ((key str)) -> bool
+    (or (equal key "__proto__")
+        (equal key "constructor")
+        (equal key "prototype")))
+
+  ;; Reject ASCII control bytes (< 32 or == 127).
+  (def- has-ctrl-loop ((s str) (i i64) (n i64)) -> bool
+    (cond
+      ((fx= i n) nil)
+      ((or (fx< (byte s i) 32) (fx= (byte s i) 127)) t)
+      (t (has-ctrl-loop s (fx+ i 1) n))))
+
+  ;; Non-empty, <= 128 bytes, non-proto, and control-char free.
+  (def is-valid-token-p ((s str)) -> bool
+    (let ((n (len s)))
+      (and (fx>= n 1)
+           (fx<= n 128)
+           (not (is-proto-key-p s))
+           (not (has-ctrl-loop s 0 n)))))
+
+  ;; ASCII lowercase helper for case-insensitive secret key detection.
+  (def- ascii-lower-loop ((s str) (i i64) (n i64) (sb !strbuf)) -> str
+    (if (fx= i n)
+      (strbuf-to-str sb)
+      (let ((b (byte s i)))
+        (if (and (fx>= b 65) (fx<= b 90))
+          (ascii-lower-loop s (fx+ i 1) n (strbuf-push-byte! sb (fx+ b 32)))
+          (ascii-lower-loop s (fx+ i 1) n (strbuf-push-byte! sb b))))))
+
+  (def ascii-lower-str ((s str)) -> str
+    (let ((n (len s)))
+      (ascii-lower-loop s 0 n (strbuf-new n))))
+
+  ;; Substring matcher over exact byte slices.
+  (def- str-contains-loop ((hay str) (ndl str) (i i64) (hlen i64) (nlen i64)) -> bool
+    (let ((end (fx+ i nlen)))
+      (cond
+        ((fx> end hlen) nil)
+        ((equal (sub hay i end) ndl) t)
+        (t (str-contains-loop hay ndl (fx+ i 1) hlen nlen)))))
+
+  (def- str-contains-p ((hay str) (ndl str)) -> bool
+    (str-contains-loop hay ndl 0 (len hay) (len ndl)))
+
+  ;; Case-insensitive sensitive metadata key classifier for AuditLog auto-redaction.
+  (def is-sensitive-key-p ((raw str)) -> bool
+    (let ((low (ascii-lower-str raw)))
+      (or (str-contains-p low "secret")
+          (str-contains-p low "token")
+          (str-contains-p low "password")
+          (str-contains-p low "authorization")
+          (str-contains-p low "cookie")
+          (str-contains-p low "apikey")
+          (str-contains-p low "api_key")
+          (str-contains-p low "api-key"))))
+
+  ;; Exact match or "*" wildcard on a single RBAC segment.
+  (def segment-match-p ((pattern str) (value str)) -> bool
+    (or (equal pattern "*") (equal pattern value)))
+
+  ;; True iff a single AccessRule matches (role, resource, action).
+  (def rule-matches-p ((rule AccessRule) (role str) (resource str) (action str)) -> bool
+    (and (segment-match-p (accessrule-role rule) role)
+         (segment-match-p (accessrule-resource rule) resource)
+         (segment-match-p (accessrule-action rule) action)))
+
+  ;; Fold all rules: explicit 'deny always overrides 'allow; default is 'default-deny.
+  (def- eval-rules-loop ((rules (list AccessRule)) (role str) (resource str) (action str)
+                         (saw-allow bool) (saw-deny bool) (matched i64)) -> AccessDecision
+    (if (null rules)
+      (cond
+        (saw-deny (make-accessdecision nil 'explicit-deny matched))
+        (saw-allow (make-accessdecision t 'allowed matched))
+        (t (make-accessdecision nil 'default-deny matched)))
+      (let ((r (car rules)))
+        (if (rule-matches-p r role resource action)
+          (let ((eff (accessrule-effect r)))
+            (eval-rules-loop (cdr rules) role resource action
+              (or saw-allow (equal eff 'allow))
+              (or saw-deny (equal eff 'deny))
+              (fx+ matched 1)))
+          (eval-rules-loop (cdr rules) role resource action saw-allow saw-deny matched)))))
+
+  ;; Fail-closed policy evaluator: rejects invalid/proto tokens before rule evaluation.
+  (def evaluate-policy ((rules (list AccessRule)) (role str) (resource str) (action str))
+    -> AccessDecision
+    (if (and (is-valid-token-p role)
+             (is-valid-token-p resource)
+             (is-valid-token-p action))
+      (eval-rules-loop rules role resource action nil nil 0)
+      (make-accessdecision nil 'invalid-input 0)))
+
+  ;; Bounded AuditLog ring capacity in [1..10000].
+  (def is-valid-audit-capacity ((cap i64)) -> bool
+    (and (fx>= cap 1) (fx<= cap 10000)))
+
+  ;; Advance AuditLog ring index modulo capacity.
+  (def audit-ring-next ((idx i64) (cap i64)) -> i64
+    (let ((nxt (fx+ idx 1)))
+      (if (fx= nxt cap) 0 nxt))))
