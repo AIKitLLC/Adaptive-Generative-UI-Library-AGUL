@@ -10,7 +10,7 @@ ALIEN_LIB ?= $(if $(wildcard $(ALIEN_DIR)/lib),$(ALIEN_DIR)/lib,$(HOME)/.alien/l
 PIT_JOBS ?= auto
 PIT_MIN_SCORE ?= 9500
 
-PURE_MODS := desktop_ir rpc_runtime protocol_router surface_planner
+PURE_MODS := desktop_ir rpc_runtime protocol_router surface_planner component_ir
 MOD_SRCS := $(patsubst %,alien/%.aln,$(PURE_MODS))
 TEST_SRCS := $(patsubst %,alien/%_test.aln,$(PURE_MODS))
 ALL_ALN := $(MOD_SRCS) $(TEST_SRCS) alien/agul_kernel.aln alien/agul_desktop_cli.aln

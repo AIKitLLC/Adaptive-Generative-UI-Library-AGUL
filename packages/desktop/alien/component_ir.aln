@@ -1,0 +1,251 @@
+;;; packages/desktop/alien/component_ir.aln -- Pure-Alien (--strict-types --caps none)
+;;; Dynamic Component Node IR (DesktopAppSpec v2) allowlist, path safety, predicate, and tree validator.
+
+(module component_ir
+  (export
+    ComponentNode make-componentnode componentnode-id componentnode-kind
+    componentnode-parent-idx componentnode-depth componentnode-state-binding
+    componentnode-action-id componentnode-when-op componentnode-when-path
+    componentnode-virt-enabled componentnode-virt-row-h componentnode-virt-overscan
+    ValidationResult make-validationresult validationresult-valid
+    validationresult-error-code validationresult-node-count validationresult-max-depth
+    classify-node-kind allowed-node-kind-p forbidden-key-p valid-ident-p
+    valid-state-binding-p valid-when-op-p eval-when-i64 valid-virtualize-p
+    action-allowed-p validate-component-tree)
+
+  ;; Flat pre-order dynamic component node descriptor for native layout & validation.
+  (struct ComponentNode
+    (id str)
+    (kind str)
+    (parent-idx i64)
+    (depth i64)
+    (state-binding str)
+    (action-id str)
+    (when-op str)
+    (when-path str)
+    (virt-enabled bool)
+    (virt-row-h i64)
+    (virt-overscan i64))
+
+  ;; Fail-closed validation summary for a dynamic component tree.
+  (struct ValidationResult
+    (valid bool)
+    (error-code sym)
+    (node-count i64)
+    (max-depth i64))
+
+  ;; Classify a component node kind into 'layout, 'agentic, 'data, or 'invalid (23 allowlisted kinds).
+  (def classify-node-kind ((kind str)) -> sym
+    (cond
+      ((or (equal kind "stack")
+           (equal kind "split")
+           (equal kind "tabs")
+           (equal kind "scroll")
+           (equal kind "virtual-list"))
+       'layout)
+      ((or (equal kind "markdown")
+           (equal kind "code-diff")
+           (equal kind "tool-call-card")
+           (equal kind "approval-card")
+           (equal kind "thought-chain")
+           (equal kind "action-card")
+           (equal kind "deliverable-list")
+           (equal kind "terminal-view")
+           (equal kind "file-tree")
+           (equal kind "codegraph-view"))
+       'agentic)
+      ((or (equal kind "table")
+           (equal kind "form")
+           (equal kind "field")
+           (equal kind "callout")
+           (equal kind "badge")
+           (equal kind "button")
+           (equal kind "prompt-chips")
+           (equal kind "status-bar"))
+       'data)
+      (t 'invalid)))
+
+  ;; Return t iff kind is in the 23-kind allowlist.
+  (def allowed-node-kind-p ((kind str)) -> bool
+    (not (eq (classify-node-kind kind) 'invalid)))
+
+  ;; Return t iff segment is a prototype-pollution forbidden key.
+  (def forbidden-key-p ((seg str)) -> bool
+    (or (equal seg "__proto__")
+        (equal seg "constructor")
+        (equal seg "prototype")))
+
+  ;; Return t iff ASCII byte is allowed in component/action/binding identifiers [A-Za-z0-9_.:-].
+  (def- ident-byte-p ((b i64)) -> bool
+    (or (and (fx>= b 65) (fx<= b 90))
+        (and (fx>= b 97) (fx<= b 122))
+        (and (fx>= b 48) (fx<= b 57))
+        (fx= b 95)
+        (fx= b 45)
+        (fx= b 46)
+        (fx= b 58)))
+
+  ;; Scan bytes [i, n) ensuring every byte satisfies ident-byte-p.
+  (def- valid-ident-loop ((s str) (i i64) (n i64)) -> bool
+    (cond
+      ((fx>= i n) t)
+      ((ident-byte-p (byte s i)) (valid-ident-loop s (fx+ i 1) n))
+      (t nil)))
+
+  ;; Return t iff s is non-empty, <= max-len, and contains only safe ASCII identifier bytes.
+  (def valid-ident-p ((s str) (max-len i64)) -> bool
+    (let ((n (len s)))
+      (and (fx> n 0)
+           (fx<= n max-len)
+           (valid-ident-loop s 0 n))))
+
+  ;; Check binding path segments starting after leading '/' (bounded <= 16 segments, zero proto-keys).
+  (def- check-binding-seg ((path str) (start i64) (i i64) (n i64) (segs i64)) -> bool
+    (cond
+      ((fx> segs 16) nil)
+      ((fx>= i n)
+       (let ((seg (sub path start n)))
+         (and (fx> (len seg) 0)
+              (not (forbidden-key-p seg)))))
+      ((fx= (byte path i) 47)
+       (let ((seg (sub path start i)))
+         (if (and (fx> (len seg) 0)
+                  (not (forbidden-key-p seg)))
+           (check-binding-seg path (fx+ i 1) (fx+ i 1) n (fx+ segs 1))
+           nil)))
+      ((ident-byte-p (byte path i))
+       (check-binding-seg path start (fx+ i 1) n segs))
+      (t nil)))
+
+  ;; Validate optional stateBinding path ("" = unbound, or "/seg1/seg2" <= 256 bytes, <= 16 segments, no proto-keys).
+  (def valid-state-binding-p ((path str)) -> bool
+    (let ((n (len path)))
+      (cond
+        ((fx= n 0) t)
+        ((fx> n 256) nil)
+        ((not (fx= (byte path 0) 47)) nil)
+        (t (check-binding-seg path 1 1 n 1)))))
+
+  ;; Return t iff op is "" (none) or one of the deterministic when predicate operators.
+  (def valid-when-op-p ((op str)) -> bool
+    (or (equal op "")
+        (equal op "eq")
+        (equal op "neq")
+        (equal op "gt")
+        (equal op "gte")
+        (equal op "lt")
+        (equal op "lte")
+        (equal op "exists")
+        (equal op "not-empty")
+        (equal op "and")
+        (equal op "or")
+        (equal op "not")))
+
+  ;; Evaluate a deterministic integer/presence when predicate without eval.
+  (def eval-when-i64 ((op str) (actual i64) (expected i64) (present bool)) -> bool
+    (cond
+      ((equal op "exists") present)
+      ((equal op "not-empty") (and present (not (fx= actual 0))))
+      ((not present) nil)
+      ((equal op "eq") (fx= actual expected))
+      ((equal op "neq") (not (fx= actual expected)))
+      ((equal op "gt") (fx> actual expected))
+      ((equal op "gte") (fx>= actual expected))
+      ((equal op "lt") (fx< actual expected))
+      ((equal op "lte") (fx<= actual expected))
+      (t nil)))
+
+  ;; Validate virtualization hint bounds (row-height in [16, 512], overscan in [0, 64] when enabled).
+  (def valid-virtualize-p ((enabled bool) (row-h i64) (overscan i64)) -> bool
+    (if (not enabled)
+      t
+      (and (fx>= row-h 16)
+           (fx<= row-h 512)
+           (fx>= overscan 0)
+           (fx<= overscan 64))))
+
+  ;; Return t iff s appears in lst.
+  (def- str-member-p ((s str) (lst (list str))) -> bool
+    (cond
+      ((null lst) nil)
+      ((equal (car lst) s) t)
+      (t (str-member-p s (cdr lst)))))
+
+  ;; Return t iff action-id is "" (none) or is a valid identifier present in allowed-actions.
+  (def action-allowed-p ((action-id str) (allowed (list str))) -> bool
+    (if (fx= (len action-id) 0)
+      t
+      (and (valid-ident-p action-id 128)
+           (str-member-p action-id allowed))))
+
+  ;; Return t iff op is a compound predicate combinator ("and", "or", "not").
+  (def- compound-when-op-p ((op str)) -> bool
+    (or (equal op "and") (equal op "or") (equal op "not")))
+
+  ;; Validate one node's when-op and when-path pair (compound ops take empty path; leaf ops require safe path).
+  (def- valid-node-when-p ((op str) (path str)) -> bool
+    (cond
+      ((fx= (len op) 0) (fx= (len path) 0))
+      ((compound-when-op-p op) (fx= (len path) 0))
+      (t (and (valid-when-op-p op)
+              (fx> (len path) 0)
+              (valid-state-binding-p path)))))
+
+  ;; Return max of two i64 values.
+  (def- max-i64 ((a i64) (b i64)) -> i64
+    (if (fx> a b) a b)) ; pit:ignore[boundary] equivalent: max idiom (a==b yields identical value)
+
+  ;; Walk flat pre-order component table enforcing all fail-closed security and structural caps.
+  (def- validate-tree-loop ((nodes (list ComponentNode)) (allowed-actions (list str))
+                            (seen-ids (list str)) (idx i64) (max-depth i64)
+                            (max-nodes i64) (peak-depth i64)) -> ValidationResult
+    (cond
+      ((null nodes) (make-validationresult t 'ok idx peak-depth))
+      ((fx>= idx max-nodes)
+       (make-validationresult nil 'max-nodes-exceeded (fx+ idx 1) peak-depth))
+      (t
+       (let* ((node (car nodes))
+              (nid (componentnode-id node))
+              (kind (componentnode-kind node))
+              (pidx (componentnode-parent-idx node))
+              (depth (componentnode-depth node))
+              (binding (componentnode-state-binding node))
+              (act (componentnode-action-id node))
+              (wop (componentnode-when-op node))
+              (wpath (componentnode-when-path node))
+              (ven (componentnode-virt-enabled node))
+              (vrh (componentnode-virt-row-h node))
+              (vos (componentnode-virt-overscan node)))
+         (cond
+           ((not (valid-ident-p nid 128))
+            (make-validationresult nil 'invalid-node-id idx peak-depth))
+           ((str-member-p nid seen-ids)
+            (make-validationresult nil 'duplicate-node-id idx peak-depth))
+           ((not (allowed-node-kind-p kind))
+            (make-validationresult nil 'unknown-kind idx peak-depth))
+           ((fx< pidx -1)
+            (make-validationresult nil 'invalid-parent idx peak-depth))
+           ((fx>= pidx idx)
+            (make-validationresult nil 'cycle-detected idx peak-depth))
+           ((or (fx< depth 1) (fx> depth max-depth))
+            (make-validationresult nil 'max-depth-exceeded idx peak-depth))
+           ((not (valid-state-binding-p binding))
+            (make-validationresult nil 'unsafe-state-binding idx peak-depth))
+           ((not (action-allowed-p act allowed-actions))
+            (make-validationresult nil 'undeclared-action idx peak-depth))
+           ((not (valid-node-when-p wop wpath))
+            (make-validationresult nil 'invalid-when idx peak-depth))
+           ((not (valid-virtualize-p ven vrh vos))
+            (make-validationresult nil 'invalid-virtualize idx peak-depth))
+           (t
+            (validate-tree-loop (cdr nodes) allowed-actions (cons nid seen-ids)
+                                (fx+ idx 1) max-depth max-nodes
+                                (max-i64 peak-depth depth))))))))
+
+  ;; Validate a dynamic component tree against allowlists and fail-closed caps.
+  (def validate-component-tree ((nodes (list ComponentNode)) (allowed-actions (list str))
+                                (max-depth i64) (max-nodes i64)) -> ValidationResult
+    (cond
+      ((fx< max-depth 1) (make-validationresult nil 'invalid-caps 0 0))
+      ((fx< max-nodes 1) (make-validationresult nil 'invalid-caps 0 0))
+      (t (validate-tree-loop nodes allowed-actions nil 0 max-depth max-nodes 0)))))

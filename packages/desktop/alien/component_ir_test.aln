@@ -1,0 +1,257 @@
+;;; packages/desktop/alien/component_ir_test.aln -- Exhaustive unit, boundary, hostile & mutation tests
+
+(import component_ir :as cir)
+
+(def- assert-true ((ok bool) (label str)) -> bool !io
+  (if ok t (progn (print (cat "[FAIL] " label)) nil)))
+
+;; Build an ASCII string of length n filled with byte 97 ('a').
+(def- repeat-a ((n i64) (sb !strbuf)) -> str
+  (if (fx<= n 0)
+    (strbuf-to-str sb)
+    (repeat-a (fx- n 1) (strbuf-push-byte! sb 97))))
+
+;; Test all 23 allowlisted node kinds across layout, agentic, and data categories plus invalid rejects.
+(def- test-node-kinds () -> bool !io
+  (and
+    ;; Layout (5)
+    (assert-true (eq (cir/classify-node-kind "stack") 'layout) "k-stack")
+    (assert-true (eq (cir/classify-node-kind "split") 'layout) "k-split")
+    (assert-true (eq (cir/classify-node-kind "tabs") 'layout) "k-tabs")
+    (assert-true (eq (cir/classify-node-kind "scroll") 'layout) "k-scroll")
+    (assert-true (eq (cir/classify-node-kind "virtual-list") 'layout) "k-vlist")
+    ;; ADE / Agentic (10)
+    (assert-true (eq (cir/classify-node-kind "markdown") 'agentic) "k-md")
+    (assert-true (eq (cir/classify-node-kind "code-diff") 'agentic) "k-diff")
+    (assert-true (eq (cir/classify-node-kind "tool-call-card") 'agentic) "k-tool")
+    (assert-true (eq (cir/classify-node-kind "approval-card") 'agentic) "k-appr")
+    (assert-true (eq (cir/classify-node-kind "thought-chain") 'agentic) "k-thought")
+    (assert-true (eq (cir/classify-node-kind "action-card") 'agentic) "k-act")
+    (assert-true (eq (cir/classify-node-kind "deliverable-list") 'agentic) "k-deliv")
+    (assert-true (eq (cir/classify-node-kind "terminal-view") 'agentic) "k-term")
+    (assert-true (eq (cir/classify-node-kind "file-tree") 'agentic) "k-ftree")
+    (assert-true (eq (cir/classify-node-kind "codegraph-view") 'agentic) "k-cg")
+    ;; Data / Forms (8)
+    (assert-true (eq (cir/classify-node-kind "table") 'data) "k-table")
+    (assert-true (eq (cir/classify-node-kind "form") 'data) "k-form")
+    (assert-true (eq (cir/classify-node-kind "field") 'data) "k-field")
+    (assert-true (eq (cir/classify-node-kind "callout") 'data) "k-callout")
+    (assert-true (eq (cir/classify-node-kind "badge") 'data) "k-badge")
+    (assert-true (eq (cir/classify-node-kind "button") 'data) "k-btn")
+    (assert-true (eq (cir/classify-node-kind "prompt-chips") 'data) "k-chips")
+    (assert-true (eq (cir/classify-node-kind "status-bar") 'data) "k-status")
+    ;; Hostile / unknown kinds
+    (assert-true (cir/allowed-node-kind-p "stack") "allow-ok")
+    (assert-true (not (cir/allowed-node-kind-p "script")) "reject-script")
+    (assert-true (not (cir/allowed-node-kind-p "webview")) "reject-webview")
+    (assert-true (not (cir/allowed-node-kind-p "")) "reject-empty")))
+
+;; Test identifier ASCII boundaries, proto-key guards, and stateBinding path caps.
+(def- test-bindings-and-idents () -> bool !io
+  (let* ((p256 (cat "/" (repeat-a 255 (strbuf-new 256))))
+         (p257 (cat "/" (repeat-a 256 (strbuf-new 257))))
+         (s16 "/a/b/c/d/e/f/g/h/i/j/k/l/m/n/o/p")
+         (s17 "/a/b/c/d/e/f/g/h/i/j/k/l/m/n/o/p/q")
+         (id128 (repeat-a 128 (strbuf-new 128)))
+         (id129 (repeat-a 129 (strbuf-new 129))))
+    (and
+      ;; Exact ASCII range boundaries for ident-byte-p: A(65) Z(90) a(97) z(122) 0(48) 9(57) _(95) -(45) .(46) :(58)
+      (assert-true (cir/valid-ident-p "AZaz09_-.:x" 32) "id-valid-chars")
+      (assert-true (cir/valid-ident-p id128 128) "id-len-128")
+      (assert-true (not (cir/valid-ident-p id129 128)) "id-len-129")
+      (assert-true (not (cir/valid-ident-p "" 128)) "id-empty")
+      (assert-true (not (cir/valid-ident-p "@" 16)) "id-below-A")
+      (assert-true (not (cir/valid-ident-p "[" 16)) "id-above-Z")
+      (assert-true (not (cir/valid-ident-p "`" 16)) "id-below-a")
+      (assert-true (not (cir/valid-ident-p "{" 16)) "id-above-z")
+      (assert-true (not (cir/valid-ident-p "/" 16)) "id-below-0")
+      (assert-true (not (cir/valid-ident-p ";" 16)) "id-above-colon")
+      (assert-true (not (cir/valid-ident-p "a b" 16)) "id-space")
+      ;; Forbidden proto keys
+      (assert-true (cir/forbidden-key-p "__proto__") "fk-proto")
+      (assert-true (cir/forbidden-key-p "constructor") "fk-ctor")
+      (assert-true (cir/forbidden-key-p "prototype") "fk-prototype")
+      (assert-true (not (cir/forbidden-key-p "items")) "fk-safe")
+      ;; State bindings
+      (assert-true (cir/valid-state-binding-p "") "sb-empty-ok")
+      (assert-true (cir/valid-state-binding-p "/session/messages/0/text") "sb-ok")
+      (assert-true (cir/valid-state-binding-p p256) "sb-len-256")
+      (assert-true (not (cir/valid-state-binding-p p257)) "sb-len-257")
+      (assert-true (cir/valid-state-binding-p s16) "sb-16-segs")
+      (assert-true (not (cir/valid-state-binding-p s17)) "sb-17-segs")
+      (assert-true (not (cir/valid-state-binding-p "session/messages")) "sb-no-slash")
+      (assert-true (not (cir/valid-state-binding-p "/")) "sb-root-empty-seg")
+      (assert-true (not (cir/valid-state-binding-p "/a//b")) "sb-double-slash")
+      (assert-true (not (cir/valid-state-binding-p "/a/")) "sb-trailing-slash")
+      (assert-true (not (cir/valid-state-binding-p "/__proto__/pollute")) "sb-proto-head")
+      (assert-true (not (cir/valid-state-binding-p "/a/constructor/b")) "sb-ctor-mid")
+      (assert-true (not (cir/valid-state-binding-p "/a/prototype")) "sb-prototype-tail")
+      (assert-true (not (cir/valid-state-binding-p "/a/b c")) "sb-bad-byte"))))
+
+;; Test deterministic when predicate operators, evaluator, virtualization bounds, and actions.
+(def- test-when-virt-actions () -> bool !io
+  (let ((acts (list "session.send" "approval.confirm")))
+    (and
+      ;; All valid when ops
+      (assert-true (cir/valid-when-op-p "") "wop-empty")
+      (assert-true (cir/valid-when-op-p "eq") "wop-eq")
+      (assert-true (cir/valid-when-op-p "neq") "wop-neq")
+      (assert-true (cir/valid-when-op-p "gt") "wop-gt")
+      (assert-true (cir/valid-when-op-p "gte") "wop-gte")
+      (assert-true (cir/valid-when-op-p "lt") "wop-lt")
+      (assert-true (cir/valid-when-op-p "lte") "wop-lte")
+      (assert-true (cir/valid-when-op-p "exists") "wop-exists")
+      (assert-true (cir/valid-when-op-p "not-empty") "wop-not-empty")
+      (assert-true (cir/valid-when-op-p "and") "wop-and")
+      (assert-true (cir/valid-when-op-p "or") "wop-or")
+      (assert-true (cir/valid-when-op-p "not") "wop-not")
+      (assert-true (not (cir/valid-when-op-p "eval")) "wop-reject-eval")
+      ;; eval-when-i64 exhaustive boundaries
+      (assert-true (cir/eval-when-i64 "exists" 0 0 t) "ev-exists-t")
+      (assert-true (not (cir/eval-when-i64 "exists" 5 0 nil)) "ev-exists-f")
+      (assert-true (cir/eval-when-i64 "not-empty" 3 0 t) "ev-ne-t")
+      (assert-true (not (cir/eval-when-i64 "not-empty" 0 0 t)) "ev-ne-zero")
+      (assert-true (not (cir/eval-when-i64 "not-empty" 3 0 nil)) "ev-ne-absent")
+      (assert-true (not (cir/eval-when-i64 "eq" 5 5 nil)) "ev-absent-eq")
+      (assert-true (cir/eval-when-i64 "eq" 5 5 t) "ev-eq-t")
+      (assert-true (not (cir/eval-when-i64 "eq" 5 6 t)) "ev-eq-f")
+      (assert-true (cir/eval-when-i64 "neq" 5 6 t) "ev-neq-t")
+      (assert-true (not (cir/eval-when-i64 "neq" 5 5 t)) "ev-neq-f")
+      (assert-true (cir/eval-when-i64 "gt" 6 5 t) "ev-gt-t")
+      (assert-true (not (cir/eval-when-i64 "gt" 5 5 t)) "ev-gt-eq")
+      (assert-true (cir/eval-when-i64 "gte" 5 5 t) "ev-gte-eq")
+      (assert-true (not (cir/eval-when-i64 "gte" 4 5 t)) "ev-gte-lt")
+      (assert-true (cir/eval-when-i64 "lt" 4 5 t) "ev-lt-t")
+      (assert-true (not (cir/eval-when-i64 "lt" 5 5 t)) "ev-lt-eq")
+      (assert-true (cir/eval-when-i64 "lte" 5 5 t) "ev-lte-eq")
+      (assert-true (not (cir/eval-when-i64 "lte" 6 5 t)) "ev-lte-gt")
+      (assert-true (not (cir/eval-when-i64 "bogus" 5 5 t)) "ev-unknown")
+      ;; virtualize bounds: row-h [16, 512], overscan [0, 64]
+      (assert-true (cir/valid-virtualize-p nil 0 -5) "virt-disabled")
+      (assert-true (cir/valid-virtualize-p t 16 0) "virt-min-bounds")
+      (assert-true (cir/valid-virtualize-p t 512 64) "virt-max-bounds")
+      (assert-true (not (cir/valid-virtualize-p t 15 0)) "virt-row-lo")
+      (assert-true (not (cir/valid-virtualize-p t 513 0)) "virt-row-hi")
+      (assert-true (not (cir/valid-virtualize-p t 32 -1)) "virt-over-lo")
+      (assert-true (not (cir/valid-virtualize-p t 32 65)) "virt-over-hi")
+      ;; actions allowlist
+      (assert-true (cir/action-allowed-p "" acts) "act-empty")
+      (assert-true (cir/action-allowed-p "approval.confirm" acts) "act-member")
+      (assert-true (not (cir/action-allowed-p "shell.exec" acts)) "act-undeclared")
+      (assert-true (not (cir/action-allowed-p "bad act" (list "bad act"))) "act-bad-ident"))))
+
+;; Test full validate-component-tree happy path and every fail-closed error branch.
+(def- test-tree-validation () -> bool !io
+  (let* ((acts (list "chat.send" "approval.confirm"))
+         (n-root (cir/make-componentnode "root" "split" -1 1 "" "" "" "" nil 0 0))
+         (n-chat (cir/make-componentnode "chat" "virtual-list" 0 2 "/session/messages" "" "exists" "/session/messages" t 48 8))
+         (n-btn (cir/make-componentnode "send-btn" "button" 0 2 "/composer/text" "chat.send" "not-empty" "/composer/text" nil 0 0))
+         (ok-res (cir/validate-component-tree (list n-root n-chat n-btn) acts 16 1024))
+         (r-bad-caps-d (cir/validate-component-tree nil acts 0 10))
+         (r-bad-caps-n (cir/validate-component-tree nil acts 10 0))
+         (r-empty (cir/validate-component-tree nil acts 1 1))
+         (r-max-nodes (cir/validate-component-tree (list n-root n-chat) acts 16 1))
+         (r-bad-id (cir/validate-component-tree
+                     (list (cir/make-componentnode "bad id!" "stack" -1 1 "" "" "" "" nil 0 0))
+                     acts 16 1024))
+         (r-dup-id (cir/validate-component-tree
+                     (list n-root (cir/make-componentnode "root" "markdown" 0 2 "" "" "" "" nil 0 0))
+                     acts 16 1024))
+         (r-bad-kind (cir/validate-component-tree
+                       (list (cir/make-componentnode "n1" "iframe" -1 1 "" "" "" "" nil 0 0))
+                       acts 16 1024))
+         (r-bad-parent (cir/validate-component-tree
+                         (list (cir/make-componentnode "n1" "stack" -2 1 "" "" "" "" nil 0 0))
+                         acts 16 1024))
+         (r-cycle-self (cir/validate-component-tree
+                         (list (cir/make-componentnode "n1" "stack" 0 1 "" "" "" "" nil 0 0))
+                         acts 16 1024))
+         (r-cycle-fwd (cir/validate-component-tree
+                        (list (cir/make-componentnode "n1" "stack" 1 1 "" "" "" "" nil 0 0)
+                              (cir/make-componentnode "n2" "markdown" 0 2 "" "" "" "" nil 0 0))
+                        acts 16 1024))
+         (r-depth-lo (cir/validate-component-tree
+                       (list (cir/make-componentnode "n1" "stack" -1 0 "" "" "" "" nil 0 0))
+                       acts 16 1024))
+         (r-depth-hi (cir/validate-component-tree
+                       (list n-root (cir/make-componentnode "n2" "markdown" 0 17 "" "" "" "" nil 0 0))
+                       acts 16 1024))
+         (r-bad-bind (cir/validate-component-tree
+                       (list (cir/make-componentnode "n1" "markdown" -1 1 "/__proto__/x" "" "" "" nil 0 0))
+                       acts 16 1024))
+         (r-bad-act (cir/validate-component-tree
+                      (list (cir/make-componentnode "n1" "button" -1 1 "" "rm.rf" "" "" nil 0 0))
+                      acts 16 1024))
+         (r-bad-when-dangling (cir/validate-component-tree
+                                (list (cir/make-componentnode "n1" "badge" -1 1 "" "" "" "/a" nil 0 0))
+                                acts 16 1024))
+         (r-bad-when-nopath (cir/validate-component-tree
+                              (list (cir/make-componentnode "n1" "badge" -1 1 "" "" "exists" "" nil 0 0))
+                              acts 16 1024))
+         (r-bad-when-op (cir/validate-component-tree
+                          (list (cir/make-componentnode "n1" "badge" -1 1 "" "" "eval" "/a" nil 0 0))
+                          acts 16 1024))
+         (r-bad-when-proto (cir/validate-component-tree
+                             (list (cir/make-componentnode "n1" "badge" -1 1 "" "" "exists" "/constructor/x" nil 0 0))
+                             acts 16 1024))
+         (r-when-compound-ok (cir/validate-component-tree
+                               (list (cir/make-componentnode "c1" "approval-card" -1 1 "/approvals/pending" "approval.confirm" "and" "" nil 0 0)
+                                     (cir/make-componentnode "c2" "badge" 0 2 "" "" "or" "" nil 0 0)
+                                     (cir/make-componentnode "c3" "badge" 0 2 "" "" "not" "" nil 0 0))
+                               acts 16 1024))
+         (r-when-compound-bad (cir/validate-component-tree
+                                (list (cir/make-componentnode "c4" "badge" -1 1 "" "" "and" "/a" nil 0 0))
+                                acts 16 1024))
+         (r-bad-virt (cir/validate-component-tree
+                       (list (cir/make-componentnode "n1" "virtual-list" -1 1 "" "" "" "" t 8 0))
+                       acts 16 1024))
+         (r-peak-keep (cir/validate-component-tree
+                        (list n-root
+                              (cir/make-componentnode "deep" "stack" 0 3 "" "" "" "" nil 0 0)
+                              (cir/make-componentnode "shallow" "badge" 0 2 "" "" "" "" nil 0 0))
+                        acts 3 3)))
+    (and
+      (assert-true (and (cir/validationresult-valid ok-res)
+                        (eq (cir/validationresult-error-code ok-res) 'ok)
+                        (fx= (cir/validationresult-node-count ok-res) 3)
+                        (fx= (cir/validationresult-max-depth ok-res) 2)) "tree-ok")
+      (assert-true (and (not (cir/validationresult-valid r-bad-caps-d))
+                        (eq (cir/validationresult-error-code r-bad-caps-d) 'invalid-caps)) "tree-caps-d")
+      (assert-true (and (not (cir/validationresult-valid r-bad-caps-n))
+                        (eq (cir/validationresult-error-code r-bad-caps-n) 'invalid-caps)) "tree-caps-n")
+      (assert-true (and (cir/validationresult-valid r-empty)
+                        (fx= (cir/validationresult-node-count r-empty) 0)
+                        (fx= (cir/validationresult-max-depth r-empty) 0)) "tree-empty")
+      (assert-true (and (not (cir/validationresult-valid r-max-nodes))
+                        (eq (cir/validationresult-error-code r-max-nodes) 'max-nodes-exceeded)
+                        (fx= (cir/validationresult-node-count r-max-nodes) 2)) "tree-max-nodes")
+      (assert-true (eq (cir/validationresult-error-code r-bad-id) 'invalid-node-id) "tree-bad-id")
+      (assert-true (and (not (cir/validationresult-valid r-dup-id))
+                        (eq (cir/validationresult-error-code r-dup-id) 'duplicate-node-id)
+                        (fx= (cir/validationresult-node-count r-dup-id) 1)) "tree-dup-id")
+      (assert-true (eq (cir/validationresult-error-code r-bad-kind) 'unknown-kind) "tree-bad-kind")
+      (assert-true (eq (cir/validationresult-error-code r-bad-parent) 'invalid-parent) "tree-bad-parent")
+      (assert-true (eq (cir/validationresult-error-code r-cycle-self) 'cycle-detected) "tree-cycle-self")
+      (assert-true (eq (cir/validationresult-error-code r-cycle-fwd) 'cycle-detected) "tree-cycle-fwd")
+      (assert-true (eq (cir/validationresult-error-code r-depth-lo) 'max-depth-exceeded) "tree-depth-lo")
+      (assert-true (eq (cir/validationresult-error-code r-depth-hi) 'max-depth-exceeded) "tree-depth-hi")
+      (assert-true (eq (cir/validationresult-error-code r-bad-bind) 'unsafe-state-binding) "tree-bad-bind")
+      (assert-true (eq (cir/validationresult-error-code r-bad-act) 'undeclared-action) "tree-bad-act")
+      (assert-true (eq (cir/validationresult-error-code r-bad-when-dangling) 'invalid-when) "tree-when-dangling")
+      (assert-true (eq (cir/validationresult-error-code r-bad-when-nopath) 'invalid-when) "tree-when-nopath")
+      (assert-true (eq (cir/validationresult-error-code r-bad-when-op) 'invalid-when) "tree-when-op")
+      (assert-true (eq (cir/validationresult-error-code r-bad-when-proto) 'invalid-when) "tree-when-proto")
+      (assert-true (and (cir/validationresult-valid r-when-compound-ok)
+                        (eq (cir/validationresult-error-code r-when-compound-ok) 'ok)
+                        (fx= (cir/validationresult-node-count r-when-compound-ok) 3)) "tree-when-compound-ok")
+      (assert-true (and (not (cir/validationresult-valid r-when-compound-bad))
+                        (eq (cir/validationresult-error-code r-when-compound-bad) 'invalid-when)) "tree-when-compound-bad")
+      (assert-true (eq (cir/validationresult-error-code r-bad-virt) 'invalid-virtualize) "tree-bad-virt")
+      (assert-true (and (cir/validationresult-valid r-peak-keep)
+                        (fx= (cir/validationresult-node-count r-peak-keep) 3)
+                        (fx= (cir/validationresult-max-depth r-peak-keep) 3)) "tree-peak-depth-exact"))))
+
+(def xa-cli-main () -> i64 !io
+  (if (and (test-node-kinds) (test-bindings-and-idents) (test-when-virt-actions) (test-tree-validation))
+    (progn (print "[PASS] component_ir_test: all assertions passed") 0)
+    (progn (print "[FAIL] component_ir_test") 1)))
