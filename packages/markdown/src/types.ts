@@ -23,6 +23,8 @@ export interface CodeBlock {
 export interface ListItem {
   readonly depth: number;
   readonly text: string;
+  /** Present for GFM task list items (`- [ ]` -> false, `- [x]`/`- [X]` -> true). */
+  readonly checked?: boolean;
 }
 
 export interface ListBlock {
@@ -65,6 +67,21 @@ export interface CustomTagBlock {
   readonly closed: boolean;
 }
 
+export interface MathBlock {
+  readonly id: number;
+  readonly kind: 'math';
+  readonly text: string;
+  readonly closed: boolean;
+}
+
+export interface FootnoteDefBlock {
+  readonly id: number;
+  readonly kind: 'footnote-def';
+  readonly label: string;
+  readonly text: string;
+  readonly closed: boolean;
+}
+
 export interface ParagraphBlock {
   readonly id: number;
   readonly kind: 'paragraph';
@@ -80,6 +97,8 @@ export type MarkdownBlock =
   | TableBlock
   | ThematicBreakBlock
   | CustomTagBlock
+  | MathBlock
+  | FootnoteDefBlock
   | ParagraphBlock;
 
 export type BlockOp =
@@ -93,16 +112,52 @@ export type InlineNode =
   | { readonly type: 'strong'; readonly children: readonly InlineNode[] }
   | { readonly type: 'em'; readonly children: readonly InlineNode[] }
   | { readonly type: 'strike'; readonly children: readonly InlineNode[] }
-  | { readonly type: 'link'; readonly href: string; readonly children: readonly InlineNode[] };
+  | { readonly type: 'link'; readonly href: string; readonly children: readonly InlineNode[] }
+  | { readonly type: 'image'; readonly src: string; readonly alt: string }
+  | { readonly type: 'math'; readonly value: string; readonly display?: boolean }
+  | { readonly type: 'footnote-ref'; readonly label: string };
+
+export interface InlineOptions {
+  /** Parse inline images `![alt](url)` validated via `sanitizeUrl` (default: true). */
+  images?: boolean;
+  /** Parse bare `http://` / `https://` autolinks validated via `sanitizeUrl` (default: true). */
+  autolinks?: boolean;
+  /** End bare autolinks at CJK characters / full-width punctuation (default: true). */
+  cjkUrlBoundary?: boolean;
+  /** Parse footnote references `[^id]` (default: true). */
+  footnotes?: boolean;
+  /** Parse inline LaTeX math `\(...\)`, `\[...\]`, `$$...$$` (default: true). */
+  math?: boolean;
+  /** Also parse single-dollar `$...$` inline math (default: false to avoid price ambiguity like `$5 to $10`). */
+  singleDollarMath?: boolean;
+}
+
+export interface LexerStats {
+  /** Number of non-empty `push()` calls since last reset. */
+  readonly pushes: number;
+  /** Number of `update(fullText)` snapshot calls since last reset. */
+  readonly updates: number;
+  /** Number of immutable closed blocks reused across `update()` calls without re-parsing. */
+  readonly prefixReusedBlocks: number;
+  /** Number of lines committed through `commitLine` since last reset. */
+  readonly reparsedLines: number;
+  /** Current total block count. */
+  readonly blocks: number;
+}
 
 export interface ParserOptions {
   /** Select 'auto' (WASM when WebAssembly is available, else JS fallback for Hermes), 'wasm', or 'js'. */
   backend?: 'auto' | ParserBackend;
   /** Custom XML-like model tags permitted as CustomTagBlock (default: ['thinking', 'artifact', 'cite']). */
   allowedCustomTags?: readonly string[];
+  /** Suppress provisional tail preview for incomplete `<custom-tag...` lines until `>` arrives (default: false). */
+  maskIncompleteCustomTags?: boolean;
+  /** Bounded cap on footnote definition blocks per document to prevent DoS (default: 256). */
+  maxFootnoteDefs?: number;
 }
 
 export const DEFAULT_ALLOWED_CUSTOM_TAGS: readonly string[] = ['thinking', 'artifact', 'cite'];
+export const DEFAULT_MAX_FOOTNOTE_DEFS = 256;
 export const MAX_LINE_BYTES = 16_384;
 export const MAX_NESTING_DEPTH = 16;
 

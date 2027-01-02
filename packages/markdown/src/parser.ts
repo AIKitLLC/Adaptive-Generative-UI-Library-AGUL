@@ -1,9 +1,11 @@
 import { dequeueSharedFrame, enqueueSharedFrame } from '@aikitstudio/agul-frame-loop';
+import { maskIncompleteCustomTag } from './helpers.js';
 import { sanitizeUrl } from './inline.js';
 import { JsByteScanner } from './scanner-js.js';
 import { tryCreateWasmScanner } from './scanner-wasm.js';
 import {
   DEFAULT_ALLOWED_CUSTOM_TAGS,
+  DEFAULT_MAX_FOOTNOTE_DEFS,
   LineKind,
   MAX_LINE_BYTES,
   MAX_NESTING_DEPTH,
@@ -12,9 +14,12 @@ import {
   type ByteScanner,
   type CodeBlock,
   type CustomTagBlock,
+  type FootnoteDefBlock,
+  type LexerStats,
   type ListBlock,
   type ListItem,
   type MarkdownBlock,
+  type MathBlock,
   type ParagraphBlock,
   type ParserBackend,
   type ParserOptions,
@@ -169,10 +174,30 @@ function appendLineFlat(prev: string, line: string): string {
  * and direct `Int32Array` zero-copy reads, falling back transparently to the bit-for-bit
  * identical JS scanner on Hermes or restricted runtimes.
  */
+const FOOTNOTE_DEF_RE = /^\[\^([a-zA-Z0-9_-]{1,64})\]:[ \t]*(.*)$/;
+
+function parseTaskListItem(depth: number, text: string): ListItem {
+  if (
+    text.length >= 3 &&
+    text.charCodeAt(0) === 91 /* [ */ &&
+    text.charCodeAt(2) === 93 /* ] */ &&
+    (text.length === 3 || text.charCodeAt(3) === 32 || text.charCodeAt(3) === 9)
+  ) {
+    const mark = text.charCodeAt(1);
+    if (mark === 32 || mark === 120 || mark === 88) {
+      return { depth, text: text.length > 3 ? text.slice(4) : '', checked: mark !== 32 };
+    }
+  }
+  return { depth, text };
+}
+
 export class IncrementalMarkdownParser {
   readonly backend: ParserBackend;
   private readonly scanner: ByteScanner;
   private readonly allowedTags: ReadonlySet<string>;
+  private readonly allowedTagsList: readonly string[];
+  private readonly maskIncompleteCustomTags: boolean;
+  private readonly maxFootnoteDefs: number;
   private readonly blocks: MarkdownBlock[] = [];
   private readonly scanScratch: ScannedLine[] = [];
 
@@ -184,11 +209,26 @@ export class IncrementalMarkdownParser {
   private pendingTableHeader: { blockIndex: number; cells: string[]; raw: string } | null = null;
   /** Active open custom tag name if inside a multi-line allowlisted custom tag. */
   private openCustomTag: string | null = null;
+  /** True when inside a multi-line display math `$$ ... $$` block. */
+  private openMath = false;
+  /** Bounded counter of footnote definitions emitted in this document. */
+  private footnoteCount = 0;
   /** Index of a block freshly allocated during the current `push()`/`end()` batch (safe to extend in place). */
   private batchMutableIdx = -1;
   /** Active `ops` buffer and preview flag for zero-closure `consumeRecords` callback. */
   private activeOps: BlockOp[] = [];
   private activePreview = false;
+
+  /** Lexer telemetry counters exposed via `getStats()`. */
+  private statPushes = 0;
+  private statUpdates = 0;
+  private statPrefixReused = 0;
+  private statReparsedLines = 0;
+
+  /** Lazily allocated snapshot state for `update(fullText)` (null during pure `push()` streaming -> 0 RAM overhead). */
+  private lastUpdateSource: string | null = null;
+  private blockEndOffsets: number[] | null = null;
+  private updateCursorOffset = 0;
 
   private readonly consumeRecords = (
     records: Int32Array,
@@ -214,10 +254,15 @@ export class IncrementalMarkdownParser {
         const tailText = ascii ? text.slice(start, end) : decoder.decode(bytes.subarray(start, end));
         this.pendingLine = tailText;
         if (emitPreview && tailText.length > 0) {
-          const preview: ParagraphBlock = { id: this.nextId, kind: 'paragraph', text: tailText, closed: false };
-          this.blocks.push(preview);
-          this.hasProvisionalTail = true;
-          ops.push({ type: 'replace-last-block', block: preview });
+          const shown = this.maskIncompleteCustomTags
+            ? maskIncompleteCustomTag(tailText, this.allowedTagsList)
+            : tailText;
+          if (shown.length > 0) {
+            const preview: ParagraphBlock = { id: this.nextId, kind: 'paragraph', text: shown, closed: false };
+            this.blocks.push(preview);
+            this.hasProvisionalTail = true;
+            ops.push({ type: 'replace-last-block', block: preview });
+          }
         }
         continue;
       }
@@ -225,13 +270,14 @@ export class IncrementalMarkdownParser {
       const kind = (km & 255) as LineKind;
       if (
         this.openCustomTag === null &&
+        !this.openMath &&
         (kind === LineKind.Blank || kind === LineKind.ThematicBreak || kind === LineKind.FenceClose)
       ) {
         this.commitLine(kind, km >> 8, '', false, ops);
         continue;
       }
 
-      const stripOff = this.openCustomTag === null ? flagsStrip >>> 8 : 0;
+      const stripOff = this.openCustomTag === null && !this.openMath ? flagsStrip >>> 8 : 0;
       const cs = start + stripOff;
       const lineText = cs >= end ? '' : ascii ? text.slice(cs, end) : decoder.decode(bytes.subarray(cs, end));
       this.commitLine(kind, km >> 8, lineText, flags === 2, ops);
@@ -253,13 +299,24 @@ export class IncrementalMarkdownParser {
       }
     }
     this.backend = this.scanner.backend;
-    this.allowedTags = new Set(
-      (options.allowedCustomTags ?? DEFAULT_ALLOWED_CUSTOM_TAGS).map((t) => t.toLowerCase()),
-    );
+    this.allowedTagsList = (options.allowedCustomTags ?? DEFAULT_ALLOWED_CUSTOM_TAGS).map((t) => t.toLowerCase());
+    this.allowedTags = new Set(this.allowedTagsList);
+    this.maskIncompleteCustomTags = options.maskIncompleteCustomTags === true;
+    this.maxFootnoteDefs = options.maxFootnoteDefs ?? DEFAULT_MAX_FOOTNOTE_DEFS;
   }
 
   getBlocks(): readonly MarkdownBlock[] {
     return this.blocks;
+  }
+
+  getStats(): LexerStats {
+    return {
+      pushes: this.statPushes,
+      updates: this.statUpdates,
+      prefixReusedBlocks: this.statPrefixReused,
+      reparsedLines: this.statReparsedLines,
+      blocks: this.blocks.length,
+    };
   }
 
   reset(): void {
@@ -271,8 +328,17 @@ export class IncrementalMarkdownParser {
     this.hasProvisionalTail = false;
     this.pendingTableHeader = null;
     this.openCustomTag = null;
+    this.openMath = false;
+    this.footnoteCount = 0;
     this.batchMutableIdx = -1;
     this.activeOps = [];
+    this.statPushes = 0;
+    this.statUpdates = 0;
+    this.statPrefixReused = 0;
+    this.statReparsedLines = 0;
+    this.lastUpdateSource = null;
+    this.blockEndOffsets = null;
+    this.updateCursorOffset = 0;
   }
 
   private emitAppend(block: MarkdownBlock, ops: BlockOp[], allowBatchMutate = false): void {
@@ -315,6 +381,7 @@ export class IncrementalMarkdownParser {
     }
     this.pendingTableHeader = null;
     this.openCustomTag = null;
+    this.openMath = false;
   }
 
   private commitLine(
@@ -324,7 +391,37 @@ export class IncrementalMarkdownParser {
     softWrap: boolean,
     ops: BlockOp[],
   ): void {
+    this.statReparsedLines += 1;
     const lastIdx = this.blocks.length - 1;
+
+    // If inside a multi-line display math `$$ ... $$` block, collect lines until closing `$$`
+    if (this.openMath) {
+      const last = lastIdx >= 0 ? (this.blocks[lastIdx] as MathBlock) : undefined;
+      if (last && last.kind === 'math' && !last.closed) {
+        const trimmed = text.trim();
+        if (trimmed === '$$') {
+          if (this.batchMutableIdx === lastIdx) {
+            (last as Mutable<MathBlock>).closed = true;
+            this.batchMutableIdx = -1;
+            ops.push({ type: 'close-block', id: last.id });
+          } else {
+            const updated: MathBlock = { ...last, closed: true };
+            this.emitReplaceLast(updated, ops);
+            ops.push({ type: 'close-block', id: updated.id });
+          }
+          this.openMath = false;
+          return;
+        }
+        const nextText = last.text ? appendLineFlat(last.text, text) : text;
+        if (this.batchMutableIdx === lastIdx) {
+          (last as Mutable<MathBlock>).text = nextText;
+        } else {
+          this.emitReplaceLast({ ...last, text: nextText }, ops, true);
+        }
+        return;
+      }
+      this.openMath = false;
+    }
 
     // If inside an allowlisted multi-line custom tag, look for its closing tag
     if (this.openCustomTag !== null) {
@@ -451,7 +548,7 @@ export class IncrementalMarkdownParser {
     if (kind === LineKind.ListItem) {
       const ordered = (meta & 255) === 1;
       const depth = Math.min(MAX_NESTING_DEPTH, (meta >> 8) & 255);
-      const item: ListItem = { depth, text };
+      const item: ListItem = parseTaskListItem(depth, text);
       const last = lastIdx >= 0 ? this.blocks[lastIdx] : undefined;
       if (last && last.kind === 'list' && !last.closed && last.ordered === ordered) {
         if (this.batchMutableIdx === lastIdx) {
@@ -529,7 +626,52 @@ export class IncrementalMarkdownParser {
       }
     }
 
-    // Default: Paragraph (with soft-wrap boundary enforcement for 5 MB single lines)
+    // Default: Paragraph (check display math `$$` & footnote definitions `[^id]:` first; fast charCodeAt guards!)
+    if (!softWrap && text.length >= 2) {
+      const c0 = text.charCodeAt(0);
+      // Display math block: `$$...$$` or multi-line `$$`
+      if (c0 === 36 /* $ */ && text.charCodeAt(1) === 36) {
+        const trimmed = text.trim();
+        if (trimmed === '$$') {
+          this.closeOpenBlock(ops);
+          const block: MathBlock = { id: this.nextId++, kind: 'math', text: '', closed: false };
+          this.emitAppend(block, ops, true);
+          this.openMath = true;
+          return;
+        }
+        if (trimmed.length > 4 && trimmed.endsWith('$$')) {
+          this.closeOpenBlock(ops);
+          const block: MathBlock = {
+            id: this.nextId++,
+            kind: 'math',
+            text: trimmed.slice(2, -2).trim(),
+            closed: true,
+          };
+          this.emitAppend(block, ops);
+          ops.push({ type: 'close-block', id: block.id });
+          return;
+        }
+      }
+      // Footnote definition: `[^id]: text` (bounded by maxFootnoteDefs against DoS)
+      if (c0 === 91 /* [ */ && text.charCodeAt(1) === 94 /* ^ */ && this.footnoteCount < this.maxFootnoteDefs) {
+        const fnMatch = FOOTNOTE_DEF_RE.exec(text);
+        if (fnMatch) {
+          this.closeOpenBlock(ops);
+          this.footnoteCount += 1;
+          const block: FootnoteDefBlock = {
+            id: this.nextId++,
+            kind: 'footnote-def',
+            label: fnMatch[1]!,
+            text: fnMatch[2]!,
+            closed: true,
+          };
+          this.emitAppend(block, ops);
+          ops.push({ type: 'close-block', id: block.id });
+          return;
+        }
+      }
+    }
+
     if (softWrap) {
       this.closeOpenBlock(ops);
       const chunkBlock: ParagraphBlock = { id: this.nextId++, kind: 'paragraph', text, closed: true };
@@ -588,6 +730,7 @@ export class IncrementalMarkdownParser {
    */
   push(delta: string): BlockOp[] {
     if (!delta) return [];
+    this.statPushes += 1;
     const ops: BlockOp[] = [];
     this.batchMutableIdx = -1;
 
@@ -643,6 +786,111 @@ export class IncrementalMarkdownParser {
     }
     this.closeOpenBlock(ops);
     this.batchMutableIdx = -1;
+    return ops;
+  }
+
+  /**
+   * Accepts a complete source snapshot and reuses all verified closed blocks before the first edited character,
+   * re-parsing only the modified suffix in O(delta). Safe for live editing & re-synced snapshots.
+   */
+  update(fullText: string): BlockOp[] {
+    this.statUpdates += 1;
+    if (this.lastUpdateSource !== null && fullText === this.lastUpdateSource) {
+      this.statPrefixReused += this.blocks.length;
+      return [];
+    }
+
+    // Fast append path: fullText strictly extends the previous snapshot
+    if (this.lastUpdateSource !== null && fullText.startsWith(this.lastUpdateSource)) {
+      const prevClosed = this.blocks.reduce((acc, b) => acc + (b.closed ? 1 : 0), 0);
+      this.statPrefixReused += prevClosed;
+      const delta = fullText.slice(this.lastUpdateSource.length);
+      this.lastUpdateSource = fullText;
+      const ops = this.pushWithOffsets(delta);
+      return ops;
+    }
+
+    // Mid-document edit: find first differing offset and keep all closed blocks ending strictly before it
+    let keepCount = 0;
+    let keepOffset = 0;
+    if (this.lastUpdateSource !== null && this.blockEndOffsets !== null) {
+      const prev = this.lastUpdateSource;
+      const minLen = Math.min(prev.length, fullText.length);
+      let diffIdx = 0;
+      while (diffIdx < minLen && prev.charCodeAt(diffIdx) === fullText.charCodeAt(diffIdx)) diffIdx += 1;
+
+      const offsets = this.blockEndOffsets;
+      const usable = Math.min(this.blocks.length, offsets.length);
+      for (let i = 0; i < usable; i += 1) {
+        const b = this.blocks[i]!;
+        const endOff = offsets[i]!;
+        if (b.closed && endOff <= diffIdx) {
+          keepCount = i + 1;
+          keepOffset = endOff;
+        } else {
+          break;
+        }
+      }
+    }
+
+    this.statPrefixReused += keepCount;
+    this.blocks.length = keepCount;
+    if (this.blockEndOffsets === null) this.blockEndOffsets = [];
+    this.blockEndOffsets.length = keepCount;
+
+    // Recompute footnote count from retained prefix
+    let fnCount = 0;
+    for (let i = 0; i < keepCount; i += 1) {
+      if (this.blocks[i]!.kind === 'footnote-def') fnCount += 1;
+    }
+    this.footnoteCount = fnCount;
+
+    // Reset open-tail parser state while preserving immutable retained prefix blocks
+    this.scanner.reset();
+    this.pendingLine = '';
+    this.hasProvisionalTail = false;
+    this.pendingTableHeader = null;
+    this.openCustomTag = null;
+    this.openMath = false;
+    this.batchMutableIdx = -1;
+    this.updateCursorOffset = keepOffset;
+    this.lastUpdateSource = fullText;
+
+    return this.pushWithOffsets(fullText.slice(keepOffset));
+  }
+
+  private pushWithOffsets(delta: string): BlockOp[] {
+    if (!delta) return [];
+    const offsets = (this.blockEndOffsets ??= []);
+    const ops: BlockOp[] = [];
+    // Feed line-by-line during snapshot `update()` so each closed block records its exact `\n` end offset.
+    let pos = 0;
+    const len = delta.length;
+    while (pos < len) {
+      const nl = delta.indexOf('\n', pos);
+      const nextPos = nl === -1 ? len : nl + 1;
+      const lineOps = this.push(delta.slice(pos, nextPos));
+      this.updateCursorOffset += nextPos - pos;
+      for (let i = 0; i < lineOps.length; i += 1) ops.push(lineOps[i]!);
+      while (offsets.length < this.blocks.length) offsets.push(this.updateCursorOffset);
+      for (let i = offsets.length - 1; i >= 0; i -= 1) {
+        if (!this.blocks[i]!.closed) offsets[i] = this.updateCursorOffset;
+        else break;
+      }
+      // Record exact offset for any block just closed by this line
+      for (let i = 0; i < lineOps.length; i += 1) {
+        const op = lineOps[i]!;
+        if (op.type === 'close-block') {
+          for (let b = this.blocks.length - 1; b >= 0; b -= 1) {
+            if (this.blocks[b]!.id === op.id) {
+              offsets[b] = this.updateCursorOffset;
+              break;
+            }
+          }
+        }
+      }
+      pos = nextPos;
+    }
     return ops;
   }
 }
