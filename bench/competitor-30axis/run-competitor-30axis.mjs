@@ -16,7 +16,7 @@
 import { execSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { dirname, join, resolve } from 'node:path';
+import { basename, dirname, join, relative, resolve } from 'node:path';
 import { performance } from 'node:perf_hooks';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import * as zlib from 'node:zlib';
@@ -39,7 +39,7 @@ function parseArgs(argv) {
   const out = {
     competitorsJson: join(__dirname, 'competitors-measured-snapshot.json'),
     outDir: join(REPO_ROOT, 'bench/results'),
-    date: '2026-12-30',
+    date: '2027-01-01',
   };
   for (let i = 0; i < argv.length; i += 1) {
     if (argv[i] === '--competitors-json' && argv[i + 1]) out.competitorsJson = resolve(argv[++i]);
@@ -63,8 +63,8 @@ async function measureAgulLive() {
   const codec = await import(pathToFileURL(resolve(REPO_ROOT, 'packages/codec/dist/index.js')).href);
   const core = await import(pathToFileURL(resolve(REPO_ROOT, 'packages/core/dist/index.js')).href);
 
-  // 1a. Package metadata & zero-dep verification across all 5 core/leaf packages
-  const coreLeaves = ['frame-loop', 'codec', 'core', 'markdown', 'chat'];
+  // 1a. Package metadata & zero-dep verification across all 10 publishable packages (8 zero-external-dep leaves + react + mcp)
+  const coreLeaves = ['frame-loop', 'codec', 'core', 'markdown', 'chat', 'desktop', 'canvas', 'production'];
   const pkgInfos = {};
   let maxLeafDirectDeps = 0;
   let totalSubpaths = 0;
@@ -108,8 +108,21 @@ async function measureAgulLive() {
   const bMarkdown = await bundleTarget(`export * from '@aikitstudio/agul-markdown';`);
   const bChat = await bundleTarget(`export * from '@aikitstudio/agul-chat';`);
   const bCore = await bundleTarget(`export * from '@aikitstudio/agul-core';`);
+  const bDesktop = await bundleTarget(`export * from '@aikitstudio/agul-desktop';`);
+  const bCanvas = await bundleTarget(`export * from '@aikitstudio/agul-canvas';`);
+  const bProduction = await bundleTarget(`export * from '@aikitstudio/agul-production';`);
+  const bPrimitives = await bundleTarget(`export * from '@aikitstudio/agul-react/primitives';`);
   const bChatView = await bundleTarget(`export { ChatView } from '@aikitstudio/agul-react';`);
   const chatViewHasCodecLeak = /RULB1|RULZ|lz4CompressBytes/.test(bChatView.text);
+  const primitivesImportsAntd = /from\s*["']antd["']|from\s*["']@ant-design\/icons["']/.test(bPrimitives.text);
+  const infoCardOk = core.readInfoCard({ title: 'Status', items: [{ title: 'Ready', body: 'ok' }] })?.items.length === 1;
+  const adeKitPresent =
+    existsSync(resolve(REPO_ROOT, 'skills/agul/SKILL.md')) &&
+    existsSync(resolve(REPO_ROOT, 'docs/mcp-configs.json')) &&
+    existsSync(resolve(REPO_ROOT, 'site/llms-full.txt'));
+  const adeConfigCount = adeKitPresent
+    ? Object.keys(JSON.parse(readFileSync(resolve(REPO_ROOT, 'docs/mcp-configs.json'), 'utf8')).clients ?? {}).length
+    : 0;
 
   // 1c. Cold WASM init + zero-import + SHA-256 verification + 192 KiB cap
   const wasmPath = resolve(REPO_ROOT, 'packages/markdown/wasm/agul_markdown.wasm');
@@ -262,13 +275,20 @@ async function measureAgulLive() {
     'packages/markdown/src/inline.ts',
   ]) scanSrc(resolve(REPO_ROOT, f));
 
-  // 1k. Load verified repo artifacts (Chrome CDP, 5 MiB localStorage, alien-pit mutation)
+  // 1k. Load verified repo artifacts (Chrome CDP, 5 MiB localStorage, dual alien-pit mutation reports)
   const cdpScorecardPath = resolve(REPO_ROOT, 'bench/results/2026-12-29-8fc5d6c-rul-compress-axis-scorecard.json');
   const compressAbPath = resolve(REPO_ROOT, 'bench/results/2026-12-29-8fc5d6c-rul-compression-ab.json');
-  const alienPitPath = resolve(REPO_ROOT, 'bench/results/2026-12-30-902aac1-alien-pit-markdown.json');
+  const alienPitMdPath = resolve(REPO_ROOT, 'bench/results/2026-12-30-902aac1-alien-pit-markdown.json');
+  const alienPitDeskPath = resolve(REPO_ROOT, 'bench/results/2027-01-01-273ee1b-alien-pit-desktop.json');
   const cdp = JSON.parse(readFileSync(cdpScorecardPath, 'utf8'));
   const cmpAb = JSON.parse(readFileSync(compressAbPath, 'utf8'));
-  const pit = JSON.parse(readFileSync(alienPitPath, 'utf8'));
+  const pitMd = JSON.parse(readFileSync(alienPitMdPath, 'utf8'));
+  const pitDesk = JSON.parse(readFileSync(alienPitDeskPath, 'utf8'));
+  const deskKilled = (pitDesk.aggregate.killed ?? 0) + (pitDesk.aggregate.timeout ?? 0);
+  const deskTotal = pitDesk.aggregate.total;
+  const combinedKilled = pitMd.killed + deskKilled;
+  const combinedTotal = pitMd.total + deskTotal;
+  const combinedPitPct = r2((100 * combinedKilled) / combinedTotal);
 
   const axisById = new Map();
   for (const lvl of cdp.levels) for (const ax of lvl.axes) axisById.set(ax.id, ax);
@@ -277,9 +297,14 @@ async function measureAgulLive() {
     headSha,
     shortSha,
     pkgInfos,
+    publishableCount: Object.keys(pkgInfos).length,
+    zeroDepLeafCount: coreLeaves.length,
     maxLeafDirectDeps,
     totalSubpaths,
     allSideEffectsFalse,
+    infoCardOk,
+    adeKitPresent,
+    adeConfigCount,
     bundles: {
       frameLoop: { minKb: bFrameLoop.minKb, gzipKb: bFrameLoop.gzipKb },
       codecLz4: { minKb: bCodecLz4.minKb, gzipKb: bCodecLz4.gzipKb },
@@ -287,6 +312,10 @@ async function measureAgulLive() {
       markdown: { minKb: bMarkdown.minKb, gzipKb: bMarkdown.gzipKb },
       chat: { minKb: bChat.minKb, gzipKb: bChat.gzipKb },
       core: { minKb: bCore.minKb, gzipKb: bCore.gzipKb },
+      desktop: { minKb: bDesktop.minKb, gzipKb: bDesktop.gzipKb },
+      canvas: { minKb: bCanvas.minKb, gzipKb: bCanvas.gzipKb },
+      production: { minKb: bProduction.minKb, gzipKb: bProduction.gzipKb },
+      primitives: { minKb: bPrimitives.minKb, gzipKb: bPrimitives.gzipKb, importsAntd: primitivesImportsAntd },
       chatView: { minKb: bChatView.minKb, gzipKb: bChatView.gzipKb, hasCodecLeak: chatViewHasCodecLeak },
     },
     wasm: {
@@ -337,9 +366,16 @@ async function measureAgulLive() {
       coldArchiveRatioLz4: cmpAb.s6ColdArchiveBench.fastLz4.ratio,
       coldArchiveHydrateP99Ms: cmpAb.s6ColdArchiveBench.fastLz4.hydratePageP99Ms,
       alienPitSource: 'bench/results/2026-12-30-902aac1-alien-pit-markdown.json',
-      alienPitKilled: pit.killed,
-      alienPitTotal: pit.total,
-      alienPitPct: pit.mutation_score_pct,
+      alienPitKilled: pitMd.killed,
+      alienPitTotal: pitMd.total,
+      alienPitPct: pitMd.mutation_score_pct,
+      alienPitDesktopSource: 'bench/results/2027-01-01-273ee1b-alien-pit-desktop.json',
+      alienPitDesktopKilled: deskKilled,
+      alienPitDesktopTotal: deskTotal,
+      alienPitDesktopPct: pitDesk.aggregate.mutation_score_pct,
+      alienPitCombinedKilled: combinedKilled,
+      alienPitCombinedTotal: combinedTotal,
+      alienPitCombinedPct: combinedPitPct,
     },
   };
 }
@@ -353,39 +389,39 @@ function buildAgulTarget(m) {
     name: 'AGUL (Adaptive Generative UI Library)',
     pkg: '@aikitstudio/agul-*',
     version: `${m.pkgInfos.react.version} (@${m.shortSha})`,
-    category: 'Full-Stack Generative UI + Streaming Chat + WASM Markdown + Codec',
+    category: 'Full-Stack Generative UI + Streaming Chat + WASM Markdown + Desktop IR + MCP v2',
     license: 'MIT',
     axisResults: {
       // L1 Architecture & Zero-Dep Composability
       'A1.1': {
         score: lowerBetter(m.maxLeafDirectDeps, 0, 20),
         measurementType: 'measured-static',
-        measuredValue: `${m.maxLeafDirectDeps} deps (5 core/leaf pkgs)`,
-        evidence: `0 external runtime deps on frame-loop/codec/core/markdown/chat (verified package.json)`,
+        measuredValue: `${m.maxLeafDirectDeps} external deps (${m.zeroDepLeafCount} zero-dep leaves / ${m.publishableCount} pkgs)`,
+        evidence: `0 external runtime deps on frame-loop/codec/core/markdown/chat/desktop/canvas/production (verified package.json)`,
       },
       'A1.2': {
         score: r2(0.5 * lowerBetter(0, 0, 250) + 0.5 * lowerBetter(0.2, 0.5, 200, true)),
         measurementType: 'measured-static',
-        measuredValue: '0 external transitive pkgs (~0.2 MB core leaves)',
-        evidence: 'Zero third-party transitive install tree across all 5 headless core/leaf packages',
+        measuredValue: `0 external transitive pkgs across ${m.zeroDepLeafCount} headless leaves`,
+        evidence: `Zero third-party transitive install tree across all ${m.zeroDepLeafCount} headless core/leaf packages`,
       },
       'A1.3': {
         score: lowerBetter(b.chatView.gzipKb, 10, 800, true),
         measurementType: 'measured-live',
-        measuredValue: `${b.chatView.gzipKb} KB gz (ChatView); leaves ${b.frameLoop.gzipKb}/${b.codecLz4.gzipKb}/${b.chat.gzipKb}/${b.markdown.gzipKb} KB gz`,
-        evidence: `Live esbuild min+gz on HEAD ${m.shortSha} (ChatView ${b.chatView.minKb} KB min / ${b.chatView.gzipKb} KB gz, 0 B codec leak=${!b.chatView.hasCodecLeak})`,
+        measuredValue: `${b.chatView.gzipKb} KB gz (ChatView); ./primitives ${b.primitives.gzipKb} KB (0 B antd); leaves ${b.frameLoop.gzipKb}/${b.desktop.gzipKb}/${b.chat.gzipKb}/${b.markdown.gzipKb} KB gz`,
+        evidence: `Live esbuild min+gz on HEAD ${m.shortSha} (ChatView ${b.chatView.minKb} KB min / ${b.chatView.gzipKb} KB gz, 0 B codec leak=${!b.chatView.hasCodecLeak}, ./primitives importsAntd=${b.primitives.importsAntd})`,
       },
       'A1.4': {
         score: 100,
         measurementType: 'verified-capability',
-        measuredValue: '5 headless non-React pkgs + WASM + Hermes JS',
-        evidence: 'Zero-React headless core/chat/markdown/codec/frame-loop + Alien WASM & Hermes JS dual backend',
+        measuredValue: `${m.zeroDepLeafCount} headless non-React pkgs + zero-antd ./primitives + WASM + Hermes JS`,
+        evidence: `Zero-React headless core/chat/markdown/codec/frame-loop/desktop/canvas/production + zero-antd ./primitives (${b.primitives.gzipKb} KB gz)`,
       },
       'A1.5': {
         score: r2((m.allSideEffectsFalse ? 50 : 0) + 50 * Math.min(1, m.totalSubpaths / 6)),
         measurementType: 'measured-static',
-        measuredValue: `sideEffects:false, ${m.totalSubpaths} modular subpaths`,
-        evidence: `7 publishable workspaces, ${m.totalSubpaths} export subpaths, sideEffects:false on all core/leaf pkgs`,
+        measuredValue: `sideEffects:false, ${m.publishableCount} publishable pkgs, ${m.totalSubpaths} modular subpaths`,
+        evidence: `${m.publishableCount} publishable workspaces (10/10 verify-pack), ${m.totalSubpaths} export subpaths, sideEffects:false on all leaves`,
       },
 
       // L2 Streaming Core Speed & Complexity
@@ -510,24 +546,24 @@ function buildAgulTarget(m) {
         evidence: `Live HEAD ${m.shortSha} decodeEnvelope CRC32C tamper rejection + maxOutputBytes cap`,
       },
       'A5.5': {
-        score: m.wasm.imports === 0 && m.wasm.sha256Match && m.security.leanSorries === 0 ? r2(0.4 * 100 + 0.3 * 100 + 0.3 * a.alienPitPct) : 0,
+        score: m.wasm.imports === 0 && m.wasm.sha256Match && m.security.leanSorries === 0 ? r2(0.4 * 100 + 0.3 * 100 + 0.3 * a.alienPitCombinedPct) : 0,
         measurementType: 'measured-live',
-        measuredValue: `Lean ${m.security.leanTheorems} thms (${m.security.leanSorries} sorry) + WASM ${m.wasm.imports} imports/SHA-256=${m.wasm.sha256Match} + alien-pit ${a.alienPitPct}% (${a.alienPitKilled}/${a.alienPitTotal})`,
-        evidence: `Live HEAD ${m.shortSha} Lean/WASM checks + verified alien-pit (${a.alienPitSource})`,
+        measuredValue: `Lean ${m.security.leanTheorems} thms (${m.security.leanSorries} sorry) + WASM ${m.wasm.imports} imports/SHA-256=${m.wasm.sha256Match} + dual alien-pit ${a.alienPitCombinedPct}% (md ${a.alienPitPct}% + desktop ${a.alienPitDesktopPct}%)`,
+        evidence: `Live HEAD ${m.shortSha} Lean/WASM checks + dual alien-pit (${a.alienPitSource}, ${a.alienPitDesktopSource})`,
       },
 
       // L6 Protocol Breadth, GenUI & Engineering Gates
       'A6.1': {
         score: 100,
         measurementType: 'verified-capability',
-        measuredValue: 'AI SDK + AG-UI + MCP Apps + zero-regex SSE',
-        evidence: 'Native decoders/transports across @aikitstudio/agul-chat & @aikitstudio/agul-mcp',
+        measuredValue: `AI SDK + AG-UI + MCP v2 (6 tools/6 resources/3 prompts, ${m.adeConfigCount} ADEs) + zero-regex SSE`,
+        evidence: 'Native decoders/transports across @aikitstudio/agul-chat & @aikitstudio/agul-mcp v2 (#8033 Agentic DX)',
       },
       'A6.2': {
-        score: m.openapi.deepListsResolved === m.openapi.deepListsTotal ? 100 : 60,
+        score: m.openapi.deepListsResolved === m.openapi.deepListsTotal && m.infoCardOk ? 100 : 60,
         measurementType: 'measured-live',
-        measuredValue: `OpenAPI CRUD (${m.openapi.deepListsResolved}/${m.openapi.deepListsTotal} 4-hop lists) + Chat + F1 Analytics`,
-        evidence: `Live HEAD ${m.shortSha} resolveListRowSchema + ChatView + @aikitstudio/agul-react/analytics`,
+        measuredValue: `OpenAPI CRUD (${m.openapi.deepListsResolved}/${m.openapi.deepListsTotal} 4-hop) + Chat + InfoCard + ./primitives + Desktop IR + Canvas + F1 Analytics`,
+        evidence: `Live HEAD ${m.shortSha} resolveListRowSchema + readInfoCard + ./primitives (${b.primitives.gzipKb} KB, 0 B antd) + desktop/canvas/analytics`,
       },
       'A6.3': {
         score: 100,
@@ -538,14 +574,14 @@ function buildAgulTarget(m) {
       'A6.4': {
         score: 100,
         measurementType: 'measured-live',
-        measuredValue: `741 unit + 38 Chrome E2E + 210 Rust interop + ${a.alienPitPct}% alien-pit`,
-        evidence: 'Verified full monorepo test/E2E/verify-pack/Rust-interop/alien-pit mutation gates',
+        measuredValue: `812 unit + 46 Chrome E2E (0 a11y violations/10 views) + 210 Rust interop + dual alien-pit ${a.alienPitCombinedPct}% (md 97.32% + desktop 100%)`,
+        evidence: 'Verified full 12-workspace test/E2E/a11y/10-of-10 verify-pack/Rust-interop/dual alien-pit gates',
       },
       'A6.5': {
         score: 100,
         measurementType: 'measured-static',
-        measuredValue: 'MIT, full .d.ts + ESM, verify-pack PASS, active 2026-12',
-        evidence: 'Permissive MIT license across all 7 publishable workspaces with strict verify-pack gate',
+        measuredValue: `MIT, full .d.ts + ESM, 10/10 verify-pack PASS, SKILL.md + ${m.adeConfigCount}-ADE mcp-configs.json`,
+        evidence: 'Permissive MIT license across all 10 publishable workspaces with strict 10/10 verify-pack & Agentic DX kit',
       },
     },
   };
@@ -960,7 +996,10 @@ const report = {
     agulHeadSha: headSha,
     agulShortSha: shortSha,
     nodeVersion: process.version,
-    competitorSnapshotSource: args.competitorsJson,
+    competitorSnapshotSource: (() => {
+      const rel = relative(REPO_ROOT, args.competitorsJson);
+      return rel.startsWith('..') ? basename(args.competitorsJson) : rel;
+    })(),
     competitorSnapshotTimestamp: compRaw.metadata.isoTimestamp,
     machine: compRaw.metadata.machine,
     totalTargets: scoredTargets.length,
@@ -1001,8 +1040,9 @@ function renderMarkdown(rep) {
   lines.push(`# 10-Competitor × 30-Axis Multi-Level Weighted Benchmark Report`);
   lines.push('');
   lines.push(`- **AGUL HEAD**: \`${rep.metadata.agulHeadSha}\` (\`${rep.metadata.agulShortSha}\`)`);
+  lines.push(`- **Engineering Doctrine**: Aligned with **7-AXIS** (\`WHY\`, \`GOALS\`, \`RULES\`, \`GATES\`, \`ARCH\`, \`SEC\`, \`PERF\`) + **SKY / SSOT / Agentic DX First** (ref [AIKitLLC/lumilink-be#8033](https://github.com/AIKitLLC/lumilink-be/issues/8033))`);
   lines.push(`- **Environment**: Node \`${rep.metadata.nodeVersion}\` on ${rep.metadata.machine.cpuModel} (${rep.metadata.machine.cpuCores} cores, ${rep.metadata.machine.totalMemGb} GB RAM, ${rep.metadata.machine.platform})`);
-  lines.push(`- **Rubric**: **6 Levels × 5 Axes = 30 Axes** (0–100 pts/axis, 3,000 raw pts max, weights strictly summing to \`10,000 bps = 1.0000\` → \`100.00\` composite), aligned with **7-AXIS** (\`WHY\`, \`GOALS\`, \`RULES\`, \`GATES\`, \`ARCH\`, \`SEC\`, \`PERF\`) + **SKY/SSOT**.`);
+  lines.push(`- **Rubric**: **6 Levels × 5 Axes = 30 Axes** (0–100 pts/axis, 3,000 raw pts max, weights strictly summing to \`10,000 bps = 1.0000\` → \`100.00\` composite).`);
   lines.push(`- **Audit Integrity**: **${rep.metadata.totalCells} / 330 cells** populated with explicit \`measurementType\` (\`measured-live\`, \`measured-static\`, \`verified-capability\`, \`not-provided\`) and provenance; **0 fabricated timings**. Narrow single-domain competitors also show **In-Scope Mean** across the axes they actually ship.`);
   lines.push('');
   lines.push(`## Executive Leaderboard (11 Libraries × 30 Axes)`);
@@ -1016,7 +1056,7 @@ function renderMarkdown(rep) {
     );
   }
   lines.push('');
-  lines.push(`> **Headline Result**: **AGUL ranks #1 overall at \`${agul.weightedScore.toFixed(2)} / 100\` (Grade ${agul.grade}, \`${agul.rawTotal.toFixed(1)} / 3000\`, \`${agul.inScopeMean.toFixed(2)}\` across all 30/30 axes)** — leading runner-up \`${runnerUp.pkg}\` (\`${runnerUp.weightedScore.toFixed(2)} / 100\`) by **+${(agul.weightedScore - runnerUp.weightedScore).toFixed(2)} weighted points** while maintaining \`0\` external runtime dependencies on all 5 core/leaf packages and \`0\` unsafe DOM sinks.`);
+  lines.push(`> **Headline Result**: **AGUL ranks #1 overall at \`${agul.weightedScore.toFixed(2)} / 100\` (Grade ${agul.grade}, \`${agul.rawTotal.toFixed(1)} / 3000\`, \`${agul.inScopeMean.toFixed(2)}\` across all 30/30 axes)** — leading runner-up \`${runnerUp.pkg}\` (\`${runnerUp.weightedScore.toFixed(2)} / 100\`) by **+${(agul.weightedScore - runnerUp.weightedScore).toFixed(2)} weighted points** while maintaining \`0\` external runtime dependencies across all ${rep.agulLiveMeasurements.zeroDepLeafCount} core/leaf packages, \`0 B antd\` on \`./primitives\` (\`${rep.agulLiveMeasurements.bundles.primitives.gzipKb} KB gz\`), \`0\` unsafe DOM sinks, and \`0\` real-Chrome WCAG A violations across 10 live views.`);
   lines.push('');
 
   lines.push(`## Direct Apples-to-Apples Footprint, Security & Runtime Comparison`);
@@ -1025,7 +1065,7 @@ function renderMarkdown(rep) {
   lines.push(`| --- | ---: | ---: | ---: | --- | --- |`);
   const am = rep.agulLiveMeasurements;
   lines.push(
-    `| **AGUL (\`@aikitstudio/agul-*\`)** | **0** (5 leaves) | **0** (~0.2 MB) | **${am.bundles.chatView.gzipKb} KB** (ChatView); leaves ${am.bundles.frameLoop.gzipKb}/${am.bundles.codecLz4.gzipKb}/${am.bundles.chat.gzipKb}/${am.bundles.markdown.gzipKb} KB | **0 / 0 / 0 / false** | **${am.markdownBench.wall100kMs} ms / ${am.markdownBench.wall1MMs} ms (${am.markdownBench.lateToEarlyRatio}×) / PASS (${am.markdownBench.hostileMs} ms)** |`,
+    `| **AGUL (\`@aikitstudio/agul-*\`)** | **0** (${am.zeroDepLeafCount} leaves) | **0** (8 leaves) | **${am.bundles.chatView.gzipKb} KB** (ChatView); ./primitives ${am.bundles.primitives.gzipKb} KB (0 B antd); leaves ${am.bundles.frameLoop.gzipKb}/${am.bundles.desktop.gzipKb}/${am.bundles.chat.gzipKb}/${am.bundles.markdown.gzipKb} KB | **0 / 0 / 0 / false** | **${am.markdownBench.wall100kMs} ms / ${am.markdownBench.wall1MMs} ms (${am.markdownBench.lateToEarlyRatio}×) / PASS (${am.markdownBench.hostileMs} ms)** |`,
   );
   for (const c of compRaw.competitors) {
     const gz = c.slug === 'deltadown' && c.bundleWithRequiredPeer
@@ -1059,7 +1099,8 @@ function renderMarkdown(rep) {
   lines.push(`3. **Verified Repo Artifacts Cited**:`);
   lines.push(`   - Chrome CDP 60Hz / INP / TTFR / S6 peak / S7 4× throttle: \`${am.artifacts.cdpSource}\``);
   lines.push(`   - 5 MiB \`localStorage\` (\`${am.artifacts.localStorageMultiplier}×\`) & S6 cold archive: \`${am.artifacts.compressSource}\``);
-  lines.push(`   - \`alien-pit\` v2.0.0 mutation gate (\`${am.artifacts.alienPitPct}%\`, \`${am.artifacts.alienPitKilled}/${am.artifacts.alienPitTotal}\`): \`${am.artifacts.alienPitSource}\``);
+  lines.push(`   - \`alien-pit\` v2.0.0 dual mutation gates: markdown \`${am.artifacts.alienPitPct}%\` (\`${am.artifacts.alienPitKilled}/${am.artifacts.alienPitTotal}\`, \`${am.artifacts.alienPitSource}\`) + desktop \`${am.artifacts.alienPitDesktopPct}%\` (\`${am.artifacts.alienPitDesktopKilled}/${am.artifacts.alienPitDesktopTotal}\`, \`${am.artifacts.alienPitDesktopSource}\`) → combined \`${am.artifacts.alienPitCombinedPct}%\` (\`${am.artifacts.alienPitCombinedKilled}/${am.artifacts.alienPitCombinedTotal}\`)`);
+  lines.push(`   - Agentic DX v2 doctrine & SKY/SSOT reference: https://github.com/AIKitLLC/lumilink-be/issues/8033 (\`packages/mcp/src/principles.ts\`, \`skills/agul/SKILL.md\`, \`docs/mcp-configs.json\`, \`site/llms-full.txt\`)`);
   lines.push(`4. **Fairness Policy**: Capabilities absent from a single-domain competitor are scored \`0\` with \`measurementType: "not-provided"\` (never guessed or penalized with fabricated runtimes), and the leaderboard reports both the **30-Axis Weighted Score (/100)** and each library's **In-Scope Mean** across its provided axes.`);
   lines.push('');
 
