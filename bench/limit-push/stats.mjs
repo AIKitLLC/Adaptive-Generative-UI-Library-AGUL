@@ -126,3 +126,23 @@ export function assertNoHostPaths(text, label) {
     throw new Error(`Absolute host-path leak detected in ${label}`);
   }
 }
+
+export function assertAllFiniteNumbers(value, label = 'report', currentPath = '$') {
+  if (typeof value === 'number') {
+    if (!Number.isFinite(value)) {
+      throw new Error(`Non-finite number (${value}) detected in ${label} at ${currentPath}`);
+    }
+    return;
+  }
+  if (Array.isArray(value)) {
+    for (let i = 0; i < value.length; i += 1) {
+      assertAllFiniteNumbers(value[i], label, `${currentPath}[${i}]`);
+    }
+    return;
+  }
+  if (value && typeof value === 'object') {
+    for (const [k, v] of Object.entries(value)) {
+      assertAllFiniteNumbers(v, label, `${currentPath}.${k}`);
+    }
+  }
+}
