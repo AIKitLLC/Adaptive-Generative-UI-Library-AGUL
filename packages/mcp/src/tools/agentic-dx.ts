@@ -59,7 +59,8 @@ export function registerAgulGetStarted(server: McpServer): void {
           mcpHttp: `npx -y @aikitstudio/agul-mcp@${AGUL_SERVER_VERSION} --http --port 3333`,
           packages: {
             fullAdminUi: 'npm install @aikitstudio/agul-react antd @ant-design/icons axios dayjs swr react-router-dom',
-            zeroAntdPrimitives: 'npm install @aikitstudio/agul-react # import from "@aikitstudio/agul-react/primitives" (0 B antd: 16.86 KB gz standalone MarkdownContent, 23.02 KB gz full suite)',
+            zeroAntdPrimitives: 'npm install @aikitstudio/agul-react # import from "@aikitstudio/agul-react/primitives" (0 B antd: 16.86 KB gz standalone MarkdownContent, 2.98 KB ComposerAttachments, 2.53 KB SlashCommandMenu, 26.04 KB gz full suite)',
+            undoAndAccess: 'npm install @aikitstudio/agul-undo @aikitstudio/agul-access # 0 runtime deps (1.77 KB + 1.95 KB gz, 100% alien-pit, 0 pit:ignore)',
             headlessChat: 'npm install @aikitstudio/agul-chat @aikitstudio/agul-markdown # 0 runtime deps',
             codecOnly: 'npm install @aikitstudio/agul-codec # 0 runtime deps (LZ4, RULZ Zstd, CRC32C, F1 tiles)',
           },

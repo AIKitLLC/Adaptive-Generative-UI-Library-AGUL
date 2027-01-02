@@ -17,7 +17,7 @@ npx -y @aikitstudio/agul-mcp@0.2.0 --http --port 8080 --allowed-host my-tunnel.e
 
 ## Tools (6 Default + 1 Opt-In)
 - **`agul_get_started`** — single-call agent onboarding (`topic`: `overview | principles | packages | install | benchmarks | security`), returning AGUL canonical Core Principles (`version` + SHA-256 `hash`), pinned install commands, and live verified metrics.
-- **`agul_list_packages`** — machine-readable catalog of all 12 publishable AGUL packages (`filter`: `all | zero-dep | ui | mcp`, plus `fields`/`limit` projection).
+- **`agul_list_packages`** — machine-readable catalog of all 14 publishable AGUL packages (`12` zero-dep leaves; `filter`: `all | zero-dep | ui | mcp`, plus `fields`/`limit` projection).
 - **`agul_validate_spec`** — fast dry-run OpenAPI 3 / Swagger 2 validator & resource/page summary with a fail-closed `4 MiB` UTF-8 byte cap and instructive errors (`errorCode`, `why`, `remediation`, `example`).
 - **`generate_ui_from_openapi`** — generates routes, menu, resources, action/chat pages, layout decisions, and React embed code from OpenAPI 3 / Swagger 2 (`fields`/`limit` projection + MCP Apps `ui://agul/view.html`).
 - **`generate_ui_from_json_schema`** — generates the same `GeneratedUIConfig` directly from a plain JSON Schema (`fields`/`limit` projection + MCP Apps view).
@@ -27,8 +27,8 @@ npx -y @aikitstudio/agul-mcp@0.2.0 --http --port 8080 --allowed-host my-tunnel.e
 ## Read-Only Resources (6 — Bundled in `dist/ssot/`)
 - `agul://principles/core` — canonical AGUL Core Principles (`version` + SHA-256 hash, identical to server `instructions` and `agul_get_started`).
 - `agul://llms.txt` — concise machine-readable AGUL overview (embedded in `dist/ssot/llms.txt`).
-- `agul://llms-full.txt` — full machine reference (embedded in `dist/ssot/llms-full.txt`).
-- `agul://benchmarks/30-axis` — Neutral Brutal Red-Team 11-library × 30-axis benchmark JSON (embedded in `dist/ssot/redteam-30axis.json`).
+- `agul://llms-full.txt` — full machine reference (14 publishable packages, embedded in `dist/ssot/llms-full.txt`).
+- `agul://benchmarks/30-axis` — 3-View Neutral Brutal Red-Team 11-library × 30-axis benchmark JSON (embedded in `dist/ssot/redteam-30axis.json`).
 - `agul://docs/quickstart` — copy-paste quickstart snippets.
 - `ui://agul/view.html` — self-contained MCP Apps preview view.
 

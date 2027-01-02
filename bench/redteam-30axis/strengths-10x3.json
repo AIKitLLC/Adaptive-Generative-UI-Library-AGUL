@@ -6,9 +6,9 @@
     "competitors": 10,
     "strengthsPerCompetitor": 3,
     "totalStrengths": 30,
-    "shipped": 24,
-    "partial": 2,
-    "roadmap": 4
+    "shipped": 30,
+    "partial": 0,
+    "roadmap": 0
   },
   "rows": [
     {
@@ -25,9 +25,9 @@
       "competitor": "@assistant-ui/react",
       "feature": "Multi-Modal Composer Attachments (FilePart + drag/drop/paste)",
       "impact": 5, "confidence": 4, "effort": 2, "score": 10.0,
-      "status": "PARTIAL",
-      "prs": ["#179"],
-      "evidence": "packages/chat/src/model.ts (FilePart), packages/chat/src/client/bodies.ts, packages/react/src/components/chat/MessageBubble.tsx (composer drag-drop/paste UI on ROADMAP)"
+      "status": "SHIPPED",
+      "prs": ["#179", "#202"],
+      "evidence": "packages/chat/src/model.ts (FilePart), packages/react/src/primitives/ComposerAttachments.tsx (0 B antd, strict MIME allowlist + unconditional SVG/HTML/JS/XML deny-list, drag/drop/paste/picker)"
     },
     {
       "id": "S03",
@@ -88,9 +88,9 @@
       "competitor": "@ant-design/x",
       "feature": "CodeHighlighter Header + 1-Click Copy & Slash-Command Popover",
       "impact": 4, "confidence": 5, "effort": 1.5, "score": 13.3,
-      "status": "PARTIAL",
-      "prs": ["#177", "#179"],
-      "evidence": "packages/react/src/components/chat/MarkdownContent.tsx (code header + copy), packages/highlight/src/index.ts (slash-command popover on ROADMAP)"
+      "status": "SHIPPED",
+      "prs": ["#177", "#179", "#202"],
+      "evidence": "packages/react/src/components/chat/MarkdownContent.tsx (code header + copy), packages/highlight/src/index.ts, packages/react/src/primitives/SlashCommandMenu.tsx (0 B antd, zero-ReDoS filter, WCAG listbox/activedescendant)"
     },
     {
       "id": "S10",
@@ -250,36 +250,36 @@
       "competitor": "@ai-sdk/react",
       "feature": "Streaming Schema-Typed Partial Object Stream (useObject / DeepPartial<T>)",
       "impact": 4, "confidence": 4, "effort": 2, "score": 8.0,
-      "status": "ROADMAP",
-      "prs": [],
-      "evidence": "Planned @aikitstudio/agul-chat/object zero-dep subpath"
+      "status": "SHIPPED",
+      "prs": ["#202"],
+      "evidence": "packages/chat/src/object.ts (@aikitstudio/agul-chat/object: createPartialObjectStream, DeepPartial<T>, strict allowlist, UTF-8/depth caps, leak-free dispose())"
     },
     {
       "id": "S28",
       "competitor": "@refinedev/core",
       "feature": "Undoable / Optimistic Mutations Queue (IUndoableQueue)",
       "impact": 4, "confidence": 5, "effort": 1.5, "score": 13.3,
-      "status": "ROADMAP",
-      "prs": [],
-      "evidence": "Planned zero-dep helper in packages/core or packages/production"
+      "status": "SHIPPED",
+      "prs": ["#203"],
+      "evidence": "packages/undo/src/index.ts (@aikitstudio/agul-undo: createUndoableQueue, Pure-Alien alien/undo_ring.aln 41/41 100.00% alien-pit 0 pit:ignore, logical clock, atomic batch rollback)"
     },
     {
       "id": "S29",
       "competitor": "@refinedev/core",
       "feature": "Declarative AccessControlProvider (can()) & AuditLogProvider (log())",
       "impact": 4, "confidence": 5, "effort": 1.5, "score": 13.3,
-      "status": "ROADMAP",
-      "prs": [],
-      "evidence": "Planned RBAC & audit contracts in packages/core/src/security.ts"
+      "status": "SHIPPED",
+      "prs": ["#203"],
+      "evidence": "packages/access/src/index.ts (@aikitstudio/agul-access: createAccessControl + createAuditLog, Pure-Alien alien/access_policy.aln 50/50 100.00% alien-pit 0 pit:ignore, secret auto-redaction)"
     },
     {
       "id": "S30",
       "competitor": "@refinedev/core",
       "feature": "URL-Synced Table Query Round-Trip & LiveProvider Pub/Sub Invalidation",
       "impact": 4, "confidence": 4, "effort": 2, "score": 8.0,
-      "status": "ROADMAP",
-      "prs": [],
-      "evidence": "Planned URL query codec + realtime cache invalidation in packages/core/src/list-query.ts"
+      "status": "SHIPPED",
+      "prs": ["#202"],
+      "evidence": "packages/core/src/live-query.ts (@aikitstudio/agul-core/live-query: encodeTableQuery / decodeTableQuery + createLiveChannel pub/sub with bounded subscribers & dispose())"
     }
   ]
 }
