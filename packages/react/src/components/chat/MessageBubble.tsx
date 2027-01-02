@@ -1,10 +1,13 @@
 import React, { type ReactNode } from 'react';
-import { Button, Collapse } from 'antd';
+import { Button } from 'antd';
 import { ReloadOutlined, RobotOutlined, UserOutlined } from '@ant-design/icons';
 import type { ChatMessage, ChatRole, ToolPart } from '@aikitstudio/agul-chat';
+import { MessageActions, type MessageFeedback } from '../../primitives/MessageActions.js';
+import { ThoughtChain } from '../../primitives/ThoughtChain.js';
+import { ensurePrimitiveStyles } from '../../primitives/styles.js';
 import { ChatColorsContext, useChatColors } from './chat-colors.js';
 import { ErrorLine } from './ErrorLine.js';
-import { MarkdownContent } from './MarkdownContent.js';
+import { MarkdownContent, type CustomTagRenderer } from './MarkdownContent.js';
 import { Muted } from './Muted.js';
 import { ToolCallCard } from './ToolCallCard.js';
 
@@ -35,6 +38,68 @@ const BUBBLE_BASE_STYLE: React.CSSProperties = {
   gap: 8,
 };
 const RUN_ERROR_STYLE: React.CSSProperties = { display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 8 };
+
+export type ToolCallRenderer = (
+  tool: ToolPart,
+  helpers: { onAnswer: (approvalId: string, approved: boolean) => void },
+) => ReactNode;
+
+const CustomToolView = React.memo(function CustomToolView({
+  tool,
+  renderer,
+  onAnswer,
+}: {
+  tool: ToolPart;
+  renderer: ToolCallRenderer;
+  onAnswer: (approvalId: string, approved: boolean) => void;
+}) {
+  return (
+    <div data-testid="agul-chat-tool-custom" data-tool-name={tool.toolName}>
+      {renderer(tool, { onAnswer })}
+    </div>
+  );
+});
+
+/** Per-message ErrorBoundary so a broken custom tool/tag renderer never crashes the conversation. */
+class MessageErrorBoundary extends React.Component<
+  { children: ReactNode; onError?: (error: Error) => void },
+  { error: Error | null }
+> {
+  state: { error: Error | null } = { error: null };
+
+  static getDerivedStateFromError(error: Error): { error: Error } {
+    return { error };
+  }
+
+  componentDidCatch(error: Error): void {
+    this.props.onError?.(error);
+  }
+
+  render(): ReactNode {
+    if (this.state.error) {
+      return (
+        <ErrorLine testId="agul-chat-render-error">
+          Failed to render message part: {this.state.error.message}
+        </ErrorLine>
+      );
+    }
+    return this.props.children;
+  }
+}
+
+/** Accessible typing indicator respecting `prefers-reduced-motion: reduce`. */
+export const TypingIndicator = React.memo(function TypingIndicator() {
+  React.useEffect(() => {
+    ensurePrimitiveStyles();
+  }, []);
+  return (
+    <span className="agul-typing" role="status" aria-label="Assistant is typing" data-testid="agul-chat-typing">
+      <span className="agul-typing-dot" aria-hidden="true" />
+      <span className="agul-typing-dot" aria-hidden="true" />
+      <span className="agul-typing-dot" aria-hidden="true" />
+    </span>
+  );
+});
 
 /** Lightweight zero-ResizeObserver circular avatar matching antd `Avatar size="small"`. */
 const BubbleAvatar = React.memo(function BubbleAvatar({ mine }: { mine: boolean }) {
@@ -104,50 +169,83 @@ export interface MessageBubbleProps {
   errorText?: string;
   /** The reply is still coming. */
   streaming?: boolean;
+  /** True when this is the final assistant message in the thread (enables Regenerate). */
+  isLastAssistant?: boolean;
+  showActions?: boolean;
+  toolRenderers?: Record<string, ToolCallRenderer>;
+  customTagRenderers?: Record<string, CustomTagRenderer>;
   onAnswer: (approvalId: string, approved: boolean) => void;
   onRetry?: () => void;
+  onCopy?: (messageId: string, text: string) => void;
+  onFeedback?: (messageId: string, feedback: MessageFeedback) => void;
+  onRegenerate?: (messageId: string) => void;
+  onRenderError?: (error: Error) => void;
 }
 
 /**
- * One message with its parts in order: incremental markdown text, reasoning (folded), and tool calls
- * with their approvals. Memoized so prior messages never re-render while a new turn streams.
- * Virtualizes tool-call lists when a single message contains >20 tool calls (e.g. 500-file edits or 10k tool storms),
- * always keeping pending approvals and the active tail visible in O(1) DOM nodes.
+ * One message with its parts in order: incremental markdown text, ThoughtChain reasoning, and tool calls
+ * (custom `toolRenderers` or default `ToolCallCard`) wrapped in a per-message ErrorBoundary.
+ * Virtualizes tool-call lists when a single message contains >20 tool calls (e.g. 10k tool storms),
+ * keeping pending approvals and the active tail visible in O(1) DOM nodes.
  */
-export const MessageBubble = React.memo(function MessageBubble({ message, errorText, streaming, onAnswer, onRetry }: MessageBubbleProps) {
+export const MessageBubble = React.memo(function MessageBubble({
+  message,
+  errorText,
+  streaming,
+  isLastAssistant,
+  showActions = true,
+  toolRenderers,
+  customTagRenderers,
+  onAnswer,
+  onRetry,
+  onCopy,
+  onFeedback,
+  onRegenerate,
+  onRenderError,
+}: MessageBubbleProps) {
   const [showAllTools, setShowAllTools] = React.useState(false);
 
-  const { renderedParts, hiddenToolCount } = React.useMemo(() => {
+  const { renderedParts, hiddenToolCount, copyText } = React.useMemo(() => {
     const rawParts = message.parts;
     // Fast path for single text-part messages (99% of streaming frames)
     if (rawParts.length === 1 && rawParts[0]!.type === 'text') {
       const part = rawParts[0]!;
       return {
-        renderedParts: part.text ? [<MarkdownContent key={`t-${part.id}-0`} text={part.text} done={part.done} />] : [],
+        renderedParts: part.text
+          ? [<MarkdownContent key={`t-${part.id}-0`} text={part.text} done={part.done} customTagRenderers={customTagRenderers} />]
+          : [],
         hiddenToolCount: 0,
+        copyText: part.text,
       };
     }
 
     // Single-pass iteration via Symbol.iterator avoids O(N) Proxy `get`/`parseIdx` traps on 10k-tool chunked parts
     const kept: Array<{ order: number; kind: 'node' | 'tool'; node?: ReactNode; tool?: ToolPart }> = [];
     const tailRing: Array<{ order: number; tool: ToolPart } | undefined> | null = showAllTools ? null : new Array(MAX_INLINE_TOOLS);
+    const textChunks: string[] = [];
     let totalTools = 0;
     let index = 0;
     for (const part of rawParts) {
       if (part.type === 'text') {
-        if (part.text) kept.push({ order: index, kind: 'node', node: <MarkdownContent key={`t-${part.id}-${index}`} text={part.text} done={part.done} /> });
+        if (part.text) {
+          textChunks.push(part.text);
+          kept.push({
+            order: index,
+            kind: 'node',
+            node: <MarkdownContent key={`t-${part.id}-${index}`} text={part.text} done={part.done} customTagRenderers={customTagRenderers} />,
+          });
+        }
       } else if (part.type === 'reasoning') {
         if (part.text) {
           kept.push({
             order: index,
             kind: 'node',
             node: (
-              <Collapse
+              <ThoughtChain
                 key={`r-${part.id}-${index}`}
-                size="small"
-                ghost
-                data-testid="agul-chat-reasoning"
-                items={[{ key: 'reasoning', label: <Muted>Reasoning</Muted>, children: <Muted>{part.text}</Muted> }]}
+                testId="agul-chat-reasoning"
+                text={part.text}
+                streaming={!!streaming && !part.done}
               />
             ),
           });
@@ -188,27 +286,59 @@ export const MessageBubble = React.memo(function MessageBubble({ message, errorT
     const out: ReactNode[] = new Array(kept.length);
     for (let i = 0; i < kept.length; i += 1) {
       const item = kept[i]!;
-      out[i] =
-        item.kind === 'node' ? (
-          item.node
+      if (item.kind === 'node') {
+        out[i] = item.node;
+      } else {
+        const tool = item.tool!;
+        const custom = toolRenderers?.[tool.toolName];
+        out[i] = custom ? (
+          <MessageErrorBoundary key={tool.toolCallId} onError={onRenderError}>
+            <CustomToolView tool={tool} renderer={custom} onAnswer={onAnswer} />
+          </MessageErrorBoundary>
         ) : (
-          <ToolCallCard key={item.tool!.toolCallId} tool={item.tool!} onAnswer={onAnswer} compact={compactTools} />
+          <ToolCallCard key={tool.toolCallId} tool={tool} onAnswer={onAnswer} compact={compactTools} />
         );
+      }
     }
-    return { renderedParts: out, hiddenToolCount: hidden };
-  }, [message.parts, onAnswer, showAllTools]);
+    return { renderedParts: out, hiddenToolCount: hidden, copyText: textChunks.join('\n\n') };
+  }, [message.parts, onAnswer, showAllTools, toolRenderers, customTagRenderers, streaming, onRenderError]);
+
+  const handleCopy = React.useCallback(
+    (text: string) => {
+      onCopy?.(message.id, text);
+    },
+    [onCopy, message.id],
+  );
+
+  const handleFeedback = React.useCallback(
+    (value: MessageFeedback) => {
+      onFeedback?.(message.id, value);
+    },
+    [onFeedback, message.id],
+  );
+
+  const handleRegenerate = React.useCallback(() => {
+    onRegenerate?.(message.id);
+  }, [onRegenerate, message.id]);
 
   const failed = errorText !== undefined;
   const silent = !streaming && !failed && !message.stopped && renderedParts.length === 0 && hiddenToolCount === 0 && message.role === 'assistant';
-  return (
-    <Bubble role={message.role} error={failed && renderedParts.length === 0} busy={streaming}>
+  const showBar =
+    showActions &&
+    message.role === 'assistant' &&
+    !streaming &&
+    !failed &&
+    (copyText.length > 0 || (isLastAssistant && !!onRegenerate) || !!onFeedback);
+
+  const body = (
+    <>
       {hiddenToolCount > 0 && (
         <Button size="small" type="dashed" onClick={() => setShowAllTools(true)} data-testid="agul-chat-tools-collapsed">
           Show {hiddenToolCount.toLocaleString()} earlier tool calls
         </Button>
       )}
       {renderedParts}
-      {streaming && renderedParts.length === 0 && hiddenToolCount === 0 && <Muted>…</Muted>}
+      {streaming && renderedParts.length === 0 && hiddenToolCount === 0 && <TypingIndicator />}
       {silent && <Muted testId="agul-chat-empty-reply">The agent finished without a text reply</Muted>}
       {failed && <RunError text={errorText} onRetry={onRetry} />}
       {message.stopped && (
@@ -216,6 +346,20 @@ export const MessageBubble = React.memo(function MessageBubble({ message, errorT
           Stopped, so this reply may be cut short
         </Muted>
       )}
+      {showBar && (
+        <MessageActions
+          copyText={copyText || undefined}
+          onCopy={onCopy ? handleCopy : undefined}
+          onRegenerate={isLastAssistant && onRegenerate ? handleRegenerate : undefined}
+          onFeedback={onFeedback ? handleFeedback : undefined}
+        />
+      )}
+    </>
+  );
+
+  return (
+    <Bubble role={message.role} error={failed && renderedParts.length === 0} busy={streaming}>
+      {customTagRenderers ? <MessageErrorBoundary onError={onRenderError}>{body}</MessageErrorBoundary> : body}
     </Bubble>
   );
 });

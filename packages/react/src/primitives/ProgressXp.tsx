@@ -1,6 +1,7 @@
 import React from 'react';
 import { readXp, type SchemaObject } from '@aikitstudio/agul-core';
 import { cssVar } from './tokens.js';
+import { ensurePrimitiveStyles } from './styles.js';
 
 export interface ProgressXpClassNames {
   track?: string;
@@ -41,10 +42,15 @@ export function ProgressXp({
   classNames,
   style,
 }: ProgressXpProps) {
+  React.useEffect(() => {
+    ensurePrimitiveStyles();
+  }, []);
+
   const xp = readXp(schema, value);
   if (!xp) return null;
 
   const complete = xp.percent >= 100;
+  const fillClass = ['agul-xp-fill', classNames?.fill].filter(Boolean).join(' ');
 
   return (
     <div data-testid="agul-xp" className={className} style={style}>
@@ -58,13 +64,12 @@ export function ProgressXp({
         style={TRACK_STYLE}
       >
         <div
-          className={classNames?.fill}
+          className={fillClass}
           style={{
             width: `${xp.percent}%`,
             height: '100%',
             borderRadius: 999,
             background: complete ? cssVar('--agul-positive') : cssVar('--agul-accent'),
-            transition: 'width 180ms ease',
           }}
         />
       </div>

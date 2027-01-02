@@ -6,7 +6,7 @@ import { expect } from 'vite-plus/test';
 import type { OperationPage } from '@aikitstudio/agul-core';
 import { AgulRuntimeProvider, type AgulRuntime } from '../runtime.js';
 import { agulHttp } from '../http/client.js';
-import { ChatView } from './ChatView.js';
+import { ChatView, type ChatViewProps } from './ChatView.js';
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -83,12 +83,17 @@ export const chatPage = (over: Partial<OperationPage> = {}): OperationPage => ({
 });
 
 /** One mounted ChatView, with the queries a test needs. Call `unmount` in afterEach. */
-export function mountChat(page: OperationPage, fetch: AgulRuntime['fetch'], wrap: (node: ReactNode) => ReactNode = (node) => node) {
+export function mountChat(
+  page: OperationPage,
+  fetch: AgulRuntime['fetch'],
+  wrap: (node: ReactNode) => ReactNode = (node) => node,
+  extraProps?: Omit<ChatViewProps, 'page'>,
+) {
   const host = document.createElement('div');
   document.body.append(host);
   const root: Root = createRoot(host);
   const runtime: AgulRuntime = { baseUrl: 'https://api.test', schemas: {}, http: agulHttp, routeBase: '', fetch };
-  act(() => root.render(wrap(<AgulRuntimeProvider value={runtime}>{<ChatView page={page} />}</AgulRuntimeProvider>)));
+  act(() => root.render(wrap(<AgulRuntimeProvider value={runtime}><ChatView page={page} {...extraProps} /></AgulRuntimeProvider>)));
 
   const byTestId = (id: string) => host.querySelector<HTMLElement>(`[data-testid="${id}"]`);
   const allByTestId = (id: string) => [...host.querySelectorAll<HTMLElement>(`[data-testid="${id}"]`)];

@@ -19,7 +19,7 @@ import {
   type AgulCredentials,
   type AgulUser,
 } from './session.js';
-import { completeAuthorization, discoverOidc, refreshCredential, startAuthorization } from './oauth.js';
+import { completeAuthorization, discoverOidc, isSafeReturnTo, refreshCredential, startAuthorization, toSafeHttpUrl } from './oauth.js';
 
 export interface AgulOAuthOptions {
   /** OAuth2/OIDC client id registered for this UI (public client, PKCE). */
@@ -105,7 +105,8 @@ export function useAuthController(
         if (!result || cancelled) return false;
         store.set(result.scheme, result.credential);
         setSignIn({ open: false });
-        window.history.replaceState(window.history.state, '', result.returnTo);
+        const safeReturnTo = isSafeReturnTo(result.returnTo) ? result.returnTo : window.location.pathname;
+        window.history.replaceState(window.history.state, '', safeReturnTo);
         window.dispatchEvent(new PopStateEvent('popstate'));
         onChange.current?.();
         return true;
@@ -234,7 +235,8 @@ export function useAuthController(
       discoverOidc(scheme.openIdConnectUrl)
         .then((discovery) => {
           if (!discovery.end_session_endpoint) return;
-          const url = new URL(discovery.end_session_endpoint, window.location.href);
+          const url = toSafeHttpUrl(discovery.end_session_endpoint, window.location.href);
+          if (!url) return;
           url.searchParams.set('id_token_hint', idToken);
           url.searchParams.set('post_logout_redirect_uri', window.location.href);
           window.location.assign(url.toString());
