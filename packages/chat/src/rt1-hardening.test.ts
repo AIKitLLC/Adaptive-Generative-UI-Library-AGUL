@@ -129,6 +129,17 @@ describe('RT-1 chat hardening, batch fusion & network resilience', () => {
     let online = false;
     Object.defineProperty(nav, 'onLine', { configurable: true, get: () => online });
 
+    const added: Array<EventListenerOrEventListenerObject> = [];
+    const removed: Array<EventListenerOrEventListenerObject> = [];
+    const origAdd = globalThis.addEventListener;
+    const origRemove = globalThis.removeEventListener;
+    globalThis.addEventListener = ((type: string, fn: EventListenerOrEventListenerObject) => {
+      if (type === 'online') added.push(fn);
+    }) as typeof globalThis.addEventListener;
+    globalThis.removeEventListener = ((type: string, fn: EventListenerOrEventListenerObject) => {
+      if (type === 'online') removed.push(fn);
+    }) as typeof globalThis.removeEventListener;
+
     try {
       const client = createChatClient({
         url: 'https://example.test/chat',
@@ -138,11 +149,15 @@ describe('RT-1 chat hardening, batch fusion & network resilience', () => {
         offlineQueue: { maxSize: 2 },
       });
 
+      // No listener leaked on construction while queue is empty
+      expect(added).toHaveLength(0);
+
       await client.send('drop-oldest');
       await client.send('keep-1');
       await client.send('keep-2');
       expect(client.getOfflineQueueLength?.()).toBe(2);
       expect(sentBodies).toHaveLength(0);
+      expect(added).toHaveLength(1);
 
       online = true;
       await client.flushOfflineQueue?.();
@@ -150,7 +165,19 @@ describe('RT-1 chat hardening, batch fusion & network resilience', () => {
       expect(sentBodies).toHaveLength(2);
       expect(sentBodies[0]).toContain('keep-1');
       expect(sentBodies[1]).toContain('keep-2');
+      expect(removed).toHaveLength(1);
+      expect(removed[0]).toBe(added[0]);
+
+      // Reset also detaches any active online listener
+      online = false;
+      await client.send('buffered-then-reset');
+      expect(added).toHaveLength(2);
+      client.reset();
+      expect(removed).toHaveLength(2);
+      expect(removed[1]).toBe(added[1]);
     } finally {
+      globalThis.addEventListener = origAdd;
+      globalThis.removeEventListener = origRemove;
       if (origDescriptor) Object.defineProperty(nav, 'onLine', origDescriptor);
       else delete (nav as Record<string, unknown>)['onLine'];
     }

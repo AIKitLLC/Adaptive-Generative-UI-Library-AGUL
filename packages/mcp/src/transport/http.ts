@@ -27,7 +27,10 @@ export const DEFAULT_HEADERS_TIMEOUT_MS = 10_000;
 
 function sendJsonRpcError(res: ServerResponse, status: number, message: string): void {
   if (res.headersSent || res.writableEnded) return;
-  res.writeHead(status, { 'content-type': 'application/json' });
+  res.writeHead(status, {
+    'content-type': 'application/json',
+    ...(status === 413 ? { connection: 'close' } : {}),
+  });
   res.end(JSON.stringify({ jsonrpc: '2.0', error: { code: -32000, message }, id: null }));
 }
 

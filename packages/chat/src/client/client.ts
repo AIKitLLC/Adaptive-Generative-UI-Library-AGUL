@@ -374,6 +374,25 @@ export function createChatClient(options: ChatClientOptions): ChatClient {
 
   const unsent = () => pendingAnswers(state).answers;
 
+  let onlineListening = false;
+  const onOnline = (): void => {
+    void flushOfflineQueue();
+  };
+  const detachOnline = (): void => {
+    if (!onlineListening) return;
+    onlineListening = false;
+    if (typeof globalThis.removeEventListener === 'function') {
+      globalThis.removeEventListener('online', onOnline);
+    }
+  };
+  const attachOnline = (): void => {
+    if (onlineListening || !options.offlineQueue) return;
+    if (typeof globalThis.addEventListener === 'function') {
+      onlineListening = true;
+      globalThis.addEventListener('online', onOnline);
+    }
+  };
+
   const sendNow = async (text: string): Promise<void> => {
     stop();
     // Merge `user-message` and immediate `run-start` into one subscriber notification
@@ -395,14 +414,9 @@ export function createChatClient(options: ChatClientOptions): ChatClient {
       }
     } finally {
       drainingOffline = false;
+      if (offlineBuffer.length === 0) detachOnline();
     }
   };
-
-  if (options.offlineQueue && typeof globalThis.addEventListener === 'function') {
-    globalThis.addEventListener('online', () => {
-      void flushOfflineQueue();
-    });
-  }
 
   return {
     getState: () => state,
@@ -421,6 +435,7 @@ export function createChatClient(options: ChatClientOptions): ChatClient {
         const maxSize = Math.max(1, options.offlineQueue.maxSize ?? 20);
         if (offlineBuffer.length >= maxSize) offlineBuffer.shift();
         offlineBuffer.push(text);
+        attachOnline();
         return;
       }
       await sendNow(text);
@@ -448,6 +463,7 @@ export function createChatClient(options: ChatClientOptions): ChatClient {
       lastEventId = undefined;
       pendingQueue = [];
       offlineBuffer.length = 0;
+      detachOnline();
       cancelFrame();
       threadId = undefined;
       dispatch({ type: 'reset' });

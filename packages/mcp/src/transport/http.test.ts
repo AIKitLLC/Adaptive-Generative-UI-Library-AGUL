@@ -109,11 +109,27 @@ describe('AGUL over Streamable HTTP', () => {
     expect(server.headersTimeout).toBeGreaterThan(0);
   });
 
-  it('enforces maxBodyBytes with HTTP 413', async () => {
+  it('enforces maxBodyBytes with HTTP 413 and Connection: close', async () => {
     const capped = await startAGULHttpServer({ port: 0, maxBodyBytes: 64 });
     const url = `http://127.0.0.1:${(capped.address() as AddressInfo).port}/mcp`;
     const big = JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'ping', params: { pad: 'x'.repeat(256) } });
-    expect(await post(url, 'localhost', {}, big)).toBe(413);
+    const res = await new Promise<{ status: number; connection: string | undefined }>((resolve, reject) => {
+      const req = request(
+        url,
+        {
+          method: 'POST',
+          headers: { host: 'localhost', 'content-type': 'application/json', accept: 'application/json, text/event-stream' },
+        },
+        (r) => {
+          r.resume();
+          resolve({ status: r.statusCode ?? 0, connection: r.headers.connection });
+        },
+      );
+      req.on('error', reject);
+      req.end(big);
+    });
+    expect(res.status).toBe(413);
+    expect(res.connection).toBe('close');
     await new Promise<void>((resolve) => capped.close(() => resolve()));
   });
 
