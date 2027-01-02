@@ -20,7 +20,7 @@
     "dist"
   ],
   "scripts": {
-    "build": "vp pack && node scripts/build-view.mjs && tsc -p tsconfig.build.json",
+    "build": "vp pack && node scripts/build-view.mjs && node scripts/bundle-ssot.mjs && tsc -p tsconfig.build.json",
     "dev": "vp pack --watch",
     "typecheck": "tsc --noEmit",
     "lint": "vp lint src",

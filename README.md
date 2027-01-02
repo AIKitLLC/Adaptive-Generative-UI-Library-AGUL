@@ -42,8 +42,8 @@ Full tables, methodology & raw JSON: **[docs/benchmarks.md](./docs/benchmarks.md
 | **S5 (Hostile: 10k nesting + 5 MB line)** | **4.53 ms · OK** | 12.70 ms · OK | **CRASH** *(stack)* | 12.68 ms · OK | **CRASH** *(stack)* | **CRASH** *(stack)* |
 
 - **S3 (10,000-Tool Storm):** AGUL AI SDK batch **11.37 ms** · AGUL AG-UI batch **15.07 ms** vs `assistant-stream` `59.96 ms` (`5.27×`), `@ag-ui/client` `40,596 ms` (`3,570×`), `ai` `readUIMessageStream` `TIMEOUT > 12s`.
-- **10-Competitor × 30-Axis Weighted Benchmark:** **#1 AGUL at `98.31 / 100` (Grade S, `30/30` axes, `0` unsafe DOM sinks)** — [full report & In-Scope Means](./docs/benchmarks.md#2-10-competitor--30-axis-multi-level-weighted-benchmark-head-65d979f).
-- **WASM, Security & Compression Vitals:** `6,659 B` raw / `2,967 B` gz zero-import SHA-256-pinned Alien SWAR WASM with permanent **`192 KiB`** cap · **`97.32%`** `alien-pit` v2.0.0 mutation score (`109/112`) · Lean 4 equivalence proof (`0 sorry`) · **`210/210`** Rust `rulite-columns 0.6.0` compression interop (**`30.71×`** 5 MiB `localStorage` turn capacity) · `14/14` Chrome CDP scenarios locked **`16.7–16.8 ms` p99** (`0` dropped 60 Hz frames, `0` Long Tasks >50 ms, `41/41` E2E, `741/741` unit tests).
+- **Neutral Brutal Red-Team 10-Competitor × 30-Axis Benchmark (`main@6ab11fd`):** **#1 AGUL at `79.93 / 100` (Grade B+, `24/30` competitor strengths shipped, `0` unsafe DOM sinks, keeping `0` stars, `216/wk` npm downloads, and `521.33 KB gz` `AGULRenderer+antd` uninflated)** — [full report & neutral breakdown](./docs/benchmarks.md#2-neutral-brutal-red-team-10-competitor--30-axis-benchmark-head-6ab11fd).
+- **WASM, Security & Compression Vitals:** `6,641 B` raw / `2,952 B` gz zero-import SHA-256-pinned Alien SWAR WASM with permanent **`192 KiB`** cap · **`alien-pit` v2.0.0 (`--kinds standard`)**: Markdown **`99.64%`** (`277/278`, `0` unviable; `56` suppressed → `82.93%` effective) & Desktop 7 modules **`100.00%`** (`476/476`, `0` unviable; `17` suppressed → `96.55%` effective) · Lean 4 equivalence proof (`0 sorry`) · **`210/210`** Rust `rulite-columns 0.6.0` compression interop (**`94.63×`** 5 MiB `localStorage` turn capacity on `565d7db`) · `14/14` live Chrome CDP scenarios locked **`16.7–16.8 ms` p99** (`0` dropped 60 Hz frames, `0` Long Tasks >50 ms, `0` XSS).
 
 ## Screenshots
 
@@ -84,8 +84,8 @@ Real-world quirks already handled: trailing-slash paths (Django REST), format su
 `@aikitstudio/agul-mcp` exposes AGUL to any MCP client — no manual wiring, the server generates routes, menu, pages and a ready-to-paste React embed snippet from a spec or a bare JSON Schema.
 
 ```jsonc
-// Claude Code / Cursor / VS Code / Windsurf — one block, works everywhere MCP does
-{ "mcpServers": { "agul": { "command": "npx", "args": ["-y", "@aikitstudio/agul-mcp"] } } }
+// Claude Code / Cursor / VS Code / Windsurf — one block, works everywhere MCP does (pinned @0.2.0)
+{ "mcpServers": { "agul": { "command": "npx", "args": ["-y", "@aikitstudio/agul-mcp@0.2.0"] } } }
 ```
 
 | Tool | Input | Output |
@@ -95,17 +95,22 @@ Real-world quirks already handled: trailing-slash paths (Django REST), format su
 
 Also available as a remote server over **Streamable HTTP**. Full client-by-client setup: [docs/integrations.md](./docs/integrations.md).
 
-## Packages
+## Packages (12 Publishable — 10 Zero-External-Dep Leaves)
 
 | Package | What it is | Runtime Deps |
 |---|---|---:|
-| [`@aikitstudio/agul-core`](https://www.npmjs.com/package/@aikitstudio/agul-core) | Spec → resources/routes planner. Pure TypeScript, zero React. | `0` |
-| [`@aikitstudio/agul-chat`](https://www.npmjs.com/package/@aikitstudio/agul-chat) | O(1) normalized chat state, AG-UI and AI SDK adapters, React hook, opt-in `./compress` subpath. | `0` |
-| `@aikitstudio/agul-markdown` | Incremental `O(delta)` streaming markdown parser (Alien SWAR zero-import WASM + Hermes JS + Lean 4 proof). | `0` |
-| `@aikitstudio/agul-codec` | `rul-sqlite` wire-compatible `CRC32C`, `LZ4`, `RULZ` Zstd, F1 columnar tiles & `RULB1` snapshots. | `0` |
-| `@aikitstudio/agul-frame-loop` | Re-entrant shared `requestAnimationFrame` scheduler. | `0` |
-| [`@aikitstudio/agul-react`](https://www.npmjs.com/package/@aikitstudio/agul-react) | `AGULRenderer` + CRUD/action/chat views (`ChatView` `36.03 KB gz`, analytics). | workspace leaves |
-| [`@aikitstudio/agul-mcp`](https://www.npmjs.com/package/@aikitstudio/agul-mcp) | MCP server (stdio + Streamable HTTP) for agents. | MCP SDK |
+| [`@aikitstudio/agul-core`](https://www.npmjs.com/package/@aikitstudio/agul-core) | Spec → resources/routes planner & widget readers (`19.35 KB gz`). Pure TypeScript, zero React. | `0` |
+| [`@aikitstudio/agul-chat`](https://www.npmjs.com/package/@aikitstudio/agul-chat) | O(1) normalized chat state, AG-UI RFC 6902 & AI SDK adapters, `./tree`, opt-in `./compress` (`16.93 KB gz`). | `0` |
+| `@aikitstudio/agul-markdown` | Incremental `O(delta)` streaming markdown parser (`6,641 B` Alien SWAR zero-import WASM + Hermes JS + Lean 4 proof, `15.15 KB gz`). | `0` |
+| `@aikitstudio/agul-codec` | `rul-sqlite` wire-compatible `CRC32C`, `LZ4`, `RULZ` Zstd, F1 columnar tiles & `RULB1` snapshots (`11.70 KB gz`). | `0` |
+| `@aikitstudio/agul-desktop` | Pure-Alien desktop Surface IR, Component Node IR, WCAG 2.2 tokens, AlienTouch & SwiftUI emitters (`9.79 KB gz` root; `./dynamic-renderer` `10.17 KB gz`). | `0` |
+| `@aikitstudio/agul-production` | Framework-free widgets for long/paid jobs: task list, quote review, forms, voice cast (`7.15 KB gz`). | `0` |
+| `@aikitstudio/agul-canvas` | Framework-free interactive card board (`createBoard`: drag, connect, group, zoom, keyboard, `6.24 KB gz`). | `0` |
+| `@aikitstudio/agul-patch` | RFC 6902/6901 JSON Patch with CoW structural sharing, atomic rollback & proto/DoS guards (`2.95 KB gz`). | `0` |
+| `@aikitstudio/agul-highlight` | Single-pass O(N) zero-ReDoS 10+ language syntax tokenizer (`0` raw HTML, `2.60 KB gz`). | `0` |
+| `@aikitstudio/agul-frame-loop` | Re-entrant shared `requestAnimationFrame` scheduler (`0.67 KB gz`). | `0` |
+| [`@aikitstudio/agul-react`](https://www.npmjs.com/package/@aikitstudio/agul-react) | `AGULRenderer` (`521.33 KB gz` w/ `antd`), `ChatView` (`47.93 KB` antd ext / `238.12 KB` `+antd`), zero-`antd` `./primitives` (`16.86 KB` standalone MD / `23.02 KB` full suite), `./headless`, `./analytics`. | workspace leaves |
+| [`@aikitstudio/agul-mcp`](https://www.npmjs.com/package/@aikitstudio/agul-mcp) | MCP server (stdio + Streamable HTTP, bundled SSOT resources, `4 MiB` spec cap, 6 default tools, 6 resources, 3 prompts). | MCP SDK |
 
 ## See it before you install
 
@@ -289,8 +294,8 @@ Variables in the Cloudflare dashboard). Add your own API's host there; never set
 ## MCP Server (Agents)
 
 ```bash
-npm install @aikitstudio/agul-mcp
-# Cursor MCP config: { "command": "npx", "args": ["-y", "@aikitstudio/agul-mcp"] }
+npm install @aikitstudio/agul-mcp@0.2.0
+# Cursor MCP config: { "command": "npx", "args": ["-y", "@aikitstudio/agul-mcp@0.2.0"] }
 ```
 
 Tool `generate_ui_from_openapi` — pass OpenAPI JSON, get routes, menu, React embed snippet.
@@ -310,15 +315,18 @@ npm run verify-pack        # verify tarballs before publish
 ## Monorepo Structure
 
 ```
-packages/core/       @aikitstudio/agul-core       — parser, generator (no React, 0 deps)
-packages/chat/       @aikitstudio/agul-chat       — chat state/client, AG-UI & AI SDK adapters (0 deps)
-packages/markdown/   @aikitstudio/agul-markdown   — Alien SWAR WASM + Hermes JS markdown (0 deps)
+packages/core/       @aikitstudio/agul-core       — parser, generator, widget readers (no React, 0 deps)
+packages/chat/       @aikitstudio/agul-chat       — chat state/client, AG-UI & AI SDK adapters, ./tree, ./compress (0 deps)
+packages/markdown/   @aikitstudio/agul-markdown   — Alien SWAR WASM (6,641 B) + Hermes JS markdown (0 deps)
 packages/codec/      @aikitstudio/agul-codec      — CRC32C, LZ4, RULZ Zstd, F1 tiles, RULB1 (0 deps)
+packages/desktop/    @aikitstudio/agul-desktop    — Pure-Alien Surface IR, Component IR, WCAG 2.2 tokens, AlienTouch/SwiftUI (0 deps)
+packages/patch/      @aikitstudio/agul-patch      — RFC 6902/6901 JSON Patch with CoW structural sharing (0 deps)
+packages/highlight/  @aikitstudio/agul-highlight  — single-pass O(N) 10+ lang syntax tokenizer (0 deps)
 packages/frame-loop/ @aikitstudio/agul-frame-loop — re-entrant shared rAF scheduler (0 deps)
 packages/production/ @aikitstudio/agul-production — task list, check before a run, small forms, voice cast table (0 deps)
-packages/canvas/     @aikitstudio/agul-canvas     — card board: drag, connect, group, zoom, keyboard, list on phones
-packages/react/      @aikitstudio/agul-react      — AGULRenderer, CRUD/Chat views, analytics
-packages/mcp/        @aikitstudio/agul-mcp        — MCP server for agents
+packages/canvas/     @aikitstudio/agul-canvas     — card board: drag, connect, group, zoom, keyboard, list on phones (0 deps)
+packages/react/      @aikitstudio/agul-react      — AGULRenderer, ChatView, zero-antd ./primitives, ./headless, ./analytics
+packages/mcp/        @aikitstudio/agul-mcp        — MCP server for agents (bundled SSOT resources + 4 MiB spec cap)
 apps/demo/           @aikitstudio/agul-demo       — Vite demo app + live /stress-10m/ playground
 apps/validate-consumer/                           — ship-validate: workspace import smoke test
 ```

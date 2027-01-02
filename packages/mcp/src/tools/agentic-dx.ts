@@ -14,6 +14,8 @@ import {
 } from '../principles.js';
 import { applyLimit, projectFields, stripUndefined, toInstructiveError } from './errors.js';
 
+export const MAX_VALIDATE_SPEC_BYTES = 4 * 1024 * 1024;
+
 function jsonResult(payload: Record<string, unknown>) {
   const cleaned = stripUndefined(payload);
   return {
@@ -53,11 +55,11 @@ export function registerAgulGetStarted(server: McpServer): void {
       if (topic === 'install') {
         return jsonResult({
           ...base,
-          mcpStdio: { command: 'npx', args: ['-y', '@aikitstudio/agul-mcp'] },
-          mcpHttp: 'npx -y @aikitstudio/agul-mcp --http --port 3333',
+          mcpStdio: { command: 'npx', args: ['-y', `@aikitstudio/agul-mcp@${AGUL_SERVER_VERSION}`] },
+          mcpHttp: `npx -y @aikitstudio/agul-mcp@${AGUL_SERVER_VERSION} --http --port 3333`,
           packages: {
             fullAdminUi: 'npm install @aikitstudio/agul-react antd @ant-design/icons axios dayjs swr react-router-dom',
-            zeroAntdPrimitives: 'npm install @aikitstudio/agul-react # import from "@aikitstudio/agul-react/primitives" (3.08 KB gz, 0 B antd)',
+            zeroAntdPrimitives: 'npm install @aikitstudio/agul-react # import from "@aikitstudio/agul-react/primitives" (0 B antd: 16.86 KB gz standalone MarkdownContent, 23.02 KB gz full suite)',
             headlessChat: 'npm install @aikitstudio/agul-chat @aikitstudio/agul-markdown # 0 runtime deps',
             codecOnly: 'npm install @aikitstudio/agul-codec # 0 runtime deps (LZ4, RULZ Zstd, CRC32C, F1 tiles)',
           },
@@ -72,9 +74,9 @@ export function registerAgulGetStarted(server: McpServer): void {
           invariants: [
             '0 unsafe DOM sinks (zero innerHTML / dangerouslySetInnerHTML / rehype-raw)',
             'Strict URL scheme allowlist rejecting javascript:, data:, vbscript:, entity/BiDi/control-char obfuscation',
-            'Zero-import SHA-256-pinned Alien SWAR WASM scanner (6,659 B, permanent 192 KiB linear memory cap)',
+            'Zero-import SHA-256-pinned Alien SWAR WASM scanner (6,641 B raw / 2,952 B gz, permanent 192 KiB linear memory cap)',
             'Fail-closed CRC32C integrity + zip-bomb maxDecompressedBytes guards across AGUC, RULZ, and RULB1',
-            'Loopback-only HTTP MCP transport with strict Host header validation',
+            '4 MiB UTF-8 byte cap on agul_validate_spec (stdio & HTTP) + loopback-only HTTP MCP transport with strict Host/Origin/413 checks',
           ],
         });
       }
@@ -156,6 +158,35 @@ export function registerAgulValidateSpec(server: McpServer): void {
       }),
     },
     async ({ spec, limit }) => {
+      let specByteLen: number;
+      try {
+        specByteLen = Buffer.byteLength(JSON.stringify(spec), 'utf8');
+      } catch {
+        return toInstructiveError(
+          'INVALID_OPENAPI_SPEC',
+          'Specification object could not be serialized as JSON.',
+          'Provide a plain JSON-serializable OpenAPI 3.0+ or Swagger 2.0 object without circular references.',
+          {
+            spec: {
+              openapi: '3.0.0',
+              info: { title: 'Pets', version: '1.0.0' },
+              paths: { '/pets': { get: { operationId: 'listPets', responses: { '200': { description: 'OK' } } } } },
+            },
+          },
+        );
+      }
+      if (specByteLen > MAX_VALIDATE_SPEC_BYTES) {
+        return toInstructiveError(
+          'SPEC_TOO_LARGE',
+          `Specification UTF-8 byte size (${specByteLen} bytes) exceeds the ${MAX_VALIDATE_SPEC_BYTES} byte (4 MiB) limit.`,
+          'Split or trim the OpenAPI specification to <= 4 MiB UTF-8 before invoking `agul_validate_spec`.',
+          {
+            maxBytes: MAX_VALIDATE_SPEC_BYTES,
+            receivedBytes: specByteLen,
+          },
+        );
+      }
+
       if (!spec || typeof spec !== 'object' || (!('openapi' in spec) && !('swagger' in spec))) {
         return toInstructiveError(
           'INVALID_OPENAPI_SPEC',

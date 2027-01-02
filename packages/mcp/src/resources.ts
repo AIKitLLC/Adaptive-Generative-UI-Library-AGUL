@@ -1,5 +1,8 @@
 /**
  * Read-only MCP Resources exposing AGUL's SSOT principles, LLM docs, benchmarks, and quickstart.
+ *
+ * Reads bundled canonical SSOT files from `dist/ssot/` first so published npm installs
+ * (`npx -y @aikitstudio/agul-mcp@0.2.0`) serve exact disk truth with zero split-brain drift.
  */
 import { readFile } from 'node:fs/promises';
 import { dirname, resolve } from 'node:path';
@@ -9,28 +12,37 @@ import {
   AGUL_PACKAGE_CATALOG,
   AGUL_PRINCIPLES_HASH,
   AGUL_PRINCIPLES_VERSION,
+  AGUL_SERVER_VERSION,
   AGUL_VERIFIED_METRICS,
   renderPrinciplesMarkdown,
 } from './principles.js';
 
 const here = dirname(fileURLToPath(import.meta.url));
-// Works from both src/ (tests/dev) and dist/ (built package inside monorepo)
+// Works from both src/ (tests/dev) and dist/ (built/published package)
 const repoRoot = resolve(here, '../../..');
 
-async function readRepoFileOrFallback(relPath: string, fallback: string): Promise<string> {
-  try {
-    return await readFile(resolve(repoRoot, relPath), 'utf8');
-  } catch {
-    return fallback;
+async function readSsotFile(bundledFile: string, repoRelPath: string, fallback: string): Promise<string> {
+  const candidates = [
+    resolve(here, 'ssot', bundledFile),
+    resolve(here, '../dist/ssot', bundledFile),
+    resolve(repoRoot, repoRelPath),
+  ];
+  for (const candidate of candidates) {
+    try {
+      return await readFile(candidate, 'utf8');
+    } catch {
+      // Try next candidate
+    }
   }
+  return fallback;
 }
 
 const FALLBACK_LLMS_TXT = [
   '# AGUL — Adaptive Generative UI Library',
   '',
-  'OpenAPI/Swagger to React admin UI, streaming AI chat, zero-import Alien SWAR WASM markdown engine, and zero-antd primitives.',
+  'OpenAPI/Swagger to React admin UI, streaming AI chat, zero-import Alien SWAR WASM markdown engine (6,641 B raw / 2,952 B gz), and zero-antd primitives.',
   '',
-  '## Publishable Packages',
+  `## Publishable Packages (${AGUL_PACKAGE_CATALOG.length})`,
   ...AGUL_PACKAGE_CATALOG.map(
     (p) => `- ${p.name}@${p.version} (${p.externalRuntimeDeps} ext deps${p.gzipKb !== null ? `, ${p.gzipKb} KB gz` : ''}): ${p.summary}`,
   ),
@@ -41,12 +53,12 @@ const FALLBACK_QUICKSTART_MD = [
   '',
   '## 1. Connect AGUL MCP (Any ADE)',
   '```json',
-  '{ "mcpServers": { "agul": { "command": "npx", "args": ["-y", "@aikitstudio/agul-mcp"] } } }',
+  `{ "mcpServers": { "agul": { "command": "npx", "args": ["-y", "@aikitstudio/agul-mcp@${AGUL_SERVER_VERSION}"] } } }`,
   '```',
   '',
-  '## 2. Zero-Antd Tokenized Primitives (`3.08 KB gz`, `0 B antd`)',
+  '## 2. Zero-Antd Tokenized Primitives (`0 B antd`: `16.86 KB gz` standalone `MarkdownContent`, `23.02 KB gz` full `./primitives`)',
   '```tsx',
-  "import { ChoiceCards, InfoCard, ScoreMeter, ProgressXp } from '@aikitstudio/agul-react/primitives';",
+  "import { ChoiceCards, InfoCard, ScoreMeter, ProgressXp, MarkdownContent } from '@aikitstudio/agul-react/primitives';",
   '```',
   '',
   '## 3. Full OpenAPI Admin UI',
@@ -67,7 +79,7 @@ export function registerAgulResources(server: McpServer): void {
     'agul-core-principles',
     'agul://principles/core',
     {
-      title: 'AGUL Core Principles (#8033 SSOT)',
+      title: 'AGUL Core Principles (SSOT)',
       description: `Canonical AGUL engineering and Agentic DX principles (v${AGUL_PRINCIPLES_VERSION}, sha256:${AGUL_PRINCIPLES_HASH.slice(0, 12)}).`,
       mimeType: 'text/markdown',
     },
@@ -89,7 +101,7 @@ export function registerAgulResources(server: McpServer): void {
         {
           uri: uri.href,
           mimeType: 'text/plain',
-          text: await readRepoFileOrFallback('site/llms.txt', FALLBACK_LLMS_TXT),
+          text: await readSsotFile('llms.txt', 'site/llms.txt', FALLBACK_LLMS_TXT),
         },
       ],
     }),
@@ -108,7 +120,8 @@ export function registerAgulResources(server: McpServer): void {
         {
           uri: uri.href,
           mimeType: 'text/plain',
-          text: await readRepoFileOrFallback(
+          text: await readSsotFile(
+            'llms-full.txt',
             'site/llms-full.txt',
             `${FALLBACK_LLMS_TXT}\n\n${renderPrinciplesMarkdown()}\n\n${FALLBACK_QUICKSTART_MD}`,
           ),
@@ -121,8 +134,8 @@ export function registerAgulResources(server: McpServer): void {
     'agul-benchmarks-30-axis',
     'agul://benchmarks/30-axis',
     {
-      title: 'AGUL 30-Axis Competitor Benchmark (JSON)',
-      description: 'Verified 11-library × 30-axis multi-level weighted benchmark telemetry.',
+      title: 'AGUL Neutral Red-Team 30-Axis Benchmark (JSON)',
+      description: 'Verified 11-library x 30-axis Brutal Red-Team benchmark telemetry (79.93/100 B+, zero vanity inflation).',
       mimeType: 'application/json',
     },
     async (uri) => ({
@@ -130,8 +143,9 @@ export function registerAgulResources(server: McpServer): void {
         {
           uri: uri.href,
           mimeType: 'application/json',
-          text: await readRepoFileOrFallback(
-            'bench/results/2026-12-30-65d979f-competitor-30axis.json',
+          text: await readSsotFile(
+            'redteam-30axis.json',
+            'bench/results/2027-01-02-6ab11fd-redteam-30axis.json',
             JSON.stringify(AGUL_VERIFIED_METRICS, null, 2),
           ),
         },

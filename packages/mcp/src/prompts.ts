@@ -24,12 +24,12 @@ export function registerAgulPrompts(server: McpServer): void {
             type: 'text' as const,
             text: [
               `Follow AGUL Core Principles v${AGUL_PRINCIPLES_VERSION} (sha256:${AGUL_PRINCIPLES_HASH.slice(0, 12)}).`,
-              '1. Call `agul_validate_spec` first to inspect operations, resources, and any warnings without bloating context.',
+              '1. Call `agul_validate_spec` first to inspect operations, resources, and any warnings without bloating context (enforces a 4 MiB UTF-8 byte cap).',
               '2. Call `generate_ui_from_openapi` with `includeOperationSummaries: true` (use `fields` / `limit` on large specs).',
               '3. Review heuristic classifications and re-invoke `generate_ui_from_openapi` with explicit `decisions` for any action/chat/hidden overrides.',
               baseUrl ? `4. Override API baseUrl with "${baseUrl}".` : '4. Confirm baseUrl from the OpenAPI servers array.',
               preferZeroAntd === 'true'
-                ? '5. For standalone cards/widgets outside full CRUD, use `@aikitstudio/agul-react/primitives` (0 B antd, 3.08 KB gz).'
+                ? '5. For standalone cards/widgets outside full CRUD, use `@aikitstudio/agul-react/primitives` (0 B antd; 16.86 KB gz standalone MarkdownContent, 23.02 KB gz full suite).'
                 : '5. Emit the verified `<AGULRenderer />` React embed snippet and verify zero unsafe DOM sinks.',
             ].join('\n'),
           },
@@ -58,7 +58,7 @@ export function registerAgulPrompts(server: McpServer): void {
               '- SEC: Verify 0 occurrences of `dangerouslySetInnerHTML`, `innerHTML`, `outerHTML`, `eval`, or `new Function`.',
               '- SEC: Verify every user/LLM URL passes `sanitizeUrl` (blocking javascript:, data:, vbscript:, entity/BiDi/control-char obfuscation).',
               '- A11Y: Verify semantic landmarks (`<section aria-labelledby>`, `<dl>/<dt>/<dd>` for static `InfoCard`), accessible names on icon-only buttons/inputs, `role="meter"` / `role="progressbar"`, and keyboard navigation.',
-              '- PERF/ARCH: Verify `@aikitstudio/agul-react/primitives` stays 0 B `antd` (<= 4 KB gz) and `ChatView` pulls 0 B analytics/codec code.',
+              '- PERF/ARCH: Verify `@aikitstudio/agul-react/primitives` stays 0 B `antd` (verified via `primitives.no-antd.test.ts`) and `ChatView` pulls 0 B analytics/codec code.',
               '- SKY/SSOT: Report only real command outputs and exact file:line citations.',
             ].join('\n'),
           },
@@ -84,10 +84,10 @@ export function registerAgulPrompts(server: McpServer): void {
             type: 'text' as const,
             text: [
               `Run AGUL reproducible Before (${baselineRef}) vs After verification:`,
-              '1. Read `agul://benchmarks/30-axis` for canonical baseline targets.',
-              '2. Verify zero-import WASM pin: `npm --workspace=@aikitstudio/agul-markdown run verify:wasm` (6,659 B, 0 imports, <= 192 KiB linear memory).',
-              '3. Run `alien-pit` mutation gates: `npm --workspace=@aikitstudio/agul-markdown run test:mutation` (>= 95% fast) and `npm --workspace=@aikitstudio/agul-desktop run test:mutation` (>= 95% standard).',
-              '4. Measure Before vs After speed, heap delta, and esbuild min+gz bundle sizes; fail closed on any regression.',
+              '1. Read `agul://benchmarks/30-axis` for canonical Brutal Red-Team 30-axis baseline targets.',
+              '2. Verify zero-import WASM pin: `npm --workspace=@aikitstudio/agul-markdown run verify:wasm` (6,641 B raw / 2,952 B gz, 0 imports, <= 192 KiB linear memory).',
+              '3. Run `alien-pit` mutation gates: `npm --workspace=@aikitstudio/agul-markdown run test:mutation` (>= 95% standard, disclose suppressed count) and `npm --workspace=@aikitstudio/agul-desktop run test:mutation` (>= 95% standard, disclose suppressed count).',
+              '4. Measure multi-sample (n >= 3) Before vs After speed, heap delta, and esbuild min+gz bundle sizes; separate Work vs Physical counters and fail closed on any regression.',
             ].join('\n'),
           },
         },

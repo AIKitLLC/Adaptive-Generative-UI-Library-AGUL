@@ -3,8 +3,8 @@
 - **Live Interactive Demo (Bouncing-Ball LAPS Race + 10M-Token Playground)**: <https://aikitllc.github.io/Adaptive-Generative-UI-Library-AGUL/stress-10m/>
 - **Landing Page**: <https://aikitllc.github.io/Adaptive-Generative-UI-Library-AGUL/>
 - **Machine-Readable Index**: <https://aikitllc.github.io/Adaptive-Generative-UI-Library-AGUL/llms.txt>
-- **Measured Reference Environment**: Node `v26.15.1`, Apple M5 Pro (18 cores, 48 GB RAM, `darwin 27.3.0 arm64`), real Chrome CDP for browser 60 Hz / INP / XSS probes
-- **Raw Evidence Policy**: Every number below maps directly to a reproducible script and committed JSON/Markdown run artifact in `bench/results/`. No LLM-judged scores and no fabricated timings.
+- **Measured Reference Environment**: Node `v26.15.1`, Apple M5 Pro (18 cores, 48 GB RAM, `darwin arm64`), real Chrome CDP for browser 60 Hz / INP / XSS probes
+- **Raw Evidence Policy**: Every number below maps directly to a reproducible script and committed JSON/Markdown run artifact in `bench/results/`. Work vs Physical metrics are strictly separated (Doctrine V1), zero-valued counters carry explicit provenance (Doctrine P11/V8), mutation suppression counts are disclosed honestly, and no LLM-judged scores or fabricated timings are used.
 
 ---
 
@@ -38,38 +38,40 @@ All parsers execute live on identical deterministic synthetic fixtures (multi-sa
 
 ---
 
-## 2. 10-Competitor × 30-Axis Multi-Level Weighted Benchmark (`HEAD 65d979f`)
+## 2. Neutral Brutal Red-Team 10-Competitor × 30-Axis Benchmark (`HEAD 6ab11fd`)
 
-Source: [`bench/results/2026-12-30-65d979f-competitor-30axis.md`](../bench/results/2026-12-30-65d979f-competitor-30axis.md) ([JSON](../bench/results/2026-12-30-65d979f-competitor-30axis.json)) · Runner: [`bench/competitor-30axis/run-competitor-30axis.mjs`](../bench/competitor-30axis/run-competitor-30axis.mjs) · Rubric: [`bench/competitor-30axis/rubric.mjs`](../bench/competitor-30axis/rubric.mjs)
+Source: [`bench/results/2027-01-02-6ab11fd-redteam-30axis.md`](../bench/results/2027-01-02-6ab11fd-redteam-30axis.md) ([JSON](../bench/results/2027-01-02-6ab11fd-redteam-30axis.json)) · Runner: [`bench/redteam-30axis/run-redteam-30axis.mjs`](../bench/redteam-30axis/run-redteam-30axis.mjs)
 
-- **30 Axes (6 Levels × 5 Axes × 100 pts = 3,000 raw pts → 100.00 weighted)**, weights strictly summing to `10,000 bps = 1.0000`, aligned with **7-AXIS** (`WHY`, `GOALS`, `RULES`, `GATES`, `ARCH`, `SEC`, `PERF`).
-- **330 / 330 cells audited** with explicit `measurementType` (`measured-live`, `measured-static`, `verified-capability`, `not-provided`). Single-domain libraries also display their **In-Scope Mean** across the axes they ship.
+- **Strictly Neutral Industry-Standard Rubric (30 Axes across 6 Levels = 3,000 raw pts → 100.00 weighted)**: Zero home-field axis names and zero vanity inflation. Incumbents receive full credit for ecosystem adoption, stars, downloads, framework integrations, and shipped features; AGUL keeps `0` GitHub stars, `216/wk` npm downloads, `4/12` packages currently published on npm, and full-stack `AGULRenderer + antd` (`521.33 KB gz`) completely uninflated.
+- **Competitor Best-Strengths Extraction**: `24 / 30` competitor strengths shipped (`+12.54` pts from `#3 67.39` BEFORE → **`#1 79.93 / 100 B+`** AFTER).
 
-| Rank | Library | Version | Weighted / 100 | Grade | In-Scope Mean (Axes) | Direct Deps | Transitive Pkgs (MB) | Bundle (esbuild gz) | Unsafe Sinks (`danger`/`inner`/`eval`/`rehypeRaw`) |
-| ---: | --- | --- | ---: | :---: | ---: | ---: | ---: | ---: | --- |
-| **1** | **`@aikitstudio/agul-*`** | `0.2.0 (@65d979f)` | **98.31** | **S** | **98.4 (30/30)** | **0** *(5 leaves)* | **0** *(~0.2 MB)* | **36.03 KB** *(ChatView)* | **0 / 0 / 0 / false** |
-| 2 | `@ai-sdk/react` | `4.0.219` | `24.55` | F | `71.0 (11/30)` | `6` | `52 (21.32 MB)` | `63.94 KB` | `0 / 0 / 0 / false` |
-| 3 | `deltadown` | `1.1.0` | `24.03` | F | `53.7 (13/30)` | `2` | `5 (1.01 MB)` | `48.13 KB` *(w/ marked)* | `0 / 0 / 0 / false` |
-| 4 | `@ag-ui/client` | `1.0.9` | `21.76` | F | `68.0 (10/30)` | `9` | `21 (10.28 MB)` | `59.60 KB` | `0 / 0 / 0 / false` |
-| 5 | `@nlux/react` | `2.17.1` | `19.52` | F | `52.8 (11/30)` | `1` | `2 (0.83 MB)` | `80.38 KB` | `3 / 18 / 0 / false` |
-| 6 | `@refinedev/core` | `5.0.12` | `19.16` | F | `64.4 (9/30)` | `9` | `36 (12.89 MB)` | `73.15 KB` | `0 / 0 / 0 / false` |
-| 7 | `@assistant-ui/react` | `0.16.1` | `18.74` | F | `51.1 (12/30)` | `10` | `112 (32.11 MB)` | `311.91 KB` | `0 / 35 / 0 / false` |
-| 8 | `streamdown` | `2.8.4` | `14.97` | F | `32.8 (14/30)` | `16` | `119 (6.68 MB)` | `198.09 KB` | `1 / 0 / 0 / true` |
-| 9 | `@copilotkit/react-ui` | `1.93.2` | `14.38` | F | `41.9 (12/30)` | `10` | `965 (366.95 MB)` | `1,603.20 KB` | `0 / 0 / 0 / true` |
-| 10 | `@ant-design/x` | `2.10.0` | `10.73` | F | `32.1 (11/30)` | `13` | `161 (166.40 MB)` | `617.13 KB` | `24 / 53 / 6 / false` |
-| 11 | `@crayonai/react-ui` | `0.9.16` | `9.53` | F | `35.5 (9/30)` | `28` | `327 (89.27 MB)` | `529.58 KB` | `1 / 0 / 0 / false` |
+| Rank | Library | Weighted / 100 | Grade | L1 Adoption & Maturity | L2 Perf & Bundle | L3 Security & Assurance | L4 Chat & Markdown UX | L5 State & Protocols | L6 Ecosystem & DX |
+| ---: | --- | ---: | :---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| **1** | **AGUL (`main@6ab11fd`)** | **79.93** | **B+** | 51.6 | 85.2 | 92.8 | 82.8 | 87.0 | 80.4 |
+| 2 | `@ai-sdk/react` | `71.66` | `B` | 90.6 | 59.4 | 59.0 | 66.6 | 68.2 | 87.4 |
+| 3 | `@assistant-ui/react` | `71.04` | `B` | 73.4 | 55.4 | 61.0 | 87.6 | 58.2 | 87.2 |
+| 4 | `@copilotkit/react-ui` | `60.48` | `C` | 66.0 | 24.4 | 50.0 | 76.0 | 56.4 | 89.4 |
+| 5 | `@refinedev/core` | `58.78` | `D` | 76.6 | 54.0 | 65.0 | 41.4 | 64.0 | 57.4 |
+| 6 | `@ag-ui/client` | `57.24` | `D` | 81.8 | 51.8 | 46.0 | 28.0 | 67.0 | 75.4 |
+| 7 | `@nlux/react` | `54.28` | `D` | 55.0 | 57.2 | 45.0 | 69.2 | 37.0 | 57.0 |
+| 8 | `@ant-design/x` | `53.70` | `D` | 56.2 | 35.0 | 42.0 | 85.2 | 34.4 | 62.4 |
+| 9 | `@crayonai/react-ui` | `53.70` | `D` | 57.0 | 33.2 | 41.0 | 74.4 | 48.4 | 64.0 |
+| 10 | `streamdown` | `44.96` | `F` | 67.4 | 35.8 | 31.0 | 56.0 | 45.8 | 30.4 |
+| 11 | `deltadown` | `42.98` | `F` | 57.6 | 56.6 | 33.0 | 38.0 | 53.0 | 18.0 |
 
 ---
 
-## 3. Core Engineering Vitals
+## 3. Core Engineering Vitals & Multi-Sample Limit-Push (`HEAD 565d7db` / `ab8d6d5`)
+
+Source: [`bench/results/2027-01-02-565d7db-limit-push.md`](../bench/results/2027-01-02-565d7db-limit-push.md) ([JSON](../bench/results/2027-01-02-565d7db-limit-push.json)) · Runner: [`bench/limit-push/run-all-cases.mjs`](../bench/limit-push/run-all-cases.mjs) (all Node benchmarks `samples >= 3`, Work vs Physical separated, `123/123` zero-counter provenance `measured`)
 
 | Pillar | Verified Metric | Report / Evidence |
 | --- | --- | --- |
-| **Alien SWAR Zero-Import WASM** | **`6,659 B` raw / `2,967 B` gz** (`@65d979f`, `-79 B` vs `6,738 B / 2,978 B` in `5c7e8ee`), `imports: []`, SHA-256 pinned, initial `1` page (`64 KiB`), permanent **`192 KiB` (`3`-page) cap** (83× reduction from `15.56 MiB` after 5 MB hostile spikes) | [ADR 0001](./adr/0001-incremental-markdown-parser.md) · [`2026-12-29-5c7e8ee-alien-wasm-vitals.md`](../bench/results/2026-12-29-5c7e8ee-alien-wasm-vitals.md) · [`wasm-bytes.ts`](../packages/markdown/src/wasm-bytes.ts) |
-| **Mutation Hardening (`alien-pit` v2.0.0)** | **`109 / 112` killed = `97.32%`** (up from `58.10%` / `86 / 148`, `0` timeouts, `0` unviable) | [`2026-12-30-902aac1-alien-pit-markdown.md`](../bench/results/2026-12-30-902aac1-alien-pit-markdown.md) |
-| **`rul-sqlite` Wire-Compatible Compression** | **`210 / 210` Rust `rulite-columns 0.6.0` bidirectional interop**, **`30.71×`** 5 MiB `localStorage` turn capacity (`2,450 → 75,250` turns), `8.14×–10.17×` S6 cold archive (`0.007–0.012 ms` p50 hydrate), `1.00×` tight F1 Gorilla/LZ4 backing slabs | [`2026-12-29-8fc5d6c-rul-compression-ab.md`](../bench/results/2026-12-29-8fc5d6c-rul-compression-ab.md) |
-| **Long-Session Leak Plugs** | 20× JS parsers ArrayBuffer **`-95.0%`**, AG-UI 50k-run `textHost` **`-98.5%` (66×)**, AI SDK 50k-turn `tools` **`-99.3%` (145×)**, `ChatComposer` 0 re-renders/keystroke, `ToolCallCard` 18× fewer scroll re-renders | PRs [#148](https://github.com/AIKitLLC/Adaptive-Generative-UI-Library-AGUL/pull/148), [#149](https://github.com/AIKitLLC/Adaptive-Generative-UI-Library-AGUL/pull/149), [#150](https://github.com/AIKitLLC/Adaptive-Generative-UI-Library-AGUL/pull/150) |
-| **Real Chrome 60 Hz / Mobile 4× / Security** | `14/14` CDP scenarios locked **`16.7–16.8 ms` p99**, `0` dropped 60 Hz frames, `0` Long Tasks >50/100 ms, S7 4× mobile input p99 **`13.9 ms`**, `14/14` XSS SAFE (`@8fc5d6c`); **`41/41` Playwright Chrome E2E PASS** (`@1f324b2`), **`741/741` unit tests PASS** (`@65d979f`) | [`2026-12-29-8fc5d6c-rul-compress-axis-scorecard.md`](../bench/results/2026-12-29-8fc5d6c-rul-compress-axis-scorecard.md) · PR [#153](https://github.com/AIKitLLC/Adaptive-Generative-UI-Library-AGUL/pull/153) |
+| **Alien SWAR Zero-Import WASM** | **`6,641 B` raw / `2,952 B` gz**, `0` host imports (`measured`), SHA-256 pinned, initial `1` page (`64 KiB`), permanent **`192 KiB` (`3`-page) cap** (`64 KiB` actual peak after 50M-token marathon) | [ADR 0001](./adr/0001-incremental-markdown-parser.md) · [`2027-01-02-565d7db-limit-push.md`](../bench/results/2027-01-02-565d7db-limit-push.md) · [`wasm-bytes.ts`](../packages/markdown/src/wasm-bytes.ts) |
+| **Mutation Hardening (`alien-pit` v2.0.0 `--kinds standard`)** | **Markdown**: **`277 / 278` (`99.64%`, `0` unviable; `56` suppressed via `22` `pit:ignore` lines → `82.93%` effective incl. suppressed)** · **Desktop (7 modules on `ab8d6d5`)**: **`476 / 476` (`100.00%`, `0` unviable; `17` suppressed → `96.55%` effective incl. suppressed)** | [`2027-01-02-rt2-alien-pit-markdown-standard.json`](../bench/results/2027-01-02-rt2-alien-pit-markdown-standard.json) · [`2027-01-02-565d7db-limit-push.md`](../bench/results/2027-01-02-565d7db-limit-push.md) |
+| **`rul-sqlite` Wire-Compatible Compression** | **`210 / 210` Rust `rulite-columns 0.6.0` bidirectional interop**, **`94.63×`** 5 MiB `localStorage` turn capacity (`2,700 → 255,500` turns on `565d7db`), `1.00×` tight F1 Gorilla/LZ4 backing slabs | [`2026-12-29-8fc5d6c-rul-compression-ab.md`](../bench/results/2026-12-29-8fc5d6c-rul-compression-ab.md) · [`2027-01-02-565d7db-limit-push.md`](../bench/results/2027-01-02-565d7db-limit-push.md) |
+| **Zero-`antd` Primitives & Bundle Footprint (gzip-9)** | **12 publishable packages (10 zero-dep leaves)**: `@aikitstudio/agul-react/primitives/MarkdownContent` **`16.86 KB gz`** (`0 B antd`), full `@aikitstudio/agul-react/primitives` **`23.02 KB gz`** (`0 B antd`), `ChatView` (`47.93 KB` antd ext / `238.12 KB` `+antd`), `AGULRenderer+antd` (`521.33 KB`), `@aikitstudio/agul-desktop` (`9.79 KB` root / `10.17 KB` `./dynamic-renderer`) | [`2027-01-02-565d7db-limit-push.md`](../bench/results/2027-01-02-565d7db-limit-push.md) |
+| **Real Chrome 60 Hz / Mobile 4× / Security** | `14/14` live `chromium-159.0.8154.113` CDP runs on `565d7db` locked **`16.7–16.8 ms` p99**, **`0`** dropped 60 Hz frames (down from `53`), **`0`** Long Tasks >50/100 ms, **`0`** XSS triggers (`0` `innerHTML`/`dangerouslySetInnerHTML` across all 12 packages) | [`2027-01-02-565d7db-limit-push.md`](../bench/results/2027-01-02-565d7db-limit-push.md) |
 | **Lean 4 Formal Proof** | `6` theorems, `0 sorry`, `0 axiom` (`parseIncremental chunks = parseFull chunks.flatten`, bounded nesting & line length) | [`packages/markdown/proofs/IncrementalEquiv.lean`](../packages/markdown/proofs/IncrementalEquiv.lean) |
 
 ---
@@ -84,7 +86,8 @@ npm run build
 npm run test
 npm --workspace=@aikitstudio/agul-markdown run verify:wasm
 npm --workspace=@aikitstudio/agul-markdown run test:mutation   # requires alien-pit binary
-node bench/competitor-30axis/run-competitor-30axis.mjs
+npm --workspace=@aikitstudio/agul-desktop run test:mutation    # requires alien-pit binary
+node --expose-gc --max-old-space-size=8192 bench/limit-push/run-all-cases.mjs
 ```
 
 Press & community distribution kit (Hacker News, Reddit, Dev.to/Hashnode, X/Bluesky, LinkedIn, Discord): [`docs/press-kit-10m-benchmarks.md`](./press-kit-10m-benchmarks.md).
