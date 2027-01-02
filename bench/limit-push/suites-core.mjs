@@ -199,12 +199,12 @@ export async function runCoreSuites(repoRoot) {
   const md100kJs = runStreamTier(chunks100k, { backend: 'js', iterations: 5, tokensTotal: 100_000 });
   const md1MWasm = runStreamTier(chunks1M, { backend: 'wasm', iterations: 3, tokensTotal: 1_000_000 });
   const md1MJs = runStreamTier(chunks1M, { backend: 'js', iterations: 3, tokensTotal: 1_000_000 });
-  // 10M single-doc continuous stream (WASM vs JS)
-  const md10MWasm = runStreamTier(chunks1M, { backend: 'wasm', iterations: 1, repeatCount: 10, tokensTotal: 10_000_000 });
-  const md10MJs = runStreamTier(chunks1M, { backend: 'js', iterations: 1, repeatCount: 10, tokensTotal: 10_000_000 });
-  // 25M and 50M multi-turn marathon streaming (reset per 5M turn to verify flat O(delta) throughput + zero leak!)
-  const md25MWasm = runStreamTier(chunks1M, { backend: 'wasm', iterations: 1, repeatCount: 25, tokensTotal: 25_000_000, resetBetweenRepeats: true });
-  const md50MWasm = runStreamTier(chunks1M, { backend: 'wasm', iterations: 1, repeatCount: 50, tokensTotal: 50_000_000, resetBetweenRepeats: true });
+  // 10M single-doc continuous stream (WASM vs JS, >= 3 sequential samples for honest quantiles)
+  const md10MWasm = runStreamTier(chunks1M, { backend: 'wasm', iterations: 3, repeatCount: 10, tokensTotal: 10_000_000 });
+  const md10MJs = runStreamTier(chunks1M, { backend: 'js', iterations: 3, repeatCount: 10, tokensTotal: 10_000_000 });
+  // 25M and 50M multi-turn marathon streaming (reset per 1M turn, >= 3 sequential samples for honest quantiles)
+  const md25MWasm = runStreamTier(chunks1M, { backend: 'wasm', iterations: 3, repeatCount: 25, tokensTotal: 25_000_000, resetBetweenRepeats: true });
+  const md50MWasm = runStreamTier(chunks1M, { backend: 'wasm', iterations: 3, repeatCount: 50, tokensTotal: 50_000_000, resetBetweenRepeats: true });
 
   // Verify shared singleton WASM linear memory NEVER grew past 192 KiB after 50M tokens!
   const singletonWasm = mdMod.tryCreateWasmScanner();

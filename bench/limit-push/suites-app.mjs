@@ -671,6 +671,7 @@ export async function runAppSuites(repoRoot, cdpJsonPath) {
     '@aikitstudio/agul-highlight': measureEsbuildBundle(repoRoot, 'export * from "./packages/highlight/dist/index.js";'),
     '@aikitstudio/agul-patch': measureEsbuildBundle(repoRoot, 'export * from "./packages/patch/dist/index.js";'),
     '@aikitstudio/agul-desktop': measureEsbuildBundle(repoRoot, 'export * from "./packages/desktop/dist/index.js";'),
+    '@aikitstudio/agul-desktop/dynamic-renderer': measureEsbuildBundle(repoRoot, 'export * from "./packages/desktop/dist/dynamic-renderer.js";'),
     '@aikitstudio/agul-canvas': measureEsbuildBundle(repoRoot, 'export * from "./packages/canvas/dist/index.js";'),
     '@aikitstudio/agul-production': measureEsbuildBundle(repoRoot, 'export * from "./packages/production/dist/index.js";'),
     '@aikitstudio/agul-codec': measureEsbuildBundle(repoRoot, 'export * from "./packages/codec/dist/index.js";'),
