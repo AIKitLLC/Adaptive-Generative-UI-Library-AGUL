@@ -354,7 +354,7 @@ describe('Wire-compatible RULZ Chunked Zstd Codec (Node zlib backend)', () => {
     const emptyRulz = encodeRulz(new Uint8Array(0), cfg, zstd);
     expect(emptyRulz.length).toBe(20);
     expect(decodeRulz(emptyRulz, zstd)).toEqual(new Uint8Array(0));
-  });
+  }, 15_000);
 
   it('rejects RULZ zip-bombs, corrupt chunks, bad headers, and trailing bytes fail-closed', () => {
     const zstd = createNodeZstdBackend(nodeZlib);

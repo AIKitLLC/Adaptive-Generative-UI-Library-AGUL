@@ -1,3 +1,4 @@
+import { applyJsonPatch } from '@aikitstudio/agul-patch';
 import type { ChatAction } from './actions.js';
 import { buildPartIndex, getStateIndex, syncToolIndex, transferStateIndex, type StateIndex } from './index-store.js';
 import {
@@ -8,7 +9,9 @@ import {
   type ChatPart,
   type ChatState,
   type DataPart,
+  type FilePart,
   type ReasoningPart,
+  type SourcePart,
   type TextPart,
   type ToolPart,
 } from './model.js';
@@ -463,6 +466,59 @@ function reduce(state: ChatState, action: ChatAction): ChatState {
       const msg = state.messages[msgIdx]!;
       const nextMsg = upsertPartByKey<DataPart>(idx, msgIdx, msg, `d:${name}\0${id}`, (part) => ({ ...part, data }), () => ({ type: 'data', name, id, data }));
       return nextMsg === msg ? state : replaceMsg(state, idx, msgIdx, nextMsg);
+    }
+    case 'file-part': {
+      const part: FilePart = {
+        type: 'file',
+        id: action.id,
+        name: action.name,
+        mediaType: action.mediaType,
+        ...(action.url !== undefined ? { url: action.url } : {}),
+        ...(action.sizeBytes !== undefined ? { sizeBytes: action.sizeBytes } : {}),
+      };
+      const idx = getStateIndex(state);
+      const msgIdx = idx.msgById.get(action.messageId);
+      if (msgIdx === undefined) return appendPartToMessage(state, action.messageId, part, 'assistant');
+      const msg = state.messages[msgIdx]!;
+      const nextMsg = upsertPartByKey<FilePart>(idx, msgIdx, msg, `f:${action.id}`, () => part, () => part);
+      return nextMsg === msg ? state : replaceMsg(state, idx, msgIdx, nextMsg);
+    }
+    case 'source-part': {
+      const part: SourcePart = {
+        type: 'source',
+        id: action.id,
+        sourceType: action.sourceType,
+        ...(action.url !== undefined ? { url: action.url } : {}),
+        ...(action.title !== undefined ? { title: action.title } : {}),
+        ...(action.mediaType !== undefined ? { mediaType: action.mediaType } : {}),
+      };
+      const idx = getStateIndex(state);
+      const msgIdx = idx.msgById.get(action.messageId);
+      if (msgIdx === undefined) return appendPartToMessage(state, action.messageId, part, 'assistant');
+      const msg = state.messages[msgIdx]!;
+      const nextMsg = upsertPartByKey<SourcePart>(idx, msgIdx, msg, `s:${action.id}`, () => part, () => part);
+      return nextMsg === msg ? state : replaceMsg(state, idx, msgIdx, nextMsg);
+    }
+    case 'state-snapshot': {
+      const idx = getStateIndex(state);
+      const next: ChatState = { ...state, agentState: action.state };
+      transferStateIndex(state, next, idx);
+      return next;
+    }
+    case 'state-delta': {
+      if (action.delta.length === 0) return state;
+      let nextAgentState: unknown;
+      try {
+        nextAgentState = applyJsonPatch(state.agentState ?? {}, action.delta);
+      } catch {
+        // Fail-closed: hostile or malformed RFC 6902 patch leaves state untouched
+        return state;
+      }
+      if (nextAgentState === state.agentState) return state;
+      const idx = getStateIndex(state);
+      const next: ChatState = { ...state, agentState: nextAgentState };
+      transferStateIndex(state, next, idx);
+      return next;
     }
   }
 }

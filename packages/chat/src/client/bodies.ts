@@ -37,6 +37,29 @@ function aiSdkPart(part: ChatMessage['parts'][number]): Record<string, unknown> 
   if (part.type === 'text') return { type: 'text', text: part.text };
   if (part.type === 'reasoning') return { type: 'reasoning', text: part.text };
   if (part.type === 'data') return { type: `data-${part.name}`, ...(part.id ? { id: part.id } : {}), data: part.data };
+  if (part.type === 'file') {
+    return {
+      type: 'file',
+      filename: part.name,
+      mediaType: part.mediaType,
+      ...(part.url !== undefined ? { url: part.url } : {}),
+    };
+  }
+  if (part.type === 'source') {
+    return part.sourceType === 'url'
+      ? {
+          type: 'source-url',
+          sourceId: part.id,
+          ...(part.url !== undefined ? { url: part.url } : {}),
+          ...(part.title !== undefined ? { title: part.title } : {}),
+        }
+      : {
+          type: 'source-document',
+          sourceId: part.id,
+          ...(part.title !== undefined ? { title: part.title } : {}),
+          ...(part.mediaType !== undefined ? { mediaType: part.mediaType } : {}),
+        };
+  }
   const tool: ToolPart = part;
   return {
     type: `tool-${tool.toolName}`,

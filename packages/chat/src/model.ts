@@ -92,7 +92,27 @@ export interface DataPart {
   data: unknown;
 }
 
-export type ChatPart = TextPart | ReasoningPart | ToolPart | DataPart;
+/** Typed attachment part (image, PDF, code file, audio) attached to a user or assistant message. */
+export interface FilePart {
+  type: 'file';
+  id: string;
+  name: string;
+  mediaType: string;
+  url?: string;
+  sizeBytes?: number;
+}
+
+/** Grounded citation / source part (AI SDK `source-url` / `source-document` parity). */
+export interface SourcePart {
+  type: 'source';
+  id: string;
+  sourceType: 'url' | 'document';
+  url?: string;
+  title?: string;
+  mediaType?: string;
+}
+
+export type ChatPart = TextPart | ReasoningPart | ToolPart | DataPart | FilePart | SourcePart;
 
 export interface ChatMessage {
   id: string;
@@ -121,6 +141,8 @@ export interface ChatState {
   status: ChatStatus;
   error?: ChatError;
   runId?: string;
+  /** Synchronized shared agent state updated by AG-UI `STATE_SNAPSHOT` and RFC 6902 `STATE_DELTA`. */
+  agentState?: unknown;
 }
 
 export const initialChatState: ChatState = { messages: [], status: 'ready' };

@@ -6,11 +6,11 @@ export default defineConfig({
     environment: 'node',
   },
   pack: {
-    entry: ['src/index.ts', 'src/text.ts', 'src/react.ts', 'src/compress.ts'],
+    entry: ['src/index.ts', 'src/text.ts', 'src/react.ts', 'src/compress.ts', 'src/tree.ts'],
     format: ['esm'],
     fixedExtension: false,
     dts: {
-      resolve: ['@aikitstudio/agul-codec', '@aikitstudio/agul-frame-loop'],
+      resolve: ['@aikitstudio/agul-codec', '@aikitstudio/agul-frame-loop', '@aikitstudio/agul-patch'],
     },
     sourcemap: true,
     clean: true,
