@@ -117,8 +117,95 @@ function detectBottlenecks(results) {
   return findings;
 }
 
+function buildBaselineComparison(baseline, current, baselineRelPath) {
+  const b = baseline.results;
+  const c = current;
+  const ratio = (beforeVal, afterVal, higherIsBetter = false) => {
+    if (!Number.isFinite(beforeVal) || !Number.isFinite(afterVal) || beforeVal === 0 || afterVal === 0) return '—';
+    const x = higherIsBetter ? afterVal / beforeVal : beforeVal / afterVal;
+    return `${x.toFixed(2)}x`;
+  };
+  const speedMemory = [
+    { label: '`agul-patch` `apply100kOps` (ms)', before: b.patch.apply100kOps.p50Ms, after: c.patch.apply100kOps.p50Ms, delta: ratio(b.patch.apply100kOps.p50Ms, c.patch.apply100kOps.p50Ms) },
+    { label: '`agul-patch` `wide10kKeyObj100Ops` (ms)', before: b.patch.wide10kKeyObj100Ops.p50Ms, after: c.patch.wide10kKeyObj100Ops.p50Ms, delta: ratio(b.patch.wide10kKeyObj100Ops.p50Ms, c.patch.wide10kKeyObj100Ops.p50Ms) },
+    { label: '`agul-chat` `parsePartialJson50k` (ms)', before: b.chat.parsePartialJson50k.p50Ms, after: c.chat.parsePartialJson50k.p50Ms, delta: ratio(b.chat.parsePartialJson50k.p50Ms, c.chat.parsePartialJson50k.p50Ms) },
+    { label: '`agul-chat` `parsePartialJson50k` Retained Δ (MB)', before: b.chat.parsePartialJson50k.retainedDeltaMB, after: c.chat.parsePartialJson50k.retainedDeltaMB, delta: `${(c.chat.parsePartialJson50k.retainedDeltaMB - b.chat.parsePartialJson50k.retainedDeltaMB).toFixed(2)} MB` },
+    { label: '`agul-core` `openApi1000EpPlanAndBuild` (ms)', before: b.core.openApi1000EpPlanAndBuild.p50Ms, after: c.core.openApi1000EpPlanAndBuild.p50Ms, delta: ratio(b.core.openApi1000EpPlanAndBuild.p50Ms, c.core.openApi1000EpPlanAndBuild.p50Ms) },
+    { label: '`agul-core` `openApi5000EpPlanAndBuild` (ms)', before: b.core.openApi5000EpPlanAndBuild.p50Ms, after: c.core.openApi5000EpPlanAndBuild.p50Ms, delta: ratio(b.core.openApi5000EpPlanAndBuild.p50Ms, c.core.openApi5000EpPlanAndBuild.p50Ms) },
+    { label: '`agul-highlight` `aln` 100 KB (MB/s)', before: b.highlight.languages100KB.aln.throughputMBs, after: c.highlight.languages100KB.aln.throughputMBs, delta: ratio(b.highlight.languages100KB.aln.throughputMBs, c.highlight.languages100KB.aln.throughputMBs, true) },
+    { label: '`agul-highlight` `yaml` 100 KB (MB/s)', before: b.highlight.languages100KB.yaml.throughputMBs, after: c.highlight.languages100KB.yaml.throughputMBs, delta: ratio(b.highlight.languages100KB.yaml.throughputMBs, c.highlight.languages100KB.yaml.throughputMBs, true) },
+    { label: '`agul-highlight` `ts` 100 KB (MB/s)', before: b.highlight.languages100KB.ts.throughputMBs, after: c.highlight.languages100KB.ts.throughputMBs, delta: ratio(b.highlight.languages100KB.ts.throughputMBs, c.highlight.languages100KB.ts.throughputMBs, true) },
+    { label: '`agul-highlight` `sql` 100 KB (MB/s)', before: b.highlight.languages100KB.sql.throughputMBs, after: c.highlight.languages100KB.sql.throughputMBs, delta: ratio(b.highlight.languages100KB.sql.throughputMBs, c.highlight.languages100KB.sql.throughputMBs, true) },
+    { label: '`agul-highlight` 5 MB Hostile Uncapped (MB/s)', before: b.highlight.hostile5MBSingleLineUncappedON.throughputMBs, after: c.highlight.hostile5MBSingleLineUncappedON.throughputMBs, delta: ratio(b.highlight.hostile5MBSingleLineUncappedON.throughputMBs, c.highlight.hostile5MBSingleLineUncappedON.throughputMBs, true) },
+    { label: '`agul-markdown` `updatePrefixReuse20Edits` (ms)', before: b.markdown.rt2Apis.updatePrefixReuse20Edits.p50Ms, after: c.markdown.rt2Apis.updatePrefixReuse20Edits.p50Ms, delta: ratio(b.markdown.rt2Apis.updatePrefixReuse20Edits.p50Ms, c.markdown.rt2Apis.updatePrefixReuse20Edits.p50Ms) },
+    { label: '`agul-markdown` 10M WASM Stream (ms)', before: b.markdown.streamingTiers.wasm10M.p50Ms, after: c.markdown.streamingTiers.wasm10M.p50Ms, delta: ratio(b.markdown.streamingTiers.wasm10M.p50Ms, c.markdown.streamingTiers.wasm10M.p50Ms) },
+    { label: '`agul-markdown` 50M WASM Marathon (ms)', before: b.markdown.streamingTiers.wasm50MMarathon.p50Ms, after: c.markdown.streamingTiers.wasm50MMarathon.p50Ms, delta: ratio(b.markdown.streamingTiers.wasm50MMarathon.p50Ms, c.markdown.streamingTiers.wasm50MMarathon.p50Ms) },
+    { label: '`agul-codec` F1 1M Gorilla Enc (MB/s)', before: b.codec.f1Tiles1M.Gorilla.enc.throughputMBs, after: c.codec.f1Tiles1M.Gorilla.enc.throughputMBs, delta: ratio(b.codec.f1Tiles1M.Gorilla.enc.throughputMBs, c.codec.f1Tiles1M.Gorilla.enc.throughputMBs, true) },
+    { label: '`agul-codec` F1 1M Gorilla Dec (MB/s)', before: b.codec.f1Tiles1M.Gorilla.dec.throughputMBs, after: c.codec.f1Tiles1M.Gorilla.dec.throughputMBs, delta: ratio(b.codec.f1Tiles1M.Gorilla.dec.throughputMBs, c.codec.f1Tiles1M.Gorilla.dec.throughputMBs, true) },
+    { label: '`agul-production` `taskList1kDoubleDiff` (ms)', before: b.production.taskList1kDoubleDiff.p50Ms, after: c.production.taskList1kDoubleDiff.p50Ms, delta: ratio(b.production.taskList1kDoubleDiff.p50Ms, c.production.taskList1kDoubleDiff.p50Ms) },
+    { label: '`agul-production` `taskList1kDoubleDiff` Ret Δ (MB)', before: b.production.taskList1kDoubleDiff.retainedDeltaMB, after: c.production.taskList1kDoubleDiff.retainedDeltaMB, delta: `${(c.production.taskList1kDoubleDiff.retainedDeltaMB - b.production.taskList1kDoubleDiff.retainedDeltaMB).toFixed(2)} MB` },
+    { label: '`agul-production` `review10kFieldUpdates` (ms)', before: b.production.review10kFieldUpdates.p50Ms, after: c.production.review10kFieldUpdates.p50Ms, delta: ratio(b.production.review10kFieldUpdates.p50Ms, c.production.review10kFieldUpdates.p50Ms) },
+    { label: '`agul-production` `cast200RowsVi` (ms)', before: b.production.cast200RowsVi.p50Ms, after: c.production.cast200RowsVi.p50Ms, delta: ratio(b.production.cast200RowsVi.p50Ms, c.production.cast200RowsVi.p50Ms) },
+  ];
+
+  const chromeRows = [];
+  const bCdp = new Map((b.react.chromeCdp?.scenarios ?? []).map((s) => [`${s.scenario}/${s.protocol}`, s]));
+  let totalDropBefore = 0;
+  let totalDropAfter = 0;
+  for (const s of c.react.chromeCdp?.scenarios ?? []) {
+    const key = `${s.scenario}/${s.protocol}`;
+    const prev = bCdp.get(key);
+    if (!prev) continue;
+    totalDropBefore += prev.dropped60Hz ?? 0;
+    totalDropAfter += s.dropped60Hz ?? 0;
+    chromeRows.push({
+      key,
+      p99Before: prev.frameP99Ms,
+      p99After: s.frameP99Ms,
+      dropBefore: prev.dropped60Hz,
+      dropAfter: s.dropped60Hz,
+      inpBefore: prev.inputLatencyP99Ms,
+      inpAfter: s.inputLatencyP99Ms,
+      retBefore: prev.retainedDeltaMB,
+      retAfter: s.retainedDeltaMB,
+    });
+  }
+
+  const bundleDeltaKeys = [
+    '@aikitstudio/agul-frame-loop',
+    '@aikitstudio/agul-highlight',
+    '@aikitstudio/agul-patch',
+    '@aikitstudio/agul-codec',
+    '@aikitstudio/agul-markdown',
+    '@aikitstudio/agul-chat',
+    '@aikitstudio/agul-core',
+    '@aikitstudio/agul-production',
+    '@aikitstudio/agul-react/primitives/MarkdownContent',
+    '@aikitstudio/agul-react/primitives',
+    '@aikitstudio/agul-react (ChatView, antd external)',
+    '@aikitstudio/agul-react (ChatView + antd bundled)',
+    '@aikitstudio/agul-react (AGULRenderer + antd bundled)',
+  ];
+  const bundleDeltas = bundleDeltaKeys
+    .filter((k) => b.bundles[k] && c.bundles[k])
+    .map((k) => ({
+      name: k,
+      beforeGzKB: b.bundles[k].gzKB,
+      afterGzKB: c.bundles[k].gzKB,
+      deltaGzKB: Number((c.bundles[k].gzKB - b.bundles[k].gzKB).toFixed(2)),
+    }));
+
+  return {
+    baselineSha: baseline.meta?.shortSha ?? 'unknown',
+    baselineFile: baselineRelPath,
+    speedMemory,
+    chrome: { totalDrop60HzBefore: totalDropBefore, totalDrop60HzAfter: totalDropAfter, rows: chromeRows },
+    bundleDeltas,
+  };
+}
+
 function renderMarkdown(report) {
-  const { meta, results, multiFrameworkCeiling, bottlenecks } = report;
+  const { meta, results, multiFrameworkCeiling, bottlenecks, baselineComparison } = report;
   const { frameLoop, markdown, codec, patch, highlight, chat, core, desktop, canvas, production, mcp, react, bundles } = results;
   const L = [];
 
@@ -127,6 +214,39 @@ function renderMarkdown(report) {
   L.push(`> **Commit**: \`${meta.shortSha}\` (\`${meta.fullSha}\`) · **Date**: \`${meta.date}\` · **Node**: \`${meta.nodeVersion}\` · **CPU**: \`${meta.cpuModel}\` (${meta.cpuCores} cores) · **RAM**: \`${meta.totalMemGB} GB\``);
   L.push(`> **Scope**: All **12 publishable packages** + **Real-Chrome CDP 7-Scenario ADE Stress (S1–S7)** + **Complete 25-entry Bundle Matrix** + **Multi-Framework Breaking-Point Ceiling** (GC-isolated multi-sample \`p50/p95/p99/max\`, zero fabricated numbers, zero host-path leaks).`);
   L.push('');
+
+  if (baselineComparison) {
+    const bc = baselineComparison;
+    L.push(`## Before (\`${bc.baselineSha}\`) vs After (\`${meta.shortSha}\`) Vitals & Balance Comparison`);
+    L.push('');
+    L.push(`> Baseline SSOT: \`${bc.baselineFile}\` (untouched) vs combined PR #183 (\`opt/vitals-leaves\`) + PR #184 (\`opt/vitals-chrome-frames\`) on \`main@${meta.shortSha}\`.`);
+    L.push('');
+    L.push('### Core & Leaves Speed + Memory Deltas');
+    L.push('');
+    L.push(`| Metric | Before (\`${bc.baselineSha}\`) | After (\`${meta.shortSha}\`) | Delta / Speedup |`);
+    L.push('| --- | ---: | ---: | ---: |');
+    for (const r of bc.speedMemory) {
+      L.push(`| ${r.label} | ${r.before} | **${r.after}** | **${r.delta}** |`);
+    }
+    L.push('');
+    L.push(`### Real-Chrome CDP S1–S7 Frame & Responsiveness Deltas (Total 60 Hz Dropped Frames: **${bc.chrome.totalDrop60HzBefore} → ${bc.chrome.totalDrop60HzAfter}**)`);
+    L.push('');
+    L.push('| Scenario / Protocol | Frame p99 Before → After (ms) | Drop 60Hz Before → After | INP p99 Before → After (ms) | Retained Δ Before → After (MB) |');
+    L.push('| --- | --- | --- | --- | --- |');
+    for (const r of bc.chrome.rows) {
+      L.push(`| \`${r.key}\` | ${r.p99Before} → **${r.p99After}** | ${r.dropBefore} → **${r.dropAfter}** | ${r.inpBefore ?? '—'} → **${r.inpAfter ?? '—'}** | ${r.retBefore} → ${r.retAfter} |`);
+    }
+    L.push('');
+    L.push('### Bundle Size Balance & Honest Trade-Offs (ESM min + gzip-9)');
+    L.push('');
+    L.push(`| Entrypoint | Before (\`${bc.baselineSha}\`) | After (\`${meta.shortSha}\`) | Δ (KB gz) |`);
+    L.push('| --- | ---: | ---: | ---: |');
+    for (const r of bc.bundleDeltas) {
+      const dStr = r.deltaGzKB > 0 ? `+${r.deltaGzKB}` : `${r.deltaGzKB}`;
+      L.push(`| \`${r.name}\` | ${r.beforeGzKB} KB | **${r.afterGzKB} KB** | ${dStr} KB |`);
+    }
+    L.push('');
+  }
 
   // 1. Frame Loop
   L.push('## 1. `@aikitstudio/agul-frame-loop`');
@@ -326,6 +446,8 @@ async function main() {
   const dateStr = '2027-01-02';
   const cdpArg = getArg('--cdp-json');
   const cdpJsonPath = cdpArg ? path.resolve(REPO_ROOT, cdpArg) : null;
+  const baselineArg = getArg('--baseline');
+  const baselinePath = baselineArg ? path.resolve(REPO_ROOT, baselineArg) : null;
 
   console.error(`[limit-push] Starting all 14 suites on ${shortSha} (Node ${process.version})...`);
   const coreResults = await runCoreSuites(REPO_ROOT);
@@ -381,6 +503,11 @@ async function main() {
   }
 
   const bottlenecks = detectBottlenecks(results);
+  let baselineComparison = null;
+  if (baselinePath && existsSync(baselinePath)) {
+    const baselineReport = JSON.parse(readFileSync(baselinePath, 'utf8'));
+    baselineComparison = buildBaselineComparison(baselineReport, results, path.relative(REPO_ROOT, baselinePath));
+  }
 
   const report = {
     meta: {
@@ -394,7 +521,9 @@ async function main() {
       cpuCores: os.cpus().length,
       totalMemGB: Number((os.totalmem() / (1024 ** 3)).toFixed(1)),
       cdpSource: cdpJsonPath ? 'embedded (fresh Real-Chrome CDP S1-S7 run on exact HEAD)' : null,
+      baselineSource: baselinePath ? path.relative(REPO_ROOT, baselinePath) : null,
     },
+    baselineComparison,
     results,
     multiFrameworkCeiling,
     bottlenecks,
