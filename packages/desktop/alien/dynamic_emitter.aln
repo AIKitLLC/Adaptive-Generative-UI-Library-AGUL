@@ -55,7 +55,9 @@
         (cond
           ((or (fx= b 92) (fx= b 34))
            (esc-loop s (fx+ i 1) n (strbuf-push-byte! (strbuf-push-byte! sb 92) b)))
-          ((or (fx< b 32) (fx> b 126)) ; pit:ignore[boundary] equivalent: b==32 pushes 32 (space) in both branches
+          ((fx< b 32) ; pit:ignore[boundary] equivalent: b==32 pushes 32 (space) in both branches
+           (esc-loop s (fx+ i 1) n (strbuf-push-byte! sb 32)))
+          ((fx> b 126)
            (esc-loop s (fx+ i 1) n (strbuf-push-byte! sb 32)))
           (t
            (esc-loop s (fx+ i 1) n (strbuf-push-byte! sb b)))))))
@@ -147,6 +149,20 @@
                        (escape-aln-str (cir/componentnode-action-id (car nodes))) "\")\n")))
         (emit-node-actions (cdr nodes) (fx+ idx 1) (strbuf-push-str! sb line)))))
 
+  (def- emit-node-when-ops ((nodes (list cir/ComponentNode)) (idx i64) (sb !strbuf)) -> str
+    (if (null nodes)
+      (strbuf-to-str sb)
+      (let ((line (cat "      ((fx= idx " (str idx) ") \""
+                       (escape-aln-str (cir/componentnode-when-op (car nodes))) "\")\n")))
+        (emit-node-when-ops (cdr nodes) (fx+ idx 1) (strbuf-push-str! sb line)))))
+
+  (def- emit-node-when-paths ((nodes (list cir/ComponentNode)) (idx i64) (sb !strbuf)) -> str
+    (if (null nodes)
+      (strbuf-to-str sb)
+      (let ((line (cat "      ((fx= idx " (str idx) ") \""
+                       (escape-aln-str (cir/componentnode-when-path (car nodes))) "\")\n")))
+        (emit-node-when-paths (cdr nodes) (fx+ idx 1) (strbuf-push-str! sb line)))))
+
   (def- emit-keybinds ((binds (list dir/KeyBind)) (sb !strbuf)) -> str
     (if (null binds)
       (strbuf-to-str sb)
@@ -181,7 +197,8 @@
                "    pane-title-by-idx pane-region-by-idx pane-kind-by-idx\n"
                "    node-id-by-idx node-kind-by-idx node-category-by-idx\n"
                "    node-parent-by-idx node-depth-by-idx node-binding-by-idx\n"
-               "    node-action-by-idx resolve-keybind-action fallback-kind-for)\n\n"
+               "    node-action-by-idx node-when-op-by-idx node-when-path-by-idx\n"
+               "    resolve-keybind-action fallback-kind-for)\n\n"
                "  (def app-title () -> str \"" (escape-aln-str title) "\")\n"
                "  (def app-target () -> str \"" (escape-aln-str target) "\")\n"
                "  (def transport-command () -> str \"" (escape-aln-str transport-cmd) "\")\n"
@@ -228,6 +245,14 @@
                "  (def node-action-by-idx ((idx i64)) -> str\n"
                "    (cond\n"
                (emit-node-actions nodes 0 (strbuf-new 128))
+               "      (t \"\")))\n\n"
+               "  (def node-when-op-by-idx ((idx i64)) -> str\n"
+               "    (cond\n"
+               (emit-node-when-ops nodes 0 (strbuf-new 128))
+               "      (t \"\")))\n\n"
+               "  (def node-when-path-by-idx ((idx i64)) -> str\n"
+               "    (cond\n"
+               (emit-node-when-paths nodes 0 (strbuf-new 128))
                "      (t \"\")))\n\n"
                "  (def resolve-keybind-action ((chord str)) -> str\n"
                "    (cond\n"

@@ -36,18 +36,25 @@ describe('design-tokens: deterministic integer fixed-point WCAG 2.2 engine', () 
     expect(srgbChannelLinear100k(0)).toBe(0);
     expect(srgbChannelLinear100k(1)).toBe(30);
     expect(srgbChannelLinear100k(10)).toBe(304);
-    expect(srgbChannelLinear100k(11)).toBe(454);
-    expect(srgbChannelLinear100k(128)).toBe(21623);
-    expect(srgbChannelLinear100k(200)).toBe(57720);
+    expect(srgbChannelLinear100k(11)).toBe(335);
+    expect(srgbChannelLinear100k(128)).toBe(21586);
+    expect(srgbChannelLinear100k(200)).toBe(57758);
     expect(srgbChannelLinear100k(255)).toBe(100000);
     expect(srgbChannelLinear100k(300)).toBe(100000);
+
+    // Exact 256-entry WCAG 2.2 LUT verification: max error <= 0.5 / 100000 across ALL 0..255 values
+    for (let c = 0; c <= 255; c += 1) {
+      const s = c / 255;
+      const exact = (s <= 0.04045 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4) * 100_000;
+      expect(Math.abs(srgbChannelLinear100k(c) - exact)).toBeLessThanOrEqual(0.5);
+    }
 
     expect(relativeLuminance100k('#000000')).toBe(0);
     expect(relativeLuminance100k('#ffffff')).toBe(100000);
     expect(relativeLuminance100k('#ff0000')).toBe(21260);
     expect(relativeLuminance100k('#00ff00')).toBe(71520);
     expect(relativeLuminance100k('#0000ff')).toBe(7220);
-    expect(relativeLuminance100k({ r: 100, g: 150, b: 200 })).toBe(28711);
+    expect(relativeLuminance100k({ r: 100, g: 150, b: 200 })).toBe(28692);
 
     expect(contrastRatioX100('#000000', '#ffffff')).toBe(2100);
     expect(contrastRatioX100('#ffffff', '#000000')).toBe(2100);

@@ -63,19 +63,20 @@
       ((eq tier 'slow) (motionscale-slow-ms scale))
       (t (motionscale-normal-ms scale))))
 
-  ;; Deterministic integer fixed-point sRGB channel (0..255) -> linear luminance (0..100000).
-  ;; Zero floating-point drift across x86_64, arm64, Wasm32, and JS runtimes.
+  ;; Exact 256-entry WCAG 2.2 sRGB->linear lookup table (0..255 -> 0..100000), base-50 ASCII (bytes 35..84).
+  ;; Zero floating-point drift across x86_64, arm64, Wasm32, Swift, and JS (max error <= 0.5 / 100000).
+  (def- srgb-lut-b50 () -> str
+    "#####A#$.#$L#%8#&%#&C#'/#'N#(:#)'#)F#*5#+%#+J#,?#-5#..#/(#0$#1##2##3%#4*#50#69#7D#8Q#:.#;@#<S#>7#?O#A8#C##DB#F1#H##II#K@#M9#O4#Q2#S3$#6$%;$'C$)N$,)$.8$0K$3-$5E$8-$:J$=7$@($BM$EB$H;$K6$N4$Q4$T8%%>%(G%+S%/0%2B%6$%9<%=$%@A%D0%GS%KG%O>%S8&%6&)6&-9&1?&5I&:#&>3&BE&G)&KB&P,&TK'';',/'1%'5Q':N'?O'DR'J''O1'T>('O(-1(2H(80(=N(C=(I0(O&(TQ)(N).N)4Q);&)A0)G>)MO)T2*(J*/3*5R*<C*C7*J/*Q*+&)+-++41+;:+BG+J&+Q:,&R,.;,6(,=K,E?,M7-#3-+2-35-;<-CG-L#-T5.*J.32.;O.D>.M1/$'/,T/5R/>T/H(/Q10(?01P0;30DL0N71&&1/K19B1C<1M;2%=2/D29N2D*2N=3&S31;3<'3FJ3Q>4*64524@34K75$@5/L5;+5F?5R&6+C6726C%6NN7(J74I7@M7M#8'/83?8?S8L99'$93E9@89M/:(+:5+:B/:O7;*D;8#;E8;RQ<.=<<-<IS=%L=3H=AJ=OO>,'>:6>HH?%-?3I?B6?Q)@-Q@<L@KKA(OA8%AG2B$CB4'BCABS-C0PC@FCP@D.>D>ADNHE,TE=3EMHF,/F<MFM>G,3G=-GN+H-.H>6HOBI.RI@6IQPJ1<JC-K##")
+
+  ;; Deterministic exact WCAG 2.2 sRGB channel (0..255) -> linear luminance (0..100000).
   (def srgb-channel-lin-100k ((c i64)) -> i64
-    (let ((x (clamp-i64 c 0 255)))
-      (cond
-        ((fx= x 0) 0)
-        ((fx= x 255) 100000)
-        ((fx<= x 10) (fx/ (fx+ (fx* x 30352) 500) 1000))
-        (t
-         (let* ((p1 (fx+ (fx* 1726 x) 1110228))
-                (p2 (fx- (fx* p1 x) 4310683))
-                (p3 (fx+ (fx* p2 x) 365472189)))
-           (clamp-i64 (fx/ p3 1000000) 0 100000))))))
+    (let* ((x (clamp-i64 c 0 255))
+           (lut (srgb-lut-b50))
+           (off (fx* x 3))
+           (d0 (fx- (byte lut off) 35))
+           (d1 (fx- (byte lut (fx+ off 1)) 35))
+           (d2 (fx- (byte lut (fx+ off 2)) 35)))
+      (fx+ (fx* (fx+ (fx* d0 50) d1) 50) d2)))
 
   ;; Deterministic WCAG 2.2 relative luminance scaled by 100000 (0..100000).
   (def rgb-luminance-100k ((col Rgb)) -> i64

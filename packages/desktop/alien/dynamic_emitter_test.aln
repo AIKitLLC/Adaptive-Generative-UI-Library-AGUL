@@ -47,7 +47,7 @@
                       (dir/make-keybind 'modal "Escape" "modal.dismiss")))
          (n0 (cir/make-componentnode "root" "split" -1 1 "" "" "" "" nil 0 0))
          (n1 (cir/make-componentnode "chat-md" "markdown" 0 2 "/session/md" "" "" "" nil 0 0))
-         (n2 (cir/make-componentnode "send-btn" "button" 0 2 "/composer/text" "chat.send" "not-empty" "/composer/text" nil 0 0))
+         (n2 (cir/make-componentnode "send-btn" "button" 0 2 "/composer/text" "chat.send" "not-empty" "/composer/ready" nil 0 0))
          (nodes (list n0 n1 n2))
          (acts (list "chat.send" "palette.toggle"))
          (out (de/emit-alientouch-dynamic-app "Alien-ADE" "Alien ADE" "alien-touch-macos"
@@ -78,6 +78,10 @@
       (assert-true (str-contains-p out "((fx= idx 2) 2)") "has-node-depth")
       (assert-true (str-contains-p out "((fx= idx 1) \"/session/md\")") "has-node-binding")
       (assert-true (str-contains-p out "((fx= idx 2) \"chat.send\")") "has-node-action")
+      (assert-true (str-contains-p out "(def node-when-op-by-idx ((idx i64)) -> str") "has-when-op-fn")
+      (assert-true (str-contains-p out "((fx= idx 2) \"not-empty\")") "has-node-when-op")
+      (assert-true (str-contains-p out "(def node-when-path-by-idx ((idx i64)) -> str") "has-when-path-fn")
+      (assert-true (str-contains-p out "((fx= idx 2) \"/composer/ready\")") "has-node-when-path")
       (assert-true (str-contains-p out "((equal chord \"mod+k\") \"palette.toggle\")") "has-kb")
       (assert-true (str-contains-p out "(def fallback-kind-for ((kind str)) -> str") "has-fallback"))))
 

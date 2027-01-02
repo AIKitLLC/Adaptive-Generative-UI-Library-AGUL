@@ -210,12 +210,14 @@ export function isValidStateBinding(path: unknown): path is string {
   return segs <= MAX_BINDING_SEGMENTS;
 }
 
-/** Mirrors `valid-virtualize-p` in `alien/component_ir.aln`. */
+/**
+ * Mirrors `valid-virtualize-p` & `component-ir.schema.json`: validates `rowHeight` [16..512]
+ * and `overscan` [0..64] unconditionally even when `enabled === false` (blocks P0 Swift code injection).
+ */
 export function isValidVirtualizeHint(hint: unknown): hint is VirtualizeHint {
   if (!hint || typeof hint !== 'object' || Array.isArray(hint)) return false;
   const h = hint as Record<string, unknown>;
   if (typeof h.enabled !== 'boolean') return false;
-  if (!h.enabled) return true;
   const rowH = h.rowHeight;
   const overscan = h.overscan ?? 0;
   return (

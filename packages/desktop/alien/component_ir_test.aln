@@ -205,11 +205,23 @@
          (r-bad-virt (cir/validate-component-tree
                        (list (cir/make-componentnode "n1" "virtual-list" -1 1 "" "" "" "" t 8 0))
                        acts 16 1024))
+         (r-depth-root-bad (cir/validate-component-tree
+                             (list (cir/make-componentnode "n1" "stack" -1 2 "" "" "" "" nil 0 0))
+                             acts 16 1024))
+         (r-depth-skip-bad (cir/validate-component-tree
+                             (list n-root
+                                   (cir/make-componentnode "n2" "markdown" 0 3 "" "" "" "" nil 0 0))
+                             acts 16 1024))
+         (r-depth-child-one (cir/validate-component-tree
+                              (list n-root
+                                    (cir/make-componentnode "n2" "markdown" 0 1 "" "" "" "" nil 0 0))
+                              acts 16 1024))
          (r-peak-keep (cir/validate-component-tree
                         (list n-root
-                              (cir/make-componentnode "deep" "stack" 0 3 "" "" "" "" nil 0 0)
+                              (cir/make-componentnode "mid" "stack" 0 2 "" "" "" "" nil 0 0)
+                              (cir/make-componentnode "deep" "markdown" 1 3 "" "" "" "" nil 0 0)
                               (cir/make-componentnode "shallow" "badge" 0 2 "" "" "" "" nil 0 0))
-                        acts 3 3)))
+                        acts 3 4)))
     (and
       (assert-true (and (cir/validationresult-valid ok-res)
                         (eq (cir/validationresult-error-code ok-res) 'ok)
@@ -247,8 +259,11 @@
       (assert-true (and (not (cir/validationresult-valid r-when-compound-bad))
                         (eq (cir/validationresult-error-code r-when-compound-bad) 'invalid-when)) "tree-when-compound-bad")
       (assert-true (eq (cir/validationresult-error-code r-bad-virt) 'invalid-virtualize) "tree-bad-virt")
+      (assert-true (eq (cir/validationresult-error-code r-depth-root-bad) 'invalid-depth) "tree-depth-root-bad")
+      (assert-true (eq (cir/validationresult-error-code r-depth-skip-bad) 'invalid-depth) "tree-depth-skip-bad")
+      (assert-true (eq (cir/validationresult-error-code r-depth-child-one) 'invalid-depth) "tree-depth-child-one")
       (assert-true (and (cir/validationresult-valid r-peak-keep)
-                        (fx= (cir/validationresult-node-count r-peak-keep) 3)
+                        (fx= (cir/validationresult-node-count r-peak-keep) 4)
                         (fx= (cir/validationresult-max-depth r-peak-keep) 3)) "tree-peak-depth-exact"))))
 
 (def xa-cli-main () -> i64 !io
