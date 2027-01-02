@@ -1,6 +1,7 @@
 import type { ChatAction } from '../actions.js';
 import { getStateIndex } from '../index-store.js';
 import { findToolPartByApproval } from '../messages.js';
+import { runChatMiddleware, type ChatMiddleware } from '../middleware.js';
 import { initialChatState, type ChatState, type ToolPart } from '../model.js';
 import { forEachPart } from '../parts-list.js';
 import { chatReducer, compactChatHistory, reduceChatBatch, type CompactHistoryOptions } from '../reducer.js';
@@ -71,6 +72,10 @@ export interface ChatClientOptions {
   /** Optional DoS cap overrides forwarded to `readStream`. */
   maxLineBytes?: number;
   maxEventBytes?: number;
+  /** Optional composable event middleware chain inspecting/filtering/transforming incoming actions. */
+  middleware?: readonly ChatMiddleware[];
+  /** Maximum queued follow-up messages buffered while a run is streaming (default: 20). */
+  maxQueuedMessages?: number;
 }
 
 /** Members are plain functions, safe to pass around unbound (`const { send } = client`). */
@@ -103,6 +108,12 @@ export interface ChatClient {
   getOfflineQueueLength?: () => number;
   /** Drains any messages buffered in the opt-in offline send queue in FIFO order. */
   flushOfflineQueue?: () => Promise<void>;
+  /** Queues a follow-up user message to send automatically once the active streaming run finishes (or immediately if idle). */
+  queueMessage?: (text: string) => Promise<void>;
+  /** Returns a snapshot of messages currently queued behind an active streaming run. */
+  getQueuedMessages?: () => readonly string[];
+  /** Removes a queued follow-up message by index. */
+  removeQueuedMessage?: (index: number) => void;
 }
 
 let fallbackIds = 0;
@@ -121,6 +132,10 @@ const BATCHABLE_STREAM_ACTIONS = new Set<ChatAction['type']>([
   'tool-error',
   'tool-denied',
   'data',
+  'file-part',
+  'source-part',
+  'state-snapshot',
+  'state-delta',
 ]);
 
 const NO_PENDING: { waiting: boolean; answers: ApprovalAnswer[] } = { waiting: false, answers: [] };
@@ -195,6 +210,7 @@ export function createChatClient(options: ChatClientOptions): ChatClient {
   let lastText: string | undefined;
   const listeners = new Set<() => void>();
   const offlineBuffer: string[] = [];
+  const queuedMessages: string[] = [];
   let drainingOffline = false;
 
   let pendingQueue: ChatAction[] = [];
@@ -228,7 +244,7 @@ export function createChatClient(options: ChatClientOptions): ChatClient {
     enqueueSharedFrame(onSharedFrame);
   };
 
-  const dispatch = (action: ChatAction, suppressNotify = false) => {
+  const dispatchOne = (action: ChatAction, suppressNotify = false) => {
     // Coalesce high-frequency streaming deltas into one commit per animation frame once already streaming,
     // and defer empty `message-start` while submitted so it merges with the first content delta.
     if (
@@ -252,6 +268,18 @@ export function createChatClient(options: ChatClientOptions): ChatClient {
     state = next;
     if (state.status !== 'streaming' && state.status !== 'submitted') save();
     if (!suppressNotify) notify();
+  };
+
+  const dispatch = (action: ChatAction, suppressNotify = false) => {
+    const mws = options.middleware;
+    if (!mws || mws.length === 0) {
+      dispatchOne(action, suppressNotify);
+      return;
+    }
+    const transformed = runChatMiddleware(mws, action, state);
+    for (let i = 0; i < transformed.length; i += 1) {
+      dispatchOne(transformed[i]!, suppressNotify && i === transformed.length - 1);
+    }
   };
 
   const ready = Promise.resolve(options.history?.load() ?? [])
@@ -355,7 +383,13 @@ export function createChatClient(options: ChatClientOptions): ChatClient {
       if (controller === current) controller = undefined;
     }
     // answers given while this reply was streaming go as soon as it ends
-    if (finished && state.status !== 'error') await flush();
+    if (finished && state.status !== 'error') {
+      await flush();
+      if (!controller && queuedMessages.length > 0 && state.status === 'ready') {
+        const nextQueued = queuedMessages.shift()!;
+        await sendNow(nextQueued);
+      }
+    }
   }
 
   /** Sends the latest reply's answers once no call in it still waits for one. */
@@ -463,6 +497,7 @@ export function createChatClient(options: ChatClientOptions): ChatClient {
       lastEventId = undefined;
       pendingQueue = [];
       offlineBuffer.length = 0;
+      queuedMessages.length = 0;
       detachOnline();
       cancelFrame();
       threadId = undefined;
@@ -472,5 +507,20 @@ export function createChatClient(options: ChatClientOptions): ChatClient {
     getLastEventId: () => lastEventId,
     getOfflineQueueLength: () => offlineBuffer.length,
     flushOfflineQueue,
+    queueMessage: async (text) => {
+      await ready;
+      if (!text.trim()) return;
+      if (controller || state.status === 'submitted' || state.status === 'streaming') {
+        const cap = Math.max(1, options.maxQueuedMessages ?? 20);
+        if (queuedMessages.length >= cap) queuedMessages.shift();
+        queuedMessages.push(text);
+        return;
+      }
+      await sendNow(text);
+    },
+    getQueuedMessages: () => queuedMessages.slice(),
+    removeQueuedMessage: (index) => {
+      if (index >= 0 && index < queuedMessages.length) queuedMessages.splice(index, 1);
+    },
   };
 }

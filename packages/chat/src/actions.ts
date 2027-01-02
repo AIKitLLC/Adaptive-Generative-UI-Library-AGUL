@@ -1,3 +1,4 @@
+import type { JsonPatchOp } from '@aikitstudio/agul-patch';
 import type { ChatRole, ServerApprovalFields } from './model.js';
 
 /**
@@ -58,4 +59,24 @@ export type ChatAction =
   | { type: 'tool-error'; toolCallId: string; errorText: string; input?: unknown }
   | { type: 'tool-denied'; toolCallId: string }
   | { type: 'data'; messageId: string; name: string; id?: string; data: unknown }
+  | {
+      type: 'file-part';
+      messageId: string;
+      id: string;
+      name: string;
+      mediaType: string;
+      url?: string;
+      sizeBytes?: number;
+    }
+  | {
+      type: 'source-part';
+      messageId: string;
+      id: string;
+      sourceType: 'url' | 'document';
+      url?: string;
+      title?: string;
+      mediaType?: string;
+    }
+  | { type: 'state-snapshot'; state: unknown }
+  | { type: 'state-delta'; delta: readonly JsonPatchOp[] }
   | { type: 'reset' };

@@ -143,8 +143,8 @@ describe('AG-UI decoder', () => {
   it('ignores events it does not use and malformed input', () => {
     const decode = createAgUiDecoder();
     const ignored = valid([
-      { type: 'STATE_SNAPSHOT', snapshot: { step: 1 } },
       { type: 'STEP_STARTED', stepName: 'plan' },
+      { type: 'STEP_FINISHED', stepName: 'plan' },
       { type: 'RAW', event: { anything: true } },
     ]);
     expect(ignored.flatMap((event) => decode(event))).toEqual([]);

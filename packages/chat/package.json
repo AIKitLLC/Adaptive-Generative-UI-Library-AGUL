@@ -24,6 +24,10 @@
     "./compress": {
       "types": "./dist/compress.d.ts",
       "import": "./dist/compress.js"
+    },
+    "./tree": {
+      "types": "./dist/tree.d.ts",
+      "import": "./dist/tree.js"
     }
   },
   "files": [
@@ -65,6 +69,7 @@
     "@ag-ui/core": "^1.0.5",
     "@aikitstudio/agul-codec": "0.2.0",
     "@aikitstudio/agul-frame-loop": "0.2.0",
+    "@aikitstudio/agul-patch": "0.2.0",
     "@types/node": "^26.6.6",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",

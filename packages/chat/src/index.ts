@@ -2,7 +2,14 @@
 export * from './model.js';
 export type { ChatAction } from './actions.js';
 export { chatReducer, compactChatHistory, reduceChatBatch, type CompactHistoryOptions } from './reducer.js';
-export { canMoveTo, parseToolInput } from './tools.js';
+export { canMoveTo, parsePartialJson, parseToolInput, type PartialJsonOptions } from './tools.js';
+export {
+  compactEvents,
+  createFilterToolCallsMiddleware,
+  runChatMiddleware,
+  type ChatMiddleware,
+  type FilterToolCallsConfig,
+} from './middleware.js';
 export {
   DEFAULT_MAX_EVENT_BYTES,
   DEFAULT_MAX_LINE_BYTES,

@@ -1,0 +1,56 @@
+{
+  "name": "@aikitstudio/agul-patch",
+  "version": "0.2.0",
+  "description": "Zero-dependency, structurally shared, fail-closed RFC 6902 JSON Patch engine for AGUL",
+  "license": "MIT",
+  "type": "module",
+  "sideEffects": false,
+  "main": "./dist/index.js",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "keywords": [
+    "json-patch",
+    "rfc6902",
+    "rfc6901",
+    "immutable",
+    "ag-ui",
+    "agul"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/AIKitLLC/Adaptive-Generative-UI-Library-AGUL.git",
+    "directory": "packages/patch"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "build": "vp pack && tsc -p tsconfig.build.json",
+    "dev": "vp pack --watch",
+    "typecheck": "tsc --noEmit",
+    "test": "vp test run",
+    "test:watch": "vp test",
+    "lint": "vp lint src"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.6",
+    "typescript": "^7.0.2",
+    "vite-plus": "1.10.0"
+  },
+  "homepage": "https://github.com/AIKitLLC/Adaptive-Generative-UI-Library-AGUL",
+  "bugs": {
+    "url": "https://github.com/AIKitLLC/Adaptive-Generative-UI-Library-AGUL/issues"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}

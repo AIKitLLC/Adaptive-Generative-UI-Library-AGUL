@@ -1,7 +1,8 @@
 import React, { type ReactNode } from 'react';
 import { Button } from 'antd';
 import { ReloadOutlined, RobotOutlined, UserOutlined } from '@ant-design/icons';
-import type { ChatMessage, ChatRole, ToolPart } from '@aikitstudio/agul-chat';
+import type { ChatMessage, ChatRole, FilePart, SourcePart, ToolPart } from '@aikitstudio/agul-chat';
+import { sanitizeUrl } from '@aikitstudio/agul-markdown';
 import { MessageActions, type MessageFeedback } from '../../primitives/MessageActions.js';
 import { ThoughtChain } from '../../primitives/ThoughtChain.js';
 import { ensurePrimitiveStyles } from '../../primitives/styles.js';
@@ -38,6 +39,53 @@ const BUBBLE_BASE_STYLE: React.CSSProperties = {
   gap: 8,
 };
 const RUN_ERROR_STYLE: React.CSSProperties = { display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 8 };
+const PART_CHIP_STYLE: React.CSSProperties = {
+  display: 'inline-flex',
+  alignItems: 'center',
+  gap: 6,
+  padding: '4px 8px',
+  borderRadius: 6,
+  border: '1px solid rgba(128,128,128,0.28)',
+  fontSize: 12,
+  lineHeight: 1.3,
+  maxWidth: '100%',
+  overflowWrap: 'anywhere',
+};
+
+function renderFilePart(part: FilePart, index: number): ReactNode {
+  const safeHref = part.url ? sanitizeUrl(part.url) : '';
+  const label = part.name || part.mediaType || 'Attachment';
+  const meta = part.name && part.mediaType ? ` (${part.mediaType})` : '';
+  return (
+    <div key={`f-${part.id}-${index}`} data-testid="agul-chat-file" style={PART_CHIP_STYLE}>
+      {safeHref ? (
+        <a href={safeHref} target="_blank" rel="noopener noreferrer">
+          {label}
+        </a>
+      ) : (
+        <span>{label}</span>
+      )}
+      {meta && <span style={{ opacity: 0.7 }}>{meta}</span>}
+    </div>
+  );
+}
+
+function renderSourcePart(part: SourcePart, index: number): ReactNode {
+  const safeHref = part.url ? sanitizeUrl(part.url) : '';
+  const label = part.title || safeHref || part.id;
+  return (
+    <div key={`s-${part.id}-${index}`} data-testid="agul-chat-source" style={PART_CHIP_STYLE}>
+      {safeHref ? (
+        <a href={safeHref} target="_blank" rel="noopener noreferrer">
+          {label}
+        </a>
+      ) : (
+        <span>{label}</span>
+      )}
+      {part.mediaType && <span style={{ opacity: 0.7 }}>({part.mediaType})</span>}
+    </div>
+  );
+}
 
 export type ToolCallRenderer = (
   tool: ToolPart,
@@ -250,6 +298,10 @@ export const MessageBubble = React.memo(function MessageBubble({
             ),
           });
         }
+      } else if (part.type === 'file') {
+        kept.push({ order: index, kind: 'node', node: renderFilePart(part, index) });
+      } else if (part.type === 'source') {
+        kept.push({ order: index, kind: 'node', node: renderSourcePart(part, index) });
       } else if (part.type === 'tool') {
         if (tailRing) {
           const slot = totalTools % MAX_INLINE_TOOLS;

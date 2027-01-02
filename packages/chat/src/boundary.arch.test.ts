@@ -27,12 +27,14 @@ describe('agul-chat boundary', () => {
       const reactAllowed = name.startsWith('react/') || name === 'react.ts';
       const codecAllowed = name.startsWith('compress/') || name === 'compress.ts';
       const frameLoopAllowed = name === 'client/frame-scheduler.ts';
+      const patchAllowed = name === 'reducer.ts' || name === 'actions.ts' || name === 'protocols/ag-ui.ts';
       return [...readFileSync(file, 'utf8').matchAll(/(?:import|export)[^'"]*from\s+['"]([^'"]+)['"]/g)]
         .map((match) => match[1]!)
         .filter((specifier) => !specifier.startsWith('./') && !specifier.startsWith('../'))
         .filter((specifier) => !(reactAllowed && specifier === 'react'))
         .filter((specifier) => !(codecAllowed && specifier === '@aikitstudio/agul-codec'))
         .filter((specifier) => !(frameLoopAllowed && specifier === '@aikitstudio/agul-frame-loop'))
+        .filter((specifier) => !(patchAllowed && specifier === '@aikitstudio/agul-patch'))
         .map((specifier) => `${name} -> ${specifier}`);
     });
     expect(outside).toEqual([]);

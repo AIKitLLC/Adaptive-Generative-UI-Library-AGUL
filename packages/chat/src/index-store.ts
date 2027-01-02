@@ -37,6 +37,10 @@ export function partKey(part: ChatPart): string | undefined {
       return `tool:${part.toolCallId}`;
     case 'data':
       return part.id !== undefined ? `d:${part.name}\0${part.id}` : undefined;
+    case 'file':
+      return `f:${part.id}`;
+    case 'source':
+      return `s:${part.id}`;
   }
 }
 

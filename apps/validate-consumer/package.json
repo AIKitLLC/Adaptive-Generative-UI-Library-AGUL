@@ -8,6 +8,9 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
+    "@aikitstudio/agul-chat": "0.2.0",
+    "@aikitstudio/agul-highlight": "0.2.0",
+    "@aikitstudio/agul-patch": "0.2.0",
     "@aikitstudio/agul-react": "0.2.0",
     "@ant-design/icons": "^6.3.4",
     "antd": "^6.7.0",

@@ -1,3 +1,4 @@
+import { applyJsonPatch, type JsonPatchOp } from '@aikitstudio/agul-patch';
 import type { ChatAction } from '../actions.js';
 import type { ChatRole } from '../model.js';
 import type { AgUiInterrupt, AgUiResumeEntry } from './ag-ui-events.js';
@@ -28,6 +29,8 @@ export function createAgUiDecoder(): (event: unknown) => ChatAction[] {
   let lastTextHost: string | undefined;
   /** Text message id -> the chat message it is shown in (the run's reply, or its own for user and system). */
   const textHost = new Map<string, string>();
+  /** Bounded activity snapshot store for RFC 6902 `ACTIVITY_DELTA` updates. */
+  const activities = new Map<string, unknown>();
 
   /** The run's one assistant message. */
   const replyId = () => (reply ??= `${runId ?? 'ag-ui'}:reply`);
@@ -114,6 +117,7 @@ export function createAgUiDecoder(): (event: unknown) => ChatAction[] {
         runId = rec.runId;
         reply = lastTextId = lastTextHost = undefined;
         textHost.clear();
+        activities.clear();
         return [{ type: 'run-start', runId }];
       case 'RUN_FINISHED': {
         const outcome = rec.outcome as { type?: unknown; interrupts?: AgUiInterrupt[] } | undefined;
@@ -179,6 +183,47 @@ export function createAgUiDecoder(): (event: unknown) => ChatAction[] {
       }
       case 'CUSTOM':
         return str(rec.name) ? [{ type: 'data', messageId: replyId(), name: rec.name, data: rec.value }] : [];
+      case 'STATE_SNAPSHOT':
+        return Object.hasOwn(rec, 'snapshot') ? [{ type: 'state-snapshot', state: rec.snapshot }] : [];
+      case 'STATE_DELTA':
+        return Array.isArray(rec.delta) ? [{ type: 'state-delta', delta: rec.delta as JsonPatchOp[] }] : [];
+      case 'ACTIVITY_SNAPSHOT': {
+        const id = str(rec.messageId) ? rec.messageId : undefined;
+        if (!id || !Object.hasOwn(rec, 'content')) return [];
+        if (activities.size >= 256) activities.clear();
+        activities.set(id, rec.content);
+        return [
+          {
+            type: 'data',
+            messageId: replyId(),
+            name: str(rec.activityType) ? `activity:${rec.activityType}` : 'activity',
+            id,
+            data: rec.content,
+          },
+        ];
+      }
+      case 'ACTIVITY_DELTA': {
+        const id = str(rec.messageId) ? rec.messageId : undefined;
+        if (!id || !Array.isArray(rec.patch)) return [];
+        const base = activities.get(id) ?? {};
+        let next: unknown;
+        try {
+          next = applyJsonPatch(base, rec.patch as JsonPatchOp[]);
+        } catch {
+          return [];
+        }
+        if (activities.size >= 256) activities.clear();
+        activities.set(id, next);
+        return [
+          {
+            type: 'data',
+            messageId: replyId(),
+            name: str(rec.activityType) ? `activity:${rec.activityType}` : 'activity',
+            id,
+            data: next,
+          },
+        ];
+      }
       default:
         return [];
     }
