@@ -97,37 +97,55 @@ export function createTaskList(host: HTMLElement, options: TaskListOptions): Tas
 
   function ask(id: string): void { asking = id; draw(); }
 
-  function fillRow(el: HTMLLIElement, t: TaskItem): void {
+  function fillRow(el: HTMLLIElement, t: TaskItem, isNew: boolean): void {
     const running = t.status === 'running';
     const kind = options.kinds?.[t.kind] ?? t.kind;
     const count = t.totalSteps > 0 ? ` · ${t.doneSteps}/${t.totalSteps} ${w.steps}` : '';
     const time = formatTaskTime(lang, t.updatedAt, w.notKnown);
-    refill(el,
+    const children: Node[] = [
       h(doc, 'div', { class: 'agul-prod-bar' }, h(doc, 'span', { class: 'agul-prod-tag', 'data-tone': TONE[t.status] }, statusName(t.status, lang)), h(doc, 'h3', {}, t.title)),
       h(doc, 'p', { class: 'agul-prod-note' }, `${kind}${count} · ${time}${running && t.currentStep ? ` · ${w.now}: ${t.currentStep}` : ''}`),
       ...(running && t.totalSteps > 0 ? [h(doc, 'progress', { max: t.totalSteps, value: t.doneSteps, 'aria-label': t.title })] : []),
       ...(t.error ? [h(doc, 'p', { 'data-tone': 'bad', class: 'agul-prod-note' }, t.error)] : []),
-      h(doc, 'div', { class: 'agul-prod-bar' }, ...actions(t)));
+      h(doc, 'div', { class: 'agul-prod-bar' }, ...actions(t)),
+    ];
+    if (isNew) el.replaceChildren(...children);
+    else refill(el, ...children);
   }
 
   function draw(): void {
-    const visible = tasks.filter((t) => shown === '' || t.status === shown);
-    const keep = new Set(visible.map((t) => t.taskId));
-    for (const [id, row] of rows) if (!keep.has(id)) { row.el.remove(); rows.delete(id); }
+    const visible = shown === '' ? tasks : tasks.filter((t) => t.status === shown);
+    if (rows.size > 0) {
+      const keep = new Set<string>();
+      for (let i = 0; i < visible.length; i += 1) keep.add(visible[i]!.taskId);
+      for (const [id, row] of rows) if (!keep.has(id)) { row.el.remove(); rows.delete(id); }
+    }
     let held = doc.activeElement;
-    visible.forEach((t, i) => {
-      const row = rows.get(t.taskId) ?? { sign: '', el: h(doc, 'li', { class: 'agul-prod-row', 'data-id': t.taskId }) };
-      const sign = `${taskSignature(t)}\0${asking === t.taskId ? '1' : '0'}${retried.has(t.taskId) ? '1' : '0'}`;
-      if (row.sign !== sign) {
-        const inside = row.el.contains(doc.activeElement);
-        fillRow(row.el, t);
-        row.sign = sign;
-        // The button that had the keyboard was made anew.
-        if (inside && row.el.contains(doc.activeElement)) held = doc.activeElement;
+    // O(N) sibling-pointer reconciliation (avoids O(N^2) live `list.children[i]` scans on large lists)
+    let cursor: Element | null = list.firstElementChild;
+    const retriedNonEmpty = retried.size > 0;
+    for (let i = 0; i < visible.length; i += 1) {
+      const t = visible[i]!;
+      let row = rows.get(t.taskId);
+      const isNew = row === undefined;
+      if (isNew) {
+        row = { sign: '', el: h(doc, 'li', { class: 'agul-prod-row', 'data-id': t.taskId }) };
+        rows.set(t.taskId, row);
       }
-      rows.set(t.taskId, row);
-      if (list.children[i] !== row.el) list.insertBefore(row.el, list.children[i] ?? null);
-    });
+      const sign = `${taskSignature(t)}\0${asking === t.taskId ? '1' : '0'}${retriedNonEmpty && retried.has(t.taskId) ? '1' : '0'}`;
+      if (row!.sign !== sign) {
+        const inside = !isNew && held !== null && row!.el.contains(held);
+        fillRow(row!.el, t, isNew);
+        row!.sign = sign;
+        // The button that had the keyboard was made anew.
+        if (inside && row!.el.contains(doc.activeElement)) held = doc.activeElement;
+      }
+      if (cursor === row!.el) {
+        cursor = cursor.nextElementSibling;
+      } else {
+        list.insertBefore(row!.el, cursor);
+      }
+    }
     // A row that moved lost the keyboard on the way.
     if (held instanceof HTMLElement && held !== doc.activeElement && list.contains(held)) held.focus({ preventScroll: true });
     empty.textContent = visible.length > 0 ? '' : tasks.length > 0 ? w.noneHere : w.none;
@@ -146,6 +164,13 @@ export function createTaskList(host: HTMLElement, options: TaskListOptions): Tas
       }
       draw();
     },
-    destroy() { rows.clear(); end(host); },
+    destroy() {
+      for (const row of rows.values()) row.el.remove();
+      list.replaceChildren();
+      tasks = [];
+      retried.clear();
+      rows.clear();
+      end(host);
+    },
   };
 }

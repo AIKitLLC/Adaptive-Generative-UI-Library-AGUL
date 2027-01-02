@@ -563,26 +563,6 @@ function encodeGorilla(chunk: Float64Array): Uint8Array {
   let bitBuf = 0;
   let bitCount = 0;
 
-  const pushBits24 = (val: number, count: number) => {
-    bitBuf = (bitBuf << count) | (val & ((1 << count) - 1));
-    bitCount += count;
-    while (bitCount >= 8) {
-      bitCount -= 8;
-      out[bytePos++] = (bitBuf >>> bitCount) & 0xff;
-    }
-    bitBuf &= (1 << bitCount) - 1;
-  };
-
-  const pushBits32 = (val: number, count: number) => {
-    if (count <= 24) {
-      pushBits24(val, count);
-    } else {
-      const hiCount = count - 16;
-      pushBits24(val >>> 16, hiCount);
-      pushBits24(val & 0xffff, 16);
-    }
-  };
-
   // Little-endian direct Uint32Array view over Float64Array for zero-DataView bit extraction
   let u32: Uint32Array | null = null;
   if (IS_LITTLE_ENDIAN && (chunk.byteOffset & 3) === 0) {
@@ -601,13 +581,22 @@ function encodeGorilla(chunk: Float64Array): Uint8Array {
   }
 
   // First 64 bits verbatim MSB-first: prevHi (32b) then prevLo (32b)
-  pushBits32(prevHi, 32);
-  pushBits32(prevLo, 32);
+  out[0] = (prevHi >>> 24) & 0xff;
+  out[1] = (prevHi >>> 16) & 0xff;
+  out[2] = (prevHi >>> 8) & 0xff;
+  out[3] = prevHi & 0xff;
+  out[4] = (prevLo >>> 24) & 0xff;
+  out[5] = (prevLo >>> 16) & 0xff;
+  out[6] = (prevLo >>> 8) & 0xff;
+  out[7] = prevLo & 0xff;
+  bytePos = 8;
 
   let prevLead = 0;
   let prevTrail = 0;
   let windowSet = false;
 
+  // Zero-closure register-resident bit writer: `bitBuf`, `bitCount`, `bytePos` stay in CPU registers
+  // (eliminates V8 heap Context slots from prior `pushBits24`/`pushBits32` closures).
   for (let i = 1; i < n; i += 1) {
     let lo: number;
     let hi: number;
@@ -624,7 +613,13 @@ function encodeGorilla(chunk: Float64Array): Uint8Array {
     const xorLo = (prevLo ^ lo) >>> 0;
 
     if (xorHi === 0 && xorLo === 0) {
-      pushBits24(0, 1);
+      bitBuf = bitBuf << 1;
+      bitCount += 1;
+      if (bitCount >= 8) {
+        bitCount -= 8;
+        out[bytePos++] = (bitBuf >>> bitCount) & 0xff;
+        bitBuf &= (1 << bitCount) - 1;
+      }
     } else {
       const leadRaw = xorHi !== 0 ? Math.clz32(xorHi) : 32 + Math.clz32(xorLo);
       const lead = leadRaw > 31 ? 31 : leadRaw;
@@ -636,15 +631,27 @@ function encodeGorilla(chunk: Float64Array): Uint8Array {
       let effTrail: number;
       let meaningful: number;
       if (windowSet && lead >= prevLead && trail >= prevTrail) {
-        // Control bits '10'
-        pushBits24(2, 2);
+        // Control bits '10' (2 bits)
+        bitBuf = (bitBuf << 2) | 2;
+        bitCount += 2;
+        if (bitCount >= 8) {
+          bitCount -= 8;
+          out[bytePos++] = (bitBuf >>> bitCount) & 0xff;
+          bitBuf &= (1 << bitCount) - 1;
+        }
         effTrail = prevTrail;
         meaningful = 64 - prevLead - prevTrail;
       } else {
         // Control bits '11' + 5-bit lead + 6-bit (meaningful - 1) = 13 bits in one push
         effTrail = trail;
         meaningful = 64 - lead - trail;
-        pushBits24((3 << 11) | (lead << 6) | (meaningful - 1), 13);
+        bitBuf = (bitBuf << 13) | (3 << 11) | (lead << 6) | (meaningful - 1);
+        bitCount += 13;
+        while (bitCount >= 8) {
+          bitCount -= 8;
+          out[bytePos++] = (bitBuf >>> bitCount) & 0xff;
+        }
+        bitBuf &= (1 << bitCount) - 1;
         prevLead = lead;
         prevTrail = trail;
         windowSet = true;
@@ -664,11 +671,26 @@ function encodeGorilla(chunk: Float64Array): Uint8Array {
         sLo = xorHi >>> (effTrail - 32);
       }
 
-      if (meaningful <= 32) {
-        pushBits32(sLo, meaningful);
-      } else {
-        pushBits32(sHi, meaningful - 32);
-        pushBits32(sLo, 32);
+      // Write meaningful bits MSB-first (up to 32 hi bits when meaningful > 32, then 32 lo bits)
+      let rem = meaningful;
+      let word = rem > 32 ? sHi : sLo;
+      let bits = rem > 32 ? rem - 32 : rem;
+      while (bits > 0) {
+        const take = bits <= 24 ? bits : bits - 16;
+        const part = bits <= 24 ? word & ((1 << take) - 1) : (word >>> 16) & ((1 << take) - 1);
+        bitBuf = (bitBuf << take) | part;
+        bitCount += take;
+        while (bitCount >= 8) {
+          bitCount -= 8;
+          out[bytePos++] = (bitBuf >>> bitCount) & 0xff;
+        }
+        bitBuf &= (1 << bitCount) - 1;
+        bits -= take;
+        if (bits === 0 && rem > 32) {
+          rem = 32;
+          word = sLo;
+          bits = 32;
+        }
       }
     }
 
@@ -688,31 +710,9 @@ function decodeGorillaInto(data: Uint8Array, len: number, out: Float64Array): bo
   const dataLen = data.byteLength;
   if (dataLen < 8) return false;
 
-  let byteIdx = 0;
+  let byteIdx = 8;
   let bitBuf = 0;
   let bitCount = 0;
-
-  // Precondition: 1 <= count <= 24
-  const readBits24 = (count: number): number => {
-    while (bitCount < count) {
-      if (byteIdx >= dataLen) return -1;
-      bitBuf = (bitBuf << 8) | data[byteIdx++]!;
-      bitCount += 8;
-    }
-    bitCount -= count;
-    const res = (bitBuf >>> bitCount) & ((1 << count) - 1);
-    bitBuf &= (1 << bitCount) - 1;
-    return res;
-  };
-
-  const readBits32 = (count: number): number => {
-    if (count <= 24) return readBits24(count);
-    const hiPart = readBits24(count - 16);
-    if (hiPart < 0) return -1;
-    const loPart = readBits24(16);
-    if (loPart < 0) return -1;
-    return ((hiPart << 16) | loPart) >>> 0;
-  };
 
   let outU32: Uint32Array | null = null;
   if (IS_LITTLE_ENDIAN && (out.byteOffset & 3) === 0) {
@@ -722,7 +722,6 @@ function decodeGorillaInto(data: Uint8Array, len: number, out: Float64Array): bo
   // First 64 bits directly from bytes 0..7 (MSB-first big-endian 64-bit word)
   let prevHi = ((data[0]! << 24) | (data[1]! << 16) | (data[2]! << 8) | data[3]!) >>> 0;
   let prevLo = ((data[4]! << 24) | (data[5]! << 16) | (data[6]! << 8) | data[7]!) >>> 0;
-  byteIdx = 8;
 
   if (outU32 !== null) {
     outU32[0] = prevLo;
@@ -737,8 +736,8 @@ function decodeGorillaInto(data: Uint8Array, len: number, out: Float64Array): bo
   let prevTrail = 0;
   let hasWindow = false;
 
+  // Zero-closure register-resident Gorilla bit reader
   for (let i = 1; i < len; i += 1) {
-    // Fast 1-bit read
     if (bitCount === 0) {
       if (byteIdx >= dataLen) return false;
       bitBuf = data[byteIdx++]!;
@@ -765,8 +764,14 @@ function decodeGorillaInto(data: Uint8Array, len: number, out: Float64Array): bo
         meaningful = 64 - prevLead - prevTrail;
         trail = prevTrail;
       } else {
-        const meta = readBits24(11);
-        if (meta < 0) return false;
+        while (bitCount < 11) {
+          if (byteIdx >= dataLen) return false;
+          bitBuf = (bitBuf << 8) | data[byteIdx++]!;
+          bitCount += 8;
+        }
+        bitCount -= 11;
+        const meta = (bitBuf >>> bitCount) & 2047;
+        bitBuf &= (1 << bitCount) - 1;
         const lead = meta >>> 6;
         meaningful = (meta & 63) + 1;
         trail = 64 - (lead + meaningful);
@@ -776,19 +781,26 @@ function decodeGorillaInto(data: Uint8Array, len: number, out: Float64Array): bo
         prevTrail = trail;
       }
 
+      // Read `meaningful` bits (1..64) MSB-first into (valHi, valLo) in 16/24-bit chunks
       let valHi = 0;
       let valLo = 0;
-      if (meaningful <= 32) {
-        const v = readBits32(meaningful);
-        if (v < 0) return false;
-        valLo = v >>> 0;
-      } else {
-        const vh = readBits32(meaningful - 32);
-        if (vh < 0) return false;
-        const vl = readBits32(32);
-        if (vl < 0) return false;
-        valHi = vh >>> 0;
-        valLo = vl >>> 0;
+      let rem = meaningful;
+      while (rem > 0) {
+        const take = rem > 32 ? (rem - 32 > 16 ? rem - 48 : rem - 32) : rem > 24 ? rem - 16 : rem;
+        while (bitCount < take) {
+          if (byteIdx >= dataLen) return false;
+          bitBuf = (bitBuf << 8) | data[byteIdx++]!;
+          bitCount += 8;
+        }
+        bitCount -= take;
+        const chunkBits = (bitBuf >>> bitCount) & ((1 << take) - 1);
+        bitBuf &= (1 << bitCount) - 1;
+        if (rem > 32) {
+          valHi = ((valHi << take) | chunkBits) >>> 0;
+        } else {
+          valLo = ((valLo << take) | chunkBits) >>> 0;
+        }
+        rem -= take;
       }
 
       let xorHi: number;

@@ -30,23 +30,39 @@ export function inferResourceHierarchy(resources: readonly Resource[]): Resource
   for (const r of resources) byKey.set(r.key, r);
 
   const parentOf = new Map<string, { parentKey: string; paramMap: Record<string, string> }>();
-  const sortedByLenDesc = [...resources].sort((a, b) => b.key.length - a.key.length);
 
-  for (const child of resources) {
-    // Find the longest parent resource key whose item prefix `/parent/{param}/` starts `child.key`
-    for (const candidate of sortedByLenDesc) {
-      if (candidate.key === child.key) continue;
-      if (!child.key.startsWith(`${candidate.key}/`)) continue;
-      const rest = child.key.slice(candidate.key.length + 1);
-      const paramMatch = /^\{([^{}]+)\}\//.exec(rest);
-      if (paramMatch) {
-        const paramName = paramMatch[1];
-        parentOf.set(child.key, {
-          parentKey: candidate.key,
-          paramMap: { [paramName]: candidate.idParam ?? 'id' },
-        });
-        break;
+  // O(R * pathSegments): scan right-to-left for `/{param}/` so the first match in `byKey`
+  // is guaranteed to be the longest ancestor resource key (eliminates prior O(R^2) nested loop).
+  for (let i = 0; i < resources.length; i += 1) {
+    const child = resources[i]!;
+    const key = child.key;
+    let searchFrom = key.length;
+    while (searchFrom > 0) {
+      const open = key.lastIndexOf('/{', searchFrom - 1);
+      if (open === -1) break;
+      const close = key.indexOf('}/', open + 2);
+      if (close !== -1) {
+        const prefix = key.slice(0, open);
+        const candidate = byKey.get(prefix);
+        if (candidate && candidate.key !== key) {
+          let validParam = close > open + 2;
+          for (let p = open + 2; p < close; p += 1) {
+            const c = key.charCodeAt(p);
+            if (c === 123 /* { */ || c === 125 /* } */) {
+              validParam = false;
+              break;
+            }
+          }
+          if (validParam) {
+            parentOf.set(key, {
+              parentKey: candidate.key,
+              paramMap: { [key.slice(open + 2, close)]: candidate.idParam ?? 'id' },
+            });
+            break;
+          }
+        }
       }
+      searchFrom = open;
     }
   }
 
@@ -111,8 +127,6 @@ export function applyResourceHierarchy(
       if (!node || typeof node.resourceKey !== 'string') continue;
       const target = byKey.get(node.resourceKey);
       if (!target || visited.has(node.resourceKey)) continue;
-      const nextVisited = new Set(visited);
-      nextVisited.add(node.resourceKey);
 
       const label = node.label?.trim() || target.label;
       if (node.label?.trim()) labelOverrideByKey.set(node.resourceKey, label);
@@ -129,7 +143,12 @@ export function applyResourceHierarchy(
         childLinksByParent.set(parentKey, existing);
       }
 
-      const kids = node.children?.length ? sanitizeTree(node.children, node.resourceKey, nextVisited) : undefined;
+      let kids: ResourceHierarchyNode[] | undefined;
+      if (node.children?.length) {
+        visited.add(node.resourceKey);
+        kids = sanitizeTree(node.children, node.resourceKey, visited);
+        visited.delete(node.resourceKey);
+      }
       out.push({
         resourceKey: node.resourceKey,
         label,

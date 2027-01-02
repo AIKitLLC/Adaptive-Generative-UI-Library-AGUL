@@ -67,13 +67,19 @@ export function createReview(host: HTMLElement, options: ReviewOptions): Review 
   fields.el.addEventListener('input', typed);
   host.replaceChildren(h(doc, 'section', { 'aria-label': options.title }, h(doc, 'h2', {}, options.title), fields.el, options.extra, body, foot));
 
+  let ariaDisabledSet = false;
   /** The button works only for the quote on the screen, the values it was made for, and once. */
   function ready(): void {
     const off = !quote || quote.issues.some((i) => i.severity === 'error') || !valuesEqual(fields.values(), asked);
-    const held = doc.activeElement === run;
-    run.disabled = off;
-    if (off && held) close.focus();
-    if (sent) run.setAttribute('aria-disabled', 'true'); else run.removeAttribute('aria-disabled');
+    if (run.disabled !== off) {
+      const held = off && doc.activeElement === run;
+      run.disabled = off;
+      if (held) close.focus();
+    }
+    if (sent !== ariaDisabledSet) {
+      ariaDisabledSet = sent;
+      if (sent) run.setAttribute('aria-disabled', 'true'); else run.removeAttribute('aria-disabled');
+    }
   }
 
   /** The estimate leaves as soon as the values differ, not on the way out of the field: that would move what is clicked next. */
@@ -134,8 +140,13 @@ export function createReview(host: HTMLElement, options: ReviewOptions): Review 
 
   function show(q: Quote | null): void {
     turn++;
+    const wasNull = quote === null && drawn === null;
     quote = q;
     sent = false;
+    if (q === null && wasNull) {
+      ready();
+      return;
+    }
     const inside = body.contains(doc.activeElement);
     draw(q);
     // The option that was pressed is gone with the old quote.
@@ -173,7 +184,15 @@ export function createReview(host: HTMLElement, options: ReviewOptions): Review 
     },
     setError(message) { show(null); drawn = undefined; refill(body, h(doc, 'p', { 'data-tone': 'bad', role: 'alert' }, message)); },
     setField: (key, value) => fields.set(key, value),
-    destroy() { turn++; end(host); },
+    destroy() {
+      turn++;
+      quote = null;
+      drawn = undefined;
+      fields.el.removeEventListener('input', typed);
+      body.replaceChildren();
+      fields.el.replaceChildren();
+      end(host);
+    },
   };
   show(null);
   return api;
