@@ -1,10 +1,9 @@
 // @vitest-environment happy-dom
 
-import { afterEach, describe, expect, it } from 'vite-plus/test';
+import { afterEach, describe, expect, it, vi } from 'vite-plus/test';
 import React, { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import type { ParsedAPI } from '@aikitstudio/agul-core';
-import { AgulSessionStore } from './session.js';
 import { useAuthController, type AgulAuthOptions, type AgulAuthState } from './controller.js';
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -30,13 +29,19 @@ const api = {
 let root: Root | null = null;
 let container: HTMLDivElement | null = null;
 
-afterEach(() => {
+function unmountController() {
   if (root) {
     act(() => root?.unmount());
   }
   root = null;
   container?.remove();
   container = null;
+}
+
+afterEach(() => {
+  unmountController();
+  window.sessionStorage.clear();
+  window.localStorage.clear();
 });
 
 function renderController(
@@ -94,29 +99,77 @@ describe('useAuthController', () => {
     expect(result.current?.signIn).toEqual({ open: false });
   });
 
-  it('stores a credential and updates user and grants', () => {
-    const result = renderController({ storage: 'memory' });
+  it('stores a credential and updates user and grants without persisting in memory mode', async () => {
+    const onChange = vi.fn();
+    const result = renderController({ storage: 'memory' }, { hostManaged: false, onChange });
 
     act(() => {
       result.current?.setCredential('bearerAuth', {
         kind: 'token',
-        accessToken: 'access-token',
+        accessToken: 'fake-access-token',
         scope: 'pets:read pets:write',
       });
     });
 
     expect(result.current?.credentials.bearerAuth).toMatchObject({
       kind: 'token',
-      accessToken: 'access-token',
+      accessToken: 'fake-access-token',
       scope: 'pets:read pets:write',
     });
     expect(result.current?.user?.name).toBe('Signed in');
-    expect(result.current?.grants?.scopes.has('pets:read')).toBe(true);
-    expect(result.current?.grants?.scopes.has('pets:write')).toBe(true);
-    expect(result.current?.grants?.schemes.has('bearerAuth')).toBe(true);
+    expect(result.current?.grants?.scopes?.has('pets:read')).toBe(true);
+    expect(result.current?.grants?.scopes?.has('pets:write')).toBe(true);
+    expect(result.current?.grants?.schemes?.has('bearerAuth')).toBe(true);
     expect(result.current?.signIn).toEqual({ open: false });
+    expect(onChange).toHaveBeenCalledTimes(1);
+
+    const signed = await result.current?.sign('http://localhost/api/pets');
+    expect(signed?.headers.Authorization).toBe('Bearer fake-access-token');
 
     // Memory storage is not persisted to browser storage.
+    expect(window.sessionStorage.length).toBe(0);
+    expect(window.localStorage.length).toBe(0);
+  });
+
+  it('clears credentials on signOut and reload without writing to sessionStorage or localStorage', async () => {
+    const onChange = vi.fn();
+    const first = renderController({ storage: 'memory' }, { hostManaged: false, onChange });
+
+    act(() => {
+      first.current?.setCredential('bearerAuth', {
+        kind: 'token',
+        accessToken: 'fake-memory-token',
+      });
+    });
+    expect(first.current?.credentials.bearerAuth).toBeDefined();
+    expect(window.sessionStorage.length).toBe(0);
+    expect(window.localStorage.length).toBe(0);
+
+    // Sign out (reset) clears in-memory state and never writes to browser storage.
+    act(() => {
+      first.current?.signOut();
+    });
+    expect(first.current?.credentials).toEqual({});
+    expect(first.current?.user).toBeUndefined();
+    expect(onChange).toHaveBeenCalledTimes(2);
+    expect(window.sessionStorage.length).toBe(0);
+    expect(window.localStorage.length).toBe(0);
+
+    const afterSignOut = await first.current?.sign('http://localhost/api/pets');
+    expect(afterSignOut?.headers).toEqual({});
+
+    // Re-store in memory, then simulate a page reload (unmount + fresh controller mount).
+    act(() => {
+      first.current?.setCredential('bearerAuth', {
+        kind: 'token',
+        accessToken: 'fake-memory-token-before-reload',
+      });
+    });
+    unmountController();
+
+    const reloaded = renderController({ storage: 'memory' });
+    expect(reloaded.current?.credentials).toEqual({});
+    expect(reloaded.current?.user).toBeUndefined();
     expect(window.sessionStorage.length).toBe(0);
     expect(window.localStorage.length).toBe(0);
   });
@@ -132,17 +185,11 @@ describe('useAuthController', () => {
     expect(recovered).toBe(false);
     expect(noCreds.current?.signIn).toEqual({ open: true, reason: 'required' });
 
-    // Separate render with existing credentials.
-    if (root) {
-      act(() => root?.unmount());
-      root = null;
-      container?.remove();
-      container = null;
-    }
+    unmountController();
 
     const withCreds = renderController({ storage: 'memory' });
     act(() => {
-      withCreds.current?.setCredential('bearerAuth', { kind: 'token', accessToken: 'old-token' });
+      withCreds.current?.setCredential('bearerAuth', { kind: 'token', accessToken: 'fake-old-token' });
     });
 
     let recoveredWithCreds = true;
