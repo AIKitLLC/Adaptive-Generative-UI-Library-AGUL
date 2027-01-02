@@ -44,6 +44,8 @@ export function runChatMiddleware(
   return current;
 }
 
+const MAX_BLOCKED_TOOL_IDS = 4096;
+
 /**
  * Middleware that allows or blocks tool calls by tool name, suppressing all lifecycle actions
  * (`tool-start`, `tool-input-delta`, `tool-input`, `tool-output`, `tool-error`, `tool-denied`,
@@ -53,6 +55,15 @@ export function createFilterToolCallsMiddleware(config: FilterToolCallsConfig): 
   const allowed = config.allowedTools ? new Set(config.allowedTools) : null;
   const disallowed = config.disallowedTools ? new Set(config.disallowedTools) : null;
   const blockedIds = new Set<string>();
+
+  const rememberBlocked = (toolCallId: string): void => {
+    if (blockedIds.has(toolCallId)) return;
+    if (blockedIds.size >= MAX_BLOCKED_TOOL_IDS) {
+      const oldest = blockedIds.values().next().value;
+      if (oldest !== undefined) blockedIds.delete(oldest);
+    }
+    blockedIds.add(toolCallId);
+  };
 
   const isBlockedName = (name: string): boolean => {
     if (allowed !== null) return !allowed.has(name);
@@ -69,7 +80,7 @@ export function createFilterToolCallsMiddleware(config: FilterToolCallsConfig): 
       }
       if (action.type === 'tool-start') {
         if (isBlockedName(action.toolName)) {
-          blockedIds.add(action.toolCallId);
+          rememberBlocked(action.toolCallId);
           return null;
         }
         return action;
@@ -84,7 +95,7 @@ export function createFilterToolCallsMiddleware(config: FilterToolCallsConfig): 
       ) {
         if (blockedIds.has(action.toolCallId)) return null;
         if (action.type === 'tool-approval-request' && action.toolName && isBlockedName(action.toolName)) {
-          blockedIds.add(action.toolCallId);
+          rememberBlocked(action.toolCallId);
           return null;
         }
       }

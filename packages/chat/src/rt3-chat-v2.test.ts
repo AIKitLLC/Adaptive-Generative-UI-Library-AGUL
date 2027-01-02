@@ -99,6 +99,9 @@ describe('RT-3 @aikitstudio/agul-chat v2 (AG-UI RFC 6902 state, parts, partial J
     expect(parsePartialJson('{"a":1,"b":[10,20')).toEqual({ a: 1, b: [10, 20] });
     expect(parsePartialJson('{"a":1,"incompl')).toEqual({ a: 1 });
     expect(parsePartialJson('{"a":1,"b":')).toEqual({ a: 1 });
+    expect(parsePartialJson('{"query":"autonomous UI","active":tr')).toEqual({ query: 'autonomous UI' });
+    expect(parsePartialJson('[1, 2, fa')).toEqual([1, 2]);
+    expect(parsePartialJson('{"x": 1e-')).toEqual({});
     expect(parsePartialJson('{"a":"foo\\\\","b":')).toEqual({ a: 'foo\\' });
     expect(parsePartialJson('{"ok":true}')).toEqual({ ok: true });
     // Pathological backslash/quote input must stay strictly O(N) (zero regex backtracking)
@@ -228,5 +231,22 @@ describe('RT-3 @aikitstudio/agul-chat v2 (AG-UI RFC 6902 state, parts, partial J
       count: 2,
       siblingIds: ['u1', 'u1-edit'],
     });
+
+    // O(N) scaling check: 2,000-message linear tree constructs in single-digit ms
+    const big = Array.from({ length: 2000 }, (_, i) => mk(`m${i}`, i % 2 === 0 ? 'user' : 'assistant', `msg ${i}`));
+    const t0 = performance.now();
+    const bigTree = createMessageTree(big);
+    const elapsed = performance.now() - t0;
+    expect(getActivePath(bigTree)).toHaveLength(2000);
+    expect(elapsed).toBeLessThan(100);
+
+    // Prototype-key safety: IDs like constructor / toString / __proto__ never collide with Object.prototype
+    expect(getBranchInfo(tree, 'constructor')).toBeUndefined();
+    expect(getBranchInfo(tree, 'toString')).toBeUndefined();
+    expect(switchBranch(tree, 'constructor', 0)).toBe(tree);
+    expect(() => appendChild(tree, 'constructor', mk('x', 'user', 'bad'))).toThrow();
+    const protoTree = createMessageTree([mk('__proto__', 'user', 'safe')]);
+    expect(getActivePath(protoTree).map((m) => m.id)).toEqual(['__proto__']);
+    expect(({} as Record<string, unknown>).parentId).toBeUndefined();
   });
 });

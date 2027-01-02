@@ -145,6 +145,32 @@ export function parsePartialJson(text: string, options: PartialJsonOptions = {})
     return s.slice(0, k);
   };
 
+  // Pure O(N) backward scan to strip a truncated trailing literal (`tr`, `fa`, `nu`, `1e-`, `-`, `1.`).
+  const stripTrailingIncompletePrimitive = (s: string): string | null => {
+    let end = s.length;
+    while (end > 0 && s.charCodeAt(end - 1) <= 32) end -= 1;
+    let k = end;
+    while (k > 0) {
+      const ch = s.charCodeAt(k - 1);
+      const isPrimChar =
+        (ch >= 97 && ch <= 122) || // a-z
+        (ch >= 65 && ch <= 90) || // A-Z
+        (ch >= 48 && ch <= 57) || // 0-9
+        ch === 46 || // .
+        ch === 45 || // -
+        ch === 43; // +
+      if (!isPrimChar) break;
+      k -= 1;
+    }
+    if (k === end) return null;
+    let prev = k;
+    while (prev > 0 && s.charCodeAt(prev - 1) <= 32) prev -= 1;
+    if (prev === 0) return null;
+    const delim = s.charCodeAt(prev - 1);
+    if (delim !== 58 /* : */ && delim !== 44 /* , */ && delim !== 91 /* [ */) return null;
+    return s.slice(0, prev);
+  };
+
   // Strip dangling trailing comma, colon, or incomplete object key-without-value (`{"a": 1, "b"`)
   const trimDangling = (s: string): string => {
     let cur = s.trimEnd();
@@ -173,11 +199,20 @@ export function parsePartialJson(text: string, options: PartialJsonOptions = {})
   try {
     return JSON.parse(candidate1);
   } catch {
-    // Fallback: if an object ended mid-key string `{"a":1,"incompl"` (now `{"a":1,"incompl"}`), drop last dangling string key
-    const stripped = stripTrailingQuotedString(body);
-    if (stripped !== null && stripped.length > 0) {
+    // Fallback 1: object ended mid-key string `{"a":1,"incompl"` (now `{"a":1,"incompl"}`) -> drop dangling key
+    const strippedKey = stripTrailingQuotedString(body);
+    if (strippedKey !== null && strippedKey.length > 0) {
       try {
-        return JSON.parse(trimDangling(stripped) + closing);
+        return JSON.parse(trimDangling(strippedKey) + closing);
+      } catch {
+        // continue to primitive fallback
+      }
+    }
+    // Fallback 2: truncated boolean/null/number literal `{"a":1,"ok":tr` or `[1,2,fa` -> drop incomplete value
+    const strippedPrim = stripTrailingIncompletePrimitive(body);
+    if (strippedPrim !== null && strippedPrim.length > 0) {
+      try {
+        return JSON.parse(trimDangling(strippedPrim) + closing);
       } catch {
         return undefined;
       }

@@ -31,16 +31,76 @@ export interface BranchInfo {
 
 const MAX_TREE_DEPTH = 10_000;
 
-/** Creates an empty tree, or seeds a linear root-to-leaf path from an existing `ChatMessage[]`. */
-export function createMessageTree(messages: readonly ChatMessage[] = []): MessageTree {
-  let tree: MessageTree = { nodes: {}, rootIds: [], activeRootIndex: 0 };
-  let parentId: string | null = null;
-  for (let i = 0; i < messages.length; i += 1) {
-    const msg = messages[i]!;
-    tree = appendChild(tree, parentId, msg);
-    parentId = msg.id;
+function getNode(
+  nodes: Readonly<Record<string, MessageTreeNode>>,
+  id: string,
+): MessageTreeNode | undefined {
+  return Object.prototype.hasOwnProperty.call(nodes, id) ? nodes[id] : undefined;
+}
+
+function setNode(nodes: Record<string, MessageTreeNode>, id: string, value: MessageTreeNode): void {
+  if (id === '__proto__') {
+    Object.defineProperty(nodes, id, { value, enumerable: true, writable: true, configurable: true });
+  } else {
+    nodes[id] = value;
   }
-  return tree;
+}
+
+function cloneNodes(nodes: Readonly<Record<string, MessageTreeNode>>): Record<string, MessageTreeNode> {
+  const copy: Record<string, MessageTreeNode> = {};
+  const keys = Object.keys(nodes);
+  for (let i = 0; i < keys.length; i += 1) {
+    const k = keys[i]!;
+    setNode(copy, k, nodes[k]!);
+  }
+  return copy;
+}
+
+/** Creates an empty tree, or seeds a linear root-to-leaf path from an existing `ChatMessage[]` in O(N). */
+export function createMessageTree(messages: readonly ChatMessage[] = []): MessageTree {
+  const len = messages.length;
+  if (len === 0) return { nodes: {}, rootIds: [], activeRootIndex: 0 };
+
+  const nodes: Record<string, MessageTreeNode> = {};
+  const rootIds: string[] = [];
+  let activeRootIndex = 0;
+  let parentId: string | null = null;
+
+  for (let i = 0; i < len; i += 1) {
+    const msg = messages[i]!;
+    const id = msg.id;
+    const newNode: MessageTreeNode = {
+      id,
+      parentId,
+      message: msg,
+      childIds: [],
+      activeChildIndex: 0,
+    };
+
+    if (parentId === null) {
+      const existingIdx = rootIds.indexOf(id);
+      if (existingIdx === -1) {
+        rootIds.push(id);
+        activeRootIndex = rootIds.length - 1;
+      } else {
+        activeRootIndex = existingIdx;
+      }
+      setNode(nodes, id, newNode);
+    } else {
+      const parent = getNode(nodes, parentId)!;
+      const existingIdx = parent.childIds.indexOf(id);
+      if (existingIdx === -1) {
+        (parent.childIds as string[]).push(id);
+        setNode(nodes, parentId, { ...parent, activeChildIndex: parent.childIds.length - 1 });
+      } else {
+        setNode(nodes, parentId, { ...parent, activeChildIndex: existingIdx });
+      }
+      setNode(nodes, id, newNode);
+    }
+    parentId = id;
+  }
+
+  return { nodes, rootIds, activeRootIndex };
 }
 
 /** Appends `message` as the newest active child of `parentId` (or a new root when `parentId === null`). */
@@ -58,14 +118,16 @@ export function appendChild(tree: MessageTree, parentId: string | null, message:
     const existingIdx = tree.rootIds.indexOf(id);
     const rootIds = existingIdx === -1 ? [...tree.rootIds, id] : tree.rootIds;
     const activeRootIndex = existingIdx === -1 ? rootIds.length - 1 : existingIdx;
+    const nextNodes = cloneNodes(tree.nodes);
+    setNode(nextNodes, id, newNode);
     return {
-      nodes: { ...tree.nodes, [id]: newNode },
+      nodes: nextNodes,
       rootIds,
       activeRootIndex,
     };
   }
 
-  const parent = tree.nodes[parentId];
+  const parent = getNode(tree.nodes, parentId);
   if (!parent) {
     throw new Error(`Parent message "${parentId}" not found in MessageTree`);
   }
@@ -73,10 +135,13 @@ export function appendChild(tree: MessageTree, parentId: string | null, message:
   const childIds = existingIdx === -1 ? [...parent.childIds, id] : parent.childIds;
   const activeChildIndex = existingIdx === -1 ? childIds.length - 1 : existingIdx;
   const nextParent: MessageTreeNode = { ...parent, childIds, activeChildIndex };
+  const nextNodes = cloneNodes(tree.nodes);
+  setNode(nextNodes, parentId, nextParent);
+  setNode(nextNodes, id, newNode);
 
   return {
     ...tree,
-    nodes: { ...tree.nodes, [parentId]: nextParent, [id]: newNode },
+    nodes: nextNodes,
   };
 }
 
@@ -89,7 +154,7 @@ export function editMessageBranch(
   targetNodeId: string,
   editedMessage: ChatMessage,
 ): MessageTree {
-  const target = tree.nodes[targetNodeId];
+  const target = getNode(tree.nodes, targetNodeId);
   if (!target) {
     throw new Error(`Target message "${targetNodeId}" not found in MessageTree`);
   }
@@ -101,7 +166,7 @@ export function editMessageBranch(
  * Returns the original `tree` unchanged if the target index/id is out of range or already active.
  */
 export function switchBranch(tree: MessageTree, nodeId: string, siblingIndexOrId: number | string): MessageTree {
-  const node = tree.nodes[nodeId];
+  const node = getNode(tree.nodes, nodeId);
   if (!node) return tree;
 
   if (node.parentId === null) {
@@ -111,16 +176,18 @@ export function switchBranch(tree: MessageTree, nodeId: string, siblingIndexOrId
     return { ...tree, activeRootIndex: idx };
   }
 
-  const parent = tree.nodes[node.parentId];
+  const parent = getNode(tree.nodes, node.parentId);
   if (!parent) return tree;
   const idx =
     typeof siblingIndexOrId === 'number' ? siblingIndexOrId : parent.childIds.indexOf(siblingIndexOrId);
   if (idx < 0 || idx >= parent.childIds.length || idx === parent.activeChildIndex) return tree;
 
   const nextParent: MessageTreeNode = { ...parent, activeChildIndex: idx };
+  const nextNodes = cloneNodes(tree.nodes);
+  setNode(nextNodes, parent.id, nextParent);
   return {
     ...tree,
-    nodes: { ...tree.nodes, [parent.id]: nextParent },
+    nodes: nextNodes,
   };
 }
 
@@ -131,14 +198,14 @@ export function getActivePath(tree: MessageTree): ChatMessage[] {
   if (!rootId) return [];
 
   const path: ChatMessage[] = [];
-  let cur = tree.nodes[rootId];
+  let cur = getNode(tree.nodes, rootId);
   let steps = 0;
   while (cur && steps < MAX_TREE_DEPTH) {
     path.push(cur.message);
     if (cur.childIds.length === 0) break;
     const nextId = cur.childIds[cur.activeChildIndex];
     if (!nextId) break;
-    cur = tree.nodes[nextId];
+    cur = getNode(tree.nodes, nextId);
     steps += 1;
   }
   return path;
@@ -146,9 +213,9 @@ export function getActivePath(tree: MessageTree): ChatMessage[] {
 
 /** Returns sibling metadata (`index`, `count`, `siblingIds`) for rendering a `< 1 / N >` branch picker. */
 export function getBranchInfo(tree: MessageTree, nodeId: string): BranchInfo | undefined {
-  const node = tree.nodes[nodeId];
+  const node = getNode(tree.nodes, nodeId);
   if (!node) return undefined;
-  const siblings = node.parentId === null ? tree.rootIds : tree.nodes[node.parentId]?.childIds;
+  const siblings = node.parentId === null ? tree.rootIds : getNode(tree.nodes, node.parentId)?.childIds;
   if (!siblings || siblings.length === 0) return undefined;
   const index = siblings.indexOf(nodeId);
   if (index === -1) return undefined;
