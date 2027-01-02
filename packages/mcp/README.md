@@ -1,56 +1,46 @@
 # @aikitstudio/agul-mcp
 
-MCP server that lets coding agents turn an OpenAPI spec into an admin UI with
-[AGUL](https://github.com/AIKitLLC/Adaptive-Generative-UI-Library-AGUL).
+Agentic DX v2 MCP server for [AGUL](https://github.com/AIKitLLC/Adaptive-Generative-UI-Library-AGUL) — works out of the box with Claude Code, Cursor, VS Code, Windsurf, Codex, and Gemini CLI (see [`docs/mcp-configs.json`](../../docs/mcp-configs.json)).
+
+## Quick Start (1 Command)
 
 ```json
 { "mcpServers": { "agul": { "command": "npx", "args": ["-y", "@aikitstudio/agul-mcp"] } } }
 ```
 
-For hosts that add an MCP server by URL, run it over Streamable HTTP:
+Streamable HTTP (loopback-only with strict `Host` validation):
 
 ```bash
 npx -y @aikitstudio/agul-mcp --http            # http://127.0.0.1:3333/mcp
 npx -y @aikitstudio/agul-mcp --http --port 8080 --allowed-host my-tunnel.example.com
 ```
 
-It listens on this machine only. To reach it from a hosted app, put an HTTPS tunnel in front and pass the tunnel's
-hostname with `--allowed-host`; requests with any other Host header are rejected.
+## Tools (6 Default + 1 Opt-In)
+- **`agul_get_started`** — single-call agent onboarding (`topic`: `overview | principles | packages | install | benchmarks | security`), returning SSOT `#8033` Core Principles (`version` + SHA-256 `hash`), install commands, and verified metrics.
+- **`agul_list_packages`** — machine-readable catalog of all 10 publishable AGUL packages (`filter`: `all | zero-dep | ui | mcp`, plus `fields`/`limit` projection).
+- **`agul_validate_spec`** — fast dry-run OpenAPI 3 / Swagger 2 validator & resource/page summary with instructive errors (`errorCode`, `why`, `remediation`, `example`).
+- **`generate_ui_from_openapi`** — generates routes, menu, resources, action/chat pages, layout decisions, and React embed code from OpenAPI 3 / Swagger 2 (`fields`/`limit` projection + MCP Apps `ui://agul/view.html`).
+- **`generate_ui_from_json_schema`** — generates the same `GeneratedUIConfig` directly from a plain JSON Schema (`fields`/`limit` projection + MCP Apps view).
+- **`agul_plan_info_card`** — validates and normalizes static non-interactive `InfoCard` payloads via `@aikitstudio/agul-core` `readInfoCard`, emitting zero-`antd` `@aikitstudio/agul-react/primitives` embed code.
+- **`agul_aggregate`** *(opt-in via `AGUL_ENABLE_ANALYTICS=1`)* — columnar frame aggregation.
 
-Tool **`generate_ui_from_openapi`** — `spec` (OpenAPI 3 / Swagger 2 JSON), optional `baseUrl`, `previewBaseUrl`,
-`includeOperationSummaries`, `decisions`. Returns routes, menu, action/chat pages, the layout decisions and a
-React embed snippet. The calling agent can act as the layout decider: request the summaries, then call again with
-`decisions: [{ operationId, kind: 'crud' | 'action' | 'chat' | 'hidden', label?, group? }]`.
+## Read-Only Resources (6)
+- `agul://principles/core` — SSOT Core Principles (`version` + SHA-256 hash, identical to server `instructions` and `agul_get_started`).
+- `agul://llms.txt` — concise machine-readable AGUL overview.
+- `agul://llms-full.txt` — full machine reference (all 10 packages, recipes, MCP API, benchmarks).
+- `agul://benchmarks/30-axis` — verified 11-library × 30-axis benchmark JSON.
+- `agul://docs/quickstart` — copy-paste quickstart snippets.
+- `ui://agul/view.html` — self-contained MCP Apps preview view.
 
-Tool **`generate_ui_from_json_schema`** — `schema` (JSON Schema object describing a resource) and `baseUrl` (API
-base URL for generated REST endpoints), plus optional `resourcePath` (e.g. `/pets`), `title`, `idParam` (default:
-`id`), and `previewBaseUrl` (e.g. `http://localhost:5173`). Returns the same `GeneratedUIConfig` shape as
-`generate_ui_from_openapi` (routes, menu, resources, pages, decisions, React embed snippet, and optional `previewUrl`).
+## Workflow Prompts (3)
+- `generate-admin-from-openapi`
+- `audit-ui-a11y-sec`
+- `benchmark-10m-stream`
 
-```json
-{
-  "schema": {
-    "type": "object",
-    "properties": {
-      "id": { "type": "integer" },
-      "name": { "type": "string" }
-    }
-  },
-  "baseUrl": "https://api.example.com",
-  "resourcePath": "/pets",
-  "title": "Pets"
-}
-```
-
-Both tools return the config as `structuredContent` (described by the tool's `outputSchema`) and, for older
-clients, as the same JSON in a text block.
-
-In hosts that support [MCP Apps](https://github.com/modelcontextprotocol/ext-apps), both tools open the
-`ui://agul/view.html` view, which shows the generated resources, pages and layout decisions. The view is one
-self-contained HTML file (about 73 kB gzip) built by `scripts/build-view.mjs` and needs no network access.
+## Programmatic Usage
 
 ```ts
-import { generateUIFromOpenAPI } from '@aikitstudio/agul-mcp';
+import { createAGULMcpServer, generateUIFromOpenAPI, AGUL_PRINCIPLES_HASH } from '@aikitstudio/agul-mcp';
 const ui = await generateUIFromOpenAPI(spec);
 ```
 

@@ -44,7 +44,7 @@
          (binds (sp/default-ade-keybinds))
          (src (sp/emit-surface-ir-aln "alien_harness_desktop" "Alien Harness ADE"
                                       "alien-touch-macos" "alien-harness" panes binds))
-         (esc-src (sp/emit-surface-ir-aln "esc" "A\"B\\C\nD" "t" "c"
+         (esc-src (sp/emit-surface-ir-aln "esc" "A\"B\\C\nD ~Eé" "t" "c"
                                           (list (sp/make-desktoppane "p" "Title" 'chat-thread 1 120 120))
                                           (list (dir/make-keybind 'global "Mod+K" "act"))))
          (bad (sp/emit-surface-ir-aln "bad" "" "t" "c" panes binds)))
@@ -53,9 +53,10 @@
          (assert-true (fx>= (string-find src "(def keybind-count () -> i64 6)" 0) 0) "emit-6")
          (assert-true (fx>= (string-find src "((equal chord \"mod+shift+g\") \"pane.focus:codegraph\")" 0) 0) "emit-kb")
          (assert-true (fx>= (string-find src "((fx= idx 2) 'chat-thread)" 0) 0) "emit-kind")
-         (assert-true (fx>= (string-find src "((fx= idx 0) 0)" 0) 0) "emit-region")
+         (assert-true (fx>= (string-find src "((fx= idx 0) 0)" 0) 0) "emit-region-0")
+         (assert-true (fx>= (string-find src "((fx= idx 2) 1)" 0) 0) "emit-region-2")
          (assert-true (fx>= (string-find src "((fx= idx 1) \"Sessions & Worktrees\")" 0) 0) "emit-title")
-         (assert-true (fx>= (string-find esc-src "A\\\"B\\\\C D" 0) 0) "emit-escape")
+         (assert-true (fx>= (string-find esc-src "A\\\"B\\\\C D ~E  " 0) 0) "emit-escape")
          (assert-true (equal (sub bad 0 12) ";;; INVALID:") "emit-invalid"))))
 
 ;; Run all surface_planner tests.

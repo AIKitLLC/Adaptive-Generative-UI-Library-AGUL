@@ -1,11 +1,14 @@
-ALIEN_DIR ?= /Users/tonynguyen/.gemini/antigravity/scratch/alienlang/alien
-ALIEN := $(ALIEN_DIR)/build/alien
-ALIEN_RUN := $(ALIEN_DIR)/build/alien-run
-ALIEN_FMT := $(ALIEN_DIR)/build/alien-fmt
-ALIEN_PIT ?= $(shell command -v alien-pit 2>/dev/null || echo $(HOME)/.local/bin/alien-pit)
-ALIEN_LIB := $(ALIEN_DIR)/lib
-PIT_JOBS ?= 4
-PIT_MIN_SCORE ?= 9000
+ALIEN_BIN ?= $(shell command -v alien 2>/dev/null || echo $(HOME)/.alien/bin/alien)
+ALIEN_RUN_BIN ?= $(shell command -v alien-run 2>/dev/null || echo $(HOME)/.alien/bin/alien-run)
+ALIEN_FMT_BIN ?= $(shell command -v alien-fmt 2>/dev/null || echo $(HOME)/.alien/bin/alien-fmt)
+ALIEN_DIR ?= $(if $(wildcard $(CURDIR)/../../../alienlang/alien/lib),$(CURDIR)/../../../alienlang/alien,$(dir $(ALIEN_BIN))..)
+ALIEN := $(if $(wildcard $(ALIEN_DIR)/build/alien),$(ALIEN_DIR)/build/alien,$(ALIEN_BIN))
+ALIEN_RUN := $(if $(wildcard $(ALIEN_DIR)/build/alien-run),$(ALIEN_DIR)/build/alien-run,$(ALIEN_RUN_BIN))
+ALIEN_FMT := $(if $(wildcard $(ALIEN_DIR)/build/alien-fmt),$(ALIEN_DIR)/build/alien-fmt,$(ALIEN_FMT_BIN))
+ALIEN_PIT ?= $(shell command -v alien-pit 2>/dev/null || echo $(CURDIR)/../../../alien-pit/build/alien-pit)
+ALIEN_LIB ?= $(if $(wildcard $(ALIEN_DIR)/lib),$(ALIEN_DIR)/lib,$(HOME)/.alien/lib)
+PIT_JOBS ?= auto
+PIT_MIN_SCORE ?= 9500
 
 PURE_MODS := desktop_ir rpc_runtime protocol_router surface_planner
 MOD_SRCS := $(patsubst %,alien/%.aln,$(PURE_MODS))
@@ -41,19 +44,7 @@ test:
 	done
 
 pit:
-	@set -eu; \
-	if [ ! -x "$(ALIEN_PIT)" ]; then \
-		echo "pit: missing alien-pit at $(ALIEN_PIT)" >&2; exit 1; \
-	fi; \
-	mkdir -p build/pit; \
-	for m in $(PURE_MODS); do \
-		echo "[pit] $$m"; \
-		"$(ALIEN_PIT)" run --target "alien/$${m}.aln" --jobs "$(PIT_JOBS)" --stage-dir . \
-			--stage-exclude ".git,node_modules,dist,.turbo,build" \
-			--min-score "$(PIT_MIN_SCORE)" \
-			--build-cmd "mkdir -p build/pit && $(ALIEN) --no-cache --strict-types --lib-dir alien --lib-dir $(ALIEN_LIB) --file alien/$${m}_test.aln --link-exe build/pit/$${m}-test" \
-			--test-cmd "./build/pit/$${m}-test" || exit 1; \
-	done
+	node scripts/run-alien-pit.mjs --kinds standard --jobs "$(PIT_JOBS)" --min-score "$(PIT_MIN_SCORE)"
 
 build:
 	@mkdir -p build

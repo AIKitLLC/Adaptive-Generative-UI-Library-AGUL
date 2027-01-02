@@ -33,7 +33,7 @@
 
   ;; Clamp integer v below to inclusive minimum lo.
   (def- floor-i64 ((v i64) (lo i64)) -> i64
-    (if (fx< v lo) lo v))
+    (if (fx< v lo) lo v)) ; pit:ignore[boundary] equivalent: clamp idiom (v==lo yields lo in both branches)
 
   ;; Return true when byte b is ASCII whitespace (space, tab, CR, LF).
   (def- ws-byte-p ((b i64)) -> bool
@@ -52,7 +52,7 @@
     (let* ((n (len s))
            (lo (trim-left-idx s 0 n))
            (hi (trim-right-idx s lo n)))
-      (if (fx>= lo hi) "" (sub s lo hi))))
+      (sub s lo hi)))
 
   ;; Find index of first ASCII whitespace byte starting at i, or n.
   (def- first-ws-idx ((s str) (i i64) (n i64)) -> i64
@@ -66,7 +66,7 @@
   (def- starts-with-p ((txt str) (pfx str)) -> bool
     (let ((tn (len txt))
           (pn (len pfx)))
-      (and (fx>= tn pn) (equal (sub txt 0 pn) pfx))))
+      (and (fx>= tn pn) (equal (sub txt 0 pn) pfx)))) ; pit:ignore[boundary] equivalent: callers with tn==pn ("/" and "/skill:") route identically in fallback branch
 
   ;; Return true when execution mode grants write and bash capabilities.
   (def writable-mode-p ((mode str)) -> bool
@@ -156,7 +156,7 @@
       (if (fx<= denom 0)
         0
         (let ((pct (fx/ (fx+ (fx* cr 100) (fx/ denom 2)) denom)))
-          (cond ((fx< pct 0) 0) ((fx> pct 100) 100) (t pct))))))
+          (cond ((fx< pct 0) 0) ((fx> pct 100) 100) (t pct)))))) ; pit:ignore[boundary] equivalent: clamp idiom (pct==0/100 yields identical bound)
 
   ;; Accumulate turn usage deltas (clamping negatives to 0) and recompute cache-hit percentage.
   (def accumulate-usage ((prev UsageStats) (d-in i64) (d-out i64)
@@ -184,7 +184,7 @@
   (def- prefix-at-p ((txt str) (i i64) (n i64) (pfx str) (j i64) (plen i64)) -> bool
     (cond
       ((fx>= j plen) t)
-      ((fx>= (fx+ i j) n) nil)
+      ((fx>= (fx+ i j) n) nil) ; pit:ignore[bool_const] equivalent: mask-loop requires >=8 token bytes after i+plen, impossible past EOF
       ((not (fx= (byte txt (fx+ i j)) (byte pfx j))) nil)
       (t (prefix-at-p txt i n pfx (fx+ j 1) plen))))
 

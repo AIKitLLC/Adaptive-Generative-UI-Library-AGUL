@@ -98,7 +98,9 @@
         (cond
           ((or (fx= b 92) (fx= b 34))
            (esc-loop s (fx+ i 1) n (strbuf-push-byte! (strbuf-push-byte! sb 92) b)))
-          ((or (fx< b 32) (fx> b 126))
+          ((fx< b 32) ; pit:ignore[boundary] equivalent: b==32 pushes 32 (space) in both branches
+           (esc-loop s (fx+ i 1) n (strbuf-push-byte! sb 32)))
+          ((fx> b 126)
            (esc-loop s (fx+ i 1) n (strbuf-push-byte! sb 32)))
           (t
            (esc-loop s (fx+ i 1) n (strbuf-push-byte! sb b)))))))

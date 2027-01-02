@@ -1,0 +1,81 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "description": "Ready-to-paste 1-command AGUL MCP v2 configurations for all 6 major Agentic Development Environments (ADEs).",
+  "server": {
+    "package": "@aikitstudio/agul-mcp",
+    "version": "0.2.0",
+    "mcpName": "io.github.AIKitLLC/agul",
+    "httpCommand": "npx -y @aikitstudio/agul-mcp --http --port 3333"
+  },
+  "clients": {
+    "claude-code": {
+      "configPath": ".mcp.json",
+      "cliCommand": "claude mcp add agul -- npx -y @aikitstudio/agul-mcp",
+      "config": {
+        "mcpServers": {
+          "agul": {
+            "command": "npx",
+            "args": ["-y", "@aikitstudio/agul-mcp"]
+          }
+        }
+      }
+    },
+    "cursor": {
+      "configPath": ".cursor/mcp.json",
+      "config": {
+        "mcpServers": {
+          "agul": {
+            "command": "npx",
+            "args": ["-y", "@aikitstudio/agul-mcp"]
+          }
+        }
+      }
+    },
+    "vscode": {
+      "configPath": ".vscode/mcp.json",
+      "config": {
+        "servers": {
+          "agul": {
+            "type": "stdio",
+            "command": "npx",
+            "args": ["-y", "@aikitstudio/agul-mcp"]
+          }
+        }
+      }
+    },
+    "windsurf": {
+      "configPath": "~/.codeium/windsurf/mcp_config.json",
+      "config": {
+        "mcpServers": {
+          "agul": {
+            "command": "npx",
+            "args": ["-y", "@aikitstudio/agul-mcp"]
+          }
+        }
+      }
+    },
+    "codex": {
+      "configPath": "~/.codex/config.toml",
+      "toml": "[mcp_servers.agul]\ncommand = \"npx\"\nargs = [\"-y\", \"@aikitstudio/agul-mcp\"]\n",
+      "config": {
+        "mcp_servers": {
+          "agul": {
+            "command": "npx",
+            "args": ["-y", "@aikitstudio/agul-mcp"]
+          }
+        }
+      }
+    },
+    "gemini-cli": {
+      "configPath": "~/.gemini/settings.json",
+      "config": {
+        "mcpServers": {
+          "agul": {
+            "command": "npx",
+            "args": ["-y", "@aikitstudio/agul-mcp"]
+          }
+        }
+      }
+    }
+  }
+}
