@@ -40,7 +40,20 @@ describe('AGUL over Streamable HTTP', () => {
     await client.connect(new StreamableHTTPClientTransport(new URL(`${base}/mcp`)));
 
     const { tools } = await client.listTools();
-    expect(tools.map((tool) => tool.name).sort()).toEqual(['generate_ui_from_json_schema', 'generate_ui_from_openapi']);
+    expect(tools.map((tool) => tool.name).sort()).toEqual([
+      'agul_get_started',
+      'agul_list_packages',
+      'agul_plan_info_card',
+      'agul_validate_spec',
+      'generate_ui_from_json_schema',
+      'generate_ui_from_openapi',
+    ]);
+
+    const started = (await client.callTool({
+      name: 'agul_get_started',
+      arguments: { topic: 'principles' },
+    })) as { structuredContent?: { principlesHash?: string } };
+    expect(started.structuredContent?.principlesHash).toMatch(/^[0-9a-f]{64}$/);
 
     const res = (await client.callTool({
       name: 'generate_ui_from_json_schema',
@@ -50,6 +63,18 @@ describe('AGUL over Streamable HTTP', () => {
 
     const view = await client.readResource({ uri: 'ui://agul/view.html' });
     expect(view.contents[0]?.mimeType).toBe('text/html;profile=mcp-app');
+
+    const principlesRes = await client.readResource({ uri: 'agul://principles/core' });
+    expect((principlesRes.contents[0] as { text?: string })?.text ?? '').toContain(
+      started.structuredContent?.principlesHash ?? '',
+    );
+
+    const { prompts } = await client.listPrompts();
+    expect(prompts.map((p) => p.name).sort()).toEqual([
+      'audit-ui-a11y-sec',
+      'benchmark-10m-stream',
+      'generate-admin-from-openapi',
+    ]);
 
     await client.close();
   });

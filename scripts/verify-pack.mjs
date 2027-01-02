@@ -6,6 +6,7 @@ import { tmpdir } from 'node:os';
 const root = resolve(import.meta.dirname, '..');
 const packages = [
   { dir: 'packages/frame-loop', name: '@aikitstudio/agul-frame-loop' },
+  { dir: 'packages/desktop', name: '@aikitstudio/agul-desktop' },
   { dir: 'packages/production', name: '@aikitstudio/agul-production' },
   { dir: 'packages/canvas', name: '@aikitstudio/agul-canvas' },
   { dir: 'packages/codec', name: '@aikitstudio/agul-codec' },
@@ -21,7 +22,7 @@ function run(cmd, cwd = root) {
 }
 
 console.log('Building publishable packages...');
-run('npm run build --workspace=@aikitstudio/agul-frame-loop --workspace=@aikitstudio/agul-production --workspace=@aikitstudio/agul-canvas --workspace=@aikitstudio/agul-codec --workspace=@aikitstudio/agul-core --workspace=@aikitstudio/agul-chat --workspace=@aikitstudio/agul-markdown --workspace=@aikitstudio/agul-react --workspace=@aikitstudio/agul-mcp');
+run('npm run build --workspace=@aikitstudio/agul-frame-loop --workspace=@aikitstudio/agul-desktop --workspace=@aikitstudio/agul-production --workspace=@aikitstudio/agul-canvas --workspace=@aikitstudio/agul-codec --workspace=@aikitstudio/agul-core --workspace=@aikitstudio/agul-chat --workspace=@aikitstudio/agul-markdown --workspace=@aikitstudio/agul-react --workspace=@aikitstudio/agul-mcp');
 
 const packDir = mkdtempSync(join(tmpdir(), 'agul-pack-verify-'));
 

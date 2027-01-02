@@ -40,6 +40,7 @@
     "typecheck": "tsc --noEmit",
     "test": "vp test run",
     "test:watch": "vp test",
+    "test:mutation": "node scripts/run-alien-pit.mjs --kinds standard --min-score 9500",
     "lint": "vp lint src"
   },
   "devDependencies": {
