@@ -1,0 +1,127 @@
+;;; packages/undo/alien/undo_ring.aln -- Pure-Alien (--strict-types --caps none)
+;;; Bounded undoable/optimistic mutation ring-buffer state machine (S28).
+
+(module undo_ring
+  (export
+    UndoEntry make-undoentry undoentry-id undoentry-batch-id
+    undoentry-created-tick undoentry-expires-tick undoentry-status
+    QueueStats make-queuestats queuestats-capacity queuestats-pending
+    queuestats-committed queuestats-undone queuestats-evicted
+    queuestats-next-id queuestats-clock
+    is-valid-capacity is-valid-ttl is-proto-key-p
+    ring-next-index ring-slot-for is-expired-p
+    init-queue-stats plan-enqueue apply-enqueue
+    transition-entry can-undo-entry-p
+    count-pending count-batch-pending)
+
+  (struct UndoEntry
+    (id i64)
+    (batch-id i64)
+    (created-tick i64)
+    (expires-tick i64)
+    (status sym))
+
+  (struct QueueStats
+    (capacity i64)
+    (pending i64)
+    (committed i64)
+    (undone i64)
+    (evicted i64)
+    (next-id i64)
+    (clock i64))
+
+  ;; Capacity must be an integer in [1..4096].
+  (def is-valid-capacity ((cap i64)) -> bool
+    (and (fx>= cap 1) (fx<= cap 4096)))
+
+  ;; Logical TTL ticks must be an integer in [0..86400000].
+  (def is-valid-ttl ((ttl i64)) -> bool
+    (and (fx>= ttl 0) (fx<= ttl 86400000)))
+
+  ;; Prototype-pollution key guard matching JS layer fail-closed.
+  (def is-proto-key-p ((key str)) -> bool
+    (or (equal key "__proto__")
+        (equal key "constructor")
+        (equal key "prototype")))
+
+  ;; Advance ring index modulo capacity (requires 0 <= idx < cap, cap >= 1).
+  (def ring-next-index ((idx i64) (cap i64)) -> i64
+    (let ((nxt (fx+ idx 1)))
+      (if (fx= nxt cap) 0 nxt)))
+
+  ;; Compute physical slot index for logical offset in [0..cap-1].
+  (def ring-slot-for ((head i64) (offset i64) (cap i64)) -> i64
+    (let ((sum (fx+ head offset)))
+      (if (fx>= sum cap) (fx- sum cap) sum)))
+
+  ;; Entry with expires-tick > 0 expires at now-tick >= expires-tick.
+  (def is-expired-p ((now-tick i64) (expires-tick i64)) -> bool
+    (and (fx> expires-tick 0) (fx>= now-tick expires-tick)))
+
+  ;; Construct an empty queue state at initial logical clock tick.
+  (def init-queue-stats ((cap i64) (initial-tick i64)) -> QueueStats
+    (make-queuestats cap 0 0 0 0 1 initial-tick))
+
+  ;; Validate enqueue inputs and decide whether oldest slot must be evicted.
+  (def plan-enqueue ((st QueueStats) (ttl i64) (batch-id i64)) -> sym
+    (cond
+      ((not (is-valid-capacity (queuestats-capacity st))) 'invalid-cap)
+      ((not (is-valid-ttl ttl)) 'invalid-ttl)
+      ((fx< batch-id 0) 'invalid-batch)
+      ((fx= (queuestats-pending st) (queuestats-capacity st)) 'evict-and-enqueue)
+      (t 'enqueue)))
+
+  ;; Apply enqueue transition to queue counters.
+  (def apply-enqueue ((st QueueStats) (evict-oldest bool)) -> QueueStats
+    (if evict-oldest
+      (make-queuestats
+        (queuestats-capacity st)
+        (queuestats-pending st)
+        (queuestats-committed st)
+        (queuestats-undone st)
+        (fx+ (queuestats-evicted st) 1)
+        (fx+ (queuestats-next-id st) 1)
+        (queuestats-clock st))
+      (make-queuestats
+        (queuestats-capacity st)
+        (fx+ (queuestats-pending st) 1)
+        (queuestats-committed st)
+        (queuestats-undone st)
+        (queuestats-evicted st)
+        (fx+ (queuestats-next-id st) 1)
+        (queuestats-clock st))))
+
+  ;; Deterministic finite-state transition for an UndoEntry.
+  (def transition-entry ((e UndoEntry) (action sym) (now-tick i64)) -> sym
+    (cond
+      ((not (equal (undoentry-status e) 'pending)) 'noop)
+      ((equal action 'commit) 'committed)
+      ((equal action 'evict) 'evicted)
+      ((equal action 'undo)
+       (if (is-expired-p now-tick (undoentry-expires-tick e)) 'expired 'undone))
+      ((equal action 'tick)
+       (if (is-expired-p now-tick (undoentry-expires-tick e)) 'committed 'pending))
+      (t 'noop)))
+
+  ;; True iff entry is still pending and has not expired at now-tick.
+  (def can-undo-entry-p ((e UndoEntry) (now-tick i64)) -> bool
+    (and (equal (undoentry-status e) 'pending)
+         (not (is-expired-p now-tick (undoentry-expires-tick e)))))
+
+  ;; Count pending entries across an immutable entry list.
+  (def count-pending ((xs (list UndoEntry)) (acc i64)) -> i64
+    (cond
+      ((null xs) acc)
+      ((equal (undoentry-status (car xs)) 'pending)
+       (count-pending (cdr xs) (fx+ acc 1)))
+      (t (count-pending (cdr xs) acc))))
+
+  ;; Count pending entries belonging to a specific batch-id.
+  (def count-batch-pending ((xs (list UndoEntry)) (batch-id i64) (acc i64)) -> i64
+    (if (null xs)
+      acc
+      (let ((e (car xs)))
+        (if (and (equal (undoentry-status e) 'pending)
+                 (fx= (undoentry-batch-id e) batch-id))
+          (count-batch-pending (cdr xs) batch-id (fx+ acc 1))
+          (count-batch-pending (cdr xs) batch-id acc))))))

@@ -1,0 +1,100 @@
+;;; packages/access/alien/access_policy_test.aln -- Unit, boundary & GC tests for access_policy.aln
+
+(import access_policy :as ap)
+
+(def- assert-true ((ok bool) (label str)) -> bool !io
+  (if ok t (progn (print (cat "[FAIL] " label)) nil)))
+
+(def- repeat-a ((n i64) (sb !strbuf)) -> str
+  (if (fx= n 0)
+    (strbuf-to-str sb)
+    (repeat-a (fx- n 1) (strbuf-push-byte! sb 97))))
+
+(def- test-tokens-and-redaction () -> bool !io
+  (let ((s128 (repeat-a 128 (strbuf-new 128)))
+        (s129 (repeat-a 129 (strbuf-new 129)))
+        (b31 (strbuf-to-str (strbuf-push-byte! (strbuf-new 1) 31)))
+        (b32 (strbuf-to-str (strbuf-push-byte! (strbuf-new 1) 32)))
+        (b126 (strbuf-to-str (strbuf-push-byte! (strbuf-new 1) 126)))
+        (b127 (strbuf-to-str (strbuf-push-byte! (strbuf-new 1) 127))))
+    (and
+      ;; proto guards
+      (assert-true (ap/is-proto-key-p "__proto__") "proto-1")
+      (assert-true (ap/is-proto-key-p "constructor") "proto-2")
+      (assert-true (ap/is-proto-key-p "prototype") "proto-3")
+      (assert-true (not (ap/is-proto-key-p "admin")) "proto-safe")
+      ;; token length & byte bounds: 0, 1, 128, 129, 31, 32, 126, 127
+      (assert-true (not (ap/is-valid-token-p "")) "tok-empty")
+      (assert-true (ap/is-valid-token-p "a") "tok-1")
+      (assert-true (ap/is-valid-token-p s128) "tok-128")
+      (assert-true (not (ap/is-valid-token-p s129)) "tok-129")
+      (assert-true (not (ap/is-valid-token-p "__proto__")) "tok-proto")
+      (assert-true (not (ap/is-valid-token-p b31)) "tok-b31")
+      (assert-true (ap/is-valid-token-p b32) "tok-b32")
+      (assert-true (ap/is-valid-token-p b126) "tok-b126")
+      (assert-true (not (ap/is-valid-token-p b127)) "tok-b127")
+      ;; ascii-lower-str bounds: @(64), A(65), Z(90), [(91)
+      (assert-true (equal (ap/ascii-lower-str "@AZ[") "@az[") "lower-bounds")
+      ;; is-sensitive-key-p: exact length, suffix match, mixed case, short non-match
+      (assert-true (ap/is-sensitive-key-p "SECRET") "sens-secret")
+      (assert-true (ap/is-sensitive-key-p "x_Token") "sens-token")
+      (assert-true (ap/is-sensitive-key-p "userPassword") "sens-password")
+      (assert-true (ap/is-sensitive-key-p "Authorization") "sens-auth")
+      (assert-true (ap/is-sensitive-key-p "set-Cookie") "sens-cookie")
+      (assert-true (ap/is-sensitive-key-p "apiKey") "sens-apikey")
+      (assert-true (ap/is-sensitive-key-p "my_API_KEY") "sens-api_key")
+      (assert-true (ap/is-sensitive-key-p "x-api-key") "sens-api-key")
+      (assert-true (not (ap/is-sensitive-key-p "tok")) "sens-short-safe")
+      (assert-true (not (ap/is-sensitive-key-p "username")) "sens-normal-safe"))))
+
+(def- test-policy-and-audit-ring () -> bool !io
+  (let* ((r-allow-all (ap/make-accessrule "editor" "docs" "*" 'allow))
+         (r-deny-del (ap/make-accessrule "editor" "docs" "delete" 'deny))
+         (r-admin (ap/make-accessrule "admin" "*" "*" 'allow))
+         (r-unknown (ap/make-accessrule "nobody" "docs" "read" 'audit))
+         (rules (list r-allow-all r-deny-del r-admin r-unknown))
+         (d-ok (ap/evaluate-policy rules "editor" "docs" "update"))
+         (d-deny (ap/evaluate-policy rules "editor" "docs" "delete"))
+         (d-default (ap/evaluate-policy rules "guest" "docs" "read"))
+         (d-unknown (ap/evaluate-policy rules "nobody" "docs" "read"))
+         (d-bad-role (ap/evaluate-policy rules "__proto__" "docs" "read"))
+         (d-bad-res (ap/evaluate-policy rules "admin" "" "read"))
+         (d-bad-act (ap/evaluate-policy rules "admin" "docs" "constructor"))
+         (d-admin (ap/evaluate-policy rules "admin" "billing" "export")))
+    (and
+      (assert-true (ap/segment-match-p "*" "docs") "seg-wild")
+      (assert-true (ap/segment-match-p "docs" "docs") "seg-exact")
+      (assert-true (not (ap/segment-match-p "docs" "users")) "seg-miss")
+      (assert-true (ap/rule-matches-p r-allow-all "editor" "docs" "read") "rm-hit")
+      (assert-true (not (ap/rule-matches-p r-allow-all "guest" "docs" "read")) "rm-role-miss")
+      (assert-true (not (ap/rule-matches-p r-allow-all "editor" "users" "read")) "rm-res-miss")
+      (assert-true (not (ap/rule-matches-p r-deny-del "editor" "docs" "read")) "rm-act-miss")
+      ;; decisions
+      (assert-true (ap/accessdecision-allowed d-ok) "d-ok-allow")
+      (assert-true (equal (ap/accessdecision-reason d-ok) 'allowed) "d-ok-reason")
+      (assert-true (fx= (ap/accessdecision-matched-rules d-ok) 1) "d-ok-cnt")
+      (assert-true (not (ap/accessdecision-allowed d-deny)) "d-deny-allow")
+      (assert-true (equal (ap/accessdecision-reason d-deny) 'explicit-deny) "d-deny-reason")
+      (assert-true (fx= (ap/accessdecision-matched-rules d-deny) 2) "d-deny-cnt")
+      (assert-true (not (ap/accessdecision-allowed d-default)) "d-def-allow")
+      (assert-true (equal (ap/accessdecision-reason d-default) 'default-deny) "d-def-reason")
+      (assert-true (fx= (ap/accessdecision-matched-rules d-default) 0) "d-def-cnt")
+      (assert-true (not (ap/accessdecision-allowed d-unknown)) "d-unk-allow")
+      (assert-true (equal (ap/accessdecision-reason d-unknown) 'default-deny) "d-unk-reason")
+      (assert-true (fx= (ap/accessdecision-matched-rules d-unknown) 1) "d-unk-cnt")
+      (assert-true (equal (ap/accessdecision-reason d-bad-role) 'invalid-input) "d-bad-role")
+      (assert-true (equal (ap/accessdecision-reason d-bad-res) 'invalid-input) "d-bad-res")
+      (assert-true (equal (ap/accessdecision-reason d-bad-act) 'invalid-input) "d-bad-act")
+      (assert-true (ap/accessdecision-allowed d-admin) "d-admin-allow")
+      ;; audit capacity & ring math
+      (assert-true (not (ap/is-valid-audit-capacity 0)) "acap-0")
+      (assert-true (ap/is-valid-audit-capacity 1) "acap-1")
+      (assert-true (ap/is-valid-audit-capacity 10000) "acap-10000")
+      (assert-true (not (ap/is-valid-audit-capacity 10001)) "acap-10001")
+      (assert-true (fx= (ap/audit-ring-next 0 3) 1) "aring-0")
+      (assert-true (fx= (ap/audit-ring-next 2 3) 0) "aring-wrap"))))
+
+(def xa-cli-main () -> i64 !io
+  (if (and (test-tokens-and-redaction) (test-policy-and-audit-ring))
+    (progn (print "[PASS] access_policy_test: all assertions passed") 0)
+    (progn (print "[FAIL] access_policy_test") 1)))
