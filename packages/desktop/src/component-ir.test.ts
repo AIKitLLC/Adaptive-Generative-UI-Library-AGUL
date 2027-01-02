@@ -208,8 +208,11 @@ describe('@aikitstudio/agul-desktop Dynamic Component Node IR (v2)', () => {
         ?.code,
     ).toBe('invalid-when');
 
-    // Invalid virtualize bounds
-    expect(isValidVirtualizeHint({ enabled: false, rowHeight: 0 })).toBe(true);
+    // Invalid virtualize bounds (enforced unconditionally even when enabled === false to block P0 Swift injection)
+    expect(isValidVirtualizeHint({ enabled: false, rowHeight: 44 })).toBe(true);
+    expect(isValidVirtualizeHint({ enabled: false, rowHeight: 0 })).toBe(false);
+    expect(isValidVirtualizeHint({ enabled: false, rowHeight: '44); fatalError()' as unknown as number })).toBe(false);
+    expect(isValidVirtualizeHint({ enabled: false, rowHeight: 44, overscan: -1 })).toBe(false);
     expect(isValidVirtualizeHint({ enabled: true, rowHeight: 16, overscan: 0 })).toBe(true);
     expect(isValidVirtualizeHint({ enabled: true, rowHeight: 512, overscan: 64 })).toBe(true);
     expect(isValidVirtualizeHint({ enabled: true, rowHeight: 12, overscan: 0 })).toBe(false);
@@ -217,6 +220,15 @@ describe('@aikitstudio/agul-desktop Dynamic Component Node IR (v2)', () => {
     expect(
       validateComponentTree([{ id: 'v1', kind: 'virtual-list', virtualize: { enabled: true, rowHeight: 8 } }]).issues[0]
         ?.code,
+    ).toBe('invalid-virtualize');
+    expect(
+      validateComponentTree([
+        {
+          id: 'v2',
+          kind: 'virtual-list',
+          virtualize: { enabled: false, rowHeight: '44); system("evil")' as unknown as number },
+        },
+      ]).issues[0]?.code,
     ).toBe('invalid-virtualize');
   });
 

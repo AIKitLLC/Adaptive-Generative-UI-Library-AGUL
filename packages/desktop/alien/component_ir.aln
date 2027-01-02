@@ -195,10 +195,22 @@
   (def- max-i64 ((a i64) (b i64)) -> i64
     (if (fx> a b) a b)) ; pit:ignore[boundary] equivalent: max idiom (a==b yields identical value)
 
+  ;; Read the skip-th element from a non-empty reverse-ordered i64 list (0 <= skip < len).
+  (def- nth-i64 ((xs (list i64)) (skip i64)) -> i64
+    (if (fx<= skip 0) ; pit:ignore[boundary] equivalent: caller invariant skip >= 0 (skip==0 returns car in both branches)
+      (car xs)
+      (nth-i64 (cdr xs) (fx- skip 1))))
+
+  ;; Compute required depth for node at index idx with parent-idx (1 for root, parent.depth + 1 otherwise).
+  (def- expected-node-depth ((pidx i64) (idx i64) (rev-depths (list i64))) -> i64
+    (if (fx= pidx -1)
+      1
+      (fx+ (nth-i64 rev-depths (fx- (fx- idx 1) pidx)) 1)))
+
   ;; Walk flat pre-order component table enforcing all fail-closed security and structural caps.
   (def- validate-tree-loop ((nodes (list ComponentNode)) (allowed-actions (list str))
-                            (seen-ids (list str)) (idx i64) (max-depth i64)
-                            (max-nodes i64) (peak-depth i64)) -> ValidationResult
+                            (seen-ids (list str)) (rev-depths (list i64)) (idx i64)
+                            (max-depth i64) (max-nodes i64) (peak-depth i64)) -> ValidationResult
     (cond
       ((null nodes) (make-validationresult t 'ok idx peak-depth))
       ((fx>= idx max-nodes)
@@ -229,6 +241,8 @@
             (make-validationresult nil 'cycle-detected idx peak-depth))
            ((or (fx< depth 1) (fx> depth max-depth))
             (make-validationresult nil 'max-depth-exceeded idx peak-depth))
+           ((not (fx= depth (expected-node-depth pidx idx rev-depths)))
+            (make-validationresult nil 'invalid-depth idx peak-depth))
            ((not (valid-state-binding-p binding))
             (make-validationresult nil 'unsafe-state-binding idx peak-depth))
            ((not (action-allowed-p act allowed-actions))
@@ -239,7 +253,7 @@
             (make-validationresult nil 'invalid-virtualize idx peak-depth))
            (t
             (validate-tree-loop (cdr nodes) allowed-actions (cons nid seen-ids)
-                                (fx+ idx 1) max-depth max-nodes
+                                (cons depth rev-depths) (fx+ idx 1) max-depth max-nodes
                                 (max-i64 peak-depth depth))))))))
 
   ;; Validate a dynamic component tree against allowlists and fail-closed caps.
@@ -248,4 +262,4 @@
     (cond
       ((fx< max-depth 1) (make-validationresult nil 'invalid-caps 0 0))
       ((fx< max-nodes 1) (make-validationresult nil 'invalid-caps 0 0))
-      (t (validate-tree-loop nodes allowed-actions nil 0 max-depth max-nodes 0)))))
+      (t (validate-tree-loop nodes allowed-actions nil nil 0 max-depth max-nodes 0)))))

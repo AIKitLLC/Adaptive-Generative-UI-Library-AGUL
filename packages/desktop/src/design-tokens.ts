@@ -201,16 +201,31 @@ export function rgbToHex(col: RgbColor): string {
   return `#${r}${g}${b}`;
 }
 
-/** Deterministic integer fixed-point sRGB channel (0..255) -> linear luminance (0..100000). */
+/**
+ * Precomputed exact 256-entry WCAG 2.2 sRGB->linear lookup table (0..255 -> 0..100000),
+ * encoded as exact integer second-differences (offset by `'B'`, range `-1..6`) and unpacked
+ * into an immutable `Int32Array(256)` — bit-exact with `alien/design_tokens.aln`
+ * (max error <= 0.5 / 100000 vs IEEE-754 across all 256 channel values, zero float drift).
+ */
+const SRGB_LUT_D2 =
+  'CABCABCACBDCEDCECDECDECEDDDECEDEDDDEDEDDEEDDEEDDFCFDEDFDDFDEDFDEEEEDFDEFDEEEFDEEFDFDFEEEEFDFEFDFEEFEEEFEFEEFEEFEFEFEEFFEFEFEFEFFEFEFFEFFEFFFEFEGEFFEGEFFEGEFFFFFFEGEGEFGEFFGEFFGEGEGEGFFFFGEGFFFFFGFFFGFFFGFFFGFFGEHEGGEGGEHEGFGFGFGFFGGFFGFGGFFGGFGFGGFFHFFGG';
+
+const SRGB_LUT: Int32Array = (() => {
+  const lut = new Int32Array(256);
+  let delta = 30;
+  let val = 30;
+  lut[1] = 30;
+  for (let i = 0; i < SRGB_LUT_D2.length; i++) {
+    delta += SRGB_LUT_D2.charCodeAt(i) - 66;
+    val += delta;
+    lut[i + 2] = val;
+  }
+  return lut;
+})();
+
+/** Deterministic exact WCAG 2.2 sRGB channel (0..255) -> linear luminance (0..100000). */
 export function srgbChannelLinear100k(c: number): number {
-  const x = clampInt(c, 0, 255);
-  if (x === 0) return 0;
-  if (x === 255) return 100_000;
-  if (x <= 10) return Math.trunc((x * 30_352 + 500) / 1000);
-  const p1 = 1726 * x + 1_110_228;
-  const p2 = p1 * x - 4_310_683;
-  const p3 = p2 * x + 365_472_189;
-  return clampInt(Math.trunc(p3 / 1_000_000), 0, 100_000);
+  return SRGB_LUT[clampInt(c, 0, 255)]!;
 }
 
 /** Deterministic WCAG 2.2 relative luminance scaled by 100000 (bit-exact with `design_tokens.aln`). */

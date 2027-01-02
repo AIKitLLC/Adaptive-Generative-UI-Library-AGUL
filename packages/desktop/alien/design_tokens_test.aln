@@ -21,9 +21,9 @@
          (assert-true (fx= (dt/srgb-channel-lin-100k 0) 0) "lin-0")
          (assert-true (fx= (dt/srgb-channel-lin-100k 1) 30) "lin-1")
          (assert-true (fx= c10 304) "lin-10-exact")
-         (assert-true (fx= c11 454) "lin-11-exact")
-         (assert-true (fx= c128 21623) "lin-128-exact")
-         (assert-true (fx= c200 57720) "lin-200-exact")
+         (assert-true (fx= c11 335) "lin-11-exact")
+         (assert-true (fx= c128 21586) "lin-128-exact")
+         (assert-true (fx= c200 57758) "lin-200-exact")
          (assert-true (fx= (dt/srgb-channel-lin-100k 255) 100000) "lin-255")
          (assert-true (fx= (dt/srgb-channel-lin-100k 300) 100000) "lin-hi-clamp")
          (assert-true (fx= (dt/rgb-luminance-100k black) 0) "lum-black")
@@ -31,17 +31,17 @@
          (assert-true (fx= l-red 21260) "lum-red")
          (assert-true (fx= l-grn 71520) "lum-green")
          (assert-true (fx= l-blu 7220) "lum-blue")
-         (assert-true (fx= l-mid 28711) "lum-mid-exact"))))
+         (assert-true (fx= l-mid 28692) "lum-mid-exact"))))
 
 ;; Test WCAG 2.2 contrast ratios and exact AA / AAA thresholds.
 (def- test-contrast () -> bool !io
   (let* ((black (dt/make-rgb 0 0 0))
          (white (dt/make-rgb 255 255 255))
-         (gray-hi (dt/make-rgb 16 133 120)) ; exact 450
+         (gray-hi (dt/make-rgb 230 5 120)) ; exact 450
          (gray-lo (dt/make-rgb 120 120 120))
-         (ui-pass (dt/make-rgb 19 169 120)) ; exact 300
+         (ui-pass (dt/make-rgb 255 90 120)) ; exact 300
          (ui-fail (dt/make-rgb 150 150 150))
-         (aaa-pass (dt/make-rgb 89 89 89)) ; exact 700
+         (aaa-pass (dt/make-rgb 170 4 120)) ; exact 700
          (aaa-fail (dt/make-rgb 91 91 91)))
     (and (assert-true (fx= (dt/contrast-ratio-x100 black white) 2100) "cr-bw-2100")
          (assert-true (fx= (dt/contrast-ratio-x100 white black) 2100) "cr-wb-sym")
@@ -74,7 +74,7 @@
                                (dt/tokenpalette-bg pl)
                                (dt/tokenpalette-surface pl)
                                (dt/tokenpalette-surface-elevated pl)
-                               (dt/make-rgb 19 169 120) ; exact 300 vs #ffffff bg, <300 vs #f8fafc surface -> 1 fail
+                               (dt/make-rgb 255 90 120) ; exact 300 vs #ffffff bg, <300 vs #f8fafc surface -> 1 fail
                                (dt/tokenpalette-divider pl)
                                (dt/tokenpalette-fg pl)
                                (dt/tokenpalette-fg-muted pl)

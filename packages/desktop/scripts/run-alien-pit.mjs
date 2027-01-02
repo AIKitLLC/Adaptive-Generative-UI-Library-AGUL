@@ -5,7 +5,7 @@
  * Runs in alien-pit's isolated staging directories so the repository working tree is never dirtied.
  */
 import { spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { homedir, tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -57,11 +57,11 @@ const pitBin = resolveFirstExisting([
 
 if (!pitBin) {
   console.error('[desktop:pit] alien-pit binary not found. Set ALIEN_PIT_BIN=/path/to/alien-pit.');
-  process.exit(1);
+  process.exit(2);
 }
 if (!alienBin) {
   console.error('[desktop:pit] alien compiler binary not found. Set ALIEN_BIN or ALIEN_DIR.');
-  process.exit(1);
+  process.exit(2);
 }
 
 const rawArgs = process.argv.slice(2);
@@ -77,8 +77,7 @@ const minScore = Number(getArg('--min-score', '9500'));
 const jsonOut = getArg('--json', '');
 const mdOut = getArg('--md', '');
 
-const tmpOutDir = join(tmpdir(), `agul-desktop-pit-${process.pid}-${Date.now()}`);
-mkdirSync(tmpOutDir, { recursive: true });
+const tmpOutDir = mkdtempSync(join(tmpdir(), 'agul-desktop-pit-'));
 
 const results = [];
 let failed = false;
@@ -126,10 +125,18 @@ try {
       continue;
     }
     const report = JSON.parse(readFileSync(modJson, 'utf8'));
-    results.push({ module: mod, ...report });
-    const passed = res.status === 0 && (report.unviable ?? 0) === 0 && (report.score_bps ?? 0) >= minScore;
+    const suppressed = report.suppressed ?? 0;
+    const effectiveDenom = report.total + suppressed;
+    const effectivePct =
+      effectiveDenom > 0 ? Number((((report.killed + report.timeout) * 100) / effectiveDenom).toFixed(2)) : 0;
+    results.push({ module: mod, ...report, effective_denom: effectiveDenom, effective_score_pct: effectivePct });
+    const passed =
+      res.status === 0 &&
+      report.total > 0 &&
+      (report.unviable ?? 0) === 0 &&
+      (report.score_bps ?? 0) >= minScore;
     console.log(
-      `[desktop:pit] ${mod}.aln: ${report.killed + report.timeout}/${report.total} killed (${report.mutation_score_pct.toFixed(2)}%, ${report.score_bps} bps, suppressed=${report.suppressed}, unviable=${report.unviable}, ${report.elapsed_ms}ms) -> ${passed ? 'PASS' : 'FAIL'}`,
+      `[desktop:pit] ${mod}.aln: ${report.killed + report.timeout}/${report.total} killed (${report.mutation_score_pct.toFixed(2)}%, ${report.score_bps} bps, suppressed=${suppressed}, effective=${report.killed + report.timeout}/${effectiveDenom} ${effectivePct.toFixed(2)}%, unviable=${report.unviable}, ${report.elapsed_ms}ms) -> ${passed ? 'PASS' : 'FAIL'}`,
     );
     if (!passed) failed = true;
   }
@@ -146,12 +153,18 @@ try {
     }),
     { total: 0, killed: 0, timeout: 0, survived: 0, unviable: 0, suppressed: 0, elapsed_ms: 0 },
   );
+  // Fail-closed when 0 mutants were evaluated (never default to 10000 bps).
   const aggregateBps =
-    totals.total > 0 ? Math.floor(((totals.killed + totals.timeout) * 10000) / totals.total) : 10000;
+    totals.total > 0 ? Math.floor(((totals.killed + totals.timeout) * 10000) / totals.total) : 0;
   const aggregatePct = Number((aggregateBps / 100).toFixed(2));
+  const aggregateEffectiveDenom = totals.total + totals.suppressed;
+  const aggregateEffectivePct =
+    aggregateEffectiveDenom > 0
+      ? Number((((totals.killed + totals.timeout) * 100) / aggregateEffectiveDenom).toFixed(2))
+      : 0;
 
   const summary = {
-    schemaVersion: '1.0.0',
+    schemaVersion: '1.1.0',
     package: '@aikitstudio/agul-desktop',
     kinds,
     minScoreBps: minScore,
@@ -159,7 +172,9 @@ try {
       ...totals,
       score_bps: aggregateBps,
       mutation_score_pct: aggregatePct,
-      passed: !failed && aggregateBps >= minScore && totals.unviable === 0,
+      effective_denom: aggregateEffectiveDenom,
+      effective_score_pct: aggregateEffectivePct,
+      passed: !failed && totals.total > 0 && aggregateBps >= minScore && totals.unviable === 0,
     },
     modules: results,
   };
@@ -175,17 +190,18 @@ try {
     const rows = results
       .map(
         (r) =>
-          `| \`${r.module}.aln\` | ${r.total} | ${r.killed} | ${r.timeout} | ${r.survived} | ${r.suppressed ?? 0} | ${r.unviable} | **${r.mutation_score_pct.toFixed(2)}%** (${r.score_bps} bps) | ${r.elapsed_ms} ms |`,
+          `| \`${r.module}.aln\` | ${r.total} | ${r.killed} | ${r.timeout} | ${r.survived} | ${r.suppressed ?? 0} | ${r.unviable} | **${r.mutation_score_pct.toFixed(2)}%** (${r.score_bps} bps) | ${r.effective_score_pct.toFixed(2)}% (${r.killed + r.timeout}/${r.effective_denom}) | ${r.elapsed_ms} ms |`,
       )
       .join('\n');
     const md = [
       `## Alien-PIT Mutation Report: \`@aikitstudio/agul-desktop\` (\`--kinds ${kinds}\`)`,
       '',
       `- **Aggregate Score**: **${aggregatePct.toFixed(2)}%** (${aggregateBps}/${minScore} bps — ${summary.aggregate.passed ? 'PASS' : 'FAIL'})`,
-      `- **Total**: ${totals.total} | **Killed**: ${totals.killed} | **Timeout**: ${totals.timeout} | **Survived**: ${totals.survived} | **Suppressed (Proven Equivalents)**: ${totals.suppressed} | **Unviable**: ${totals.unviable} | **Elapsed**: ${totals.elapsed_ms} ms`,
+      `- **Effective Score (incl. suppressed denominator)**: **${aggregateEffectivePct.toFixed(2)}%** (${totals.killed + totals.timeout}/${aggregateEffectiveDenom})`,
+      `- **Total**: ${totals.total} | **Killed**: ${totals.killed} | **Timeout**: ${totals.timeout} | **Survived**: ${totals.survived} | **Suppressed**: ${totals.suppressed} | **Unviable**: ${totals.unviable} | **Elapsed**: ${totals.elapsed_ms} ms`,
       '',
-      '| Module | Total | Killed | Timeout | Survived | Suppressed | Unviable | Score | Elapsed |',
-      '| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |',
+      '| Module | Total | Killed | Timeout | Survived | Suppressed | Unviable | Score | Effective (incl. suppressed) | Elapsed |',
+      '| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |',
       rows,
       '',
     ].join('\n');
@@ -193,7 +209,7 @@ try {
   }
 
   console.log(
-    `[desktop:pit] AGGREGATE (${kinds}): ${totals.killed + totals.timeout}/${totals.total} (${aggregatePct.toFixed(2)}%, ${aggregateBps} bps, suppressed=${totals.suppressed}, unviable=${totals.unviable}) -> ${summary.aggregate.passed ? 'PASS' : 'FAIL'}`,
+    `[desktop:pit] AGGREGATE (${kinds}): ${totals.killed + totals.timeout}/${totals.total} (${aggregatePct.toFixed(2)}%, ${aggregateBps} bps, suppressed=${totals.suppressed}, effective=${totals.killed + totals.timeout}/${aggregateEffectiveDenom} ${aggregateEffectivePct.toFixed(2)}%, unviable=${totals.unviable}) -> ${summary.aggregate.passed ? 'PASS' : 'FAIL'}`,
   );
   if (!summary.aggregate.passed) process.exit(1);
 } finally {

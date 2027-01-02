@@ -117,6 +117,8 @@ describe('@aikitstudio/agul-desktop/dynamic-renderer (Issue #188)', () => {
             `           (fx= (app/node-count) 9)\n` +
             `           (equal (app/node-kind-by-idx 3) "virtual-list")\n` +
             `           (equal (app/node-action-by-idx 8) "chat.send")\n` +
+            `           (equal (app/node-when-op-by-idx 7) "and")\n` +
+            `           (equal (app/node-when-path-by-idx 7) "")\n` +
             `           (equal (app/fallback-kind-for "markdown") "markdown")\n` +
             `           (equal (app/fallback-kind-for "webview") "callout"))\n` +
             `    0 1))\n`,
@@ -128,13 +130,15 @@ describe('@aikitstudio/agul-desktop/dynamic-renderer (Issue #188)', () => {
         expect(runRes.status).toBe(0);
 
         // Byte-for-byte parity between Pure-Alien dynamic_emitter.aln and TS emitAlienTouchDynamicApp
+        // Including non-ASCII UTF-8 strings (Latin é, CJK 日本語, emoji 🚀) and when predicates!
+        const utf8Title = 'Café 日本語 🚀 ~tilde';
         const smallSpec: DesktopAppSpecV2 = {
           ...spec,
           id: 'Parity-App',
-          title: 'Parity App',
+          title: utf8Title,
           target: 'alien-touch-macos',
           panes: [
-            { id: 'files', title: 'Files', kind: 'file-tree', region: 'left', minWidth: 220, minHeight: 120, closable: true },
+            { id: 'files', title: 'Files ~126', kind: 'file-tree', region: 'left', minWidth: 220, minHeight: 120, closable: true },
           ],
           layout: { type: 'leaf', paneId: 'files' },
           keybindings: [{ id: 'k1', chord: 'Mod+K', action: 'palette.toggle', scope: 'global' }],
@@ -142,10 +146,22 @@ describe('@aikitstudio/agul-desktop/dynamic-renderer (Issue #188)', () => {
           statusBar: [],
           actions: ['chat.send'],
           components: [
-            { id: 'root', kind: 'stack', children: [{ id: 'btn', kind: 'button', actionId: 'chat.send' }] },
+            {
+              id: 'root',
+              kind: 'stack',
+              children: [
+                {
+                  id: 'btn',
+                  kind: 'button',
+                  actionId: 'chat.send',
+                  when: { op: 'not-empty', path: '/composer/text' },
+                },
+              ],
+            },
           ],
         };
         const tsEmitted = emitAlienTouchDynamicApp(smallSpec);
+        expect(tsEmitted).toContain('~tilde');
         const parityDriver = join(dir, 'parity.aln');
         writeFileSync(
           parityDriver,
@@ -154,12 +170,12 @@ describe('@aikitstudio/agul-desktop/dynamic-renderer (Issue #188)', () => {
             `(import component_ir :as cir)\n` +
             `(import dynamic_emitter :as de)\n` +
             `(def xa-cli-main () -> i64 !io\n` +
-            `  (let ((out (de/emit-alientouch-dynamic-app "Parity-App" "Parity App" "alien-touch-macos"\n` +
+            `  (let ((out (de/emit-alientouch-dynamic-app "Parity-App" "${utf8Title}" "alien-touch-macos"\n` +
             `               "${smallSpec.transport.command}"\n` +
-            `               (list (sp/make-desktoppane "files" "Files" 'file-tree 0 220 120))\n` +
+            `               (list (sp/make-desktoppane "files" "Files ~126" 'file-tree 0 220 120))\n` +
             `               (list (dir/make-keybind 'global "Mod+K" "palette.toggle"))\n` +
             `               (list (cir/make-componentnode "root" "stack" -1 1 "" "" "" "" nil 0 0)\n` +
-            `                     (cir/make-componentnode "btn" "button" 0 2 "" "chat.send" "" "" nil 0 0))\n` +
+            `                     (cir/make-componentnode "btn" "button" 0 2 "" "chat.send" "not-empty" "/composer/text" nil 0 0))\n` +
             `               (list "chat.send"))))\n` +
             `    (progn (print out) 0)))\n`,
           'utf8',
@@ -201,11 +217,40 @@ describe('@aikitstudio/agul-desktop/dynamic-renderer (Issue #188)', () => {
     expect(swift).toContain('@available(macOS 14.0, *)');
     expect(swift).toContain('public enum AgulDesignTokens');
     expect(swift).toContain('public struct AGULDynamicView: View');
+    expect(swift).toContain('public indirect enum AgulWhenPredicate');
+    expect(swift).toContain('public static func evalWhen(');
+    expect(swift).toContain('.and([.exists(path: "/approvals/pending"), .gt(path: "/approvals/count", value: .number(0))])');
     expect(swift).toContain('public struct AgulCustomComponentRegistry');
     expect(swift).toContain('public struct AgulFallbackNodeView: View');
     expect(swift).toContain('public enum AgulGeneratedAppSpec');
     expect(swift).not.toContain('WKWebView');
     expect(swift).not.toContain('WebKit');
+
+    // P0 Swift code injection regression: malformed virtualize.rowHeight (even with enabled: false) MUST throw
+    expect(() =>
+      emitSwiftUiDynamicApp({
+        ...spec,
+        components: [
+          {
+            id: 'inject-node',
+            kind: 'virtual-list',
+            virtualize: { enabled: false, rowHeight: '44); fatalError("pwned")' as unknown as number },
+          },
+        ],
+      }),
+    ).toThrow(/invalid-virtualize/);
+    expect(() =>
+      emitSwiftUiDynamicApp({
+        ...spec,
+        components: [
+          {
+            id: 'inject-node-on',
+            kind: 'virtual-list',
+            virtualize: { enabled: true, rowHeight: '44, children: [])//injected' as unknown as number },
+          },
+        ],
+      }),
+    ).toThrow(/invalid-virtualize/);
 
     const swiftcCheck = spawnSync('swiftc', ['--version'], { encoding: 'utf8' });
     if (swiftcCheck.status === 0 && process.platform === 'darwin') {
@@ -248,7 +293,7 @@ describe('@aikitstudio/agul-desktop/dynamic-renderer (Issue #188)', () => {
     expect(header).toContain('md_scan_chunk');
     expect(header).toContain('AGUL_MD_MAX_LINE_BYTES');
     expect(header).toContain('AGUL_MD_MAX_NEST_DEPTH');
-    expect(header).not.toContain('/Users/');
+    expect(header).not.toContain(`/${'Users/'}`);
 
     const ccCheck = spawnSync('cc', ['--version'], { encoding: 'utf8' });
     if (ccCheck.status === 0) {
