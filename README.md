@@ -344,6 +344,10 @@ Phases: `phase:0-infra` → `phase:1-library` → `phase:2-agent-api` → `phase
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) for setup, everyday commands, and what a pull request needs.
 
+## Related
+
+- [Game & Product Design Skills — AI Kit Edition](https://github.com/AIKitLLC/game-product-design-skills) — A skill for AI coding agents covering game and product design: engagement tactics, user psychology, game economies, polish, system maps, and 3D scene prompting. Install with `npx skills add AIKitLLC/game-product-design-skills`.
+
 ## License
 
 [MIT](./LICENSE) © 2026 AI Kit LLC
