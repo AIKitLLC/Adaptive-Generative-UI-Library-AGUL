@@ -3,6 +3,11 @@ import { extractChunkError, extractChunkText } from './chunk-text.js';
 /** How a response body is cut into chunks. Protocols (AG-UI, AI SDK) are read on top of `sse`. */
 export type StreamFraming = 'sse' | 'ndjson' | 'text';
 
+/** Default per-line DoS cap (1 MiB) for SSE / NDJSON framing. */
+export const DEFAULT_MAX_LINE_BYTES = 1_048_576;
+/** Default per-event DoS cap (4 MiB) for multi-line SSE `data:` payloads. */
+export const DEFAULT_MAX_EVENT_BYTES = 4_194_304;
+
 export interface StreamHandlers {
   /**
    * Answer text for plain endpoints, found by a heuristic (`extractChunkText`). Tool, reasoning and error events
@@ -13,17 +18,25 @@ export interface StreamHandlers {
   onChunk?: (value: unknown) => void;
   /** A chunk reported a failure (see `extractChunkError`). Reading stops after it. */
   onError?: (message: string) => void;
+  /** Called when an SSE `id:` field arrives (for `Last-Event-ID` reconnection). */
+  onEventId?: (id: string) => void;
+  /** Maximum characters/bytes permitted in a single SSE/NDJSON line before failing closed. Default 1 MiB. */
+  maxLineBytes?: number;
+  /** Maximum characters/bytes permitted across a single SSE multi-line event before failing closed. Default 4 MiB. */
+  maxEventBytes?: number;
 }
 
-/** How a stream ended: `error` is set when a chunk reported a failure. */
+/** How a stream ended: `error` is set when a chunk reported a failure or a size cap was exceeded. */
 export interface StreamEnd {
   error?: string;
+  /** Last valid SSE `id:` field seen on the stream, if any (for `Last-Event-ID` reconnect). */
+  lastEventId?: string;
 }
 
 /**
  * Reads a streaming HTTP response body. `sse`: `data:` lines (multi-line events joined, `[DONE]` ends);
- * `ndjson`: one JSON value per line; `text`: raw text chunks. An error chunk ends the stream, so a failed reply
- * is never shown as a short answer.
+ * `ndjson`: one JSON value per line; `text`: raw text chunks. An error chunk or exceeded DoS size cap
+ * ends the stream fail-closed, so a failed reply is never shown as a short answer and hostile streams cannot OOM.
  */
 export async function readStream(response: Response, framing: StreamFraming, handlers: StreamHandlers): Promise<StreamEnd> {
   if (!response.body) {
@@ -34,13 +47,26 @@ export async function readStream(response: Response, framing: StreamFraming, han
   // Direct byte reader + streaming TextDecoder avoids Web Streams TextDecoderStream TransformStream overhead
   const reader = response.body.getReader();
   const decoder = new TextDecoder('utf-8', { fatal: false });
-  const { onText, onChunk, onError } = handlers;
+  const { onText, onChunk, onError, onEventId } = handlers;
+  const maxLineBytes = handlers.maxLineBytes ?? DEFAULT_MAX_LINE_BYTES;
+  const maxEventBytes = handlers.maxEventBytes ?? DEFAULT_MAX_EVENT_BYTES;
   let buffer = '';
   // Fast single-slot accumulator for single-line SSE `data:` events (avoids array push/clear per event)
   let singleData: string | null = null;
   let multiData: string[] | null = null;
+  let eventSize = 0;
 
   const end: StreamEnd = {};
+
+  const failClosed = (message: string): true => {
+    buffer = '';
+    singleData = null;
+    multiData = null;
+    eventSize = 0;
+    end.error = message;
+    if (onError) onError(message);
+    return true;
+  };
 
   const emit = (data: string): boolean => {
     if (data === '[DONE]') return true;
@@ -66,6 +92,7 @@ export async function readStream(response: Response, framing: StreamFraming, han
   };
 
   const flushSseEvent = (): boolean => {
+    eventSize = 0;
     if (multiData) {
       const joined = multiData.join('\n');
       multiData = null;
@@ -81,6 +108,9 @@ export async function readStream(response: Response, framing: StreamFraming, han
   };
 
   const handleLineRange = (src: string, start: number, lineEnd: number): boolean => {
+    if (lineEnd - start > maxLineBytes) {
+      return failClosed(`Stream line exceeded maximum size limit (${maxLineBytes} bytes)`);
+    }
     if (framing === 'ndjson') {
       let s = start;
       let e = lineEnd;
@@ -91,9 +121,19 @@ export async function readStream(response: Response, framing: StreamFraming, han
     if (lineEnd === start) return flushSseEvent();
     if (src.startsWith('data:', start)) {
       const payload = src.slice(start + 5 < lineEnd && src.charCodeAt(start + 5) === 32 ? start + 6 : start + 5, lineEnd);
+      eventSize += payload.length + (singleData !== null ? 1 : 0);
+      if (eventSize > maxEventBytes) {
+        return failClosed(`Stream event exceeded maximum size limit (${maxEventBytes} bytes)`);
+      }
       if (singleData === null) singleData = payload;
       else if (multiData === null) multiData = [singleData, payload];
       else multiData.push(payload);
+    } else if (src.startsWith('id:', start)) {
+      const id = src.slice(start + 3 < lineEnd && src.charCodeAt(start + 3) === 32 ? start + 4 : start + 3, lineEnd);
+      if (!id.includes('\0')) {
+        end.lastEventId = id;
+        onEventId?.(id);
+      }
     }
     return false;
   };
@@ -114,6 +154,9 @@ export async function readStream(response: Response, framing: StreamFraming, han
       nl = buffer.indexOf('\n', start);
     }
     buffer = start === 0 ? buffer : start === buffer.length ? '' : buffer.slice(start);
+    if (buffer.length > maxLineBytes) {
+      return failClosed(`Stream line exceeded maximum size limit (${maxLineBytes} bytes)`);
+    }
     return false;
   };
 

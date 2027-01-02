@@ -12,6 +12,29 @@ import { dequeueSharedFrame, enqueueSharedFrame } from './frame-scheduler.js';
 import { settleLoadedHistory, type HistoryStore } from './history.js';
 import { acceptHeader, protocolOf, type ChatProtocol } from './protocol.js';
 
+export interface RetryOptions {
+  /** Maximum total attempts (initial try + retries). Default 1 (no automatic retries unless opted in). */
+  maxAttempts?: number;
+  /** Initial backoff delay in ms. Default 250. */
+  baseDelayMs?: number;
+  /** Upper bound on backoff delay in ms. Default 5_000. */
+  maxDelayMs?: number;
+  /** Apply full jitter (`0.5..1.0x`) to prevent thundering herds. Default true. */
+  jitter?: boolean;
+  /** HTTP status codes eligible for retry. Default `[408, 429, 500, 502, 503, 504]`. */
+  retryableStatuses?: readonly number[];
+  /**
+   * When true and the SSE stream yielded a `Last-Event-ID`, automatically reconnect on mid-stream
+   * network drops sending the `Last-Event-ID` header. Default true when `retry` is configured.
+   */
+  reconnectOnDisconnect?: boolean;
+}
+
+export interface OfflineQueueOptions {
+  /** Maximum queued user messages retained while offline. Default 20. */
+  maxSize?: number;
+}
+
 export interface ChatClientOptions {
   /** The chat endpoint. Requests send a JSON body, with POST unless `init` sets another method. */
   url: string | URL;
@@ -41,6 +64,13 @@ export interface ChatClientOptions {
    * across millions of tokens.
    */
   compactHistory?: CompactHistoryOptions;
+  /** Opt-in bounded exponential backoff + jitter + `Last-Event-ID` SSE reconnect on transient failures. */
+  retry?: RetryOptions;
+  /** Opt-in bounded offline send queue (queues `send()` calls when offline until `flushOfflineQueue()` or `online`). */
+  offlineQueue?: OfflineQueueOptions;
+  /** Optional DoS cap overrides forwarded to `readStream`. */
+  maxLineBytes?: number;
+  maxEventBytes?: number;
 }
 
 /** Members are plain functions, safe to pass around unbound (`const { send } = client`). */
@@ -67,6 +97,12 @@ export interface ChatClient {
   retry: () => Promise<void>;
   /** Stops any reply, empties the conversation and starts a new thread. */
   reset: () => void;
+  /** Last SSE `id:` seen on the active thread (sent as `Last-Event-ID` on reconnects). */
+  getLastEventId?: () => string | undefined;
+  /** Number of messages currently buffered in the opt-in offline send queue. */
+  getOfflineQueueLength?: () => number;
+  /** Drains any messages buffered in the opt-in offline send queue in FIFO order. */
+  flushOfflineQueue?: () => Promise<void>;
 }
 
 let fallbackIds = 0;
@@ -115,17 +151,51 @@ function pendingAnswers(state: ChatState): { waiting: boolean; answers: Approval
   return { waiting, answers };
 }
 
+const DEFAULT_RETRY_STATUSES: readonly number[] = [408, 429, 500, 502, 503, 504];
+
+function sleepAbortable(ms: number, signal: AbortSignal): Promise<void> {
+  if (ms <= 0 || signal.aborted) return Promise.resolve();
+  return new Promise((resolve) => {
+    const onAbort = () => {
+      clearTimeout(timer);
+      resolve();
+    };
+    const timer = setTimeout(() => {
+      signal.removeEventListener('abort', onAbort);
+      resolve();
+    }, ms);
+    signal.addEventListener('abort', onAbort, { once: true });
+  });
+}
+
+function backoffMs(attempt: number, retry: RetryOptions): number {
+  const base = Math.max(0, retry.baseDelayMs ?? 250);
+  const max = Math.max(base, retry.maxDelayMs ?? 5_000);
+  const raw = Math.min(max, base * 2 ** attempt);
+  if (retry.jitter === false) return raw;
+  return Math.round(raw * (0.5 + Math.random() * 0.5));
+}
+
+function isBrowserOffline(): boolean {
+  return typeof navigator !== 'undefined' && navigator.onLine === false;
+}
+
 export function createChatClient(options: ChatClientOptions): ChatClient {
   const createId = options.createId ?? defaultId;
   // read per request, so a host (the React hook) can change url, fetch, init or body after creation
   const doFetch: typeof fetch = (...args) => (options.fetch ?? globalThis.fetch)(...args);
   const useFrameCoalescing = options.coalesceFrames ?? typeof requestAnimationFrame === 'function';
   let state: ChatState = initialChatState;
-  let threadId = options.threadId ?? createId();
+  // Lazy threadId generation avoids eager `crypto.randomUUID()` at module scope (Cloudflare workerd safe).
+  let threadId: string | undefined = options.threadId;
+  const getThreadId = () => (threadId ??= createId());
+  let lastEventId: string | undefined;
   let controller: AbortController | undefined;
   /** The message of the last request, for retry(); unset when it only carried answers. */
   let lastText: string | undefined;
   const listeners = new Set<() => void>();
+  const offlineBuffer: string[] = [];
+  let drainingOffline = false;
 
   let pendingQueue: ChatAction[] = [];
 
@@ -202,36 +272,82 @@ export function createChatClient(options: ChatClientOptions): ChatClient {
     let finished = false;
     const runId = createId();
     dispatch({ type: 'run-start', runId });
-    const turn: ChatTurn = { threadId, runId, ...(text !== undefined ? { text } : {}), messages: state.messages, approvals };
+    const turn: ChatTurn = { threadId: getThreadId(), runId, ...(text !== undefined ? { text } : {}), messages: state.messages, approvals };
+    const retryCfg = options.retry;
+    const maxAttempts = Math.max(1, retryCfg?.maxAttempts ?? 1);
+    const retryStatuses = retryCfg?.retryableStatuses ?? DEFAULT_RETRY_STATUSES;
+    const allowReconnect = retryCfg ? (retryCfg.reconnectOnDisconnect ?? true) : false;
+
     try {
-      const extra = typeof options.init === 'function' ? await options.init() : (options.init ?? {});
-      const headers = new Headers(extra.headers);
-      headers.set('Content-Type', 'application/json');
-      if (!headers.has('Accept')) headers.set('Accept', acceptHeader(options.protocol));
-      const response = await doFetch(options.url, {
-        ...extra,
-        method: extra.method ?? 'POST',
-        headers,
-        body: JSON.stringify(options.body ? options.body(turn) : defaultBody(options.protocol, turn)),
-        signal: current.signal,
-      });
-      if (!response.ok) {
-        const error = await httpError(response);
-        if (controller === current) dispatch({ type: 'run-error', message: error.message, code: String(error.status), notSent: true });
-        return;
+      for (let attempt = 0; attempt < maxAttempts; attempt += 1) {
+        if (current.signal.aborted || controller !== current) return;
+        const extra = typeof options.init === 'function' ? await options.init() : (options.init ?? {});
+        const headers = new Headers(extra.headers);
+        headers.set('Content-Type', 'application/json');
+        if (!headers.has('Accept')) headers.set('Accept', acceptHeader(options.protocol));
+        if (lastEventId !== undefined && !headers.has('Last-Event-ID')) {
+          headers.set('Last-Event-ID', lastEventId);
+        }
+
+        let response: Response;
+        try {
+          response = await doFetch(options.url, {
+            ...extra,
+            method: extra.method ?? 'POST',
+            headers,
+            body: JSON.stringify(options.body ? options.body(turn) : defaultBody(options.protocol, turn)),
+            signal: current.signal,
+          });
+        } catch (fetchErr) {
+          if (current.signal.aborted || controller !== current) return;
+          if (retryCfg && attempt + 1 < maxAttempts) {
+            await sleepAbortable(backoffMs(attempt, retryCfg), current.signal);
+            continue;
+          }
+          throw fetchErr;
+        }
+
+        if (!response.ok) {
+          if (retryCfg && attempt + 1 < maxAttempts && retryStatuses.includes(response.status)) {
+            await response.body?.cancel?.().catch(() => {});
+            await sleepAbortable(backoffMs(attempt, retryCfg), current.signal);
+            continue;
+          }
+          const error = await httpError(response);
+          if (controller === current) dispatch({ type: 'run-error', message: error.message, code: String(error.status), notSent: true });
+          return;
+        }
+
+        reached = true;
+        if (approvals.length > 0 && attempt === 0) {
+          dispatch({ type: 'tool-approval-sent', approvalIds: approvals.map((answer) => answer.approvalId) });
+        }
+        const guarded = (action: ChatAction) => {
+          if (controller === current && !current.signal.aborted) dispatch(action);
+        };
+        try {
+          await readReply(response, options.protocol ?? protocolOf(response), guarded, {
+            messageId: createId(),
+            onChunk: options.onChunk,
+            replyText: options.replyText,
+            onEventId: (id) => {
+              lastEventId = id;
+            },
+            maxLineBytes: options.maxLineBytes,
+            maxEventBytes: options.maxEventBytes,
+          });
+          flushQueue(true);
+          finished = controller === current && !current.signal.aborted;
+          break;
+        } catch (streamErr) {
+          if (current.signal.aborted || controller !== current) return;
+          if (retryCfg && allowReconnect && lastEventId !== undefined && attempt + 1 < maxAttempts) {
+            await sleepAbortable(backoffMs(attempt, retryCfg), current.signal);
+            continue;
+          }
+          throw streamErr;
+        }
       }
-      reached = true;
-      if (approvals.length > 0) dispatch({ type: 'tool-approval-sent', approvalIds: approvals.map((answer) => answer.approvalId) });
-      const guarded = (action: ChatAction) => {
-        if (controller === current && !current.signal.aborted) dispatch(action);
-      };
-      await readReply(response, options.protocol ?? protocolOf(response), guarded, {
-        messageId: createId(),
-        onChunk: options.onChunk,
-        replyText: options.replyText,
-      });
-      flushQueue(true);
-      finished = controller === current && !current.signal.aborted;
     } catch (error) {
       if (current.signal.aborted || controller !== current) return;
       dispatch({ type: 'run-error', message: error instanceof Error ? error.message : String(error), ...(reached ? {} : { notSent: true }) });
@@ -258,6 +374,50 @@ export function createChatClient(options: ChatClientOptions): ChatClient {
 
   const unsent = () => pendingAnswers(state).answers;
 
+  let onlineListening = false;
+  const onOnline = (): void => {
+    void flushOfflineQueue();
+  };
+  const detachOnline = (): void => {
+    if (!onlineListening) return;
+    onlineListening = false;
+    if (typeof globalThis.removeEventListener === 'function') {
+      globalThis.removeEventListener('online', onOnline);
+    }
+  };
+  const attachOnline = (): void => {
+    if (onlineListening || !options.offlineQueue) return;
+    if (typeof globalThis.addEventListener === 'function') {
+      onlineListening = true;
+      globalThis.addEventListener('online', onOnline);
+    }
+  };
+
+  const sendNow = async (text: string): Promise<void> => {
+    stop();
+    // Merge `user-message` and immediate `run-start` into one subscriber notification
+    dispatch({ type: 'user-message', id: createId(), text }, true);
+    await request(text, unsent());
+  };
+
+  const flushOfflineQueue = async (): Promise<void> => {
+    if (drainingOffline || offlineBuffer.length === 0 || isBrowserOffline()) return;
+    drainingOffline = true;
+    try {
+      while (offlineBuffer.length > 0 && !isBrowserOffline()) {
+        const nextText = offlineBuffer.shift()!;
+        await sendNow(nextText);
+        if (state.status === 'error') {
+          offlineBuffer.unshift(nextText);
+          break;
+        }
+      }
+    } finally {
+      drainingOffline = false;
+      if (offlineBuffer.length === 0) detachOnline();
+    }
+  };
+
   return {
     getState: () => state,
     subscribe: (listener) => {
@@ -271,10 +431,14 @@ export function createChatClient(options: ChatClientOptions): ChatClient {
     send: async (text) => {
       await ready;
       if (!text.trim()) return;
-      stop();
-      // Merge `user-message` and immediate `run-start` into one subscriber notification
-      dispatch({ type: 'user-message', id: createId(), text }, true);
-      await request(text, unsent());
+      if (options.offlineQueue && isBrowserOffline()) {
+        const maxSize = Math.max(1, options.offlineQueue.maxSize ?? 20);
+        if (offlineBuffer.length >= maxSize) offlineBuffer.shift();
+        offlineBuffer.push(text);
+        attachOnline();
+        return;
+      }
+      await sendNow(text);
     },
     stop,
     respondApproval: async (approvalId, approved, reason) => {
@@ -296,11 +460,17 @@ export function createChatClient(options: ChatClientOptions): ChatClient {
       controller?.abort();
       controller = undefined;
       lastText = undefined;
+      lastEventId = undefined;
       pendingQueue = [];
+      offlineBuffer.length = 0;
+      detachOnline();
       cancelFrame();
-      threadId = createId();
+      threadId = undefined;
       dispatch({ type: 'reset' });
       save();
     },
+    getLastEventId: () => lastEventId,
+    getOfflineQueueLength: () => offlineBuffer.length,
+    flushOfflineQueue,
   };
 }

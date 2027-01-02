@@ -28,9 +28,12 @@ type DirectToolAction = Extract<
   { type: 'tool-input-delta' | 'tool-input' | 'tool-output' | 'tool-error' | 'tool-denied' }
 >;
 
-function isDirectToolAction(action: ChatAction): action is DirectToolAction {
+type BatchableToolAction = DirectToolAction | Extract<ChatAction, { type: 'tool-start' }>;
+
+function isBatchableToolAction(action: ChatAction): action is BatchableToolAction {
   const t = action.type;
   return (
+    t === 'tool-start' ||
     t === 'tool-input-delta' ||
     t === 'tool-input' ||
     t === 'tool-output' ||
@@ -170,30 +173,64 @@ function updateToolDirect(
 function applyToolRunBatch(state: ChatState, actions: readonly ChatAction[], start: number, end: number): ChatState {
   const idx = getStateIndex(state);
   const drafts = new Map<number, PartsDraft>();
+  let nextMessages: ChatMessage[] | undefined;
   let changed = false;
 
-  for (let i = start; i < end; i += 1) {
-    const action = actions[i] as DirectToolAction;
-    const loc = idx.toolLoc.get(action.toolCallId);
-    const msg = loc ? state.messages[loc.msgIdx] : undefined;
-    if (!loc || !msg) continue;
-
-    let draft = drafts.get(loc.msgIdx);
+  const currentMessages = () => nextMessages ?? state.messages;
+  const getDraft = (msgIdx: number): PartsDraft => {
+    let draft = drafts.get(msgIdx);
     if (!draft) {
-      draft = createPartsDraft(msg.parts);
-      drafts.set(loc.msgIdx, draft);
+      draft = createPartsDraft(currentMessages()[msgIdx]!.parts);
+      drafts.set(msgIdx, draft);
     }
+    return draft;
+  };
+
+  for (let i = start; i < end; i += 1) {
+    const action = actions[i] as BatchableToolAction;
+    if (action.type === 'tool-start') {
+      if (idx.toolLoc.has(action.toolCallId)) continue;
+      const msgs = currentMessages();
+      let msgIdx = resolveMsgIdx(msgs, idx, action.messageId);
+      if (msgIdx === undefined) {
+        nextMessages ??= state.messages.slice();
+        msgIdx = nextMessages.length;
+        nextMessages.push({ id: action.messageId, role: 'assistant', parts: [] });
+        idx.msgById.set(action.messageId, msgIdx);
+        idx.partMaps[msgIdx] = undefined;
+      }
+      const part: ToolPart = {
+        type: 'tool',
+        toolCallId: action.toolCallId,
+        toolName: action.toolName,
+        ...(action.title !== undefined ? { title: action.title } : {}),
+        state: 'input-streaming',
+        inputText: '',
+      };
+      const draft = getDraft(msgIdx);
+      const partIdx = draft.push(part);
+      idx.partMaps[msgIdx]?.set(`tool:${action.toolCallId}`, partIdx);
+      idx.toolLoc.set(action.toolCallId, { msgIdx, partIdx });
+      changed = true;
+      continue;
+    }
+
+    const loc = idx.toolLoc.get(action.toolCallId);
+    if (!loc || !currentMessages()[loc.msgIdx]) continue;
+    const draft = getDraft(loc.msgIdx);
     const prev = draft.get(loc.partIdx);
     if (!prev || prev.type !== 'tool' || prev.toolCallId !== action.toolCallId) continue;
     const next = applyToolUpdate(prev, action);
     if (next === prev) continue;
     draft.set(loc.partIdx, next);
-    syncToolIndex(idx, loc.msgIdx, loc.partIdx, next);
+    if (next.approval !== undefined || idx.askingTools.size > 0) {
+      syncToolIndex(idx, loc.msgIdx, loc.partIdx, next);
+    }
     changed = true;
   }
 
   if (!changed) return state;
-  const messages = state.messages.slice();
+  const messages = nextMessages ?? state.messages.slice();
   for (const [mIdx, d] of drafts) {
     const msg = messages[mIdx]!;
     const parts = d.finish();
@@ -255,9 +292,9 @@ export function reduceChatBatch(state: ChatState, actions: readonly ChatAction[]
       }
       cur = chatReducer(cur, j === i + 1 ? a : { ...a, delta });
       i = j;
-    } else if (isDirectToolAction(a)) {
+    } else if (isBatchableToolAction(a)) {
       let j = i + 1;
-      while (j < n && isDirectToolAction(actions[j]!)) j += 1;
+      while (j < n && isBatchableToolAction(actions[j]!)) j += 1;
       if (j - i >= 2) {
         cur = applyToolRunBatch(cur, actions, i, j);
       } else {

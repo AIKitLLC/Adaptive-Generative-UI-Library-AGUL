@@ -23,6 +23,23 @@ export interface TaskList {
 
 const TONE: Partial<Record<TaskStatus, string>> = { failed: 'bad', unknown: 'warn', awaiting_confirmation: 'warn', completed: 'good' };
 
+const DATE_FORMATTERS = new Map<Lang, Intl.DateTimeFormat>();
+function formatTaskTime(lang: Lang, iso: string, fallback: string): string {
+  const at = new Date(iso);
+  if (Number.isNaN(at.getTime())) return fallback;
+  let fmt = DATE_FORMATTERS.get(lang);
+  if (!fmt) {
+    fmt = new Intl.DateTimeFormat(lang, { dateStyle: 'short', timeStyle: 'short' });
+    DATE_FORMATTERS.set(lang, fmt);
+  }
+  return fmt.format(at);
+}
+
+/** Lightweight zero-JSON task fingerprint for O(1) row diffing and retry invalidation. */
+function taskSignature(t: TaskItem): string {
+  return `${t.taskId}\0${t.status}\0${t.title}\0${t.kind}\0${t.doneSteps}\0${t.totalSteps}\0${t.updatedAt}\0${t.currentStep ?? ''}\0${t.error ?? ''}\0${t.outputPath ?? ''}`;
+}
+
 /** A list of long-running work with a filter. It shows what it is given and reports what the user asked for. */
 export function createTaskList(host: HTMLElement, options: TaskListOptions): TaskList {
   const doc = begin(host);
@@ -47,7 +64,7 @@ export function createTaskList(host: HTMLElement, options: TaskListOptions): Tas
   function retry(t: TaskItem, resendUnknown: boolean): void {
     const id = t.taskId;
     if (retried.has(id)) return;
-    const mine = JSON.stringify(t);
+    const mine = taskSignature(t);
     retried.set(id, mine);
     const failed = (): void => { if (retried.get(id) === mine) { retried.delete(id); draw(); } };
     const answer = options.onRetry(id, resendUnknown);
@@ -84,8 +101,7 @@ export function createTaskList(host: HTMLElement, options: TaskListOptions): Tas
     const running = t.status === 'running';
     const kind = options.kinds?.[t.kind] ?? t.kind;
     const count = t.totalSteps > 0 ? ` · ${t.doneSteps}/${t.totalSteps} ${w.steps}` : '';
-    const at = new Date(t.updatedAt);
-    const time = Number.isNaN(at.getTime()) ? w.notKnown : new Intl.DateTimeFormat(lang, { dateStyle: 'short', timeStyle: 'short' }).format(at);
+    const time = formatTaskTime(lang, t.updatedAt, w.notKnown);
     refill(el,
       h(doc, 'div', { class: 'agul-prod-bar' }, h(doc, 'span', { class: 'agul-prod-tag', 'data-tone': TONE[t.status] }, statusName(t.status, lang)), h(doc, 'h3', {}, t.title)),
       h(doc, 'p', { class: 'agul-prod-note' }, `${kind}${count} · ${time}${running && t.currentStep ? ` · ${w.now}: ${t.currentStep}` : ''}`),
@@ -101,7 +117,7 @@ export function createTaskList(host: HTMLElement, options: TaskListOptions): Tas
     let held = doc.activeElement;
     visible.forEach((t, i) => {
       const row = rows.get(t.taskId) ?? { sign: '', el: h(doc, 'li', { class: 'agul-prod-row', 'data-id': t.taskId }) };
-      const sign = `${JSON.stringify(t)}${asking === t.taskId}${retried.has(t.taskId)}`;
+      const sign = `${taskSignature(t)}\0${asking === t.taskId ? '1' : '0'}${retried.has(t.taskId) ? '1' : '0'}`;
       if (row.sign !== sign) {
         const inside = row.el.contains(doc.activeElement);
         fillRow(row.el, t);
@@ -121,8 +137,13 @@ export function createTaskList(host: HTMLElement, options: TaskListOptions): Tas
   return {
     setTasks(next) {
       tasks = next;
-      const now = new Map(next.map((t) => [t.taskId, JSON.stringify(t)]));
-      for (const [id, was] of retried) if (now.get(id) !== was) retried.delete(id);
+      if (retried.size > 0) {
+        const now = new Map<string, string>();
+        for (const t of next) {
+          if (retried.has(t.taskId)) now.set(t.taskId, taskSignature(t));
+        }
+        for (const [id, was] of retried) if (now.get(id) !== was) retried.delete(id);
+      }
       draw();
     },
     destroy() { rows.clear(); end(host); },

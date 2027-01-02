@@ -36,13 +36,28 @@ export function createBoard<C extends BoardCard>(host: HTMLElement, options: Boa
       s.data = next;
       s.byId.clear();
       s.edgesOf.clear();
+      s.connectedLabels.clear();
       for (const card of next.cards) s.byId.set(card.id, card);
       for (const e of next.edges) {
-        for (const id of [e.from, e.to]) s.edgesOf.set(id, [...(s.edgesOf.get(id) ?? []), e]);
+        let fromList = s.edgesOf.get(e.from);
+        if (!fromList) { fromList = []; s.edgesOf.set(e.from, fromList); }
+        fromList.push(e);
+        let toList = s.edgesOf.get(e.to);
+        if (!toList) { toList = []; s.edgesOf.set(e.to, toList); }
+        toList.push(e);
+      }
+      for (const [id, edges] of s.edgesOf) {
+        const labels: string[] = [];
+        for (const e of edges) {
+          const other = s.byId.get(e.from === id ? e.to : e.from);
+          if (other) labels.push(other.label);
+        }
+        if (labels.length > 0) s.connectedLabels.set(id, labels);
       }
       if (!s.byId.has(s.current)) s.current = next.cards[0]?.id ?? '';
       if (s.connectFrom && !s.byId.has(s.connectFrom)) c.stopConnect('');
       if (s.selected.some((id) => !s.byId.has(id))) c.select(s.selected);
+      s.markVersion += 1;
       s.dirty.layout = true;
       schedule();
     },

@@ -92,42 +92,119 @@ const unwrap = (parts: ChatPart[]): ChunkedPartsHandler | undefined =>
 
 /**
  * Batch-local structural-sharing draft over a plain or chunked `ChatPart[]`.
- * Clones the chunk directory and each touched 64-element leaf AT MOST ONCE per frame batch.
+ * Clones the chunk directory and each touched 64-element leaf AT MOST ONCE per frame batch,
+ * supporting both indexed `set` and amortized O(1) `push` with automatic chunk promotion.
  */
 export interface PartsDraft {
+  readonly length: number;
   get(index: number): ChatPart | undefined;
   set(index: number, item: ChatPart): void;
+  push(item: ChatPart): number;
   finish(): ChatPart[];
 }
 
-export function createPartsDraft(parts: ChatPart[]): PartsDraft {
-  const h = unwrap(parts);
-  if (!h) {
-    let arr: ChatPart[] | undefined;
-    return {
-      get: (i) => (arr ?? parts)[i],
-      set: (i, item) => {
-        (arr ??= parts.slice())[i] = item;
-      },
-      finish: () => arr ?? parts,
-    };
+class MonomorphicPartsDraft implements PartsDraft {
+  private readonly orig: ChatPart[];
+  private arr: ChatPart[] | undefined;
+  private chunks: ChatPart[][] | undefined;
+  private dirty: Uint8Array | undefined;
+  private dirtyCap = 0;
+  private len: number;
+
+  constructor(parts: ChatPart[], h: ChunkedPartsHandler | undefined) {
+    this.orig = parts;
+    if (h) {
+      this.len = h.len;
+      this.chunks = h.chunks.slice();
+      this.dirtyCap = this.chunks.length + 16;
+      this.dirty = new Uint8Array(this.dirtyCap);
+    } else {
+      this.len = parts.length;
+    }
   }
-  let chunks: ChatPart[][] | undefined;
-  let dirty: Set<number> | undefined;
-  return {
-    get: (i) => (i >= 0 && i < h.len ? (chunks ?? h.chunks)[i >> SHIFT]![i & MASK] : undefined),
-    set: (i, item) => {
+
+  get length(): number {
+    return this.len;
+  }
+
+  private ensureDirty(ci: number): void {
+    if (ci < this.dirtyCap) return;
+    const nextCap = Math.max(ci + 16, this.dirtyCap * 2);
+    const next = new Uint8Array(nextCap);
+    if (this.dirty) next.set(this.dirty);
+    this.dirty = next;
+    this.dirtyCap = nextCap;
+  }
+
+  private promote(): void {
+    const src = this.arr ?? this.orig;
+    const chunks: ChatPart[][] = [];
+    const cap = Math.max(32, (src.length >> SHIFT) + 16);
+    const dirty = new Uint8Array(cap);
+    for (let i = 0; i < src.length; i += CHUNK_SIZE) {
+      dirty[chunks.length] = 1;
+      chunks.push(src.slice(i, i + CHUNK_SIZE));
+    }
+    this.chunks = chunks;
+    this.dirty = dirty;
+    this.dirtyCap = cap;
+    this.arr = undefined;
+  }
+
+  get(i: number): ChatPart | undefined {
+    if (i < 0 || i >= this.len) return undefined;
+    const chunks = this.chunks;
+    return chunks ? chunks[i >> SHIFT]![i & MASK] : (this.arr ?? this.orig)[i];
+  }
+
+  set(i: number, item: ChatPart): void {
+    const chunks = this.chunks;
+    if (chunks) {
       const ci = i >> SHIFT;
-      chunks ??= h.chunks.slice();
-      dirty ??= new Set();
-      if (!dirty.has(ci)) {
+      const dirty = this.dirty!;
+      if (ci >= this.dirtyCap || dirty[ci] === 0) {
+        this.ensureDirty(ci);
         chunks[ci] = chunks[ci]!.slice();
-        dirty.add(ci);
+        this.dirty![ci] = 1;
       }
       chunks[ci]![i & MASK] = item;
-    },
-    finish: () => (chunks ? wrap(chunks, h.len) : parts),
-  };
+    } else {
+      (this.arr ??= this.orig.slice())[i] = item;
+    }
+  }
+
+  push(item: ChatPart): number {
+    if (!this.chunks && this.len + 1 >= PROMOTE_LEN) this.promote();
+    const idx = this.len;
+    const chunks = this.chunks;
+    if (chunks) {
+      const ci = idx >> SHIFT;
+      if ((idx & MASK) === 0) {
+        this.ensureDirty(ci);
+        chunks.push([item]);
+        this.dirty![ci] = 1;
+      } else {
+        if (ci >= this.dirtyCap || this.dirty![ci] === 0) {
+          this.ensureDirty(ci);
+          chunks[ci] = chunks[ci]!.slice();
+          this.dirty![ci] = 1;
+        }
+        chunks[ci]!.push(item);
+      }
+    } else {
+      (this.arr ??= this.orig.slice()).push(item);
+    }
+    this.len = idx + 1;
+    return idx;
+  }
+
+  finish(): ChatPart[] {
+    return this.chunks ? wrap(this.chunks, this.len) : (this.arr ?? this.orig);
+  }
+}
+
+export function createPartsDraft(parts: ChatPart[]): PartsDraft {
+  return new MonomorphicPartsDraft(parts, unwrap(parts));
 }
 
 /** O(1) direct read bypassing Proxy traps when `parts` is chunked. */

@@ -4,15 +4,32 @@ import { request, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { startAGULHttpServer } from './http.js';
 
-/** node:http, because fetch does not let a caller set the Host header. */
-function post(url: string, host: string): Promise<number> {
+/** node:http, because fetch does not let a caller set the Host / Origin headers. */
+function post(
+  url: string,
+  host: string,
+  extraHeaders: Record<string, string> = {},
+  body = JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'ping' }),
+): Promise<number> {
   return new Promise((resolve, reject) => {
-    const req = request(url, { method: 'POST', headers: { host, 'content-type': 'application/json', accept: 'application/json, text/event-stream' } }, (res) => {
-      res.resume();
-      resolve(res.statusCode ?? 0);
-    });
+    const req = request(
+      url,
+      {
+        method: 'POST',
+        headers: {
+          host,
+          'content-type': 'application/json',
+          accept: 'application/json, text/event-stream',
+          ...extraHeaders,
+        },
+      },
+      (res) => {
+        res.resume();
+        resolve(res.statusCode ?? 0);
+      },
+    );
     req.on('error', reject);
-    req.end(JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'ping' }));
+    req.end(body);
   });
 }
 
@@ -79,9 +96,41 @@ describe('AGUL over Streamable HTTP', () => {
     await client.close();
   });
 
-  it('rejects a foreign Host header and unknown paths', async () => {
+  it('rejects foreign Host/Origin headers, userinfo bypass, oversized bodies, and unknown paths', async () => {
     expect(await post(`${base}/mcp`, 'evil.example')).toBe(403);
+    expect(await post(`${base}/mcp`, 'localhost:3333@evil.example')).toBe(403);
+    expect(await post(`${base}/mcp`, 'localhost:bad:port')).toBe(403);
+    expect(await post(`${base}/mcp`, 'localhost', { origin: 'https://evil.example' })).toBe(403);
+    expect(await post(`${base}/mcp`, 'localhost', { origin: 'null' })).toBe(403);
+    expect(await post(`${base}/mcp`, 'localhost', { origin: 'http://localhost:5173' })).not.toBe(403);
     expect(await post(`${base}/other`, 'localhost')).toBe(404);
+    expect(await post(`${base}/mcp`, 'localhost', {}, '{invalid-json')).toBe(400);
+    expect(server.requestTimeout).toBeGreaterThan(0);
+    expect(server.headersTimeout).toBeGreaterThan(0);
+  });
+
+  it('enforces maxBodyBytes with HTTP 413 and Connection: close', async () => {
+    const capped = await startAGULHttpServer({ port: 0, maxBodyBytes: 64 });
+    const url = `http://127.0.0.1:${(capped.address() as AddressInfo).port}/mcp`;
+    const big = JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'ping', params: { pad: 'x'.repeat(256) } });
+    const res = await new Promise<{ status: number; connection: string | undefined }>((resolve, reject) => {
+      const req = request(
+        url,
+        {
+          method: 'POST',
+          headers: { host: 'localhost', 'content-type': 'application/json', accept: 'application/json, text/event-stream' },
+        },
+        (r) => {
+          r.resume();
+          resolve({ status: r.statusCode ?? 0, connection: r.headers.connection });
+        },
+      );
+      req.on('error', reject);
+      req.end(big);
+    });
+    expect(res.status).toBe(413);
+    expect(res.connection).toBe('close');
+    await new Promise<void>((resolve) => capped.close(() => resolve()));
   });
 
   it('accepts an extra hostname given with allowedHosts', async () => {

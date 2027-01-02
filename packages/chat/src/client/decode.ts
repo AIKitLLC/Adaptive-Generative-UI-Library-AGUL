@@ -12,6 +12,11 @@ export interface ReplyOptions {
   onChunk?: (value: unknown) => void;
   /** Picks the reply text out of a `json` answer; the text heuristic is used when it gives nothing. */
   replyText?: (payload: unknown) => string | undefined;
+  /** Called when an SSE `id:` field arrives, enabling `Last-Event-ID` reconnects. */
+  onEventId?: (id: string) => void;
+  /** Optional DoS cap overrides forwarded to `readStream`. */
+  maxLineBytes?: number;
+  maxEventBytes?: number;
 }
 
 const TERMINAL = new Set<ChatAction['type']>(['run-finish', 'run-error', 'run-abort']);
@@ -28,18 +33,21 @@ export async function readReply(response: Response, protocol: ChatProtocol, disp
     if (TERMINAL.has(action.type)) ended = true;
     dispatch(action);
   };
-  const { messageId } = options;
+  const { messageId, onEventId, maxLineBytes, maxEventBytes } = options;
 
   if (protocol === 'ag-ui' || protocol === 'ai-sdk') {
     const decode = protocol === 'ag-ui' ? createAgUiDecoder() : createAiSdkDecoder({ messageId });
-    await readStream(response, framingOf(protocol), {
+    const streamEnd = await readStream(response, framingOf(protocol), {
       onChunk: (value) => {
         options.onChunk?.(value);
         const actions = decode(value);
         for (let i = 0; i < actions.length; i += 1) send(actions[i]!);
       },
+      onEventId,
+      maxLineBytes,
+      maxEventBytes,
     });
-    send({ type: 'run-error', message: CUT_SHORT });
+    send({ type: 'run-error', message: streamEnd.error ?? CUT_SHORT });
     return;
   }
 
@@ -63,6 +71,9 @@ export async function readReply(response: Response, protocol: ChatProtocol, disp
       send({ type: 'text-delta', messageId, partId: messageId, delta });
     },
     onChunk: options.onChunk,
+    onEventId,
+    maxLineBytes,
+    maxEventBytes,
   });
   if (end.error !== undefined) return send({ type: 'run-error', message: end.error, messageId });
   if (wrote) send({ type: 'text-end', messageId, partId: messageId });

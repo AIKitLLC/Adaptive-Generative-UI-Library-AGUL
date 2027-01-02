@@ -36,15 +36,25 @@ export interface Review {
 
 const TONE: Record<Severity, string> = { error: 'bad', warning: 'warn', unknown: 'warn', ok: 'good' };
 
+function valuesEqual(a: Values, b: Values): boolean {
+  const keysA = Object.keys(a);
+  const keysB = Object.keys(b);
+  if (keysA.length !== keysB.length) return false;
+  for (let i = 0; i < keysA.length; i += 1) {
+    const k = keysA[i]!;
+    if (!Object.is(a[k], b[k])) return false;
+  }
+  return true;
+}
+
 /** What a run will do, take and cost, with every problem found, before the user says yes. */
 export function createReview(host: HTMLElement, options: ReviewOptions): Review {
   const doc = begin(host);
   const lang = options.lang ?? 'en';
   const w = words(lang);
   const fields = buildFields(doc, options.fields ?? [], changed);
-  const now = (): string => JSON.stringify(fields.values());
   /** The values the next quote is for. */
-  let asked = now();
+  let asked: Values = fields.values();
   let quote: Quote | null = null;
   /** What the screen shows: the quote, or null while there is none for these values. */
   let drawn: Quote | null | undefined;
@@ -59,7 +69,7 @@ export function createReview(host: HTMLElement, options: ReviewOptions): Review 
 
   /** The button works only for the quote on the screen, the values it was made for, and once. */
   function ready(): void {
-    const off = !quote || quote.issues.some((i) => i.severity === 'error') || now() !== asked;
+    const off = !quote || quote.issues.some((i) => i.severity === 'error') || !valuesEqual(fields.values(), asked);
     const held = doc.activeElement === run;
     run.disabled = off;
     if (off && held) close.focus();
@@ -68,7 +78,7 @@ export function createReview(host: HTMLElement, options: ReviewOptions): Review 
 
   /** The estimate leaves as soon as the values differ, not on the way out of the field: that would move what is clicked next. */
   function typed(): void {
-    const q = now() === asked ? quote : null;
+    const q = valuesEqual(fields.values(), asked) ? quote : null;
     // An error stays: nothing is being checked until the change is made.
     if (q !== (drawn ?? null)) draw(q);
     ready();
@@ -84,7 +94,7 @@ export function createReview(host: HTMLElement, options: ReviewOptions): Review 
 
   function changed(values: Values): void {
     show(null);
-    asked = now();
+    asked = values;
     const answer = options.onChange?.(values);
     if (answer !== undefined) expect(Promise.resolve(answer));
   }
@@ -92,7 +102,7 @@ export function createReview(host: HTMLElement, options: ReviewOptions): Review 
   function confirm(): void {
     if (!quote || sent || !fields.check()) return;
     const values = fields.values();
-    if (now() !== asked) { changed(values); return; }
+    if (!valuesEqual(values, asked)) { changed(values); return; }
     sent = true;
     ready();
     options.onConfirm(quote.fingerprint, values);

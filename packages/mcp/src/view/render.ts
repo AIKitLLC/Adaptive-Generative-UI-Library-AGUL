@@ -84,3 +84,160 @@ ${renderPages(asRows(config.pages))}
 ${renderDecisions(config.decisions)}
 ${renderEmbed(config.embed)}`;
 }
+
+export interface DomElementLike<Child> {
+  className: string;
+  textContent: string | null;
+  appendChild(node: Child): unknown;
+}
+
+export interface DomFragmentLike<Child> {
+  appendChild(node: Child): unknown;
+}
+
+export interface DomDocumentLike<
+  TextNode,
+  Elem extends DomElementLike<TextNode | Elem>,
+  Frag extends DomFragmentLike<TextNode | Elem>,
+> {
+  createElement(tag: string): Elem;
+  createTextNode(text: string): TextNode;
+  createDocumentFragment(): Frag;
+}
+
+function el<T, E extends DomElementLike<T | E>, F extends DomFragmentLike<T | E>>(
+  doc: DomDocumentLike<T, E, F>,
+  tag: string,
+  className?: string,
+  text?: string,
+): E {
+  const node = doc.createElement(tag);
+  if (className) node.className = className;
+  if (text !== undefined) node.textContent = text;
+  return node;
+}
+
+function appendChips<T, E extends DomElementLike<T | E>, F extends DomFragmentLike<T | E>>(
+  doc: DomDocumentLike<T, E, F>,
+  parent: E,
+  values: string[],
+  className = 'chip',
+): void {
+  for (const value of values) {
+    parent.appendChild(el(doc, 'span', className, value));
+  }
+}
+
+/**
+ * Pure-DOM renderer for the MCP Apps browser view (zero `innerHTML` sinks).
+ * Uses `createElement` + `textContent` exclusively so untrusted spec strings can never inject markup.
+ */
+export function renderViewDom<
+  T,
+  E extends DomElementLike<T | E>,
+  F extends DomFragmentLike<T | E>,
+>(doc: DomDocumentLike<T, E, F>, result: unknown): F {
+  const frag = doc.createDocumentFragment();
+  if (!result || typeof result !== 'object') {
+    frag.appendChild(el(doc, 'p', 'muted', 'No UI was generated.'));
+    return frag;
+  }
+  const config = result as Row;
+  const api = (config.api ?? {}) as Row;
+
+  const header = el(doc, 'header');
+  const h1 = el(doc, 'h1');
+  if (api.title) {
+    h1.appendChild(doc.createTextNode(String(api.title)));
+    if (api.version) {
+      h1.appendChild(doc.createTextNode(' '));
+      h1.appendChild(el(doc, 'span', 'muted', `v${String(api.version)}`));
+    }
+  } else {
+    h1.textContent = 'Generated UI';
+  }
+  header.appendChild(h1);
+  header.appendChild(el(doc, 'p', 'muted', `${String(config.baseUrl ?? '')} · ${String(config.routeCount ?? '')} routes`));
+  frag.appendChild(header);
+
+  const resources = asRows(config.resources);
+  if (resources.length > 0) {
+    const section = el(doc, 'section');
+    section.appendChild(el(doc, 'h2', undefined, 'Resources'));
+    const grid = el(doc, 'div', 'grid');
+    for (const resource of resources) {
+      const card = el(doc, 'article', 'card');
+      const h3 = el(doc, 'h3');
+      h3.appendChild(doc.createTextNode(`${String(resource.label ?? '')} `));
+      h3.appendChild(el(doc, 'code', undefined, String(resource.key ?? '')));
+      card.appendChild(h3);
+
+      const opsRow = el(doc, 'div', 'row');
+      appendChips(doc, opsRow, asStrings(resource.operations), 'chip op');
+      card.appendChild(opsRow);
+
+      const fieldsRow = el(doc, 'div', 'row muted');
+      appendChips(doc, fieldsRow, asStrings(resource.fields));
+      card.appendChild(fieldsRow);
+      grid.appendChild(card);
+    }
+    section.appendChild(grid);
+    frag.appendChild(section);
+  }
+
+  const pages = asRows(config.pages);
+  if (pages.length > 0) {
+    const section = el(doc, 'section');
+    section.appendChild(el(doc, 'h2', undefined, 'Pages'));
+    const list = el(doc, 'ul', 'list');
+    for (const page of pages) {
+      const li = el(doc, 'li');
+      li.appendChild(el(doc, 'span', 'chip op', String(page.kind ?? '')));
+      li.appendChild(doc.createTextNode(` ${String(page.label ?? '')} `));
+      li.appendChild(el(doc, 'code', undefined, `${String(page.method ?? '').toUpperCase()} ${String(page.apiEndpoint ?? '')}`));
+      list.appendChild(li);
+    }
+    section.appendChild(list);
+    frag.appendChild(section);
+  }
+
+  if (config.decisions && typeof config.decisions === 'object') {
+    const entries = Object.entries(config.decisions as Record<string, Row>);
+    if (entries.length > 0) {
+      const section = el(doc, 'section');
+      section.appendChild(el(doc, 'h2', undefined, 'Decisions'));
+      const table = el(doc, 'table');
+      const thead = el(doc, 'thead');
+      const headRow = el(doc, 'tr');
+      for (const heading of ['Operation', 'Shown as', 'Decided by']) {
+        headRow.appendChild(el(doc, 'th', undefined, heading));
+      }
+      thead.appendChild(headRow);
+      table.appendChild(thead);
+      const tbody = el(doc, 'tbody');
+      for (const [operationId, decision] of entries) {
+        const tr = el(doc, 'tr');
+        const tdOp = el(doc, 'td');
+        tdOp.appendChild(el(doc, 'code', undefined, operationId));
+        tr.appendChild(tdOp);
+        tr.appendChild(el(doc, 'td', undefined, String(decision?.kind ?? '')));
+        tr.appendChild(el(doc, 'td', 'muted', String(decision?.source ?? '')));
+        tbody.appendChild(tr);
+      }
+      table.appendChild(tbody);
+      section.appendChild(table);
+      frag.appendChild(section);
+    }
+  }
+
+  const embed = (config.embed ?? {}) as Row;
+  if (embed.react) {
+    const section = el(doc, 'section');
+    section.appendChild(el(doc, 'h2', undefined, 'Use it in React'));
+    section.appendChild(el(doc, 'pre', undefined, String(embed.install ?? '')));
+    section.appendChild(el(doc, 'pre', undefined, String(embed.react)));
+    frag.appendChild(section);
+  }
+
+  return frag;
+}
