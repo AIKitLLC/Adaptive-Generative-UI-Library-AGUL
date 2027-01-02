@@ -194,6 +194,14 @@
          (r-bad-when-proto (cir/validate-component-tree
                              (list (cir/make-componentnode "n1" "badge" -1 1 "" "" "exists" "/constructor/x" nil 0 0))
                              acts 16 1024))
+         (r-when-compound-ok (cir/validate-component-tree
+                               (list (cir/make-componentnode "c1" "approval-card" -1 1 "/approvals/pending" "approval.confirm" "and" "" nil 0 0)
+                                     (cir/make-componentnode "c2" "badge" 0 2 "" "" "or" "" nil 0 0)
+                                     (cir/make-componentnode "c3" "badge" 0 2 "" "" "not" "" nil 0 0))
+                               acts 16 1024))
+         (r-when-compound-bad (cir/validate-component-tree
+                                (list (cir/make-componentnode "c4" "badge" -1 1 "" "" "and" "/a" nil 0 0))
+                                acts 16 1024))
          (r-bad-virt (cir/validate-component-tree
                        (list (cir/make-componentnode "n1" "virtual-list" -1 1 "" "" "" "" t 8 0))
                        acts 16 1024))
@@ -233,6 +241,11 @@
       (assert-true (eq (cir/validationresult-error-code r-bad-when-nopath) 'invalid-when) "tree-when-nopath")
       (assert-true (eq (cir/validationresult-error-code r-bad-when-op) 'invalid-when) "tree-when-op")
       (assert-true (eq (cir/validationresult-error-code r-bad-when-proto) 'invalid-when) "tree-when-proto")
+      (assert-true (and (cir/validationresult-valid r-when-compound-ok)
+                        (eq (cir/validationresult-error-code r-when-compound-ok) 'ok)
+                        (fx= (cir/validationresult-node-count r-when-compound-ok) 3)) "tree-when-compound-ok")
+      (assert-true (and (not (cir/validationresult-valid r-when-compound-bad))
+                        (eq (cir/validationresult-error-code r-when-compound-bad) 'invalid-when)) "tree-when-compound-bad")
       (assert-true (eq (cir/validationresult-error-code r-bad-virt) 'invalid-virtualize) "tree-bad-virt")
       (assert-true (and (cir/validationresult-valid r-peak-keep)
                         (fx= (cir/validationresult-node-count r-peak-keep) 3)

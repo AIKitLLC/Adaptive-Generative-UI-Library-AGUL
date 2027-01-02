@@ -417,26 +417,29 @@ export function validateComponentTree(
     }
 
     if (typeof n.kind !== 'string' || !isAllowedComponentKind(n.kind)) {
+      const kindLabel = typeof n.kind === 'string' ? n.kind : typeof n.kind;
       issues.push({
         code: 'unknown-kind',
-        message: `node kind "${String(n.kind)}" is not in the 23-kind allowlist`,
+        message: `node kind "${kindLabel}" is not in the 23-kind allowlist`,
         path: `${path}.kind`,
       });
     }
 
     if (n.stateBinding !== undefined && !isValidStateBinding(n.stateBinding)) {
+      const bindLabel = typeof n.stateBinding === 'string' ? n.stateBinding : typeof n.stateBinding;
       issues.push({
         code: 'unsafe-state-binding',
-        message: `unsafe or malformed stateBinding "${String(n.stateBinding)}"`,
+        message: `unsafe or malformed stateBinding "${bindLabel}"`,
         path: `${path}.stateBinding`,
       });
     }
 
     if (n.actionId !== undefined && n.actionId !== '') {
       if (!isValidComponentIdent(n.actionId) || !allowedActions.has(n.actionId)) {
+        const actLabel = typeof n.actionId === 'string' ? n.actionId : typeof n.actionId;
         issues.push({
           code: 'undeclared-action',
-          message: `actionId "${String(n.actionId)}" is not declared in allowed actions`,
+          message: `actionId "${actLabel}" is not declared in allowed actions`,
           path: `${path}.actionId`,
         });
       }

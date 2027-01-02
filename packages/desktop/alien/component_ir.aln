@@ -178,13 +178,18 @@
       (and (valid-ident-p action-id 128)
            (str-member-p action-id allowed))))
 
-  ;; Validate one node's when-op and when-path pair.
+  ;; Return t iff op is a compound predicate combinator ("and", "or", "not").
+  (def- compound-when-op-p ((op str)) -> bool
+    (or (equal op "and") (equal op "or") (equal op "not")))
+
+  ;; Validate one node's when-op and when-path pair (compound ops take empty path; leaf ops require safe path).
   (def- valid-node-when-p ((op str) (path str)) -> bool
-    (if (fx= (len op) 0)
-      (fx= (len path) 0)
-      (and (valid-when-op-p op)
-           (fx> (len path) 0)
-           (valid-state-binding-p path))))
+    (cond
+      ((fx= (len op) 0) (fx= (len path) 0))
+      ((compound-when-op-p op) (fx= (len path) 0))
+      (t (and (valid-when-op-p op)
+              (fx> (len path) 0)
+              (valid-state-binding-p path)))))
 
   ;; Return max of two i64 values.
   (def- max-i64 ((a i64) (b i64)) -> i64
