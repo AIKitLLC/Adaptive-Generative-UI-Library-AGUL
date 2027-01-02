@@ -1,21 +1,21 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "description": "Ready-to-paste 1-command AGUL MCP v2 configurations for all 6 major Agentic Development Environments (ADEs).",
+  "description": "Ready-to-paste 1-command AGUL MCP v2 configurations (pinned to @0.2.0) for all 6 major Agentic Development Environments (ADEs).",
   "server": {
     "package": "@aikitstudio/agul-mcp",
     "version": "0.2.0",
     "mcpName": "io.github.AIKitLLC/agul",
-    "httpCommand": "npx -y @aikitstudio/agul-mcp --http --port 3333"
+    "httpCommand": "npx -y @aikitstudio/agul-mcp@0.2.0 --http --port 3333"
   },
   "clients": {
     "claude-code": {
       "configPath": ".mcp.json",
-      "cliCommand": "claude mcp add agul -- npx -y @aikitstudio/agul-mcp",
+      "cliCommand": "claude mcp add agul -- npx -y @aikitstudio/agul-mcp@0.2.0",
       "config": {
         "mcpServers": {
           "agul": {
             "command": "npx",
-            "args": ["-y", "@aikitstudio/agul-mcp"]
+            "args": ["-y", "@aikitstudio/agul-mcp@0.2.0"]
           }
         }
       }
@@ -26,7 +26,7 @@
         "mcpServers": {
           "agul": {
             "command": "npx",
-            "args": ["-y", "@aikitstudio/agul-mcp"]
+            "args": ["-y", "@aikitstudio/agul-mcp@0.2.0"]
           }
         }
       }
@@ -38,7 +38,7 @@
           "agul": {
             "type": "stdio",
             "command": "npx",
-            "args": ["-y", "@aikitstudio/agul-mcp"]
+            "args": ["-y", "@aikitstudio/agul-mcp@0.2.0"]
           }
         }
       }
@@ -49,19 +49,19 @@
         "mcpServers": {
           "agul": {
             "command": "npx",
-            "args": ["-y", "@aikitstudio/agul-mcp"]
+            "args": ["-y", "@aikitstudio/agul-mcp@0.2.0"]
           }
         }
       }
     },
     "codex": {
       "configPath": "~/.codex/config.toml",
-      "toml": "[mcp_servers.agul]\ncommand = \"npx\"\nargs = [\"-y\", \"@aikitstudio/agul-mcp\"]\n",
+      "toml": "[mcp_servers.agul]\ncommand = \"npx\"\nargs = [\"-y\", \"@aikitstudio/agul-mcp@0.2.0\"]\n",
       "config": {
         "mcp_servers": {
           "agul": {
             "command": "npx",
-            "args": ["-y", "@aikitstudio/agul-mcp"]
+            "args": ["-y", "@aikitstudio/agul-mcp@0.2.0"]
           }
         }
       }
@@ -72,7 +72,7 @@
         "mcpServers": {
           "agul": {
             "command": "npx",
-            "args": ["-y", "@aikitstudio/agul-mcp"]
+            "args": ["-y", "@aikitstudio/agul-mcp@0.2.0"]
           }
         }
       }

@@ -101,11 +101,58 @@ describe('AGUL MCP server v2 over a real MCP client', () => {
       arguments: { filter: 'zero-dep', fields: ['name', 'gzipKb'], limit: 3 },
     })) as ToolResult;
     expect(res.isError).toBeFalsy();
-    expect(res.structuredContent?.total).toBe(8);
+    expect(res.structuredContent?.total).toBe(10);
     expect(res.structuredContent?.returned).toBe(3);
     const pkgs = res.structuredContent?.packages as Array<Record<string, unknown>>;
     expect(pkgs).toHaveLength(3);
     expect(Object.keys(pkgs[0]!).sort()).toEqual(['gzipKb', 'name']);
+  });
+
+  it('serves canonical SSOT metrics with zero stale split-brain numbers (P0-2)', async () => {
+    const benchTool = (await client.callTool({
+      name: 'agul_get_started',
+      arguments: { topic: 'benchmarks' },
+    })) as ToolResult;
+    expect(benchTool.isError).toBeFalsy();
+    const benchText = benchTool.content[0]?.text ?? '';
+    expect(benchText).toContain('79.93');
+    expect(benchText).toContain('6641');
+    expect(benchText).not.toContain('98.31');
+    expect(benchText).not.toContain('6659');
+    expect(benchText).not.toContain('3.08');
+
+    const benchRes = await client.readResource({ uri: 'agul://benchmarks/30-axis' });
+    const parsedBench = JSON.parse((benchRes.contents[0] as { text?: string })?.text ?? '{}') as Record<string, unknown>;
+    expect(parsedBench.leaderboard).toBeDefined();
+    expect(JSON.stringify(parsedBench)).toContain('79.93');
+
+    const llms = await client.readResource({ uri: 'agul://llms.txt' });
+    const llmsText = (llms.contents[0] as { text?: string })?.text ?? '';
+    expect(llmsText).toContain('79.93');
+    expect(llmsText).toContain('6,641 B');
+
+    const installTool = (await client.callTool({
+      name: 'agul_get_started',
+      arguments: { topic: 'install' },
+    })) as ToolResult;
+    expect(installTool.content[0]?.text ?? '').toContain('@aikitstudio/agul-mcp@0.2.0');
+  });
+
+  it('rejects agul_validate_spec inputs exceeding 4 MiB UTF-8 byte cap (P3)', async () => {
+    // 1.1M 4-byte astral emoji (~2.2M UTF-16 code units < 4 MiB, but 4.4 MiB UTF-8 bytes > 4 MiB)
+    const oversizedUtf8Spec = {
+      openapi: '3.0.0',
+      info: { title: 'Big', version: '1.0.0', description: '\u{1F680}'.repeat(1_100_000) },
+      paths: {},
+    };
+    const errRes = (await client.callTool({
+      name: 'agul_validate_spec',
+      arguments: { spec: oversizedUtf8Spec },
+    })) as ToolResult;
+    expect(errRes.isError).toBe(true);
+    const errPayload = JSON.parse(errRes.content[0]?.text ?? '{}') as Record<string, unknown>;
+    expect(errPayload.errorCode).toBe('SPEC_TOO_LARGE');
+    expect(String(errPayload.why)).toContain('4 MiB');
   });
 
   it('validates OpenAPI specs with agul_validate_spec and returns instructive errors on invalid specs', async () => {
