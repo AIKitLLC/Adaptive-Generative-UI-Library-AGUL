@@ -1,97 +1,112 @@
 # AGUL — Adaptive Generative UI Library (Full Machine Reference)
 
-> OpenAPI/Swagger & JSON Schema to React admin UI, zero-antd tokenized UI primitives, O(1) streaming AI chat, zero-import Alien SWAR WASM markdown engine, rul-sqlite wire-compatible codecs, and Pure-Alien native desktop IR.
+> OpenAPI/Swagger & JSON Schema to React admin UI, zero-antd tokenized UI primitives & standalone MarkdownContent, O(1) streaming AI chat with RFC 6902 AG-UI shared state and branching message trees, zero-dep 10-language syntax highlighter, zero-import Alien SWAR WASM markdown engine, rul-sqlite wire-compatible codecs, and Pure-Alien native desktop IR.
 
 ## Core Principles (v2.0.0, ref `lumilink-be#8033`)
 1. **Root WHY First (`root-why`)**: Solve root user and architectural problems instead of patching symptoms.
-2. **SKY & SSOT (`sky-ssot`)**: Every metric, bundle size, test count, and capability claim comes from live reproducible measurements or canonical repo files.
-3. **Non-Friction Composability (`non-friction`)**: 8 zero-external-dep leaf packages and opt-in subpaths (`./primitives`, `./compress`, `./headless`, `./analytics`) keep adoption lightweight.
-4. **Untrusted Tool & Spec Data (`untrusted-tool-data`)**: OpenAPI specs, LLM tool outputs, markdown streams, and compressed envelopes are validated fail-closed with bounded depth and decompression caps.
-5. **Security & Formal Assurance First (`security-first`)**: 0 unsafe DOM sinks (`innerHTML` / `dangerouslySetInnerHTML`), strict URL scheme allowlisting, CRC32C tamper checks, zero-import SHA-256-pinned WASM, Lean 4 incremental equivalence proof, and `alien-pit` mutation testing.
+2. **SKY & SSOT (`sky-ssot`)**: Every metric, bundle size, test count, and capability claim comes from live reproducible measurements or canonical repo files — including uninflated external adoption and full-stack bundle realities.
+3. **Non-Friction Composability (`non-friction`)**: 10 zero-external-dep leaf packages (12 publishable total) and opt-in subpaths (`./primitives`, `./compress`, `./tree`, `./headless`, `./analytics`) keep adoption lightweight.
+4. **Untrusted Tool & Spec Data (`untrusted-tool-data`)**: OpenAPI specs, LLM tool outputs, RFC 6902 patches, markdown streams, SSE frames, and compressed envelopes are validated fail-closed with bounded depth, op, byte, and decompression caps.
+5. **Security & Formal Assurance First (`security-first`)**: 0 unsafe DOM sinks (`innerHTML` / `dangerouslySetInnerHTML`) across all 12 packages, strict URL scheme allowlisting, CRC32C tamper checks, zero-import SHA-256-pinned WASM (`6,641 B`), Lean 4 incremental equivalence proof (`0 sorry`, `0 axiom`), and full `alien-pit --kinds standard` mutation testing (`99.64%` markdown + `100.00%` desktop).
 6. **Agentic DX First (`agentic-dx-first`)**: Low-token MCP tools with `fields`/`limit` projection, instructive error payloads (`errorCode`, `why`, `remediation`, `example`), read-only MCP resources, workflow prompts, and 1-command 6-ADE integration.
 
-## 10 Publishable Packages
+## Brutal Red-Team 30-Axis Benchmark (`bench/results/2027-01-02-6ab11fd-redteam-30axis.{json,md}`)
+- **Honest Progression (11 libraries, 330/330 audited cells, `10,000 bps = 1.0000`)**:
+  - **BEFORE (`main@e066de1`)**: **#3 of 11** — `67.39 / 100` (Grade C) behind `@ai-sdk/react` (`71.66`) and `@assistant-ui/react` (`71.04`).
+  - **AFTER (`main@6ab11fd`)**: **#1 of 11** — **`79.93 / 100`** (Grade B+, **`+12.54 pts`**), keeping `0` GitHub stars (`0/100`), `216/wk` npm downloads (`33/100`), `4/12` npm publish status (`35/100`, Owner-only), and full-stack `AGULRenderer+antd` (`520.99 KB gz` / `32/100`) brutally uninflated.
+- **10×3 Competitor Best-Strengths Matrix**: **24/30 SHIPPED**, **2/30 PARTIAL**, **4/30 ROADMAP** across PRs `#176`–`#179`.
+
+## 12 Publishable Packages (10 Zero-External-Dep Leaves)
 
 ### 1. `@aikitstudio/agul-frame-loop` (`0` runtime deps, `0.66 KB gz`)
 - Exports: `createFrameLoop`, `sharedFrameLoop`, `enqueueSharedFrame`, `dequeueSharedFrame`.
-- Re-entrant-safe Telegram-inspired `Set` rAF scheduler with optional `budgetMs` and `maxTasksPerFrame` fairness + `setTimeout(16)` Node/Hermes fallback.
+- Re-entrant-safe `Set` rAF scheduler with optional `budgetMs` and `maxTasksPerFrame` fairness + `setTimeout(16)` Node/Hermes fallback.
 
-### 2. `@aikitstudio/agul-desktop` (`0` runtime deps, `3.77 KB gz`)
+### 2. `@aikitstudio/agul-highlight` (`0` runtime deps, `2.41 KB gz`)
+- Exports: `tokenizeCode`, `tokenizeCodeLines`, `normalizeLanguage`, `DEFAULT_MAX_HIGHLIGHT_CHARS`.
+- Single-pass O(N) zero-ReDoS streaming syntax tokenizer returning plain `{ type, text }` tokens (`0` HTML / `0` XSS) across 10 languages: `ts/js/tsx/jsx`, `py`, `rs`, `go`, `aln` (Alien), `json`, `yaml`, `bash/sh`, `sql`, `diff`.
+
+### 3. `@aikitstudio/agul-patch` (`0` runtime deps, `2.83 KB gz`)
+- Exports: `applyJsonPatch`, `validateJsonPatch`, `parseJsonPointer`, `formatJsonPointer`, `escapeJsonPointerToken`, `getByPointer`, `deepEqual`, `JsonPatchError`.
+- RFC 6902 (`add`/`remove`/`replace`/`move`/`copy`/`test`) & RFC 6901 JSON Patch with structural sharing, atomic rollback, `Object.hasOwn` / `__proto__`/`constructor`/`prototype` guards, and `maxOps` (`1024`) / `maxDepth` (`32`) DoS caps (`> 440k ops/s`).
+
+### 4. `@aikitstudio/agul-desktop` (`0` runtime deps, `3.77 KB gz`)
 - Native desktop Surface IR, 2-pane/3-column split-pane layout solver, keybinding conflict detector, harness RPC bridge, and Pure-Alien `touch_kit` module emitter.
-- Pure-Alien `--caps none --strict-types` kernel (`alien/desktop_ir.aln`, `protocol_router.aln`, `rpc_runtime.aln`, `surface_planner.aln`) verified by `alien-pit` v2.0.0 (`100.00%` standard, `0` unviable).
+- Pure-Alien `--caps none --strict-types` kernel verified by `alien-pit` v2.0.0 (`100.00%` standard, `214/214`, `0` unviable).
 
-### 3. `@aikitstudio/agul-canvas` (`0` external deps, `6.07 KB gz`)
-- Framework-free interactive board of cards (`createBoard`) built on `@aikitstudio/agul-frame-loop`: drag, connect, group, pan/zoom, keyboard navigation, and narrow-screen list mode.
+### 5. `@aikitstudio/agul-canvas` (`0` external deps, `6.07 KB gz`)
+- Framework-free interactive board of cards (`createBoard`) built on `@aikitstudio/agul-frame-loop`: drag, connect, group, pan/zoom, `Set`-backed selection, dirty `markCard` rendering, keyboard navigation, and narrow-screen list mode.
 
-### 4. `@aikitstudio/agul-production` (`0` runtime deps, `6.71 KB gz`)
-- Framework-free UI widgets for long and paid jobs: `createTaskList`, `createReview` (quote pre-flight with fingerprint confirmation), `createForm`, and `createCast` (English & Vietnamese).
-
-### 5. `@aikitstudio/agul-chat` (`0` runtime deps, `11.37 KB gz`)
-- Subpaths: `.`, `./text`, `./react`, `./compress`.
-- O(1) normalized chat reducer (`chatReducer`, `reduceChatBatch`, `compactChatHistory`), `createChatClient`, `createAgUiDecoder`, `createAiSdkDecoder`, `readStream`.
-- `./compress`: `compressedHistory`, `compressedLocalStorageHistory` (`30.71×` 5 MiB quota capacity, legacy raw JSON compat, non-expansion bailout), `createColdTurnArchive`, `compressToolPayload`.
-
-### 6. `@aikitstudio/agul-markdown` (`0` runtime deps, `11.45 KB gz`)
-- `IncrementalMarkdownParser`, `parseFull`, `parseIncremental`, `parseInline`, `sanitizeUrl`, `FrameBatcher`.
-- Zero-import Alien SWAR Wasm32 scanner (`6,659 B` raw / `2,967 B` gz, SHA-256 pinned, permanent `192 KiB` linear memory cap) + bit-exact Hermes JS fallback with shared O(1) scratch.
-- Verified by Lean 4 (`packages/markdown/proofs/IncrementalEquiv.lean`, 6 theorems, `0 sorry`, `0 axiom`) and `alien-pit` v2.0.0 (`109/112` = `97.32%` fast, `0` unviable).
+### 6. `@aikitstudio/agul-production` (`0` runtime deps, `6.71 KB gz`)
+- Framework-free UI widgets for long and paid jobs: `createTaskList` (cached `Intl.DateTimeFormat`), `createReview` (quote pre-flight with fingerprint confirmation), `createForm`, and `createCast` (English & Vietnamese).
 
 ### 7. `@aikitstudio/agul-codec` (`0` runtime deps, `11.68 KB gz`)
 - Subpaths: `.`, `./crc32c`, `./lz4`, `./rulz`, `./envelope`, `./tiles`.
 - 100% wire-compatible with Rust `rul-sqlite` (`rulite-columns 0.6.0`, `210/210` bidirectional bit-exact interop): Castagnoli CRC32C, LZ4 raw block, RULZ chunked Zstd (`createNodeZstdBackend`/`loadNodeZstdBackend`), AGUC v1 envelope, F1 `TILE=1024` columnar codecs (`Raw`/`Delta`/`DoubleDelta`/`Gorilla`/`Lz4`, strict `1.00×` backing ArrayBuffer), and `RULB1` verified snapshots.
 
-### 8. `@aikitstudio/agul-core` (`0` runtime deps, `19.24 KB gz`)
-- OpenAPI 3 / Swagger 2 / JSON Schema parser (`parseOpenAPI`, `parseJsonSchema`), resource & UI planner (`planUi`, `generateRoutes`, `heuristicDecisions`, `mergeDecisions`), safe widget readers (`readChoices`, `readScore`, `readInfoCard`).
+### 8. `@aikitstudio/agul-markdown` (`0` runtime deps, `14.89 KB gz`)
+- Exports: `IncrementalMarkdownParser` (`push`, `update` prefix reuse, `end`, `getBlocks`, `getStats`), `parseFull`, `parseIncremental`, `parseInline`, `sanitizeUrl`, `remendStreamingMarkdown`, `maskIncompleteCustomTag`, `detectTextDirection`, `tableToCSV`, `tableToTSV`, `tableToMarkdown`, `escapeMarkdownTableCell`, `FrameBatcher`.
+- Full GFM task lists (`- [ ]`/`- [x]`), `sanitizeUrl`-enforced inline images, CJK bare autolinks (O(N), 8 KB DoS `< 1 ms`), bounded footnotes (`maxFootnoteDefs = 256`), display & inline LaTeX math, formula-injection-safe CSV/TSV export.
+- Zero-import Alien SWAR Wasm32 scanner (`6,641 B` raw / `2,952 B` gz, SHA-256 pinned, permanent `192 KiB` linear memory cap) + bit-exact Hermes JS fallback.
+- Verified by Lean 4 (`packages/markdown/proofs/IncrementalEquiv.lean`, `6` theorems, `0 sorry`, `0 axiom`) and `alien-pit` v2.0.0 `--kinds standard` (`99.64%`, `277/278`, `0` unviable).
 
-### 9. `@aikitstudio/agul-react` (`ChatView` `36.03 KB gz`, `./primitives` `3.08 KB gz`)
+### 9. `@aikitstudio/agul-chat` (`0` runtime deps, `16.59 KB gz`; `./tree` `0.98 KB gz`)
+- Subpaths: `.`, `./text`, `./react`, `./compress`, `./tree`.
+- O(1) normalized chat reducer (`chatReducer`, `reduceChatBatch` with fused `tool-start` batching `16.0×` faster, `compactChatHistory`), `createChatClient` (lazy `workerd`-safe `threadId`, `queuedMessages`), `createAgUiDecoder` (`STATE_SNAPSHOT`, RFC 6902 `STATE_DELTA`, `ACTIVITY_SNAPSHOT`, `ACTIVITY_DELTA`), `createAiSdkDecoder`, `readStream` (`1 MiB`/`4 MiB` DoS caps + `Last-Event-ID`), `FilePart` & `SourcePart`, O(N) `parsePartialJson`, `ChatMiddleware` / `createFilterToolCallsMiddleware` (bounded `4096` FIFO cap), `compactEvents`.
+- `./tree`: structurally shared `createMessageTree` (single-pass O(N), `< 1 ms` for 2k msgs, proto-key safe), `appendChild`, `editMessageBranch`, `switchBranch`, `getActivePath`, `getBranchInfo`.
+- `./compress`: `compressedHistory`, `compressedLocalStorageHistory` (`30.71×` 5 MiB quota capacity, legacy raw JSON compat, non-expansion bailout), `createColdTurnArchive`, `compressToolPayload`.
+
+### 10. `@aikitstudio/agul-core` (`0` runtime deps, `19.24 KB gz`)
+- OpenAPI 3 / Swagger 2 / JSON Schema parser (`parseOpenAPI`, `parseJsonSchema`, proto-key `$ref` guards), resource & UI planner (`planUi`, `generateRoutes`, `heuristicDecisions`, `mergeDecisions`), safe widget readers (`readChoices`, `readScore`, `readInfoCard`).
+
+### 11. `@aikitstudio/agul-react` (`./primitives` `22.79 KB gz` / `0 B antd`, standalone `MarkdownContent` `16.62 KB gz` / `0 B antd`)
 - Subpaths: `.`, `./headless`, `./primitives`, `./analytics`, `./chat`.
-- `<AGULRenderer />` (CRUD `ListView`/`DetailView`/`FormView`, `ActionView`, `ChatView`), `<MessageList />` (virtualized + lazy cold-archive hydration), and zero-`antd` `./primitives` (`ChoiceCards`, `InfoCard`, `ScoreMeter`, `ProgressXp` using `--agul-*` CSS custom properties, `0 B antd`).
+- `<AGULRenderer />` (CRUD `ListView`/`DetailView`/`FormView`, `ActionView`, `ChatView`), `<ChatView />` (`toolRenderers`, `customTagRenderers`, `suggestions`, `observability` hooks, keyboard shortcuts `↑`/`Escape`), `<MessageList />` (virtualized + lazy cold-archive hydration), sanitized `FilePart`/`SourcePart` rendering.
+- Zero-`antd` `./primitives` (`0 B antd`): `MarkdownContent`, `ChoiceCards`, `InfoCard`, `ScoreMeter`, `ProgressXp`, `Callout`, `ThoughtChain`, `PromptChips`, `MessageActions`, plus `AGUL_DARK_TOKENS`, `AGUL_HIGH_CONTRAST_TOKENS`, `createAgulThemeVars` (`45/45` WCAG AA/AAA contrast pairs PASS).
 
-### 10. `@aikitstudio/agul-mcp` (Agentic DX v2 MCP Server)
-- **Transports**: stdio (`npx -y @aikitstudio/agul-mcp`) and Streamable HTTP (`npx -y @aikitstudio/agul-mcp --http --port 3333`, loopback-only with strict `Host` validation).
-- **Tools**:
-  - `agul_get_started({ topic? })`: principles + SHA-256 hash, install guide, package matrix, verified benchmarks, security invariants.
-  - `agul_list_packages({ filter?, fields?, limit? })`: SSOT catalog of all 10 publishable packages.
-  - `agul_validate_spec({ spec, limit? })`: fast dry-run OpenAPI/Swagger validator & resource/page summary.
-  - `generate_ui_from_openapi({ spec, baseUrl?, previewBaseUrl?, includeOperationSummaries?, decisions?, fields?, limit? })`: full admin UI planner + MCP Apps `ui://agul/view.html`.
-  - `generate_ui_from_json_schema({ schema, baseUrl, resourcePath?, title?, idParam?, previewBaseUrl?, fields?, limit? })`: plain JSON Schema CRUD planner.
-  - `agul_plan_info_card({ input })`: validates & normalizes static semantic `InfoCard` blocks via `readInfoCard` and emits zero-`antd` `./primitives` embed code.
-  - `agul_aggregate` (opt-in via `AGUL_ENABLE_ANALYTICS=1`): columnar frame analytics.
+### 12. `@aikitstudio/agul-mcp` (Agentic DX v2 MCP Server)
+- **Transports**: stdio (`npx -y @aikitstudio/agul-mcp`) and Streamable HTTP (`npx -y @aikitstudio/agul-mcp --http --port 3333`, loopback-only with strict `Host` + `Origin` CSRF validation, `413` maxBodyBytes cap, `Connection: close`, `0` `innerHTML`).
+- **Tools**: `agul_get_started`, `agul_list_packages`, `agul_validate_spec`, `generate_ui_from_openapi`, `generate_ui_from_json_schema`, `agul_plan_info_card`, (`agul_aggregate`).
 - **Resources**: `agul://principles/core`, `agul://llms.txt`, `agul://llms-full.txt`, `agul://benchmarks/30-axis`, `agul://docs/quickstart`, `ui://agul/view.html`.
 - **Prompts**: `generate-admin-from-openapi`, `audit-ui-a11y-sec`, `benchmark-10m-stream`.
 
 ## Quick Code Recipes
 
-### Zero-Antd Tokenized Primitives (`3.08 KB gz`, `0 B antd`)
+### Standalone Zero-Antd Streaming Markdown & Primitives (`0 B antd`)
 ```tsx
-import { InfoCard, ChoiceCards, ScoreMeter, ProgressXp } from '@aikitstudio/agul-react/primitives';
-import { readInfoCard } from '@aikitstudio/agul-core';
+import {
+  MarkdownContent,
+  ThoughtChain,
+  PromptChips,
+  MessageActions,
+  AGUL_DARK_TOKENS,
+  createAgulThemeVars,
+} from '@aikitstudio/agul-react/primitives';
 
-const card = readInfoCard({
-  title: 'Deployment Summary',
-  items: [
-    { title: 'Status', body: 'Healthy' },
-    { title: 'Runtime Deps', body: '0 external' },
-  ],
-});
-if (card) return <InfoCard card={card} />;
-```
-
-### OpenAPI to Full Admin UI
-```tsx
-import { AGULRenderer } from '@aikitstudio/agul-react';
-
-export function AdminApp({ spec }: { spec: Record<string, unknown> }) {
-  return <AGULRenderer spec={spec} baseUrl="https://api.example.com" />;
+export function StreamCard({ text }: { text: string }) {
+  return (
+    <div style={createAgulThemeVars(AGUL_DARK_TOKENS)}>
+      <MarkdownContent text={text} />
+    </div>
+  );
 }
 ```
 
-### Headless 10M-Token Streaming Chat + Compressed LocalStorage + Cold Archive
+### Zero-Dep RFC 6902 Patch & 10-Language Syntax Highlighting
+```ts
+import { applyJsonPatch } from '@aikitstudio/agul-patch';
+import { tokenizeCode } from '@aikitstudio/agul-highlight';
+
+const nextState = applyJsonPatch({ step: 1 }, [{ op: 'replace', path: '/step', value: 2 }]);
+const tokens = tokenizeCode('const ok = true;', 'ts');
+```
+
+### Headless 10M-Token Streaming Chat + Message Tree + Compressed LocalStorage
 ```ts
 import { createChatClient } from '@aikitstudio/agul-chat';
-import { compressedLocalStorageHistory, createColdTurnArchive } from '@aikitstudio/agul-chat/compress';
+import { compressedLocalStorageHistory } from '@aikitstudio/agul-chat/compress';
+import { createMessageTree, editMessageBranch, getActivePath } from '@aikitstudio/agul-chat/tree';
 
 const history = compressedLocalStorageHistory('agul:chat:v1', { profile: 'balanced' });
-const archive = createColdTurnArchive({ pageSize: 8, maxArchiveBytes: 16 * 1024 * 1024 });
 const client = createChatClient({ url: '/api/chat', history, compactHistory: { maxMessages: 40 } });
 ```

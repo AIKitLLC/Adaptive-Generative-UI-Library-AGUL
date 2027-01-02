@@ -1,6 +1,6 @@
 # AGUL — Adaptive Generative UI Library
 
-> OpenAPI/Swagger to React admin UI, zero-antd tokenized UI primitives, streaming AI chat, and zero-import Alien SWAR WASM markdown engine. Eight core/leaf packages ship with 0 external runtime dependencies.
+> OpenAPI/Swagger to React admin UI, zero-antd tokenized UI primitives & standalone MarkdownContent, streaming AI chat (AG-UI RFC 6902 state + message tree), zero-dep 10-language syntax highlighter, and zero-import Alien SWAR WASM markdown engine. Ten of twelve publishable packages ship with 0 external runtime dependencies.
 
 ## Live Demos (GitHub Pages)
 - Landing Page: https://aikitllc.github.io/Adaptive-Generative-UI-Library-AGUL/
@@ -11,7 +11,7 @@
 
 ## Agentic DX v2 (MCP Server + Skill + 6 ADE Configs)
 - MCP Stdio: `npx -y @aikitstudio/agul-mcp`
-- MCP Streamable HTTP: `npx -y @aikitstudio/agul-mcp --http --port 3333`
+- MCP Streamable HTTP: `npx -y @aikitstudio/agul-mcp --http --port 3333` (loopback-only, strict Host + Origin CSRF + 413 body cap)
 - Agent Skill: `skills/agul/SKILL.md`
 - 6-ADE Configs (Claude Code, Cursor, VS Code, Windsurf, Codex, Gemini CLI): `docs/mcp-configs.json`
 - MCP Tools (6 default + 1 opt-in): `agul_get_started`, `agul_list_packages`, `agul_validate_spec`, `generate_ui_from_openapi`, `generate_ui_from_json_schema`, `agul_plan_info_card`, (`agul_aggregate`)
@@ -24,34 +24,33 @@
 - Developer Press Kit: https://github.com/AIKitLLC/Adaptive-Generative-UI-Library-AGUL/blob/main/docs/press-kit-10m-benchmarks.md
 - ADR 0001 (Incremental Markdown Parser): https://github.com/AIKitLLC/Adaptive-Generative-UI-Library-AGUL/blob/main/docs/adr/0001-incremental-markdown-parser.md
 - Real-World OpenAPI Coverage (19 specs): https://github.com/AIKitLLC/Adaptive-Generative-UI-Library-AGUL/blob/main/docs/real-world-coverage.md
+- Brutal Red-Team 30-Axis Benchmark + 10x3 Competitor Matrix (JSON): https://github.com/AIKitLLC/Adaptive-Generative-UI-Library-AGUL/blob/main/bench/results/2027-01-02-6ab11fd-redteam-30axis.json
+- Brutal Red-Team 30-Axis Report (Markdown): https://github.com/AIKitLLC/Adaptive-Generative-UI-Library-AGUL/blob/main/bench/results/2027-01-02-6ab11fd-redteam-30axis.md
 - Multi-Framework 10M-Token Race (JSON): https://github.com/AIKitLLC/Adaptive-Generative-UI-Library-AGUL/blob/main/bench/results/2026-12-30-f96cb41-framework-race.json
-- 10-Competitor 30-Axis Weighted Benchmark (JSON): https://github.com/AIKitLLC/Adaptive-Generative-UI-Library-AGUL/blob/main/bench/results/2026-12-30-65d979f-competitor-30axis.json
-- alien-pit v2.0.0 Markdown Mutation Report (JSON): https://github.com/AIKitLLC/Adaptive-Generative-UI-Library-AGUL/blob/main/bench/results/2026-12-30-902aac1-alien-pit-markdown.json
+- alien-pit v2.0.0 Markdown Standard Mutation Report (JSON): https://github.com/AIKitLLC/Adaptive-Generative-UI-Library-AGUL/blob/main/bench/results/2027-01-02-rt2-alien-pit-markdown-standard.json
 - alien-pit v2.0.0 Desktop Mutation Report (JSON): https://github.com/AIKitLLC/Adaptive-Generative-UI-Library-AGUL/blob/main/bench/results/2027-01-01-273ee1b-alien-pit-desktop.json
 - rul-sqlite Compression A/B Vitals (JSON): https://github.com/AIKitLLC/Adaptive-Generative-UI-Library-AGUL/blob/main/bench/results/2026-12-29-8fc5d6c-rul-compression-ab.json
 
 ## Verified Headline Metrics (Node v26.15.1, Apple M5 Pro, Real Chrome CDP)
-- 30-Axis Multi-Level Weighted Benchmark (11 libraries): #1 AGUL at 98.31 / 100 (Grade S, 30/30 axes, 0 unsafe DOM sinks)
-- 100K Tokens (64-tok frames): 3.04 ms (Alien SWAR WASM) / 3.11 ms (Hermes JS) vs 38.33 ms deltadown (12.61x slower)
-- 1M Tokens: 18.04 ms (83.95 MB peak) vs 255.87 ms deltadown (14.18x slower, 162.97 MB)
-- 10M Tokens (40 MB Marathon): 133.51 ms (363.89 MB peak, 192 KiB bounded WASM linear memory) vs 2,423.75 ms deltadown (18.15x slower, 1,408.23 MB)
-- Hostile Input (10,000-deep nesting + 5 MB single line + XSS): 4.53 ms OK (deltadown, marked, streamdown, react-markdown all crash with stack overflow)
-- 10,000-Tool Storm: 11.37 ms (AI SDK batch) / 15.07 ms (AG-UI batch) vs 59.96 ms assistant-stream / 40,596 ms @ag-ui/client
-- WASM Scanner: 6,659 B raw / 2,967 B gz, 0 host imports, SHA-256 pinned, permanent 192 KiB (3-page) cap
-- Mutation Testing (alien-pit v2.0.0): Markdown 109/112 (97.32% fast); Desktop 4 Pure-Alien modules 100.00% standard (0 unviable)
+- Brutal Red-Team 30-Axis Benchmark (11 libraries, 330/330 cells, zero vanity inflation): #1 AGUL at 79.93 / 100 (Grade B+, +12.54 pts from 67.39 #3 BEFORE; keeping 0 stars, 216/wk npm downloads, 4/12 npm published, and AGULRenderer+antd 521 KB gz uninflated)
+- 10x3 Competitor Best-Strengths Extraction: 24/30 SHIPPED, 2/30 PARTIAL, 4/30 ROADMAP across PRs #176-#179
+- Streaming Markdown (Alien SWAR WASM): 6,641 B raw / 2,952 B gz, 0 host imports, SHA-256 pinned, permanent 192 KiB cap; GFM task lists, safe images, CJK autolinks (8 KB DoS < 1 ms), bounded footnotes, LaTeX math, remend, Auto-BiDi, formula-safe CSV/TSV/MD, update() prefix reuse
+- Chat & State Throughput: 10k interleaved tools < 10 ms (16.0x faster batching, 0 MB retained delta), createMessageTree(2000) < 1 ms (4,207x faster), RFC 6902 agul-patch > 440k ops/s, 10-lang agul-highlight 5 MB hostile < 1 ms cap
+- Security & Formal Verification: 0 innerHTML / dangerouslySetInnerHTML across all 12 packages; Lean 4 6 theorems (0 sorry, 0 axiom); alien-pit v2.0.0 --kinds standard Markdown 99.64% (277/278, 0 unviable) + Desktop 100.00% (214/214, 0 unviable)
 - Compression (rul-sqlite wire-compatible): 210/210 Rust rulite-columns 0.6.0 interop, 30.71x 5 MiB localStorage turn capacity
-- Zero-Antd Primitives (`@aikitstudio/agul-react/primitives`): 3.08 KB gz, 0 B antd (`ChoiceCards`, `InfoCard`, `ScoreMeter`, `ProgressXp`)
-- Lean 4 Proof: 6 theorems, 0 sorry, 0 axiom (packages/markdown/proofs/IncrementalEquiv.lean)
-- Browser Vitals: 14/14 Chrome CDP scenarios locked 16.7-16.8 ms p99, 0 dropped 60 Hz frames, 0 Long Tasks >50ms, 41/41 Playwright E2E
+- Zero-Antd Primitives (`@aikitstudio/agul-react/primitives`): standalone MarkdownContent 16.62 KB gz (0 B antd), full 8-widget + Dark/High-Contrast WCAG AA/AAA theme suite 22.79 KB gz (0 B antd, 45/45 contrast pairs PASS)
+- Browser Vitals: 14/14 Chrome CDP scenarios locked 16.7-16.8 ms p99, 0 dropped 60 Hz frames, 0 Long Tasks >50ms, 0 WCAG A violations across 10 live Chrome views, 46/46 Playwright E2E
 
-## Packages (10 Publishable — 8 Zero-External-Dep Leaves)
+## Packages (12 Publishable — 10 Zero-External-Dep Leaves)
 - @aikitstudio/agul-frame-loop (0 runtime deps, 0.66 KB gz): Re-entrant shared requestAnimationFrame scheduler
+- @aikitstudio/agul-highlight (0 runtime deps, 2.41 KB gz): Single-pass O(N) zero-ReDoS 10-language streaming syntax tokenizer (0 HTML)
+- @aikitstudio/agul-patch (0 runtime deps, 2.83 KB gz): RFC 6902/6901 JSON Patch with structural sharing, atomic rollback & proto/DoS guards
 - @aikitstudio/agul-desktop (0 runtime deps, 3.77 KB gz): Native desktop Surface IR, split-pane layout solver, Pure-Alien touch_kit emitter
-- @aikitstudio/agul-canvas (0 ext deps, 6.07 KB gz): Framework-free interactive board of cards (createBoard: drag, connect, group, pan/zoom, keyboard, narrow-screen list)
+- @aikitstudio/agul-canvas (0 external deps, 6.07 KB gz): Framework-free interactive board of cards (createBoard: drag, connect, group, pan/zoom, keyboard, narrow-screen list)
 - @aikitstudio/agul-production (0 runtime deps, 6.71 KB gz): Framework-free UI widgets for long and paid jobs (createTaskList, createReview quote pre-flight, createForm, createCast; en/vi)
-- @aikitstudio/agul-chat (0 runtime deps, 11.37 KB gz): O(1) normalized chat state, AI SDK & AG-UI adapters, optional ./compress subpath
-- @aikitstudio/agul-markdown (0 runtime deps, 11.45 KB gz): Alien SWAR zero-import WASM + Hermes JS incremental markdown parser
 - @aikitstudio/agul-codec (0 runtime deps, 11.68 KB gz): CRC32C, LZ4, RULZ Zstd, AGUC envelope, F1 columnar tiles, RULB1 snapshots
+- @aikitstudio/agul-markdown (0 runtime deps, 14.89 KB gz): Alien SWAR zero-import WASM (6,641 B) + Hermes JS incremental GFM/math/footnotes/remend parser
+- @aikitstudio/agul-chat (0 runtime deps, 16.59 KB gz; ./tree 0.98 KB gz): O(1) normalized chat state, AI SDK & AG-UI (STATE_SNAPSHOT/STATE_DELTA/ACTIVITY_DELTA), FilePart/SourcePart, parsePartialJson, ChatMiddleware, compactEvents, queuedMessages, ./tree & ./compress
 - @aikitstudio/agul-core (0 runtime deps, 19.24 KB gz): OpenAPI/Swagger/JSON-Schema parser, planner, and widget readers (`readInfoCard`)
-- @aikitstudio/agul-react: AGULRenderer, CRUD/action/chat views, ChatView (36.03 KB gz), zero-antd ./primitives (3.08 KB gz), ./analytics
-- @aikitstudio/agul-mcp: Agentic DX v2 MCP server (stdio + Streamable HTTP, 6 default tools, 6 resources, 3 prompts)
+- @aikitstudio/agul-react: AGULRenderer, CRUD/action/chat views, agentic ChatView (toolRenderers, customTagRenderers, suggestions, observability), standalone zero-antd MarkdownContent (16.62 KB gz) & ./primitives (22.79 KB gz, 0 B antd), ./analytics
+- @aikitstudio/agul-mcp: Agentic DX v2 MCP server (stdio + Streamable HTTP, strict Host/Origin/413, 0 innerHTML, 6 default tools, 6 resources, 3 prompts)

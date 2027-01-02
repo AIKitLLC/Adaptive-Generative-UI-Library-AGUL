@@ -1,0 +1,144 @@
+{
+  "capturedAt": "2027-01-02T04:58:50.723Z",
+  "source": "Live npm registry (registry.npmjs.org), npm downloads API (api.npmjs.org/downloads/point/last-week), and GitHub REST API (api.github.com/repos) captured 2027-01-02",
+  "agulNpmPublishedCount": 4,
+  "agulNpmTotalPublishable": 12,
+  "agulNpmStatus": [
+    { "pkg": "@aikitstudio/agul-frame-loop", "published": false, "latest": null, "weeklyDownloads": 0 },
+    { "pkg": "@aikitstudio/agul-codec", "published": false, "latest": null, "weeklyDownloads": 0 },
+    { "pkg": "@aikitstudio/agul-core", "published": true, "latest": "0.2.0", "modified": "2026-12-15T05:38:17.144Z", "weeklyDownloads": 53 },
+    { "pkg": "@aikitstudio/agul-markdown", "published": false, "latest": null, "weeklyDownloads": 0 },
+    { "pkg": "@aikitstudio/agul-patch", "published": false, "latest": null, "weeklyDownloads": 0 },
+    { "pkg": "@aikitstudio/agul-highlight", "published": false, "latest": null, "weeklyDownloads": 0 },
+    { "pkg": "@aikitstudio/agul-chat", "published": true, "latest": "0.2.0", "modified": "2026-12-15T05:38:52.256Z", "weeklyDownloads": 25 },
+    { "pkg": "@aikitstudio/agul-desktop", "published": false, "latest": null, "weeklyDownloads": 0 },
+    { "pkg": "@aikitstudio/agul-canvas", "published": false, "latest": null, "weeklyDownloads": 0 },
+    { "pkg": "@aikitstudio/agul-production", "published": false, "latest": null, "weeklyDownloads": 0 },
+    { "pkg": "@aikitstudio/agul-react", "published": true, "latest": "0.2.0", "modified": "2026-12-15T05:38:27.884Z", "weeklyDownloads": 28 },
+    { "pkg": "@aikitstudio/agul-mcp", "published": true, "latest": "0.2.0", "modified": "2026-12-15T05:38:01.861Z", "weeklyDownloads": 110 }
+  ],
+  "targets": [
+    {
+      "slug": "agul",
+      "pkg": "@aikitstudio/agul-react",
+      "ghRepo": "AIKitLLC/Adaptive-Generative-UI-Library-AGUL",
+      "npmLatest": "0.2.0",
+      "npmPublished": true,
+      "weeklyDownloads": 216,
+      "primaryPkgWeeklyDownloads": 28,
+      "stars": 0,
+      "forks": 6,
+      "license": "MIT"
+    },
+    {
+      "slug": "ai-sdk-react",
+      "pkg": "@ai-sdk/react",
+      "ghRepo": "vercel/ai",
+      "npmLatest": "4.0.219",
+      "npmPublished": true,
+      "weeklyDownloads": 11273570,
+      "stars": 28847,
+      "forks": 6153,
+      "bundleGzKb": 63.94
+    },
+    {
+      "slug": "assistant-ui-react",
+      "pkg": "@assistant-ui/react",
+      "ghRepo": "assistant-ui/assistant-ui",
+      "npmLatest": "0.16.3",
+      "npmPublished": true,
+      "weeklyDownloads": 3450664,
+      "stars": 13866,
+      "forks": 1464,
+      "bundleGzKb": 311.91
+    },
+    {
+      "slug": "copilotkit-react-ui",
+      "pkg": "@copilotkit/react-ui",
+      "ghRepo": "CopilotKit/CopilotKit",
+      "npmLatest": "1.93.2",
+      "npmPublished": true,
+      "weeklyDownloads": 345137,
+      "stars": 39486,
+      "forks": 4956,
+      "bundleGzKb": 1603.2
+    },
+    {
+      "slug": "ant-design-x",
+      "pkg": "@ant-design/x",
+      "ghRepo": "ant-design/x",
+      "npmLatest": "2.10.0",
+      "npmPublished": true,
+      "weeklyDownloads": 125179,
+      "stars": 4892,
+      "forks": 1189,
+      "bundleGzKb": 617.13
+    },
+    {
+      "slug": "streamdown",
+      "pkg": "streamdown",
+      "ghRepo": "vercel/streamdown",
+      "npmLatest": "2.8.4",
+      "npmPublished": true,
+      "weeklyDownloads": 10599530,
+      "stars": 5841,
+      "forks": 382,
+      "bundleGzKb": 198.09
+    },
+    {
+      "slug": "deltadown",
+      "pkg": "deltadown",
+      "ghRepo": "himself65/deltadown",
+      "npmLatest": "1.1.0",
+      "npmPublished": true,
+      "weeklyDownloads": 1115,
+      "stars": 13,
+      "forks": 0,
+      "bundleGzKb": 48.13
+    },
+    {
+      "slug": "nlux-react",
+      "pkg": "@nlux/react",
+      "ghRepo": "nlkitai/nlux",
+      "npmLatest": "2.17.1",
+      "npmPublished": true,
+      "weeklyDownloads": 7077,
+      "stars": 1393,
+      "forks": 87,
+      "bundleGzKb": 80.38
+    },
+    {
+      "slug": "ag-ui-client",
+      "pkg": "@ag-ui/client",
+      "ghRepo": "ag-ui-protocol/ag-ui",
+      "npmLatest": "1.0.9",
+      "npmPublished": true,
+      "weeklyDownloads": 2348193,
+      "stars": 24174,
+      "forks": 2056,
+      "bundleGzKb": 59.6
+    },
+    {
+      "slug": "crayonai-react-ui",
+      "pkg": "@crayonai/react-ui",
+      "ghRepo": "thesysdev/crayon",
+      "npmLatest": "0.9.16",
+      "npmPublished": true,
+      "weeklyDownloads": 25614,
+      "stars": 29475,
+      "forks": 1902,
+      "bundleGzKb": 529.58
+    },
+    {
+      "slug": "refinedev-core",
+      "pkg": "@refinedev/core",
+      "ghRepo": "refinedev/refine",
+      "npmLatest": "5.0.12",
+      "npmPublished": true,
+      "weeklyDownloads": 467860,
+      "stars": 36185,
+      "forks": 3325,
+      "bundleGzKb": 73.15
+    }
+  ]
+}
