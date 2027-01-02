@@ -79,7 +79,7 @@ function renderControl(schema: SchemaObject, name: string, label: string): React
         />
       );
     case 'boolean':
-      return <Switch />;
+      return <Switch aria-label={label} />;
     case 'array':
       return schema.items?.enum ? (
         <Select mode="multiple" placeholder={`Select ${label}`} options={enumOptions(schema.items.enum)} />

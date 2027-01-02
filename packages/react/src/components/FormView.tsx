@@ -337,7 +337,14 @@ function renderField(
                   <span style={{ color: '#666' }}>
                     {itemLabel} #{index + 1}
                   </span>
-                  <Button type="text" danger size="small" icon={<MinusCircleOutlined />} onClick={() => remove(field.name)}>
+                  <Button
+                    type="text"
+                    danger
+                    size="small"
+                    icon={<MinusCircleOutlined />}
+                    aria-label={`Remove ${itemLabel} #${index + 1}`}
+                    onClick={() => remove(field.name)}
+                  >
                     Remove
                   </Button>
                 </Space>
@@ -436,7 +443,7 @@ function renderControl(schema: SchemaObject, name: string, label: string): React
         />
       );
     case 'boolean':
-      return <Switch />;
+      return <Switch aria-label={label} />;
     case 'array':
       return schema.items?.enum ? (
         <Select mode="multiple" placeholder={`Select ${label}`} options={enumOptions(schema.items.enum)} />

@@ -95,9 +95,10 @@ function App() {
 
   return (
     <div>
-      <div className="demo-toolbar" data-testid="demo-toolbar">
+      <div className="demo-toolbar" data-testid="demo-toolbar" role="toolbar" aria-label="Demo controls">
         <Input.Search
           placeholder="Paste OpenAPI spec URL (JSON or YAML)"
+          aria-label="OpenAPI spec URL"
           enterButton="Load"
           allowClear
           data-testid="demo-spec-url"
@@ -157,6 +158,7 @@ function App() {
         </Button>
         <Input.Password
           placeholder="Bearer token (mock)"
+          aria-label="Bearer token"
           value={token}
           data-testid="demo-auth-token"
           onChange={(event) => setToken(event.target.value)}
@@ -170,6 +172,7 @@ function App() {
               <Switch
                 checked={aiLayout}
                 onChange={setAiLayout}
+                aria-label="Toggle AI layout"
                 data-testid="demo-ai-layout"
                 checkedChildren="AI layout"
                 unCheckedChildren="Rules"
@@ -183,6 +186,7 @@ function App() {
               <Switch
                 checked={useProxy}
                 onChange={setUseProxy}
+                aria-label="Use API proxy"
                 data-testid="demo-use-proxy"
                 checkedChildren="Proxy"
                 unCheckedChildren="Direct"
