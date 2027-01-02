@@ -1,0 +1,3030 @@
+{
+  "meta": {
+    "schemaVersion": "1.0.0",
+    "date": "2027-01-02",
+    "shortSha": "657843f",
+    "fullSha": "657843f8b5d7ff05425e489b85fe3001dcf5d3d7",
+    "nodeVersion": "v26.15.1",
+    "platform": "darwin-arm64",
+    "cpuModel": "Apple M5 Pro",
+    "cpuCores": 18,
+    "totalMemGB": 48,
+    "cdpSource": "embedded (fresh Real-Chrome CDP S1-S7 run on exact HEAD)",
+    "baselineSource": "bench/results/2027-01-02-af2c1d1-limit-push.json"
+  },
+  "baselineComparison": {
+    "baselineSha": "af2c1d1",
+    "baselineFile": "bench/results/2027-01-02-af2c1d1-limit-push.json",
+    "speedMemory": [
+      {
+        "label": "`agul-patch` `apply100kOps` (ms)",
+        "before": 44.074,
+        "after": 21.302,
+        "delta": "2.07x"
+      },
+      {
+        "label": "`agul-patch` `wide10kKeyObj100Ops` (ms)",
+        "before": 440.404,
+        "after": 200.049,
+        "delta": "2.20x"
+      },
+      {
+        "label": "`agul-chat` `parsePartialJson50k` (ms)",
+        "before": 508.405,
+        "after": 11.177,
+        "delta": "45.49x"
+      },
+      {
+        "label": "`agul-chat` `parsePartialJson50k` Retained Δ (MB)",
+        "before": 3.67,
+        "after": 0,
+        "delta": "-3.67 MB"
+      },
+      {
+        "label": "`agul-core` `openApi1000EpPlanAndBuild` (ms)",
+        "before": 90.032,
+        "after": 10.612,
+        "delta": "8.48x"
+      },
+      {
+        "label": "`agul-core` `openApi5000EpPlanAndBuild` (ms)",
+        "before": 1230.685,
+        "after": 65.089,
+        "delta": "18.91x"
+      },
+      {
+        "label": "`agul-highlight` `aln` 100 KB (MB/s)",
+        "before": 7.83,
+        "after": 64.93,
+        "delta": "8.29x"
+      },
+      {
+        "label": "`agul-highlight` `yaml` 100 KB (MB/s)",
+        "before": 13.46,
+        "after": 31.75,
+        "delta": "2.36x"
+      },
+      {
+        "label": "`agul-highlight` `ts` 100 KB (MB/s)",
+        "before": 14.49,
+        "after": 41.82,
+        "delta": "2.89x"
+      },
+      {
+        "label": "`agul-highlight` `sql` 100 KB (MB/s)",
+        "before": 23.4,
+        "after": 67.35,
+        "delta": "2.88x"
+      },
+      {
+        "label": "`agul-highlight` 5 MB Hostile Uncapped (MB/s)",
+        "before": 225.95,
+        "after": 410.54,
+        "delta": "1.82x"
+      },
+      {
+        "label": "`agul-markdown` `updatePrefixReuse20Edits` (ms)",
+        "before": 3.041,
+        "after": 0.541,
+        "delta": "5.62x"
+      },
+      {
+        "label": "`agul-markdown` 10M WASM Stream (ms)",
+        "before": 269.836,
+        "after": 174.165,
+        "delta": "1.55x"
+      },
+      {
+        "label": "`agul-markdown` 50M WASM Marathon (ms)",
+        "before": 982.91,
+        "after": 514.458,
+        "delta": "1.91x"
+      },
+      {
+        "label": "`agul-codec` F1 1M Gorilla Enc (MB/s)",
+        "before": 39.4,
+        "after": 723.44,
+        "delta": "18.36x"
+      },
+      {
+        "label": "`agul-codec` F1 1M Gorilla Dec (MB/s)",
+        "before": 319.05,
+        "after": 768.47,
+        "delta": "2.41x"
+      },
+      {
+        "label": "`agul-production` `taskList1kDoubleDiff` (ms)",
+        "before": 421.518,
+        "after": 78.092,
+        "delta": "5.40x"
+      },
+      {
+        "label": "`agul-production` `taskList1kDoubleDiff` Ret Δ (MB)",
+        "before": 298.37,
+        "after": 0.76,
+        "delta": "-297.61 MB"
+      },
+      {
+        "label": "`agul-production` `review10kFieldUpdates` (ms)",
+        "before": 149.436,
+        "after": 17.753,
+        "delta": "8.42x"
+      },
+      {
+        "label": "`agul-production` `cast200RowsVi` (ms)",
+        "before": 162.884,
+        "after": 34.169,
+        "delta": "4.77x"
+      }
+    ],
+    "chrome": {
+      "totalDrop60HzBefore": 53,
+      "totalDrop60HzAfter": 0,
+      "rows": [
+        {
+          "key": "s1-long-reply/ai-sdk",
+          "p99Before": 16.8,
+          "p99After": 16.8,
+          "dropBefore": 0,
+          "dropAfter": 0,
+          "inpBefore": 16.3,
+          "inpAfter": 16,
+          "retBefore": 0.532,
+          "retAfter": 0.817
+        },
+        {
+          "key": "s1-long-reply/ag-ui",
+          "p99Before": 16.8,
+          "p99After": 16.8,
+          "dropBefore": 0,
+          "dropAfter": 0,
+          "inpBefore": 15.3,
+          "inpAfter": 14.8,
+          "retBefore": 0.123,
+          "retAfter": 0.206
+        },
+        {
+          "key": "s2-multi-file-edit/ai-sdk",
+          "p99Before": 16.8,
+          "p99After": 16.8,
+          "dropBefore": 0,
+          "dropAfter": 0,
+          "inpBefore": 9,
+          "inpAfter": 10.9,
+          "retBefore": 0.47,
+          "retAfter": 0.467
+        },
+        {
+          "key": "s2-multi-file-edit/ag-ui",
+          "p99Before": 16.8,
+          "p99After": 16.8,
+          "dropBefore": 0,
+          "dropAfter": 0,
+          "inpBefore": 11.1,
+          "inpAfter": 12.7,
+          "retBefore": 0.089,
+          "retAfter": 0.075
+        },
+        {
+          "key": "s3-tool-storm/ai-sdk",
+          "p99Before": 16.8,
+          "p99After": 16.8,
+          "dropBefore": 0,
+          "dropAfter": 0,
+          "inpBefore": 15.7,
+          "inpAfter": 18.2,
+          "retBefore": 0.267,
+          "retAfter": 0.212
+        },
+        {
+          "key": "s3-tool-storm/ag-ui",
+          "p99Before": 16.8,
+          "p99After": 16.8,
+          "dropBefore": 0,
+          "dropAfter": 0,
+          "inpBefore": 15.3,
+          "inpAfter": 13.8,
+          "retBefore": 0.02,
+          "retAfter": 0.04
+        },
+        {
+          "key": "s4-multi-agent/ai-sdk",
+          "p99Before": 33.4,
+          "p99After": 16.7,
+          "dropBefore": 20,
+          "dropAfter": 0,
+          "inpBefore": 21.6,
+          "inpAfter": 4.8,
+          "retBefore": 0.393,
+          "retAfter": 0.468
+        },
+        {
+          "key": "s4-multi-agent/ag-ui",
+          "p99Before": 50,
+          "p99After": 16.8,
+          "dropBefore": 16,
+          "dropAfter": 0,
+          "inpBefore": 18.9,
+          "inpAfter": 8.3,
+          "retBefore": 0.188,
+          "retAfter": 0.279
+        },
+        {
+          "key": "s5-hostile-input/ai-sdk",
+          "p99Before": 16.7,
+          "p99After": 16.8,
+          "dropBefore": 0,
+          "dropAfter": 0,
+          "inpBefore": 13.8,
+          "inpAfter": 9.8,
+          "retBefore": 0.007,
+          "retAfter": 0.051
+        },
+        {
+          "key": "s5-hostile-input/ag-ui",
+          "p99Before": 16.7,
+          "p99After": 16.7,
+          "dropBefore": 0,
+          "dropAfter": 0,
+          "inpBefore": 6.2,
+          "inpAfter": 10.7,
+          "retBefore": 0.043,
+          "retAfter": 0.065
+        },
+        {
+          "key": "s6-marathon/ai-sdk",
+          "p99Before": 16.8,
+          "p99After": 16.8,
+          "dropBefore": 0,
+          "dropAfter": 0,
+          "inpBefore": 14.4,
+          "inpAfter": 17.2,
+          "retBefore": 0.139,
+          "retAfter": 0.211
+        },
+        {
+          "key": "s6-marathon/ag-ui",
+          "p99Before": 16.8,
+          "p99After": 16.8,
+          "dropBefore": 0,
+          "dropAfter": 0,
+          "inpBefore": 17.9,
+          "inpAfter": 17.9,
+          "retBefore": 0.046,
+          "retAfter": 0.071
+        },
+        {
+          "key": "s7-mobile-profile/ai-sdk",
+          "p99Before": 33.4,
+          "p99After": 16.8,
+          "dropBefore": 10,
+          "dropAfter": 0,
+          "inpBefore": 14.5,
+          "inpAfter": 6,
+          "retBefore": 0.032,
+          "retAfter": 0.059
+        },
+        {
+          "key": "s7-mobile-profile/ag-ui",
+          "p99Before": 33.3,
+          "p99After": 16.8,
+          "dropBefore": 7,
+          "dropAfter": 0,
+          "inpBefore": 10.6,
+          "inpAfter": 9.9,
+          "retBefore": 0.033,
+          "retAfter": 0.043
+        }
+      ]
+    },
+    "bundleDeltas": [
+      {
+        "name": "@aikitstudio/agul-frame-loop",
+        "beforeGzKB": 0.66,
+        "afterGzKB": 0.67,
+        "deltaGzKB": 0.01
+      },
+      {
+        "name": "@aikitstudio/agul-highlight",
+        "beforeGzKB": 2.41,
+        "afterGzKB": 2.6,
+        "deltaGzKB": 0.19
+      },
+      {
+        "name": "@aikitstudio/agul-patch",
+        "beforeGzKB": 2.83,
+        "afterGzKB": 2.95,
+        "deltaGzKB": 0.12
+      },
+      {
+        "name": "@aikitstudio/agul-codec",
+        "beforeGzKB": 11.68,
+        "afterGzKB": 11.7,
+        "deltaGzKB": 0.02
+      },
+      {
+        "name": "@aikitstudio/agul-markdown",
+        "beforeGzKB": 14.89,
+        "afterGzKB": 15.15,
+        "deltaGzKB": 0.26
+      },
+      {
+        "name": "@aikitstudio/agul-chat",
+        "beforeGzKB": 16.59,
+        "afterGzKB": 16.93,
+        "deltaGzKB": 0.34
+      },
+      {
+        "name": "@aikitstudio/agul-core",
+        "beforeGzKB": 19.29,
+        "afterGzKB": 19.35,
+        "deltaGzKB": 0.06
+      },
+      {
+        "name": "@aikitstudio/agul-production",
+        "beforeGzKB": 6.87,
+        "afterGzKB": 7.15,
+        "deltaGzKB": 0.28
+      },
+      {
+        "name": "@aikitstudio/agul-react/primitives/MarkdownContent",
+        "beforeGzKB": 16.62,
+        "afterGzKB": 16.86,
+        "deltaGzKB": 0.24
+      },
+      {
+        "name": "@aikitstudio/agul-react/primitives",
+        "beforeGzKB": 22.79,
+        "afterGzKB": 23.02,
+        "deltaGzKB": 0.23
+      },
+      {
+        "name": "@aikitstudio/agul-react (ChatView, antd external)",
+        "beforeGzKB": 47.61,
+        "afterGzKB": 47.93,
+        "deltaGzKB": 0.32
+      },
+      {
+        "name": "@aikitstudio/agul-react (ChatView + antd bundled)",
+        "beforeGzKB": 245.64,
+        "afterGzKB": 238.12,
+        "deltaGzKB": -7.52
+      },
+      {
+        "name": "@aikitstudio/agul-react (AGULRenderer + antd bundled)",
+        "beforeGzKB": 520.99,
+        "afterGzKB": 521.33,
+        "deltaGzKB": 0.34
+      }
+    ]
+  },
+  "results": {
+    "frameLoop": {
+      "queueDequeue100kPairs": {
+        "samples": 7,
+        "minMs": 9.621,
+        "p50Ms": 10.413,
+        "p95Ms": 15.89,
+        "p99Ms": 15.89,
+        "maxMs": 15.89,
+        "meanMs": 11.215,
+        "opsPerIter": 200000,
+        "opsPerSec": 19206761,
+        "peakHeapMB": 33.17,
+        "retainedDeltaMB": 0.04
+      },
+      "queueDequeue1MPairs": {
+        "samples": 5,
+        "minMs": 94.669,
+        "p50Ms": 103.472,
+        "p95Ms": 109.116,
+        "p99Ms": 109.116,
+        "maxMs": 109.116,
+        "meanMs": 102.954,
+        "opsPerIter": 2000000,
+        "opsPerSec": 19328901,
+        "peakHeapMB": 33.7,
+        "retainedDeltaMB": 0.01
+      },
+      "concurrent1kStreamsSingleTickReentrant": {
+        "samples": 15,
+        "minMs": 0.058,
+        "p50Ms": 0.065,
+        "p95Ms": 0.148,
+        "p99Ms": 0.148,
+        "maxMs": 0.148,
+        "meanMs": 0.077,
+        "opsPerIter": 1001,
+        "opsPerSec": 15400000,
+        "peakHeapMB": 21.66,
+        "retainedDeltaMB": 1.7
+      }
+    },
+    "markdown": {
+      "wasmArtifact": {
+        "rawBytes": 6641,
+        "gzBytes": 2952,
+        "importsCount": 0,
+        "sha256Match": true,
+        "sha256Prefix": "999100e3d5dabf99",
+        "initialLinearMemoryBytes": 65536,
+        "peakLinearMemoryBytesAfter50M": 65536,
+        "under192KiBPermanentCap": true,
+        "coldCompileInstantiate": {
+          "samples": 15,
+          "minMs": 0.025,
+          "p50Ms": 0.031,
+          "p95Ms": 0.127,
+          "p99Ms": 0.127,
+          "maxMs": 0.127,
+          "meanMs": 0.037,
+          "opsPerIter": 1,
+          "opsPerSec": 32258,
+          "peakHeapMB": 21.29,
+          "retainedDeltaMB": 0
+        }
+      },
+      "streamingTiers": {
+        "wasm100k": {
+          "backend": "wasm",
+          "tokensTotal": 100000,
+          "samples": 5,
+          "minMs": 1.263,
+          "p50Ms": 1.558,
+          "p95Ms": 3.525,
+          "p99Ms": 3.525,
+          "maxMs": 3.525,
+          "meanMs": 1.886,
+          "tokPerSec": 64184852,
+          "usPerTok": 0.0156,
+          "lateEarlyRatio": 0.96,
+          "peakHeapMB": 28.91,
+          "retainedDeltaMB": 1.03,
+          "finalBlocks": 2668
+        },
+        "js100k": {
+          "backend": "js",
+          "tokensTotal": 100000,
+          "samples": 5,
+          "minMs": 1.488,
+          "p50Ms": 1.84,
+          "p95Ms": 4.291,
+          "p99Ms": 4.291,
+          "maxMs": 4.291,
+          "meanMs": 2.698,
+          "tokPerSec": 54347826,
+          "usPerTok": 0.0184,
+          "lateEarlyRatio": 0.7,
+          "peakHeapMB": 28.26,
+          "retainedDeltaMB": 0.74,
+          "finalBlocks": 2668
+        },
+        "wasm1M": {
+          "backend": "wasm",
+          "tokensTotal": 1000000,
+          "samples": 3,
+          "minMs": 10.19,
+          "p50Ms": 10.592,
+          "p95Ms": 13.158,
+          "p99Ms": 13.158,
+          "maxMs": 13.158,
+          "meanMs": 11.314,
+          "tokPerSec": 94410876,
+          "usPerTok": 0.0106,
+          "lateEarlyRatio": 0.97,
+          "peakHeapMB": 52.72,
+          "retainedDeltaMB": 9.62,
+          "finalBlocks": 26668
+        },
+        "js1M": {
+          "backend": "js",
+          "tokensTotal": 1000000,
+          "samples": 3,
+          "minMs": 10.045,
+          "p50Ms": 12.097,
+          "p95Ms": 19.102,
+          "p99Ms": 19.102,
+          "maxMs": 19.102,
+          "meanMs": 13.748,
+          "tokPerSec": 82665124,
+          "usPerTok": 0.0121,
+          "lateEarlyRatio": 0.65,
+          "peakHeapMB": 52.89,
+          "retainedDeltaMB": 7.64,
+          "finalBlocks": 26668
+        },
+        "wasm10M": {
+          "backend": "wasm",
+          "tokensTotal": 10000000,
+          "samples": 1,
+          "minMs": 174.165,
+          "p50Ms": 174.165,
+          "p95Ms": 174.165,
+          "p99Ms": 174.165,
+          "maxMs": 174.165,
+          "meanMs": 174.165,
+          "tokPerSec": 57416817,
+          "usPerTok": 0.0174,
+          "lateEarlyRatio": 0.61,
+          "peakHeapMB": 119.97,
+          "retainedDeltaMB": 0.03,
+          "finalBlocks": 266680
+        },
+        "js10M": {
+          "backend": "js",
+          "tokensTotal": 10000000,
+          "samples": 1,
+          "minMs": 138.646,
+          "p50Ms": 138.646,
+          "p95Ms": 138.646,
+          "p99Ms": 138.646,
+          "maxMs": 138.646,
+          "meanMs": 138.646,
+          "tokPerSec": 72126134,
+          "usPerTok": 0.0139,
+          "lateEarlyRatio": 0.41,
+          "peakHeapMB": 121.39,
+          "retainedDeltaMB": 77.71,
+          "finalBlocks": 266680
+        },
+        "wasm25MMarathon": {
+          "backend": "wasm",
+          "tokensTotal": 25000000,
+          "samples": 1,
+          "minMs": 246.928,
+          "p50Ms": 246.928,
+          "p95Ms": 246.928,
+          "p99Ms": 246.928,
+          "maxMs": 246.928,
+          "meanMs": 246.928,
+          "tokPerSec": 101244087,
+          "usPerTok": 0.0099,
+          "lateEarlyRatio": 0.48,
+          "peakHeapMB": 61.37,
+          "retainedDeltaMB": -0.03,
+          "finalBlocks": 26668
+        },
+        "wasm50MMarathon": {
+          "backend": "wasm",
+          "tokensTotal": 50000000,
+          "samples": 1,
+          "minMs": 514.458,
+          "p50Ms": 514.458,
+          "p95Ms": 514.458,
+          "p99Ms": 514.458,
+          "maxMs": 514.458,
+          "meanMs": 514.458,
+          "tokPerSec": 97189664,
+          "usPerTok": 0.0103,
+          "lateEarlyRatio": 0.48,
+          "peakHeapMB": 69.01,
+          "retainedDeltaMB": 7.71,
+          "finalBlocks": 26668
+        }
+      },
+      "hostileCeilings": {
+        "deepNest10k": {
+          "samples": 5,
+          "minMs": 0.066,
+          "p50Ms": 0.101,
+          "p95Ms": 0.524,
+          "p99Ms": 0.524,
+          "maxMs": 0.524,
+          "meanMs": 0.172,
+          "opsPerIter": 1,
+          "opsPerSec": 9901,
+          "peakHeapMB": 28.48,
+          "retainedDeltaMB": -0.02
+        },
+        "deepNest50k": {
+          "samples": 5,
+          "minMs": 0.112,
+          "p50Ms": 0.113,
+          "p95Ms": 0.174,
+          "p99Ms": 0.174,
+          "maxMs": 0.174,
+          "meanMs": 0.126,
+          "opsPerIter": 1,
+          "opsPerSec": 8850,
+          "peakHeapMB": 29.07,
+          "retainedDeltaMB": 0
+        },
+        "singleLine5MB": {
+          "samples": 5,
+          "minMs": 2.482,
+          "p50Ms": 2.882,
+          "p95Ms": 3.251,
+          "p99Ms": 3.251,
+          "maxMs": 3.251,
+          "meanMs": 2.847,
+          "opsPerIter": 1,
+          "opsPerSec": 347,
+          "peakHeapMB": 34.11,
+          "retainedDeltaMB": 0.01
+        },
+        "singleLine20MB": {
+          "samples": 3,
+          "minMs": 8.833,
+          "p50Ms": 9.884,
+          "p95Ms": 10.516,
+          "p99Ms": 10.516,
+          "maxMs": 10.516,
+          "meanMs": 9.744,
+          "opsPerIter": 1,
+          "opsPerSec": 101,
+          "peakHeapMB": 54.86,
+          "retainedDeltaMB": 0.01
+        },
+        "autolink8KBParens": {
+          "samples": 7,
+          "minMs": 0.997,
+          "p50Ms": 1.028,
+          "p95Ms": 4.848,
+          "p99Ms": 4.848,
+          "maxMs": 4.848,
+          "meanMs": 1.584,
+          "opsPerIter": 20,
+          "opsPerSec": 19455,
+          "peakHeapMB": 53.75,
+          "retainedDeltaMB": 0.02
+        },
+        "autolink64KBParens": {
+          "samples": 7,
+          "minMs": 0.001,
+          "p50Ms": 0.001,
+          "p95Ms": 0.007,
+          "p99Ms": 0.007,
+          "maxMs": 0.007,
+          "meanMs": 0.002,
+          "opsPerIter": 20,
+          "opsPerSec": 20000000,
+          "peakHeapMB": 53.66,
+          "retainedDeltaMB": 0
+        },
+        "autolink64KBBrackets": {
+          "samples": 7,
+          "minMs": 0.001,
+          "p50Ms": 0.001,
+          "p95Ms": 0.009,
+          "p99Ms": 0.009,
+          "maxMs": 0.009,
+          "meanMs": 0.002,
+          "opsPerIter": 20,
+          "opsPerSec": 20000000,
+          "peakHeapMB": 53.66,
+          "retainedDeltaMB": 0
+        },
+        "autolink64KBCjk": {
+          "samples": 7,
+          "minMs": 0.001,
+          "p50Ms": 0.001,
+          "p95Ms": 0.012,
+          "p99Ms": 0.012,
+          "maxMs": 0.012,
+          "meanMs": 0.003,
+          "opsPerIter": 20,
+          "opsPerSec": 20000000,
+          "peakHeapMB": 53.66,
+          "retainedDeltaMB": 0
+        },
+        "footnotes10kCap": {
+          "samples": 3,
+          "minMs": 0.974,
+          "p50Ms": 1.717,
+          "p95Ms": 1.873,
+          "p99Ms": 1.873,
+          "maxMs": 1.873,
+          "meanMs": 1.521,
+          "opsPerIter": 1,
+          "opsPerSec": 582,
+          "peakHeapMB": 58.06,
+          "retainedDeltaMB": 0.59,
+          "emittedFootnoteDefs": 256,
+          "maxFootnoteDefsCap": 256
+        }
+      },
+      "rt2Apis": {
+        "updatePrefixReuse20Edits": {
+          "samples": 7,
+          "minMs": 0.444,
+          "p50Ms": 0.541,
+          "p95Ms": 0.812,
+          "p99Ms": 0.812,
+          "maxMs": 0.812,
+          "meanMs": 0.563,
+          "opsPerIter": 20,
+          "opsPerSec": 36969,
+          "peakHeapMB": 59,
+          "retainedDeltaMB": -0.97
+        },
+        "parseFull20Edits": {
+          "samples": 7,
+          "minMs": 0.613,
+          "p50Ms": 0.85,
+          "p95Ms": 3.137,
+          "p99Ms": 3.137,
+          "maxMs": 3.137,
+          "meanMs": 1.278,
+          "opsPerIter": 20,
+          "opsPerSec": 23529,
+          "peakHeapMB": 69.85,
+          "retainedDeltaMB": -0.01
+        },
+        "updateSpeedupVsFull": 1.57,
+        "remend10kCalls": {
+          "samples": 7,
+          "minMs": 2.516,
+          "p50Ms": 2.704,
+          "p95Ms": 2.939,
+          "p99Ms": 2.939,
+          "maxMs": 2.939,
+          "meanMs": 2.714,
+          "opsPerIter": 10000,
+          "opsPerSec": 3698225,
+          "peakHeapMB": 67.33,
+          "retainedDeltaMB": -0.02
+        },
+        "maskIncompleteCustomTag50kCalls": {
+          "samples": 7,
+          "minMs": 3.229,
+          "p50Ms": 3.431,
+          "p95Ms": 4.196,
+          "p99Ms": 4.196,
+          "maxMs": 4.196,
+          "meanMs": 3.554,
+          "opsPerIter": 50000,
+          "opsPerSec": 14573011,
+          "peakHeapMB": 84.47,
+          "retainedDeltaMB": 0
+        },
+        "detectTextDirection50kCalls": {
+          "samples": 7,
+          "minMs": 3.672,
+          "p50Ms": 5.864,
+          "p95Ms": 6.82,
+          "p99Ms": 6.82,
+          "maxMs": 6.82,
+          "meanMs": 5.707,
+          "opsPerIter": 50000,
+          "opsPerSec": 8526603,
+          "peakHeapMB": 53.98,
+          "retainedDeltaMB": 0.01
+        },
+        "table100RowsCsvTsvMd": {
+          "samples": 15,
+          "minMs": 0.101,
+          "p50Ms": 0.168,
+          "p95Ms": 0.296,
+          "p99Ms": 0.296,
+          "maxMs": 0.296,
+          "meanMs": 0.155,
+          "opsPerIter": 3,
+          "opsPerSec": 17857,
+          "peakHeapMB": 57.61,
+          "retainedDeltaMB": 0.03
+        },
+        "table1000RowsCsvTsvMd": {
+          "samples": 11,
+          "minMs": 0.888,
+          "p50Ms": 1.361,
+          "p95Ms": 3.982,
+          "p99Ms": 3.982,
+          "maxMs": 3.982,
+          "meanMs": 1.837,
+          "opsPerIter": 3,
+          "opsPerSec": 2204,
+          "peakHeapMB": 80.28,
+          "retainedDeltaMB": 0.01
+        },
+        "parseInlinePlain50k": {
+          "samples": 7,
+          "minMs": 1.259,
+          "p50Ms": 1.866,
+          "p95Ms": 3.814,
+          "p99Ms": 3.814,
+          "maxMs": 3.814,
+          "meanMs": 2.059,
+          "opsPerIter": 50000,
+          "opsPerSec": 26795284,
+          "peakHeapMB": 81.52,
+          "retainedDeltaMB": 0
+        },
+        "parseInlineRich50k": {
+          "samples": 7,
+          "minMs": 25.077,
+          "p50Ms": 25.957,
+          "p95Ms": 27.614,
+          "p99Ms": 27.614,
+          "maxMs": 27.614,
+          "meanMs": 26.202,
+          "opsPerIter": 50000,
+          "opsPerSec": 1926263,
+          "peakHeapMB": 85.26,
+          "retainedDeltaMB": 0
+        },
+        "sanitizeUrlClean100k": {
+          "samples": 7,
+          "minMs": 7.13,
+          "p50Ms": 7.821,
+          "p95Ms": 8.484,
+          "p99Ms": 8.484,
+          "maxMs": 8.484,
+          "meanMs": 7.798,
+          "opsPerIter": 100000,
+          "opsPerSec": 12786089,
+          "peakHeapMB": 54.11,
+          "retainedDeltaMB": 0.01
+        },
+        "sanitizeUrlMalicious100k": {
+          "samples": 7,
+          "minMs": 0.579,
+          "p50Ms": 0.761,
+          "p95Ms": 1.604,
+          "p99Ms": 1.604,
+          "maxMs": 1.604,
+          "meanMs": 0.863,
+          "opsPerIter": 100000,
+          "opsPerSec": 131406045,
+          "peakHeapMB": 75.47,
+          "retainedDeltaMB": 0
+        }
+      }
+    },
+    "codec": {
+      "crc32c": {
+        "size1M": {
+          "samples": 9,
+          "minMs": 1.129,
+          "p50Ms": 1.142,
+          "p95Ms": 5.219,
+          "p99Ms": 5.219,
+          "maxMs": 5.219,
+          "meanMs": 2.036,
+          "opsPerIter": 1,
+          "opsPerSec": 876,
+          "peakHeapMB": 50.93,
+          "retainedDeltaMB": -0.01,
+          "throughputMBs": 875.66
+        },
+        "size10M": {
+          "samples": 5,
+          "minMs": 10.884,
+          "p50Ms": 11.736,
+          "p95Ms": 18.33,
+          "p99Ms": 18.33,
+          "maxMs": 18.33,
+          "meanMs": 12.796,
+          "opsPerIter": 1,
+          "opsPerSec": 85,
+          "peakHeapMB": 47.35,
+          "retainedDeltaMB": 0,
+          "throughputMBs": 852.08
+        }
+      },
+      "lz4": {
+        "size512K": {
+          "ratio": 239.84,
+          "enc": {
+            "samples": 9,
+            "minMs": 0.387,
+            "p50Ms": 0.562,
+            "p95Ms": 1.758,
+            "p99Ms": 1.758,
+            "maxMs": 1.758,
+            "meanMs": 0.687,
+            "opsPerIter": 1,
+            "opsPerSec": 1779,
+            "peakHeapMB": 47.44,
+            "retainedDeltaMB": 0.03,
+            "throughputMBs": 889.68
+          },
+          "dec": {
+            "samples": 9,
+            "minMs": 0.371,
+            "p50Ms": 0.736,
+            "p95Ms": 5.836,
+            "p99Ms": 5.836,
+            "maxMs": 5.836,
+            "meanMs": 1.288,
+            "opsPerIter": 1,
+            "opsPerSec": 1359,
+            "peakHeapMB": 47.48,
+            "retainedDeltaMB": 0,
+            "throughputMBs": 679.35
+          }
+        },
+        "size5M": {
+          "ratio": 253.4,
+          "enc": {
+            "samples": 5,
+            "minMs": 3.235,
+            "p50Ms": 3.733,
+            "p95Ms": 4.404,
+            "p99Ms": 4.404,
+            "maxMs": 4.404,
+            "meanMs": 3.788,
+            "opsPerIter": 1,
+            "opsPerSec": 268,
+            "peakHeapMB": 47.41,
+            "retainedDeltaMB": 0,
+            "throughputMBs": 1339.41
+          },
+          "dec": {
+            "samples": 5,
+            "minMs": 4.188,
+            "p50Ms": 4.538,
+            "p95Ms": 4.856,
+            "p99Ms": 4.856,
+            "maxMs": 4.856,
+            "meanMs": 4.541,
+            "opsPerIter": 1,
+            "opsPerSec": 220,
+            "peakHeapMB": 47.41,
+            "retainedDeltaMB": 0,
+            "throughputMBs": 1101.81
+          }
+        }
+      },
+      "rulz": {
+        "available": true,
+        "coldEnc512KMs": 0.691,
+        "size512K": {
+          "ratio": 2774.01,
+          "enc": {
+            "samples": 7,
+            "minMs": 0.115,
+            "p50Ms": 0.136,
+            "p95Ms": 0.334,
+            "p99Ms": 0.334,
+            "maxMs": 0.334,
+            "meanMs": 0.162,
+            "opsPerIter": 1,
+            "opsPerSec": 7353,
+            "peakHeapMB": 47.61,
+            "retainedDeltaMB": 0.04,
+            "throughputMBs": 3676.47
+          },
+          "dec": {
+            "samples": 7,
+            "minMs": 0.174,
+            "p50Ms": 0.211,
+            "p95Ms": 1.043,
+            "p99Ms": 1.043,
+            "maxMs": 1.043,
+            "meanMs": 0.338,
+            "opsPerIter": 1,
+            "opsPerSec": 4739,
+            "peakHeapMB": 47.64,
+            "retainedDeltaMB": 0.01,
+            "throughputMBs": 2369.67
+          }
+        },
+        "size5M": {
+          "ratio": 6075.18,
+          "enc": {
+            "samples": 5,
+            "minMs": 0.962,
+            "p50Ms": 1.02,
+            "p95Ms": 1.203,
+            "p99Ms": 1.203,
+            "maxMs": 1.203,
+            "meanMs": 1.06,
+            "opsPerIter": 1,
+            "opsPerSec": 980,
+            "peakHeapMB": 47.67,
+            "retainedDeltaMB": 0,
+            "throughputMBs": 4901.96
+          },
+          "dec": {
+            "samples": 5,
+            "minMs": 1.545,
+            "p50Ms": 2.359,
+            "p95Ms": 4.747,
+            "p99Ms": 4.747,
+            "maxMs": 4.747,
+            "meanMs": 2.664,
+            "opsPerIter": 1,
+            "opsPerSec": 424,
+            "peakHeapMB": 48.06,
+            "retainedDeltaMB": 0.03,
+            "throughputMBs": 2119.54
+          }
+        }
+      },
+      "base64": {
+        "size512K": {
+          "enc": {
+            "samples": 7,
+            "minMs": 0.065,
+            "p50Ms": 0.078,
+            "p95Ms": 0.114,
+            "p99Ms": 0.114,
+            "maxMs": 0.114,
+            "meanMs": 0.082,
+            "opsPerIter": 1,
+            "opsPerSec": 12821,
+            "peakHeapMB": 52.9,
+            "retainedDeltaMB": 0,
+            "throughputMBs": 6410.26
+          },
+          "dec": {
+            "samples": 7,
+            "minMs": 0.102,
+            "p50Ms": 0.121,
+            "p95Ms": 0.236,
+            "p99Ms": 0.236,
+            "maxMs": 0.236,
+            "meanMs": 0.135,
+            "opsPerIter": 1,
+            "opsPerSec": 8264,
+            "peakHeapMB": 48.24,
+            "retainedDeltaMB": 0,
+            "throughputMBs": 4132.23
+          }
+        },
+        "size5M": {
+          "enc": {
+            "samples": 3,
+            "minMs": 0.622,
+            "p50Ms": 0.628,
+            "p95Ms": 1.42,
+            "p99Ms": 1.42,
+            "maxMs": 1.42,
+            "meanMs": 0.89,
+            "opsPerIter": 1,
+            "opsPerSec": 1592,
+            "peakHeapMB": 74.9,
+            "retainedDeltaMB": 0,
+            "throughputMBs": 7961.78
+          },
+          "dec": {
+            "samples": 3,
+            "minMs": 0.966,
+            "p50Ms": 1.014,
+            "p95Ms": 1.589,
+            "p99Ms": 1.589,
+            "maxMs": 1.589,
+            "meanMs": 1.19,
+            "opsPerIter": 1,
+            "opsPerSec": 986,
+            "peakHeapMB": 54.91,
+            "retainedDeltaMB": 0,
+            "throughputMBs": 4930.97
+          }
+        }
+      },
+      "f1Tiles100k": {
+        "Raw": {
+          "ratio": 1,
+          "backingSlabRatio": 1,
+          "enc": {
+            "samples": 5,
+            "minMs": 0.146,
+            "p50Ms": 0.183,
+            "p95Ms": 0.675,
+            "p99Ms": 0.675,
+            "maxMs": 0.675,
+            "meanMs": 0.303,
+            "opsPerIter": 1,
+            "opsPerSec": 5464,
+            "peakHeapMB": 55.22,
+            "retainedDeltaMB": 0,
+            "throughputMBs": 4169.07
+          },
+          "dec": {
+            "samples": 5,
+            "minMs": 0.048,
+            "p50Ms": 0.051,
+            "p95Ms": 0.138,
+            "p99Ms": 0.138,
+            "maxMs": 0.138,
+            "meanMs": 0.068,
+            "opsPerIter": 1,
+            "opsPerSec": 19608,
+            "peakHeapMB": 55.06,
+            "retainedDeltaMB": 0,
+            "throughputMBs": 14959.6
+          }
+        },
+        "Delta": {
+          "ratio": 7.88,
+          "backingSlabRatio": 1,
+          "enc": {
+            "samples": 5,
+            "minMs": 0.372,
+            "p50Ms": 0.639,
+            "p95Ms": 1.152,
+            "p99Ms": 1.152,
+            "maxMs": 1.152,
+            "meanMs": 0.693,
+            "opsPerIter": 1,
+            "opsPerSec": 1565,
+            "peakHeapMB": 55.28,
+            "retainedDeltaMB": 0.01,
+            "throughputMBs": 1193.96
+          },
+          "dec": {
+            "samples": 5,
+            "minMs": 0.178,
+            "p50Ms": 0.194,
+            "p95Ms": 0.252,
+            "p99Ms": 0.252,
+            "maxMs": 0.252,
+            "meanMs": 0.206,
+            "opsPerIter": 1,
+            "opsPerSec": 5155,
+            "peakHeapMB": 55.25,
+            "retainedDeltaMB": 0.01,
+            "throughputMBs": 3932.68
+          }
+        },
+        "DoubleDelta": {
+          "ratio": 7.82,
+          "backingSlabRatio": 1,
+          "enc": {
+            "samples": 5,
+            "minMs": 0.539,
+            "p50Ms": 0.765,
+            "p95Ms": 0.951,
+            "p99Ms": 0.951,
+            "maxMs": 0.951,
+            "meanMs": 0.777,
+            "opsPerIter": 1,
+            "opsPerSec": 1307,
+            "peakHeapMB": 55.33,
+            "retainedDeltaMB": 0,
+            "throughputMBs": 997.31
+          },
+          "dec": {
+            "samples": 5,
+            "minMs": 0.195,
+            "p50Ms": 0.219,
+            "p95Ms": 0.242,
+            "p99Ms": 0.242,
+            "maxMs": 0.242,
+            "meanMs": 0.219,
+            "opsPerIter": 1,
+            "opsPerSec": 4566,
+            "peakHeapMB": 55.16,
+            "retainedDeltaMB": 0,
+            "throughputMBs": 3483.74
+          }
+        },
+        "Gorilla": {
+          "ratio": 1.34,
+          "backingSlabRatio": 1,
+          "enc": {
+            "samples": 5,
+            "minMs": 1.121,
+            "p50Ms": 21.689,
+            "p95Ms": 24.085,
+            "p99Ms": 24.085,
+            "maxMs": 24.085,
+            "meanMs": 17.037,
+            "opsPerIter": 1,
+            "opsPerSec": 46,
+            "peakHeapMB": 65.51,
+            "retainedDeltaMB": 0.03,
+            "throughputMBs": 35.18
+          },
+          "dec": {
+            "samples": 5,
+            "minMs": 0.848,
+            "p50Ms": 1.038,
+            "p95Ms": 1.115,
+            "p99Ms": 1.115,
+            "maxMs": 1.115,
+            "meanMs": 1.011,
+            "opsPerIter": 1,
+            "opsPerSec": 963,
+            "peakHeapMB": 55.21,
+            "retainedDeltaMB": 0,
+            "throughputMBs": 735.01
+          }
+        },
+        "Lz4": {
+          "ratio": 1,
+          "backingSlabRatio": 1,
+          "enc": {
+            "samples": 5,
+            "minMs": 1.121,
+            "p50Ms": 1.404,
+            "p95Ms": 1.802,
+            "p99Ms": 1.802,
+            "maxMs": 1.802,
+            "meanMs": 1.413,
+            "opsPerIter": 1,
+            "opsPerSec": 712,
+            "peakHeapMB": 55.59,
+            "retainedDeltaMB": 0,
+            "throughputMBs": 543.4
+          },
+          "dec": {
+            "samples": 5,
+            "minMs": 0.088,
+            "p50Ms": 0.178,
+            "p95Ms": 0.229,
+            "p99Ms": 0.229,
+            "maxMs": 0.229,
+            "meanMs": 0.157,
+            "opsPerIter": 1,
+            "opsPerSec": 5618,
+            "peakHeapMB": 55.46,
+            "retainedDeltaMB": -0.03,
+            "throughputMBs": 4286.18
+          }
+        }
+      },
+      "f1Tiles1M": {
+        "Raw": {
+          "ratio": 1,
+          "backingSlabRatio": 1,
+          "enc": {
+            "samples": 3,
+            "minMs": 1.401,
+            "p50Ms": 1.516,
+            "p95Ms": 1.546,
+            "p99Ms": 1.546,
+            "maxMs": 1.546,
+            "meanMs": 1.488,
+            "opsPerIter": 1,
+            "opsPerSec": 660,
+            "peakHeapMB": 56.89,
+            "retainedDeltaMB": 0,
+            "throughputMBs": 5032.58
+          },
+          "dec": {
+            "samples": 3,
+            "minMs": 0.505,
+            "p50Ms": 0.67,
+            "p95Ms": 0.692,
+            "p99Ms": 0.692,
+            "maxMs": 0.692,
+            "meanMs": 0.622,
+            "opsPerIter": 1,
+            "opsPerSec": 1493,
+            "peakHeapMB": 55.95,
+            "retainedDeltaMB": 0,
+            "throughputMBs": 11387.16
+          }
+        },
+        "Delta": {
+          "ratio": 7.88,
+          "backingSlabRatio": 1,
+          "enc": {
+            "samples": 3,
+            "minMs": 2.951,
+            "p50Ms": 3.421,
+            "p95Ms": 3.507,
+            "p99Ms": 3.507,
+            "maxMs": 3.507,
+            "meanMs": 3.293,
+            "opsPerIter": 1,
+            "opsPerSec": 292,
+            "peakHeapMB": 56.86,
+            "retainedDeltaMB": 0,
+            "throughputMBs": 2230.17
+          },
+          "dec": {
+            "samples": 3,
+            "minMs": 1.133,
+            "p50Ms": 1.253,
+            "p95Ms": 1.558,
+            "p99Ms": 1.558,
+            "maxMs": 1.558,
+            "meanMs": 1.315,
+            "opsPerIter": 1,
+            "opsPerSec": 798,
+            "peakHeapMB": 55.9,
+            "retainedDeltaMB": 0,
+            "throughputMBs": 6088.9
+          }
+        },
+        "DoubleDelta": {
+          "ratio": 7.82,
+          "backingSlabRatio": 1,
+          "enc": {
+            "samples": 3,
+            "minMs": 2.981,
+            "p50Ms": 3.086,
+            "p95Ms": 3.306,
+            "p99Ms": 3.306,
+            "maxMs": 3.306,
+            "meanMs": 3.124,
+            "opsPerIter": 1,
+            "opsPerSec": 324,
+            "peakHeapMB": 56.86,
+            "retainedDeltaMB": 0,
+            "throughputMBs": 2472.26
+          },
+          "dec": {
+            "samples": 3,
+            "minMs": 1.388,
+            "p50Ms": 1.587,
+            "p95Ms": 1.648,
+            "p99Ms": 1.648,
+            "maxMs": 1.648,
+            "meanMs": 1.541,
+            "opsPerIter": 1,
+            "opsPerSec": 630,
+            "peakHeapMB": 55.9,
+            "retainedDeltaMB": 0,
+            "throughputMBs": 4807.43
+          }
+        },
+        "Gorilla": {
+          "ratio": 1.33,
+          "backingSlabRatio": 1,
+          "enc": {
+            "samples": 3,
+            "minMs": 10.525,
+            "p50Ms": 10.546,
+            "p95Ms": 10.645,
+            "p99Ms": 10.645,
+            "maxMs": 10.645,
+            "meanMs": 10.572,
+            "opsPerIter": 1,
+            "opsPerSec": 95,
+            "peakHeapMB": 57.04,
+            "retainedDeltaMB": 0,
+            "throughputMBs": 723.44
+          },
+          "dec": {
+            "samples": 3,
+            "minMs": 9.755,
+            "p50Ms": 9.928,
+            "p95Ms": 10.026,
+            "p99Ms": 10.026,
+            "maxMs": 10.026,
+            "meanMs": 9.903,
+            "opsPerIter": 1,
+            "opsPerSec": 101,
+            "peakHeapMB": 55.95,
+            "retainedDeltaMB": 0,
+            "throughputMBs": 768.47
+          }
+        },
+        "Lz4": {
+          "ratio": 1,
+          "backingSlabRatio": 1,
+          "enc": {
+            "samples": 3,
+            "minMs": 7.758,
+            "p50Ms": 7.768,
+            "p95Ms": 8.437,
+            "p99Ms": 8.437,
+            "maxMs": 8.437,
+            "meanMs": 7.988,
+            "opsPerIter": 1,
+            "opsPerSec": 129,
+            "peakHeapMB": 58.15,
+            "retainedDeltaMB": 0,
+            "throughputMBs": 982.16
+          },
+          "dec": {
+            "samples": 3,
+            "minMs": 0.689,
+            "p50Ms": 1.039,
+            "p95Ms": 1.332,
+            "p99Ms": 1.332,
+            "maxMs": 1.332,
+            "meanMs": 1.02,
+            "opsPerIter": 1,
+            "opsPerSec": 962,
+            "peakHeapMB": 57.19,
+            "retainedDeltaMB": 0,
+            "throughputMBs": 7343.02
+          }
+        }
+      },
+      "rulb1Snapshot100k3Col": {
+        "rawBytes": 2400000,
+        "packedBytes": 41792,
+        "ratio": 57.43,
+        "pack": {
+          "samples": 5,
+          "minMs": 6.311,
+          "p50Ms": 6.743,
+          "p95Ms": 7.289,
+          "p99Ms": 7.289,
+          "maxMs": 7.289,
+          "meanMs": 6.8,
+          "opsPerIter": 1,
+          "opsPerSec": 148,
+          "peakHeapMB": 57.12,
+          "retainedDeltaMB": 0.02
+        },
+        "unpack": {
+          "samples": 5,
+          "minMs": 1.712,
+          "p50Ms": 1.858,
+          "p95Ms": 2.032,
+          "p99Ms": 2.032,
+          "maxMs": 2.032,
+          "meanMs": 1.869,
+          "opsPerIter": 1,
+          "opsPerSec": 538,
+          "peakHeapMB": 55.82,
+          "retainedDeltaMB": 0.02
+        },
+        "tamperReject": {
+          "samples": 15,
+          "minMs": 0.695,
+          "p50Ms": 0.928,
+          "p95Ms": 1.105,
+          "p99Ms": 1.105,
+          "maxMs": 1.105,
+          "meanMs": 0.916,
+          "opsPerIter": 1,
+          "opsPerSec": 1078,
+          "peakHeapMB": 56.44,
+          "retainedDeltaMB": 0,
+          "rejected": true
+        },
+        "zipBombReject": {
+          "samples": 15,
+          "minMs": 0.001,
+          "p50Ms": 0.001,
+          "p95Ms": 0.043,
+          "p99Ms": 0.043,
+          "maxMs": 0.043,
+          "meanMs": 0.005,
+          "opsPerIter": 1,
+          "opsPerSec": 1000000,
+          "peakHeapMB": 55.22,
+          "retainedDeltaMB": 0,
+          "rejected": true
+        }
+      }
+    },
+    "patch": {
+      "apply10kOps": {
+        "samples": 7,
+        "minMs": 1.926,
+        "p50Ms": 2.23,
+        "p95Ms": 3.212,
+        "p99Ms": 3.212,
+        "maxMs": 3.212,
+        "meanMs": 2.345,
+        "opsPerIter": 10000,
+        "opsPerSec": 4484305,
+        "peakHeapMB": 78.67,
+        "retainedDeltaMB": 0.01
+      },
+      "apply100kOps": {
+        "samples": 5,
+        "minMs": 20.669,
+        "p50Ms": 21.302,
+        "p95Ms": 22.76,
+        "p99Ms": 22.76,
+        "maxMs": 22.76,
+        "meanMs": 21.587,
+        "opsPerIter": 100000,
+        "opsPerSec": 4694395,
+        "peakHeapMB": 62.2,
+        "retainedDeltaMB": 0
+      },
+      "deep31Nesting1kOps": {
+        "samples": 7,
+        "minMs": 1.335,
+        "p50Ms": 1.406,
+        "p95Ms": 1.807,
+        "p99Ms": 1.807,
+        "maxMs": 1.807,
+        "meanMs": 1.528,
+        "opsPerIter": 1000,
+        "opsPerSec": 711238,
+        "peakHeapMB": 71.83,
+        "retainedDeltaMB": 0.01
+      },
+      "wide10kKeyObj100Ops": {
+        "samples": 7,
+        "minMs": 186.132,
+        "p50Ms": 200.049,
+        "p95Ms": 246.157,
+        "p99Ms": 246.157,
+        "maxMs": 246.157,
+        "meanMs": 203.156,
+        "opsPerIter": 100,
+        "opsPerSec": 500,
+        "peakHeapMB": 101.76,
+        "retainedDeltaMB": 0
+      },
+      "pointerParse100k": {
+        "samples": 7,
+        "minMs": 19.955,
+        "p50Ms": 21.497,
+        "p95Ms": 29.33,
+        "p99Ms": 29.33,
+        "maxMs": 29.33,
+        "meanMs": 22.779,
+        "opsPerIter": 100000,
+        "opsPerSec": 4651812,
+        "peakHeapMB": 86.94,
+        "retainedDeltaMB": 0
+      },
+      "protoReject10k": {
+        "samples": 7,
+        "minMs": 16.956,
+        "p50Ms": 17.923,
+        "p95Ms": 18.691,
+        "p99Ms": 18.691,
+        "maxMs": 18.691,
+        "meanMs": 17.857,
+        "opsPerIter": 10000,
+        "opsPerSec": 557942,
+        "peakHeapMB": 86.55,
+        "retainedDeltaMB": 0,
+        "blocked": true
+      },
+      "maxOps1024Reject1k": {
+        "samples": 7,
+        "minMs": 1.006,
+        "p50Ms": 1.111,
+        "p95Ms": 1.367,
+        "p99Ms": 1.367,
+        "maxMs": 1.367,
+        "meanMs": 1.14,
+        "opsPerIter": 1000,
+        "opsPerSec": 900090,
+        "peakHeapMB": 61.45,
+        "retainedDeltaMB": 0,
+        "blocked": true
+      },
+      "atomicRollback1k": {
+        "samples": 7,
+        "minMs": 1.161,
+        "p50Ms": 1.332,
+        "p95Ms": 1.757,
+        "p99Ms": 1.757,
+        "maxMs": 1.757,
+        "meanMs": 1.415,
+        "opsPerIter": 1000,
+        "opsPerSec": 750751,
+        "peakHeapMB": 65.67,
+        "retainedDeltaMB": 0.01,
+        "ok": true
+      }
+    },
+    "highlight": {
+      "languages100KB": {
+        "ts": {
+          "samples": 5,
+          "minMs": 1.074,
+          "p50Ms": 2.335,
+          "p95Ms": 4.952,
+          "p99Ms": 4.952,
+          "maxMs": 4.952,
+          "meanMs": 2.527,
+          "opsPerIter": 1,
+          "opsPerSec": 428,
+          "peakHeapMB": 73.71,
+          "retainedDeltaMB": 0.03,
+          "throughputMBs": 41.82
+        },
+        "js": {
+          "samples": 5,
+          "minMs": 1.042,
+          "p50Ms": 1.102,
+          "p95Ms": 5.586,
+          "p99Ms": 5.586,
+          "maxMs": 5.586,
+          "meanMs": 2.065,
+          "opsPerIter": 1,
+          "opsPerSec": 907,
+          "peakHeapMB": 74.46,
+          "retainedDeltaMB": 0.03,
+          "throughputMBs": 88.62
+        },
+        "py": {
+          "samples": 5,
+          "minMs": 1.189,
+          "p50Ms": 1.459,
+          "p95Ms": 6.848,
+          "p99Ms": 6.848,
+          "maxMs": 6.848,
+          "meanMs": 2.52,
+          "opsPerIter": 1,
+          "opsPerSec": 685,
+          "peakHeapMB": 79.25,
+          "retainedDeltaMB": 0.03,
+          "throughputMBs": 66.93
+        },
+        "rs": {
+          "samples": 5,
+          "minMs": 1.389,
+          "p50Ms": 1.622,
+          "p95Ms": 6.84,
+          "p99Ms": 6.84,
+          "maxMs": 6.84,
+          "meanMs": 2.625,
+          "opsPerIter": 1,
+          "opsPerSec": 617,
+          "peakHeapMB": 80.83,
+          "retainedDeltaMB": 0.04,
+          "throughputMBs": 60.21
+        },
+        "go": {
+          "samples": 5,
+          "minMs": 1.203,
+          "p50Ms": 1.357,
+          "p95Ms": 2.954,
+          "p99Ms": 2.954,
+          "maxMs": 2.954,
+          "meanMs": 1.673,
+          "opsPerIter": 1,
+          "opsPerSec": 737,
+          "peakHeapMB": 75.34,
+          "retainedDeltaMB": -0.04,
+          "throughputMBs": 71.96
+        },
+        "aln": {
+          "samples": 5,
+          "minMs": 1.31,
+          "p50Ms": 1.504,
+          "p95Ms": 1.742,
+          "p99Ms": 1.742,
+          "maxMs": 1.742,
+          "meanMs": 1.514,
+          "opsPerIter": 1,
+          "opsPerSec": 665,
+          "peakHeapMB": 73.98,
+          "retainedDeltaMB": 0,
+          "throughputMBs": 64.93
+        },
+        "json": {
+          "samples": 5,
+          "minMs": 0.911,
+          "p50Ms": 1.291,
+          "p95Ms": 5.315,
+          "p99Ms": 5.315,
+          "maxMs": 5.315,
+          "meanMs": 2.662,
+          "opsPerIter": 1,
+          "opsPerSec": 775,
+          "peakHeapMB": 75.56,
+          "retainedDeltaMB": -0.03,
+          "throughputMBs": 75.64
+        },
+        "yaml": {
+          "samples": 5,
+          "minMs": 0.801,
+          "p50Ms": 3.076,
+          "p95Ms": 4.66,
+          "p99Ms": 4.66,
+          "maxMs": 4.66,
+          "meanMs": 2.984,
+          "opsPerIter": 1,
+          "opsPerSec": 325,
+          "peakHeapMB": 70.14,
+          "retainedDeltaMB": 0,
+          "throughputMBs": 31.75
+        },
+        "bash": {
+          "samples": 5,
+          "minMs": 0.45,
+          "p50Ms": 0.463,
+          "p95Ms": 0.528,
+          "p99Ms": 0.528,
+          "maxMs": 0.528,
+          "meanMs": 0.481,
+          "opsPerIter": 1,
+          "opsPerSec": 2160,
+          "peakHeapMB": 62.4,
+          "retainedDeltaMB": 0,
+          "throughputMBs": 210.92
+        },
+        "sql": {
+          "samples": 5,
+          "minMs": 1.226,
+          "p50Ms": 1.45,
+          "p95Ms": 5.158,
+          "p99Ms": 5.158,
+          "maxMs": 5.158,
+          "meanMs": 2.119,
+          "opsPerIter": 1,
+          "opsPerSec": 690,
+          "peakHeapMB": 72.41,
+          "retainedDeltaMB": 0.04,
+          "throughputMBs": 67.35
+        },
+        "diff": {
+          "samples": 5,
+          "minMs": 0.429,
+          "p50Ms": 0.467,
+          "p95Ms": 0.472,
+          "p99Ms": 0.472,
+          "maxMs": 0.472,
+          "meanMs": 0.461,
+          "opsPerIter": 1,
+          "opsPerSec": 2141,
+          "peakHeapMB": 60.36,
+          "retainedDeltaMB": 0,
+          "throughputMBs": 209.11
+        }
+      },
+      "ts1MBUncapped": {
+        "samples": 3,
+        "minMs": 14.404,
+        "p50Ms": 14.518,
+        "p95Ms": 14.569,
+        "p99Ms": 14.569,
+        "maxMs": 14.569,
+        "meanMs": 14.497,
+        "opsPerIter": 1,
+        "opsPerSec": 69,
+        "peakHeapMB": 100.49,
+        "retainedDeltaMB": 0.01,
+        "throughputMBs": 68.88
+      },
+      "hostile5MBSingleLineDefaultCap": {
+        "samples": 7,
+        "minMs": 0.059,
+        "p50Ms": 0.06,
+        "p95Ms": 0.116,
+        "p99Ms": 0.116,
+        "maxMs": 0.116,
+        "meanMs": 0.071,
+        "opsPerIter": 1000,
+        "opsPerSec": 16666667,
+        "peakHeapMB": 58.47,
+        "retainedDeltaMB": 0
+      },
+      "hostile5MBSingleLineUncappedON": {
+        "samples": 3,
+        "minMs": 11.623,
+        "p50Ms": 12.179,
+        "p95Ms": 13.109,
+        "p99Ms": 13.109,
+        "maxMs": 13.109,
+        "meanMs": 12.304,
+        "opsPerIter": 1,
+        "opsPerSec": 82,
+        "peakHeapMB": 61.87,
+        "retainedDeltaMB": 0,
+        "throughputMBs": 410.54
+      }
+    },
+    "chat": {
+      "reduceChatBatch10kInterleaved": {
+        "samples": 5,
+        "minMs": 0.444,
+        "p50Ms": 0.612,
+        "p95Ms": 1.865,
+        "p99Ms": 1.865,
+        "maxMs": 1.865,
+        "meanMs": 1.01,
+        "opsPerIter": 20000,
+        "opsPerSec": 32679739,
+        "peakHeapMB": 101.52,
+        "retainedDeltaMB": 0
+      },
+      "reduceChatBatch50kInterleaved": {
+        "samples": 3,
+        "minMs": 1.602,
+        "p50Ms": 1.607,
+        "p95Ms": 4.935,
+        "p99Ms": 4.935,
+        "maxMs": 4.935,
+        "meanMs": 2.715,
+        "opsPerIter": 100000,
+        "opsPerSec": 62227754,
+        "peakHeapMB": 101.45,
+        "retainedDeltaMB": 0.04
+      },
+      "reduceChatBatch100kInterleaved": {
+        "samples": 3,
+        "minMs": 3.113,
+        "p50Ms": 4.233,
+        "p95Ms": 6.427,
+        "p99Ms": 6.427,
+        "maxMs": 6.427,
+        "meanMs": 4.591,
+        "opsPerIter": 200000,
+        "opsPerSec": 47247815,
+        "peakHeapMB": 101.48,
+        "retainedDeltaMB": -0.02
+      },
+      "readStreamSse20k": {
+        "samples": 5,
+        "minMs": 8.46,
+        "p50Ms": 9.35,
+        "p95Ms": 11.058,
+        "p99Ms": 11.058,
+        "maxMs": 11.058,
+        "meanMs": 9.634,
+        "opsPerIter": 20000,
+        "opsPerSec": 2139037,
+        "peakHeapMB": 132.68,
+        "retainedDeltaMB": -0.03
+      },
+      "readStreamSse100k": {
+        "samples": 3,
+        "minMs": 40.875,
+        "p50Ms": 42.522,
+        "p95Ms": 48.557,
+        "p99Ms": 48.557,
+        "maxMs": 48.557,
+        "meanMs": 43.985,
+        "opsPerIter": 100000,
+        "opsPerSec": 2351724,
+        "peakHeapMB": 135.04,
+        "retainedDeltaMB": 0.09
+      },
+      "readStreamNdjson100k": {
+        "samples": 3,
+        "minMs": 31.638,
+        "p50Ms": 35.211,
+        "p95Ms": 39.776,
+        "p99Ms": 39.776,
+        "maxMs": 39.776,
+        "meanMs": 35.542,
+        "opsPerIter": 100000,
+        "opsPerSec": 2840022,
+        "peakHeapMB": 126.75,
+        "retainedDeltaMB": -0.01
+      },
+      "readStreamMaxLineDosReject": {
+        "samples": 5,
+        "minMs": 0.215,
+        "p50Ms": 0.378,
+        "p95Ms": 0.7,
+        "p99Ms": 0.7,
+        "maxMs": 0.7,
+        "meanMs": 0.385,
+        "opsPerIter": 1,
+        "opsPerSec": 2646,
+        "peakHeapMB": 101.65,
+        "retainedDeltaMB": 0.02,
+        "rejected": false
+      },
+      "agUiStateDelta20k": {
+        "samples": 3,
+        "minMs": 0.336,
+        "p50Ms": 0.841,
+        "p95Ms": 2.386,
+        "p99Ms": 2.386,
+        "maxMs": 2.386,
+        "meanMs": 1.188,
+        "opsPerIter": 20003,
+        "opsPerSec": 23784780,
+        "peakHeapMB": 117.35,
+        "retainedDeltaMB": 0.02
+      },
+      "agUiStateDelta50k": {
+        "samples": 3,
+        "minMs": 0.693,
+        "p50Ms": 0.841,
+        "p95Ms": 1.834,
+        "p99Ms": 1.834,
+        "maxMs": 1.834,
+        "meanMs": 1.123,
+        "opsPerIter": 50003,
+        "opsPerSec": 59456599,
+        "peakHeapMB": 126.9,
+        "retainedDeltaMB": 0
+      },
+      "parsePartialJson50k": {
+        "samples": 5,
+        "minMs": 11.06,
+        "p50Ms": 11.177,
+        "p95Ms": 11.981,
+        "p99Ms": 11.981,
+        "maxMs": 11.981,
+        "meanMs": 11.328,
+        "opsPerIter": 50000,
+        "opsPerSec": 4473472,
+        "peakHeapMB": 132.28,
+        "retainedDeltaMB": 0
+      },
+      "middleware100kFifo4096Cap": {
+        "samples": 5,
+        "minMs": 3.139,
+        "p50Ms": 4.409,
+        "p95Ms": 6.613,
+        "p99Ms": 6.613,
+        "maxMs": 6.613,
+        "meanMs": 4.475,
+        "opsPerIter": 100000,
+        "opsPerSec": 22680880,
+        "peakHeapMB": 131.62,
+        "retainedDeltaMB": 0.01
+      },
+      "compactEvents50k": {
+        "samples": 5,
+        "minMs": 0.628,
+        "p50Ms": 0.719,
+        "p95Ms": 0.798,
+        "p99Ms": 0.798,
+        "maxMs": 0.798,
+        "meanMs": 0.702,
+        "opsPerIter": 50000,
+        "opsPerSec": 69541029,
+        "peakHeapMB": 124.66,
+        "retainedDeltaMB": 0
+      },
+      "createMessageTree2k": {
+        "samples": 7,
+        "minMs": 0.139,
+        "p50Ms": 0.144,
+        "p95Ms": 0.299,
+        "p99Ms": 0.299,
+        "maxMs": 0.299,
+        "meanMs": 0.175,
+        "opsPerIter": 2000,
+        "opsPerSec": 13888889,
+        "peakHeapMB": 119.69,
+        "retainedDeltaMB": -0.01
+      },
+      "createMessageTree10k": {
+        "samples": 5,
+        "minMs": 0.699,
+        "p50Ms": 0.797,
+        "p95Ms": 0.912,
+        "p99Ms": 0.912,
+        "maxMs": 0.912,
+        "meanMs": 0.787,
+        "opsPerIter": 10000,
+        "opsPerSec": 12547051,
+        "peakHeapMB": 133.07,
+        "retainedDeltaMB": 0
+      },
+      "createMessageTree25k": {
+        "samples": 3,
+        "minMs": 2.873,
+        "p50Ms": 2.914,
+        "p95Ms": 3.757,
+        "p99Ms": 3.757,
+        "maxMs": 3.757,
+        "meanMs": 3.181,
+        "opsPerIter": 25000,
+        "opsPerSec": 8579272,
+        "peakHeapMB": 145.42,
+        "retainedDeltaMB": 0
+      },
+      "coldTurnArchive500": {
+        "archive": {
+          "samples": 7,
+          "minMs": 1.409,
+          "p50Ms": 1.55,
+          "p95Ms": 1.787,
+          "p99Ms": 1.787,
+          "maxMs": 1.787,
+          "meanMs": 1.566,
+          "opsPerIter": 500,
+          "opsPerSec": 322581,
+          "peakHeapMB": 119.03,
+          "retainedDeltaMB": -0.02
+        },
+        "hydrateSinglePage10Turns": {
+          "samples": 50,
+          "minMs": 0.027,
+          "p50Ms": 0.031,
+          "p95Ms": 0.067,
+          "p99Ms": 0.164,
+          "maxMs": 0.164,
+          "meanMs": 0.038,
+          "opsPerIter": 10,
+          "opsPerSec": 322581,
+          "peakHeapMB": 115.98,
+          "retainedDeltaMB": -0.01
+        },
+        "stats": {
+          "pages": 50,
+          "archivedMessages": 500,
+          "rawBytes": 540080,
+          "compressedBytes": 15628,
+          "ratio": 0.0289364538586876,
+          "evictedPages": 0,
+          "totalEncodeMs": 16.738759000030768,
+          "totalDecodeMs": 0
+        }
+      },
+      "localStorage5MiBQuota": {
+        "plainMaxTurns": 2700,
+        "compressedMaxTurns": 255500,
+        "capacityMultiplier": 94.63
+      },
+      "concurrent100ClientsRetainedDeltaMB": 0.29
+    },
+    "core": {
+      "openApi1000EpPlanAndBuild": {
+        "samples": 5,
+        "minMs": 9.068,
+        "p50Ms": 10.612,
+        "p95Ms": 13.413,
+        "p99Ms": 13.413,
+        "maxMs": 13.413,
+        "meanMs": 11.109,
+        "opsPerIter": 1000,
+        "opsPerSec": 94233,
+        "peakHeapMB": 158.57,
+        "retainedDeltaMB": 0.08
+      },
+      "openApi5000EpPlanAndBuild": {
+        "samples": 3,
+        "minMs": 62.896,
+        "p50Ms": 65.089,
+        "p95Ms": 99.62,
+        "p99Ms": 99.62,
+        "maxMs": 99.62,
+        "meanMs": 75.868,
+        "opsPerIter": 5000,
+        "opsPerSec": 76818,
+        "peakHeapMB": 173.24,
+        "retainedDeltaMB": -0.08
+      },
+      "envelope4Hop500Lists": {
+        "samples": 5,
+        "minMs": 0.121,
+        "p50Ms": 0.131,
+        "p95Ms": 0.213,
+        "p99Ms": 0.213,
+        "maxMs": 0.213,
+        "meanMs": 0.146,
+        "opsPerIter": 500,
+        "opsPerSec": 3816794,
+        "peakHeapMB": 131.12,
+        "retainedDeltaMB": 0.01
+      },
+      "cyclicRefDosSurvival": {
+        "samples": 15,
+        "minMs": 0.002,
+        "p50Ms": 0.004,
+        "p95Ms": 0.095,
+        "p99Ms": 0.095,
+        "maxMs": 0.095,
+        "meanMs": 0.01,
+        "opsPerIter": 1,
+        "opsPerSec": 250000,
+        "peakHeapMB": 131.08,
+        "retainedDeltaMB": 0
+      },
+      "protoRefReject100k": {
+        "samples": 7,
+        "minMs": 5.313,
+        "p50Ms": 10.669,
+        "p95Ms": 18.433,
+        "p99Ms": 18.433,
+        "maxMs": 18.433,
+        "meanMs": 11.006,
+        "opsPerIter": 100000,
+        "opsPerSec": 9372950,
+        "peakHeapMB": 162.47,
+        "retainedDeltaMB": 0,
+        "safelyIgnored": false
+      },
+      "readInfoCard1M": {
+        "samples": 3,
+        "minMs": 45.343,
+        "p50Ms": 47.595,
+        "p95Ms": 48.356,
+        "p99Ms": 48.356,
+        "maxMs": 48.356,
+        "meanMs": 47.098,
+        "opsPerIter": 1000000,
+        "opsPerSec": 21010610,
+        "peakHeapMB": 162.46,
+        "retainedDeltaMB": 0
+      },
+      "readChoices1M": {
+        "samples": 3,
+        "minMs": 7.728,
+        "p50Ms": 9.271,
+        "p95Ms": 11.689,
+        "p99Ms": 11.689,
+        "maxMs": 11.689,
+        "meanMs": 9.563,
+        "opsPerIter": 1000000,
+        "opsPerSec": 107863229,
+        "peakHeapMB": 155.66,
+        "retainedDeltaMB": 0
+      },
+      "readScore1M": {
+        "samples": 3,
+        "minMs": 0.323,
+        "p50Ms": 3.537,
+        "p95Ms": 6.377,
+        "p99Ms": 6.377,
+        "maxMs": 6.377,
+        "meanMs": 3.412,
+        "opsPerIter": 1000000,
+        "opsPerSec": 282725474,
+        "peakHeapMB": 131.04,
+        "retainedDeltaMB": 0
+      }
+    },
+    "desktop": {
+      "validateSpec10k": {
+        "samples": 7,
+        "minMs": 17.233,
+        "p50Ms": 20.904,
+        "p95Ms": 36.535,
+        "p99Ms": 36.535,
+        "maxMs": 36.535,
+        "meanMs": 22.725,
+        "opsPerIter": 10000,
+        "opsPerSec": 478377,
+        "peakHeapMB": 161.77,
+        "retainedDeltaMB": 0
+      },
+      "normalizeChord100k": {
+        "samples": 7,
+        "minMs": 23.525,
+        "p50Ms": 24.699,
+        "p95Ms": 27.076,
+        "p99Ms": 27.076,
+        "maxMs": 27.076,
+        "meanMs": 24.918,
+        "opsPerIter": 100000,
+        "opsPerSec": 4048747,
+        "peakHeapMB": 161,
+        "retainedDeltaMB": 0.01
+      },
+      "solveSplitLayout100k": {
+        "samples": 7,
+        "minMs": 23.34,
+        "p50Ms": 26.939,
+        "p95Ms": 36.263,
+        "p99Ms": 36.263,
+        "maxMs": 36.263,
+        "meanMs": 29.012,
+        "opsPerIter": 100000,
+        "opsPerSec": 3712090,
+        "peakHeapMB": 160.5,
+        "retainedDeltaMB": 0.01
+      },
+      "rpcJsonlRouter100k": {
+        "samples": 5,
+        "minMs": 19.353,
+        "p50Ms": 20.328,
+        "p95Ms": 21.101,
+        "p99Ms": 21.101,
+        "maxMs": 21.101,
+        "meanMs": 20.218,
+        "opsPerIter": 100000,
+        "opsPerSec": 4919323,
+        "peakHeapMB": 158.94,
+        "retainedDeltaMB": 0
+      }
+    },
+    "canvas": {
+      "board1kCardsEdges20ViewsSelectFit": {
+        "samples": 5,
+        "minMs": 0.57,
+        "p50Ms": 1.023,
+        "p95Ms": 2.817,
+        "p99Ms": 2.817,
+        "maxMs": 2.817,
+        "meanMs": 1.394,
+        "opsPerIter": 1000,
+        "opsPerSec": 977517,
+        "peakHeapMB": 138.25,
+        "retainedDeltaMB": 0.59
+      },
+      "board5kCardsEdges20ViewsSelectFit": {
+        "samples": 3,
+        "minMs": 11.275,
+        "p50Ms": 11.33,
+        "p95Ms": 20.893,
+        "p99Ms": 20.893,
+        "maxMs": 20.893,
+        "meanMs": 14.499,
+        "opsPerIter": 5000,
+        "opsPerSec": 441306,
+        "peakHeapMB": 151.36,
+        "retainedDeltaMB": 0.06
+      }
+    },
+    "production": {
+      "taskList1kDoubleDiff": {
+        "samples": 5,
+        "minMs": 68.213,
+        "p50Ms": 78.092,
+        "p95Ms": 98.306,
+        "p99Ms": 98.306,
+        "maxMs": 98.306,
+        "meanMs": 80.375,
+        "opsPerIter": 2000,
+        "opsPerSec": 25611,
+        "peakHeapMB": 436.44,
+        "retainedDeltaMB": 0.76
+      },
+      "review10kFieldUpdates": {
+        "samples": 3,
+        "minMs": 7.806,
+        "p50Ms": 17.753,
+        "p95Ms": 21.642,
+        "p99Ms": 21.642,
+        "maxMs": 21.642,
+        "meanMs": 15.734,
+        "opsPerIter": 10000,
+        "opsPerSec": 563285,
+        "peakHeapMB": 140.87,
+        "retainedDeltaMB": 0.2
+      },
+      "form200MountDestroy": {
+        "samples": 5,
+        "minMs": 23.193,
+        "p50Ms": 35.425,
+        "p95Ms": 54.074,
+        "p99Ms": 54.074,
+        "maxMs": 54.074,
+        "meanMs": 37.043,
+        "opsPerIter": 200,
+        "opsPerSec": 5646,
+        "peakHeapMB": 248.54,
+        "retainedDeltaMB": 0.08
+      },
+      "cast200RowsVi": {
+        "samples": 5,
+        "minMs": 29.612,
+        "p50Ms": 34.169,
+        "p95Ms": 38.247,
+        "p99Ms": 38.247,
+        "maxMs": 38.247,
+        "meanMs": 34.394,
+        "opsPerIter": 200,
+        "opsPerSec": 5853,
+        "peakHeapMB": 235.58,
+        "retainedDeltaMB": 65.92
+      }
+    },
+    "mcp": {
+      "generateUIFromOpenAPI100x5": {
+        "samples": 5,
+        "minMs": 7.057,
+        "p50Ms": 8.959,
+        "p95Ms": 14.337,
+        "p99Ms": 14.337,
+        "maxMs": 14.337,
+        "meanMs": 9.761,
+        "opsPerIter": 100,
+        "opsPerSec": 11162,
+        "peakHeapMB": 245.18,
+        "retainedDeltaMB": 0.12
+      },
+      "generateUIFromJsonSchema100x5": {
+        "samples": 5,
+        "minMs": 1.759,
+        "p50Ms": 1.895,
+        "p95Ms": 2.415,
+        "p99Ms": 2.415,
+        "maxMs": 2.415,
+        "meanMs": 1.985,
+        "opsPerIter": 100,
+        "opsPerSec": 52770,
+        "peakHeapMB": 231.49,
+        "retainedDeltaMB": 0.16
+      },
+      "httpBadHostReject20x5": {
+        "samples": 5,
+        "minMs": 5.886,
+        "p50Ms": 6.535,
+        "p95Ms": 12.115,
+        "p99Ms": 12.115,
+        "maxMs": 12.115,
+        "meanMs": 7.976,
+        "opsPerIter": 20,
+        "opsPerSec": 3060,
+        "peakHeapMB": 42.93,
+        "retainedDeltaMB": 0.03,
+        "httpStatus": 403
+      },
+      "httpBadOriginReject20x5": {
+        "samples": 5,
+        "minMs": 4.542,
+        "p50Ms": 6.663,
+        "p95Ms": 8.972,
+        "p99Ms": 8.972,
+        "maxMs": 8.972,
+        "meanMs": 6.747,
+        "opsPerIter": 20,
+        "opsPerSec": 3002,
+        "peakHeapMB": 42.88,
+        "retainedDeltaMB": 0.02,
+        "httpStatus": 403
+      },
+      "httpPayload413Reject20x5": {
+        "samples": 5,
+        "minMs": 11.343,
+        "p50Ms": 12.392,
+        "p95Ms": 15.191,
+        "p99Ms": 15.191,
+        "maxMs": 15.191,
+        "meanMs": 12.555,
+        "opsPerIter": 20,
+        "opsPerSec": 1614,
+        "peakHeapMB": 44.19,
+        "retainedDeltaMB": 0.04,
+        "httpStatus": 413
+      },
+      "httpToolsCall4Tools20x5": {
+        "samples": 5,
+        "minMs": 26.672,
+        "p50Ms": 31.048,
+        "p95Ms": 81.215,
+        "p99Ms": 81.215,
+        "maxMs": 81.215,
+        "meanMs": 40.248,
+        "opsPerIter": 20,
+        "opsPerSec": 644,
+        "peakHeapMB": 64.21,
+        "retainedDeltaMB": 0.38,
+        "httpStatus": 200
+      }
+    },
+    "react": {
+      "ssr1kRenders": {
+        "InfoCard": {
+          "samples": 5,
+          "minMs": 4.77,
+          "p50Ms": 5.509,
+          "p95Ms": 6.051,
+          "p99Ms": 6.051,
+          "maxMs": 6.051,
+          "meanMs": 5.399,
+          "opsPerIter": 1000,
+          "opsPerSec": 181521,
+          "peakHeapMB": 72.04,
+          "retainedDeltaMB": -0.01,
+          "htmlBytes": 1165
+        },
+        "ChoiceCards": {
+          "samples": 5,
+          "minMs": 6.972,
+          "p50Ms": 8.287,
+          "p95Ms": 9.096,
+          "p99Ms": 9.096,
+          "maxMs": 9.096,
+          "meanMs": 8.086,
+          "opsPerIter": 1000,
+          "opsPerSec": 120671,
+          "peakHeapMB": 69.47,
+          "retainedDeltaMB": 0,
+          "htmlBytes": 917
+        },
+        "ScoreMeter": {
+          "samples": 5,
+          "minMs": 6.421,
+          "p50Ms": 7.473,
+          "p95Ms": 24.634,
+          "p99Ms": 24.634,
+          "maxMs": 24.634,
+          "meanMs": 12.895,
+          "opsPerIter": 1000,
+          "opsPerSec": 133815,
+          "peakHeapMB": 74.89,
+          "retainedDeltaMB": 0.04,
+          "htmlBytes": 888
+        },
+        "ProgressXp": {
+          "samples": 5,
+          "minMs": 4.941,
+          "p50Ms": 5.902,
+          "p95Ms": 7.714,
+          "p99Ms": 7.714,
+          "maxMs": 7.714,
+          "meanMs": 6.147,
+          "opsPerIter": 1000,
+          "opsPerSec": 169434,
+          "peakHeapMB": 69.79,
+          "retainedDeltaMB": 0,
+          "htmlBytes": 366
+        },
+        "PromptChips": {
+          "samples": 5,
+          "minMs": 4.876,
+          "p50Ms": 5.335,
+          "p95Ms": 6.369,
+          "p99Ms": 6.369,
+          "maxMs": 6.369,
+          "meanMs": 5.52,
+          "opsPerIter": 1000,
+          "opsPerSec": 187441,
+          "peakHeapMB": 70.69,
+          "retainedDeltaMB": 0.03,
+          "htmlBytes": 345
+        },
+        "ThoughtChain": {
+          "samples": 5,
+          "minMs": 5.7,
+          "p50Ms": 6.739,
+          "p95Ms": 7.098,
+          "p99Ms": 7.098,
+          "maxMs": 7.098,
+          "meanMs": 6.544,
+          "opsPerIter": 1000,
+          "opsPerSec": 148390,
+          "peakHeapMB": 67.76,
+          "retainedDeltaMB": 0.04,
+          "htmlBytes": 644
+        },
+        "MessageActions": {
+          "samples": 5,
+          "minMs": 5.734,
+          "p50Ms": 12.398,
+          "p95Ms": 141.683,
+          "p99Ms": 141.683,
+          "maxMs": 141.683,
+          "meanMs": 46.377,
+          "opsPerIter": 1000,
+          "opsPerSec": 80658,
+          "peakHeapMB": 69.32,
+          "retainedDeltaMB": 0.02,
+          "htmlBytes": 699
+        },
+        "Callout": {
+          "samples": 5,
+          "minMs": 3.738,
+          "p50Ms": 4.411,
+          "p95Ms": 9.467,
+          "p99Ms": 9.467,
+          "maxMs": 9.467,
+          "meanMs": 5.321,
+          "opsPerIter": 1000,
+          "opsPerSec": 226706,
+          "peakHeapMB": 73.86,
+          "retainedDeltaMB": -0.01,
+          "htmlBytes": 456
+        },
+        "MarkdownContentStandalone": {
+          "samples": 5,
+          "minMs": 13.288,
+          "p50Ms": 23.936,
+          "p95Ms": 64.854,
+          "p99Ms": 64.854,
+          "maxMs": 64.854,
+          "meanMs": 30.386,
+          "opsPerIter": 1000,
+          "opsPerSec": 41778,
+          "peakHeapMB": 67.26,
+          "retainedDeltaMB": 0.03,
+          "htmlBytes": 1008
+        }
+      },
+      "chromeCdp": {
+        "browserVersion": "chromium-159.0.8154.113",
+        "commitSha": "657843f",
+        "scenarios": [
+          {
+            "scenario": "s1-long-reply",
+            "protocol": "ai-sdk",
+            "status": "PASS",
+            "ttfrMs": 0.6,
+            "finalRenderMs": 2.5,
+            "wallMs": 4389.6,
+            "frameP50Ms": 16.7,
+            "frameP95Ms": 16.7,
+            "frameP99Ms": 16.8,
+            "frameMaxMs": 16.8,
+            "dropped60Hz": 0,
+            "dropped120Hz": 262,
+            "longTasksGt50": 0,
+            "longTasksGt100": 0,
+            "inputLatencyP99Ms": 16,
+            "peakHeapMB": 85.879,
+            "retainedDeltaMB": 0.817,
+            "xssClean": true
+          },
+          {
+            "scenario": "s1-long-reply",
+            "protocol": "ag-ui",
+            "status": "PASS",
+            "ttfrMs": 1,
+            "finalRenderMs": 2.1,
+            "wallMs": 4355.7,
+            "frameP50Ms": 16.7,
+            "frameP95Ms": 16.8,
+            "frameP99Ms": 16.8,
+            "frameMaxMs": 16.8,
+            "dropped60Hz": 0,
+            "dropped120Hz": 260,
+            "longTasksGt50": 0,
+            "longTasksGt100": 0,
+            "inputLatencyP99Ms": 14.8,
+            "peakHeapMB": 84.625,
+            "retainedDeltaMB": 0.206,
+            "xssClean": true
+          },
+          {
+            "scenario": "s2-multi-file-edit",
+            "protocol": "ai-sdk",
+            "status": "PASS",
+            "ttfrMs": 0.6,
+            "finalRenderMs": 5.7,
+            "wallMs": 1322.7,
+            "frameP50Ms": 16.7,
+            "frameP95Ms": 16.8,
+            "frameP99Ms": 16.8,
+            "frameMaxMs": 16.8,
+            "dropped60Hz": 0,
+            "dropped120Hz": 78,
+            "longTasksGt50": 0,
+            "longTasksGt100": 0,
+            "inputLatencyP99Ms": 10.9,
+            "peakHeapMB": 43.528,
+            "retainedDeltaMB": 0.467,
+            "xssClean": true
+          },
+          {
+            "scenario": "s2-multi-file-edit",
+            "protocol": "ag-ui",
+            "status": "PASS",
+            "ttfrMs": 0.6,
+            "finalRenderMs": 2.5,
+            "wallMs": 1291.8,
+            "frameP50Ms": 16.7,
+            "frameP95Ms": 16.8,
+            "frameP99Ms": 16.8,
+            "frameMaxMs": 16.8,
+            "dropped60Hz": 0,
+            "dropped120Hz": 76,
+            "longTasksGt50": 0,
+            "longTasksGt100": 0,
+            "inputLatencyP99Ms": 12.7,
+            "peakHeapMB": 40.499,
+            "retainedDeltaMB": 0.075,
+            "xssClean": true
+          },
+          {
+            "scenario": "s3-tool-storm",
+            "protocol": "ai-sdk",
+            "status": "PASS",
+            "ttfrMs": 0.4,
+            "finalRenderMs": 7.2,
+            "wallMs": 5041.8,
+            "frameP50Ms": 16.7,
+            "frameP95Ms": 16.8,
+            "frameP99Ms": 16.8,
+            "frameMaxMs": 16.8,
+            "dropped60Hz": 0,
+            "dropped120Hz": 301,
+            "longTasksGt50": 0,
+            "longTasksGt100": 0,
+            "inputLatencyP99Ms": 18.2,
+            "peakHeapMB": 42.616,
+            "retainedDeltaMB": 0.212,
+            "xssClean": true
+          },
+          {
+            "scenario": "s3-tool-storm",
+            "protocol": "ag-ui",
+            "status": "PASS",
+            "ttfrMs": 0.4,
+            "finalRenderMs": 0,
+            "wallMs": 4573,
+            "frameP50Ms": 16.7,
+            "frameP95Ms": 16.7,
+            "frameP99Ms": 16.8,
+            "frameMaxMs": 16.8,
+            "dropped60Hz": 0,
+            "dropped120Hz": 273,
+            "longTasksGt50": 0,
+            "longTasksGt100": 0,
+            "inputLatencyP99Ms": 13.8,
+            "peakHeapMB": 22.539,
+            "retainedDeltaMB": 0.04,
+            "xssClean": true
+          },
+          {
+            "scenario": "s4-multi-agent",
+            "protocol": "ai-sdk",
+            "status": "PASS",
+            "ttfrMs": 6.5,
+            "finalRenderMs": 1.6,
+            "wallMs": 257.9,
+            "frameP50Ms": 16.7,
+            "frameP95Ms": 16.7,
+            "frameP99Ms": 16.7,
+            "frameMaxMs": 16.7,
+            "dropped60Hz": 0,
+            "dropped120Hz": 12,
+            "longTasksGt50": 0,
+            "longTasksGt100": 0,
+            "inputLatencyP99Ms": 4.8,
+            "peakHeapMB": 34.668,
+            "retainedDeltaMB": 0.468,
+            "xssClean": true
+          },
+          {
+            "scenario": "s4-multi-agent",
+            "protocol": "ag-ui",
+            "status": "PASS",
+            "ttfrMs": 6.2,
+            "finalRenderMs": 5.5,
+            "wallMs": 285.5,
+            "frameP50Ms": 16.7,
+            "frameP95Ms": 16.8,
+            "frameP99Ms": 16.8,
+            "frameMaxMs": 16.8,
+            "dropped60Hz": 0,
+            "dropped120Hz": 14,
+            "longTasksGt50": 0,
+            "longTasksGt100": 0,
+            "inputLatencyP99Ms": 8.3,
+            "peakHeapMB": 25.589,
+            "retainedDeltaMB": 0.279,
+            "xssClean": true
+          },
+          {
+            "scenario": "s5-hostile-input",
+            "protocol": "ai-sdk",
+            "status": "PASS",
+            "ttfrMs": 0.4,
+            "finalRenderMs": 12,
+            "wallMs": 124,
+            "frameP50Ms": 16.7,
+            "frameP95Ms": 16.8,
+            "frameP99Ms": 16.8,
+            "frameMaxMs": 16.8,
+            "dropped60Hz": 0,
+            "dropped120Hz": 6,
+            "longTasksGt50": 0,
+            "longTasksGt100": 0,
+            "inputLatencyP99Ms": 9.8,
+            "peakHeapMB": 36.765,
+            "retainedDeltaMB": 0.051,
+            "xssClean": true
+          },
+          {
+            "scenario": "s5-hostile-input",
+            "protocol": "ag-ui",
+            "status": "PASS",
+            "ttfrMs": 0.6,
+            "finalRenderMs": 6,
+            "wallMs": 121.9,
+            "frameP50Ms": 16.7,
+            "frameP95Ms": 16.7,
+            "frameP99Ms": 16.7,
+            "frameMaxMs": 16.7,
+            "dropped60Hz": 0,
+            "dropped120Hz": 6,
+            "longTasksGt50": 0,
+            "longTasksGt100": 0,
+            "inputLatencyP99Ms": 10.7,
+            "peakHeapMB": 31.547,
+            "retainedDeltaMB": 0.065,
+            "xssClean": true
+          },
+          {
+            "scenario": "s6-marathon",
+            "protocol": "ai-sdk",
+            "status": "PASS",
+            "ttfrMs": 0.7,
+            "finalRenderMs": 32.7,
+            "wallMs": 11239.2,
+            "frameP50Ms": 16.7,
+            "frameP95Ms": 16.8,
+            "frameP99Ms": 16.8,
+            "frameMaxMs": 16.8,
+            "dropped60Hz": 0,
+            "dropped120Hz": 673,
+            "longTasksGt50": 0,
+            "longTasksGt100": 0,
+            "inputLatencyP99Ms": 17.2,
+            "peakHeapMB": 46.649,
+            "retainedDeltaMB": 0.211,
+            "xssClean": true
+          },
+          {
+            "scenario": "s6-marathon",
+            "protocol": "ag-ui",
+            "status": "PASS",
+            "ttfrMs": 0.8,
+            "finalRenderMs": 28.9,
+            "wallMs": 11370.5,
+            "frameP50Ms": 16.7,
+            "frameP95Ms": 16.8,
+            "frameP99Ms": 16.8,
+            "frameMaxMs": 16.8,
+            "dropped60Hz": 0,
+            "dropped120Hz": 681,
+            "longTasksGt50": 0,
+            "longTasksGt100": 0,
+            "inputLatencyP99Ms": 17.9,
+            "peakHeapMB": 52.103,
+            "retainedDeltaMB": 0.071,
+            "xssClean": true
+          },
+          {
+            "scenario": "s7-mobile-profile",
+            "protocol": "ai-sdk",
+            "status": "PASS",
+            "ttfrMs": 3.2,
+            "finalRenderMs": 6.6,
+            "wallMs": 3722.2,
+            "frameP50Ms": 16.7,
+            "frameP95Ms": 16.7,
+            "frameP99Ms": 16.8,
+            "frameMaxMs": 16.8,
+            "dropped60Hz": 0,
+            "dropped120Hz": 222,
+            "longTasksGt50": 0,
+            "longTasksGt100": 0,
+            "inputLatencyP99Ms": 6,
+            "peakHeapMB": 54.482,
+            "retainedDeltaMB": 0.059,
+            "xssClean": true
+          },
+          {
+            "scenario": "s7-mobile-profile",
+            "protocol": "ag-ui",
+            "status": "PASS",
+            "ttfrMs": 3.2,
+            "finalRenderMs": 8.8,
+            "wallMs": 3807.7,
+            "frameP50Ms": 16.7,
+            "frameP95Ms": 16.8,
+            "frameP99Ms": 16.8,
+            "frameMaxMs": 16.8,
+            "dropped60Hz": 0,
+            "dropped120Hz": 227,
+            "longTasksGt50": 0,
+            "longTasksGt100": 0,
+            "inputLatencyP99Ms": 9.9,
+            "peakHeapMB": 61.566,
+            "retainedDeltaMB": 0.043,
+            "xssClean": true
+          }
+        ]
+      }
+    },
+    "bundles": {
+      "@aikitstudio/agul-frame-loop": {
+        "rawBytes": 1312,
+        "minKB": 1.28,
+        "gzBytes": 683,
+        "gzKB": 0.67,
+        "hasAntd": false
+      },
+      "@aikitstudio/agul-highlight": {
+        "rawBytes": 6687,
+        "minKB": 6.53,
+        "gzBytes": 2659,
+        "gzKB": 2.6,
+        "hasAntd": false
+      },
+      "@aikitstudio/agul-patch": {
+        "rawBytes": 8906,
+        "minKB": 8.7,
+        "gzBytes": 3023,
+        "gzKB": 2.95,
+        "hasAntd": false
+      },
+      "@aikitstudio/agul-desktop": {
+        "rawBytes": 11242,
+        "minKB": 10.98,
+        "gzBytes": 3861,
+        "gzKB": 3.77,
+        "hasAntd": false
+      },
+      "@aikitstudio/agul-canvas": {
+        "rawBytes": 16181,
+        "minKB": 15.8,
+        "gzBytes": 6394,
+        "gzKB": 6.24,
+        "hasAntd": false
+      },
+      "@aikitstudio/agul-production": {
+        "rawBytes": 18798,
+        "minKB": 18.36,
+        "gzBytes": 7323,
+        "gzKB": 7.15,
+        "hasAntd": false
+      },
+      "@aikitstudio/agul-codec": {
+        "rawBytes": 36131,
+        "minKB": 35.28,
+        "gzBytes": 11984,
+        "gzKB": 11.7,
+        "hasAntd": false
+      },
+      "@aikitstudio/agul-codec/crc32c": {
+        "rawBytes": 724,
+        "minKB": 0.71,
+        "gzBytes": 384,
+        "gzKB": 0.38,
+        "hasAntd": false
+      },
+      "@aikitstudio/agul-codec/lz4": {
+        "rawBytes": 3485,
+        "minKB": 3.4,
+        "gzBytes": 1596,
+        "gzKB": 1.56,
+        "hasAntd": false
+      },
+      "@aikitstudio/agul-codec/rulz": {
+        "rawBytes": 7166,
+        "minKB": 7,
+        "gzBytes": 2289,
+        "gzKB": 2.24,
+        "hasAntd": false
+      },
+      "@aikitstudio/agul-codec/envelope": {
+        "rawBytes": 16681,
+        "minKB": 16.29,
+        "gzBytes": 5659,
+        "gzKB": 5.53,
+        "hasAntd": false
+      },
+      "@aikitstudio/agul-codec/tiles": {
+        "rawBytes": 18641,
+        "minKB": 18.2,
+        "gzBytes": 6913,
+        "gzKB": 6.75,
+        "hasAntd": false
+      },
+      "@aikitstudio/agul-markdown": {
+        "rawBytes": 42341,
+        "minKB": 41.35,
+        "gzBytes": 15510,
+        "gzKB": 15.15,
+        "hasAntd": false
+      },
+      "@aikitstudio/agul-chat": {
+        "rawBytes": 53204,
+        "minKB": 51.96,
+        "gzBytes": 17332,
+        "gzKB": 16.93,
+        "hasAntd": false
+      },
+      "@aikitstudio/agul-chat/tree": {
+        "rawBytes": 2509,
+        "minKB": 2.45,
+        "gzBytes": 1001,
+        "gzKB": 0.98,
+        "hasAntd": false
+      },
+      "@aikitstudio/agul-chat/compress": {
+        "rawBytes": 28229,
+        "minKB": 27.57,
+        "gzBytes": 9291,
+        "gzKB": 9.07,
+        "hasAntd": false
+      },
+      "@aikitstudio/agul-core": {
+        "rawBytes": 55347,
+        "minKB": 54.05,
+        "gzBytes": 19817,
+        "gzKB": 19.35,
+        "hasAntd": false
+      },
+      "@aikitstudio/agul-react/primitives/MarkdownContent": {
+        "rawBytes": 48685,
+        "minKB": 47.54,
+        "gzBytes": 17260,
+        "gzKB": 16.86,
+        "hasAntd": false
+      },
+      "@aikitstudio/agul-react/primitives": {
+        "rawBytes": 67677,
+        "minKB": 66.09,
+        "gzBytes": 23577,
+        "gzKB": 23.02,
+        "hasAntd": false
+      },
+      "@aikitstudio/agul-react/headless": {
+        "rawBytes": 7337,
+        "minKB": 7.17,
+        "gzBytes": 3050,
+        "gzKB": 2.98,
+        "hasAntd": false
+      },
+      "@aikitstudio/agul-react/analytics": {
+        "rawBytes": 25153,
+        "minKB": 24.56,
+        "gzBytes": 9269,
+        "gzKB": 9.05,
+        "hasAntd": false
+      },
+      "@aikitstudio/agul-react (ChatView, antd external)": {
+        "rawBytes": 141431,
+        "minKB": 138.12,
+        "gzBytes": 49077,
+        "gzKB": 47.93,
+        "hasAntd": true
+      },
+      "@aikitstudio/agul-react (ChatView + antd bundled)": {
+        "rawBytes": 714108,
+        "minKB": 697.37,
+        "gzBytes": 243833,
+        "gzKB": 238.12,
+        "hasAntd": true
+      },
+      "@aikitstudio/agul-react (AGULRenderer + antd bundled)": {
+        "rawBytes": 1589889,
+        "minKB": 1552.63,
+        "gzBytes": 533838,
+        "gzKB": 521.33,
+        "hasAntd": true
+      },
+      "@aikitstudio/agul-mcp (server bundle, node externals)": {
+        "rawBytes": 254624,
+        "minKB": 248.66,
+        "gzBytes": 71208,
+        "gzKB": 69.54,
+        "hasAntd": false
+      }
+    }
+  },
+  "multiFrameworkCeiling": {
+    "source": "bench/results/2026-12-30-f96cb41-framework-race.json",
+    "engines": [
+      {
+        "name": "**AGUL Alien WASM (live `657843f`)**",
+        "s1aMs": 1.558,
+        "s1Ms": 10.592,
+        "s6Summary": "10M: 174.165 ms (119.97 MB) · 25M: 246.928 ms · 50M: 514.458 ms",
+        "s5Status": "PASS (2.882 ms 5 MB / 9.884 ms 20 MB / 0.113 ms 50k-deep)"
+      },
+      {
+        "name": "deltadown (`deltadown@1.1.0`)",
+        "s1aMs": "38.33",
+        "s1Ms": "255.87",
+        "s6Summary": "2423.75 ms (1408.23 MB)",
+        "s5Status": "CRASH (RangeError: Maximum call stack size exceeded)"
+      },
+      {
+        "name": "markdown-it (re-parse) (`markdown-it@15.3.0`)",
+        "s1aMs": "9780.44",
+        "s1Ms": "TIMEOUT (Timed out > 15,000 ms — O(N^2) re-parse completed only 447,000 / 1,000,000 tokens)",
+        "s6Summary": "TIMEOUT (Timed out > 18,000 ms — O(N^2) re-parse completed only 1,550,000 / 10,000,000 tokens)",
+        "s5Status": "PASS (12.68 ms)"
+      },
+      {
+        "name": "marked (re-parse) (`marked@18.4.4`)",
+        "s1aMs": "10825.5",
+        "s1Ms": "TIMEOUT (Timed out > 15,000 ms — O(N^2) re-parse completed only 442,000 / 1,000,000 tokens)",
+        "s6Summary": "TIMEOUT (Timed out > 18,000 ms — O(N^2) re-parse completed only 1,530,000 / 10,000,000 tokens)",
+        "s5Status": "CRASH (RangeError: Maximum call stack size exceeded)"
+      },
+      {
+        "name": "react-markdown (unified) (`react-markdown@10.1.0`)",
+        "s1aMs": "TIMEOUT (Timed out > 12,000 ms — O(N^2) re-parse completed only 29,056 / 100,000 tokens)",
+        "s1Ms": "TIMEOUT (Timed out > 15,000 ms — O(N^2) re-parse completed only 102,000 / 1,000,000 tokens)",
+        "s6Summary": "—",
+        "s5Status": "CRASH (RangeError: Maximum call stack size exceeded)"
+      },
+      {
+        "name": "streamdown (Vercel) (`streamdown@2.8.4`)",
+        "s1aMs": "TIMEOUT (Timed out > 12,000 ms — O(N^2) re-parse completed only 93,120 / 100,000 tokens)",
+        "s1Ms": "TIMEOUT (Timed out > 15,000 ms — O(N^2) re-parse completed only 405,000 / 1,000,000 tokens)",
+        "s6Summary": "TIMEOUT (Timed out > 18,000 ms — O(N^2) re-parse completed only 1,410,000 / 10,000,000 tokens)",
+        "s5Status": "CRASH (RangeError: Maximum call stack size exceeded)"
+      }
+    ]
+  },
+  "bottlenecks": [
+    {
+      "area": "Full-Stack Bundle (`antd` tax)",
+      "measured": "AGULRenderer+antd = 521.33 KB gz; ChatView+antd = 238.12 KB gz",
+      "ceiling": "Using zero-antd ./primitives (23.02 KB gz) or standalone MarkdownContent (16.86 KB gz) drops bundle by 95.6%–96.8%"
+    },
+    {
+      "area": "Markdown 10M Continuous Single-Doc Heap",
+      "measured": "10M WASM single-doc = 174.165 ms, peak heap 119.97 MB (266,680 AST blocks) vs 50M reset marathon peak 69.01 MB",
+      "ceiling": "WASM linear memory stays permanently pinned at 192 KiB (0 growth), so JS AST block array retention is the sole memory ceiling on multi-million-token single-message streams — use turn compaction / cold-archive hydration for unbounded marathons."
+    },
+    {
+      "area": "Markdown 20 MB Single Unbroken Line",
+      "measured": "9.884 ms (peak 54.86 MB), zero crash",
+      "ceiling": "Bounded 65 KiB WASM window slicing keeps memory flat and prevents stack overflow; throughput is bounded by JS UTF-8 chunk encoding (~150–400 MB/s)."
+    },
+    {
+      "area": "Wide 10k-Key Object Patch (`agul-patch`)",
+      "measured": "100 single-key updates on 10,000-key flat object = 200.049 ms (500 ops/s) vs 100-item nested array = 4,694,395 ops/s",
+      "ceiling": "Immutable structural sharing shallow-clones the touched object level (`O(keys at touched level)`). Partition wide maps (>1k keys) into nested buckets for sub-microsecond patch latency."
+    },
+    {
+      "area": "Highlight Uncapped 5 MB Pathological Code",
+      "measured": "Default cap (0.06 ms) vs uncapped full 5 MB O(N) (12.179 ms, 410.54 MB/s)",
+      "ceiling": "Default `DEFAULT_MAX_HIGHLIGHT_CHARS` guard returns in <0.1 ms; uncapped full-file tokenization scales linearly at ~30–80 MB/s with zero ReDoS."
+    },
+    {
+      "area": "5,000-Endpoint Synthetic OpenAPI Planner (`agul-core`)",
+      "measured": "5,000 endpoints parsed + planned + built in 65.089 ms (peak 173.24 MB)",
+      "ceiling": "Scales ~linearly from 1,000 ep (10.612 ms) to 5,000 ep; pre-compile or cache `planUi` output on server/build time for >2,000-endpoint specs."
+    },
+    {
+      "area": "5,000-Card Board DOM Mount (`agul-canvas`)",
+      "measured": "5k cards + 4,999 edges setData + 20 pan/zoom + select + fit = 11.33 ms (peak 151.36 MB)",
+      "ceiling": "Viewport culling keeps pan/zoom fast, while initial `setData` indexing of 5k cards + edges scales O(V+E)."
+    },
+    {
+      "area": "Chat 100k Interleaved Tools & 25k MessageTree",
+      "measured": "100k interleaved tools (200k actions) = 4.233 ms (47,247,815 actions/s, retained Δ -0.02 MB); 25k MessageTree = 2.914 ms",
+      "ceiling": "Single-pass O(N) `createMessageTree` and fused `reduceChatBatch` eliminate prior O(N^2) walls; `localStorage` 5 MiB ceiling lifts from 2700 turns (plain) to 255500 turns (94.63x)."
+    },
+    {
+      "area": "Codec F1 1M-Row Columnar Tiles & Backing Slab Hygiene",
+      "measured": "Gorilla 1M rows: 1.33x ratio, 1x slab, enc 723.44 MB/s / dec 768.47 MB/s; LZ4 5 MB dec 1101.81 MB/s",
+      "ceiling": "Every F1 tile holds strict 1.00x backing ArrayBuffer ratio; pure-JS LZ4 & Gorilla approach memory-bandwidth limits without native bindings."
+    },
+    {
+      "area": "Real-Chrome CDP Frame P99 Ceiling (S1–S7 incl. 4× Mobile)",
+      "measured": "Worst frame p99 across all 14 Chrome runs: s1-long-reply/ai-sdk = 16.8 ms (dropped60Hz=0, LT>100=0, retainedΔ=0.817 MB)",
+      "ceiling": "120 Hz (8.33 ms budget) is only exceeded under 60 Hz display vsync lock (16.7 ms cadence); 60 Hz frame drops and >100 ms Long Tasks remain bounded across all 7 ADE stress scenarios."
+    }
+  ]
+}
