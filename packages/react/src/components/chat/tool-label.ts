@@ -59,18 +59,19 @@ export interface ToolStatus {
   color?: string;
 }
 
-const STATUS_PREPARING: ToolStatus = Object.freeze({ text: 'Preparing', color: 'processing' });
-const STATUS_RUNNING: ToolStatus = Object.freeze({ text: 'Running', color: 'processing' });
-const STATUS_BEING_CHECKED: ToolStatus = Object.freeze({ text: 'Being checked', color: 'processing' });
-const STATUS_NEEDS_APPROVAL: ToolStatus = Object.freeze({ text: 'Needs your approval', color: 'warning' });
-const STATUS_ANSWER_SENT: ToolStatus = Object.freeze({ text: 'Answer sent', color: 'processing' });
-const STATUS_SENDING_ANSWER: ToolStatus = Object.freeze({ text: 'Sending your answer…', color: 'processing' });
-const STATUS_DONE: ToolStatus = Object.freeze({ text: 'Done', color: 'success' });
-const STATUS_DENIED: ToolStatus = Object.freeze({ text: 'Denied' });
-const STATUS_NOT_RUN: ToolStatus = Object.freeze({ text: 'Not run' });
-const STATUS_STOPPED: ToolStatus = Object.freeze({ text: 'Stopped' });
-const STATUS_NOT_FINISHED: ToolStatus = Object.freeze({ text: 'Not finished', color: 'error' });
-const STATUS_FAILED: ToolStatus = Object.freeze({ text: 'Failed', color: 'error' });
+const st = (text: string, color?: string): ToolStatus => Object.freeze(color ? { text, color } : { text });
+const STATUS_PREPARING = st('Preparing', 'processing');
+const STATUS_RUNNING = st('Running', 'processing');
+const STATUS_BEING_CHECKED = st('Being checked', 'processing');
+const STATUS_NEEDS_APPROVAL = st('Needs your approval', 'warning');
+const STATUS_ANSWER_SENT = st('Answer sent', 'processing');
+const STATUS_SENDING_ANSWER = st('Sending your answer…', 'processing');
+const STATUS_DONE = st('Done', 'success');
+const STATUS_DENIED = st('Denied');
+const STATUS_NOT_RUN = st('Not run');
+const STATUS_STOPPED = st('Stopped');
+const STATUS_NOT_FINISHED = st('Not finished', 'error');
+const STATUS_FAILED = st('Failed', 'error');
 
 /** The tag on a tool card. It says what happened to the call, not only the raw state. */
 export function toolStatus(tool: ToolPart): ToolStatus {

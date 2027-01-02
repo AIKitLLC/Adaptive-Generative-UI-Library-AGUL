@@ -1,4 +1,4 @@
-import React, { type ReactNode } from 'react';
+import React from 'react';
 import { Alert, Button, Card, Collapse, ConfigProvider, Form, Input, Space } from 'antd';
 import { SendOutlined, StopOutlined, ClearOutlined } from '@ant-design/icons';
 import type { OperationPage, SchemaObject } from '@aikitstudio/agul-core';
@@ -72,11 +72,8 @@ interface ChatComposerProps {
   onWarning: (msg: string | null) => void;
 }
 
-function formatBytes(bytes: number): string {
-  if (bytes < 1024) return `${bytes} B`;
-  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
-  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
-}
+const formatBytes = (b: number) =>
+  b < 1024 ? `${b} B` : b < 1048576 ? `${(b / 1024).toFixed(1)} KB` : `${(b / 1048576).toFixed(1)} MB`;
 
 /**
  * Owns `draft` keystroke and pending-attachment state locally so typing never re-renders `ChatView`,
@@ -176,15 +173,8 @@ const ChatComposer = React.memo(function ChatComposer({
         <div className="agul-att" data-testid="agul-chat-attachments">
           {attachments.map((att) => (
             <span key={att.id} className="agul-att-c" data-testid="agul-chat-attachment-chip">
-              <span>
-                {att.name} ({formatBytes(att.size)})
-              </span>
-              <button
-                type="button"
-                aria-label={`Remove ${att.name}`}
-                onClick={() => removeAttachment(att.id)}
-                style={{ border: 0, background: 'none', cursor: 'pointer', padding: '0 2px', color: 'inherit' }}
-              >
+              <span>{att.name} ({formatBytes(att.size)})</span>
+              <button type="button" aria-label={`Remove ${att.name}`} onClick={() => removeAttachment(att.id)} className="agul-md-btn">
                 ×
               </button>
             </span>
@@ -304,60 +294,37 @@ const ChatSettings = React.memo(function ChatSettings({
   return <Collapse size="small" items={items} />;
 });
 
+type ConnectedMessageListProps = { client: ChatClient } & Omit<
+  React.ComponentProps<typeof MessageList>,
+  'messages' | 'status' | 'error'
+>;
+
 /**
  * Isolated subscription boundary for the message stream: only `MessageList` re-renders on streaming token
  * commits while the surrounding Ant Design `Card`, `Button`, `Collapse`, and `ChatComposer` stay untouched.
  */
-const ConnectedMessageList = React.memo(function ConnectedMessageList({
-  client,
-  emptyText,
-  toolRenderers,
-  customTagRenderers,
-  suggestions,
-  onSelectSuggestion,
-  showMessageActions,
-  onAnswer,
-  onRetry,
-  onCopy,
-  onFeedback,
-  onRegenerate,
-  onRenderError,
-}: {
-  client: ChatClient;
-  emptyText: ReactNode;
-  toolRenderers?: Record<string, ToolCallRenderer>;
-  customTagRenderers?: Record<string, CustomTagRenderer>;
-  suggestions?: readonly PromptSuggestion[];
-  onSelectSuggestion?: (prompt: string) => void;
-  showMessageActions?: boolean;
-  onAnswer: (approvalId: string, approved: boolean) => void;
-  onRetry: () => void;
-  onCopy?: (messageId: string, text: string) => void;
-  onFeedback?: (messageId: string, feedback: MessageFeedback) => void;
-  onRegenerate?: (messageId: string) => void;
-  onRenderError?: (error: Error) => void;
-}) {
-  const state = React.useSyncExternalStore(client.subscribe, client.getState, client.getState);
-  const deferred = React.useDeferredValue(state);
-  return (
-    <MessageList
-      messages={deferred.messages}
-      status={deferred.status}
-      error={deferred.error}
-      emptyText={emptyText}
-      toolRenderers={toolRenderers}
-      customTagRenderers={customTagRenderers}
-      suggestions={suggestions}
-      onSelectSuggestion={onSelectSuggestion}
-      showMessageActions={showMessageActions}
-      onAnswer={onAnswer}
-      onRetry={onRetry}
-      onCopy={onCopy}
-      onFeedback={onFeedback}
-      onRegenerate={onRegenerate}
-      onRenderError={onRenderError}
-    />
-  );
+const ConnectedMessageList = React.memo(function ConnectedMessageList({ client, ...rest }: ConnectedMessageListProps) {
+  const [, setTick] = React.useState(0);
+  React.useEffect(() => {
+    let alive = true;
+    const bump = () => setTick((n) => n + 1);
+    const unsub = client.subscribe(() => {
+      if (!alive) return;
+      if (client.getState().status === 'streaming') {
+        React.startTransition(() => {
+          if (alive) bump();
+        });
+      } else {
+        bump();
+      }
+    });
+    return () => {
+      alive = false;
+      unsub();
+    };
+  }, [client]);
+  const state = client.getState();
+  return <MessageList {...rest} messages={state.messages} status={state.status} error={state.error} />;
 });
 
 const getServerFalse = () => false;
@@ -386,10 +353,6 @@ export function ChatView({
   const sessionRef = React.useRef<string | undefined>(undefined);
   const validateSettingsRef = React.useRef<(() => Promise<Record<string, unknown>>) | null>(null);
   const lastSentRef = React.useRef('');
-  const obsRef = React.useRef(observability);
-  React.useLayoutEffect(() => {
-    obsRef.current = observability;
-  }, [observability]);
   const fetcher = React.useMemo(() => chatFetch(agulFetch), [agulFetch]);
 
   const url = chatApiUrl(baseUrl, page.apiEndpoint);
@@ -397,10 +360,7 @@ export function ChatView({
   const method = page.method.toUpperCase();
   const accept = chatAccept(page.stream);
 
-  const liveRef = React.useRef({ url, protocol, fetcher, method, accept, page, binding });
-  React.useLayoutEffect(() => {
-    liveRef.current = { url, protocol, fetcher, method, accept, page, binding };
-  }, [url, protocol, fetcher, method, accept, page, binding]);
+  const liveRef = React.useRef({ url, protocol, fetcher, method, accept, page, binding, observability, busy: false });
 
   const [client] = React.useState<ChatClient>(() =>
     createChatClient({
@@ -441,81 +401,74 @@ export function ChatView({
     [client],
   );
 
-  const getBusy = React.useCallback(() => {
-    const s = client.getState().status;
-    return s === 'submitted' || s === 'streaming';
-  }, [client]);
-  const getHasMessages = React.useCallback(() => client.getState().messages.length > 0, [client]);
+  const busy = React.useSyncExternalStore(
+    client.subscribe,
+    () => {
+      const s = client.getState().status;
+      return s === 'submitted' || s === 'streaming';
+    },
+    getServerFalse,
+  );
+  const hasMessages = React.useSyncExternalStore(
+    client.subscribe,
+    () => client.getState().messages.length > 0,
+    getServerFalse,
+  );
 
-  const busy = React.useSyncExternalStore(client.subscribe, getBusy, getServerFalse);
-  const hasMessages = React.useSyncExternalStore(client.subscribe, getHasMessages, getServerFalse);
+  React.useLayoutEffect(() => {
+    liveRef.current = { url, protocol, fetcher, method, accept, page, binding, observability, busy };
+  }, [url, protocol, fetcher, method, accept, page, binding, observability, busy]);
 
   const { stop, respondApproval, retry, send: chatSend, reset: chatReset } = client;
+  const obs = () => liveRef.current.observability;
 
   const handleStop = React.useCallback(() => {
     stop();
-    obsRef.current?.onChatStopped?.();
+    obs()?.onChatStopped?.();
   }, [stop]);
-  const handleAnswer = React.useCallback((id: string, ok: boolean) => { void respondApproval(id, ok); }, [respondApproval]);
-  const handleRetry = React.useCallback(() => { void retry(); }, [retry]);
-  const handleCopy = React.useCallback((id: string, text: string) => { obsRef.current?.onCopy?.(id, text); }, []);
-  const handleFeedback = React.useCallback((id: string, fb: MessageFeedback) => { obsRef.current?.onFeedback?.(id, fb); }, []);
-  const handleRegenerate = React.useCallback((id: string) => { obsRef.current?.onRegenerate?.(id); void retry(); }, [retry]);
-  const handleRenderError = React.useCallback((err: Error) => { obsRef.current?.onError?.(err); }, []);
-
-  const busyRef = React.useRef(busy);
-  React.useLayoutEffect(() => {
-    busyRef.current = busy;
-  }, [busy]);
+  const handleCopy = React.useCallback((id: string, text: string) => { obs()?.onCopy?.(id, text); }, []);
+  const handleFeedback = React.useCallback((id: string, fb: MessageFeedback) => { obs()?.onFeedback?.(id, fb); }, []);
+  const handleRegenerate = React.useCallback((id: string) => { obs()?.onRegenerate?.(id); void retry(); }, [retry]);
+  const handleRenderError = React.useCallback((err: Error) => { obs()?.onError?.(err); }, []);
 
   const send = React.useCallback(
-    async (raw: string, attachments: readonly ChatAttachment[], clearDraft: () => void) => {
+    (raw: string, attachments: readonly ChatAttachment[], clearDraft: () => void) => {
       const baseText = raw.trim();
       if (!baseText && attachments.length === 0) return;
-      if (busyRef.current) {
+      if (liveRef.current.busy) {
         setWarning('Still replying — wait for the answer to finish or press Stop');
         return;
       }
-      if (extra && validateSettingsRef.current) {
-        try {
-          settingsRef.current = await validateSettingsRef.current();
-        } catch {
-          setWarning('Fill in the required settings first');
-          return;
+      void (async () => {
+        if (extra && validateSettingsRef.current) {
+          try {
+            settingsRef.current = await validateSettingsRef.current();
+          } catch {
+            setWarning('Fill in the required settings first');
+            return;
+          }
         }
-      }
-      const attachmentSuffix =
-        attachments.length > 0
-          ? attachments.map((a) => `[Attached: ${a.name} (${formatBytes(a.size)})]`).join('\n')
-          : '';
-      const outgoing = baseText && attachmentSuffix ? `${baseText}\n\n${attachmentSuffix}` : baseText || attachmentSuffix;
-      lastSentRef.current = baseText || outgoing;
-      clearDraft();
-      setWarning(null);
-      obsRef.current?.onMessageSent?.(outgoing, attachments.length > 0 ? attachments : undefined);
-      obsRef.current?.onChatStarted?.();
-      await chatSend(outgoing);
-      const st = client.getState();
-      if (st.status === 'error' && st.error) {
-        obsRef.current?.onError?.(st.error.message);
-      }
+        const attachmentSuffix =
+          attachments.length > 0
+            ? attachments.map((a) => `[Attached: ${a.name} (${formatBytes(a.size)})]`).join('\n')
+            : '';
+        const outgoing = baseText && attachmentSuffix ? `${baseText}\n\n${attachmentSuffix}` : baseText || attachmentSuffix;
+        lastSentRef.current = baseText || outgoing;
+        clearDraft();
+        setWarning(null);
+        obs()?.onMessageSent?.(outgoing, attachments.length > 0 ? attachments : undefined);
+        obs()?.onChatStarted?.();
+        await chatSend(outgoing);
+        const st = client.getState();
+        if (st.status === 'error' && st.error) {
+          obs()?.onError?.(st.error.message);
+        }
+      })();
     },
     [extra, chatSend, client],
   );
 
-  const handleSend = React.useCallback(
-    (raw: string, attachments: readonly ChatAttachment[], clearDraft: () => void) => {
-      void send(raw, attachments, clearDraft);
-    },
-    [send],
-  );
-
-  const handleSelectSuggestion = React.useCallback(
-    (prompt: string) => {
-      void send(prompt, [], () => {});
-    },
-    [send],
-  );
+  const handleSelectSuggestion = React.useCallback((prompt: string) => send(prompt, [], () => {}), [send]);
 
   const reset = React.useCallback(() => {
     sessionRef.current = undefined;
@@ -573,8 +526,8 @@ export function ChatView({
             suggestions={suggestions}
             onSelectSuggestion={handleSelectSuggestion}
             showMessageActions={showMessageActions}
-            onAnswer={handleAnswer}
-            onRetry={handleRetry}
+            onAnswer={respondApproval}
+            onRetry={retry}
             onCopy={observability?.onCopy ? handleCopy : undefined}
             onFeedback={observability?.onFeedback ? handleFeedback : undefined}
             onRegenerate={handleRegenerate}
@@ -589,7 +542,7 @@ export function ChatView({
           enableAttachments={enableAttachments}
           maxAttachmentBytes={maxAttachmentBytes}
           lastSentRef={lastSentRef}
-          onSend={handleSend}
+          onSend={send}
           onStop={handleStop}
           onWarning={setWarning}
         />

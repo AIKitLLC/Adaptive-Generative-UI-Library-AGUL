@@ -21,12 +21,9 @@ const MAX_PARSE_BYTES_PER_FRAME = 65_536;
 const MAX_HIGHLIGHT_CHARS = 8192;
 const STYLE_ELEMENT_ID = 'agul-md-styles';
 
-const KEYWORDS = new Set([
-  'async', 'await', 'break', 'case', 'catch', 'class', 'const', 'continue', 'def', 'default', 'defn',
-  'elif', 'else', 'enum', 'export', 'extends', 'false', 'fn', 'for', 'from', 'func', 'function',
-  'if', 'impl', 'import', 'in', 'interface', 'let', 'match', 'null', 'package', 'pub', 'return',
-  'select', 'struct', 'switch', 'true', 'try', 'type', 'undefined', 'var', 'where', 'while',
-]);
+const KEYWORDS = new Set(
+  'async await break case catch class const continue def default defn elif else enum export extends false fn for from func function if impl import in interface let match null package pub return select struct switch true try type undefined var where while'.split(' '),
+);
 
 /**
  * Single shared stylesheet injected lazily once per document so rendered markdown elements
@@ -55,54 +52,26 @@ const MARKDOWN_CSS =
   '.agul-md-ls{margin:4px 0;padding-left:20px}.agul-md-hr{border:0;border-top:1px solid var(--agul-md-border,rgba(127,127,127,.28));margin:8px 0}' +
   '.agul-md-btn,.agul-md-ebtn{border:0;background:var(--agul-md-btn-bg,rgba(127,127,127,.14));color:var(--agul-md-btn-text,inherit);border-radius:4px;padding:1px 6px;font-size:11px;cursor:pointer}' +
   '.agul-md-ebtn{align-self:flex-start;padding:2px 8px}' +
-  '.agul-md-h1{margin:6px 0 2px;font-size:1.27em}.agul-md-h2{margin:6px 0 2px;font-size:1.19em}' +
-  '.agul-md-h3{margin:6px 0 2px;font-size:1.11em}.agul-md-h4{margin:6px 0 2px;font-size:1.03em}.agul-md-h5,.agul-md-h6{margin:6px 0 2px;font-size:1em}';
+  '.agul-md-h1,.agul-md-h2,.agul-md-h3,.agul-md-h4,.agul-md-h5,.agul-md-h6{margin:6px 0 2px}' +
+  '.agul-md-h1{font-size:1.27em}.agul-md-h2{font-size:1.19em}.agul-md-h3{font-size:1.11em}.agul-md-h4{font-size:1.03em}.agul-md-h5,.agul-md-h6{font-size:1em}';
 
 function ensureMarkdownStyles(): void {
-  if (typeof document === 'undefined' || !document.head) return;
-  if (document.getElementById(STYLE_ELEMENT_ID)) return;
-  const style = document.createElement('style');
-  style.id = STYLE_ELEMENT_ID;
-  style.textContent = MARKDOWN_CSS;
-  document.head.appendChild(style);
+  if (typeof document === 'undefined' || !document.head || document.getElementById(STYLE_ELEMENT_ID)) return;
+  const s = document.createElement('style');
+  s.id = STYLE_ELEMENT_ID;
+  s.textContent = MARKDOWN_CSS;
+  document.head.appendChild(s);
 }
 
-function alignClass(align: TableAlign | undefined): string | undefined {
-  if (align === 'center') return 'agul-md-ac';
-  if (align === 'right') return 'agul-md-ar';
-  return undefined;
-}
+const alignClass = (align: TableAlign | undefined) =>
+  align === 'center' ? 'agul-md-ac' : align === 'right' ? 'agul-md-ar' : undefined;
 
-/** Defense-in-depth strict allowlist URL guard delegating to `@aikitstudio/agul-markdown`'s `sanitizeUrl`. */
-function safeHref(href: string): string | null {
-  return sanitizeUrl(href);
-}
+const INLINE_MD_RE = /[`*_~[\\!$]|:\//;
+const FAST_PLAIN_DISALLOWED_RE = /^[+\d]|[\n\r#*<>[\]\\_`~|-]/;
 
-function safeImageSrc(src: string): string | null {
-  const clean = sanitizeUrl(src);
-  if (!clean || /^mailto:/i.test(clean)) return null;
-  return clean;
-}
-
-/** Fast O(N) scan returning plain string directly when no inline markdown syntax chars are present (0 allocs). */
+/** Fast O(N) scan returning plain string directly when no inline markdown tokens exist. */
 function renderInlineText(text: string, keyPrefix: string): React.ReactNode {
-  for (let i = 0; i < text.length; i += 1) {
-    const c = text.charCodeAt(i);
-    if (
-      c === 96 /* ` */ ||
-      c === 42 /* * */ ||
-      c === 95 /* _ */ ||
-      c === 126 /* ~ */ ||
-      c === 91 /* [ */ ||
-      c === 92 /* \ */ ||
-      c === 33 /* ! */ ||
-      c === 36 /* $ */ ||
-      (c === 58 /* : */ && text.charCodeAt(i + 1) === 47 && text.charCodeAt(i + 2) === 47)
-    ) {
-      return renderInlineNodes(parseInline(text), keyPrefix);
-    }
-  }
-  return text;
+  return INLINE_MD_RE.test(text) ? renderInlineNodes(parseInline(text), keyPrefix) : text;
 }
 
 function renderInlineNodes(nodes: readonly InlineNode[], keyPrefix: string): React.ReactNode {
@@ -124,7 +93,7 @@ function renderInlineNodes(nodes: readonly InlineNode[], keyPrefix: string): Rea
       case 'strike':
         return <del key={key}>{renderInlineNodes(node.children, key)}</del>;
       case 'link': {
-        const cleanHref = safeHref(node.href);
+        const cleanHref = sanitizeUrl(node.href);
         if (!cleanHref) {
           return <React.Fragment key={key}>{renderInlineNodes(node.children, key)}</React.Fragment>;
         }
@@ -135,8 +104,8 @@ function renderInlineNodes(nodes: readonly InlineNode[], keyPrefix: string): Rea
         );
       }
       case 'image': {
-        const cleanSrc = safeImageSrc(node.src);
-        if (!cleanSrc) {
+        const cleanSrc = sanitizeUrl(node.src);
+        if (!cleanSrc || /^mailto:/i.test(cleanSrc)) {
           return <React.Fragment key={key}>{node.alt}</React.Fragment>;
         }
         return (
@@ -166,6 +135,8 @@ function renderInlineNodes(nodes: readonly InlineNode[], keyPrefix: string): Rea
   });
 }
 
+const isIdentStart = (c: number) => (c >= 65 && c <= 90) || (c >= 97 && c <= 122) || c === 95;
+
 function highlightCodeLine(line: string, lineKey: string): React.ReactNode {
   if (line.startsWith('+') && !line.startsWith('+++')) {
     return <span key={lineKey} className="agul-md-da">{line}</span>;
@@ -194,11 +165,11 @@ function highlightCodeLine(line: string, lineKey: string): React.ReactNode {
       break;
     }
     // Identifiers / keywords
-    if ((c >= 65 && c <= 90) || (c >= 97 && c <= 122) || c === 95) {
+    if (isIdentStart(c)) {
       let j = i + 1;
       while (j < n) {
         const d = line.charCodeAt(j);
-        if ((d >= 65 && d <= 90) || (d >= 97 && d <= 122) || (d >= 48 && d <= 57) || d === 95) j += 1;
+        if (isIdentStart(d) || (d >= 48 && d <= 57)) j += 1;
         else break;
       }
       const word = line.slice(i, j);
@@ -216,7 +187,7 @@ function highlightCodeLine(line: string, lineKey: string): React.ReactNode {
   return <span key={lineKey} className="agul-md-ln">{parts.length > 0 ? parts : ' '}</span>;
 }
 
-const CodeBlockView = React.memo(function CodeBlockView({ block }: { block: CodeBlock }) {
+const CodeBlockView = React.memo(function CodeBlockView({ block, done }: { block: CodeBlock; done: boolean }) {
   const [highlighted, setHighlighted] = React.useState(false);
   const [copied, setCopied] = React.useState(false);
   const copyTimerRef = React.useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -228,27 +199,19 @@ const CodeBlockView = React.memo(function CodeBlockView({ block }: { block: Code
     [],
   );
 
-  // Debounce + defer syntax highlighting so code blocks that scroll off-screen during fast streaming
-  // never trigger wasted React commits, while resting code blocks highlight cleanly in idle time.
   React.useEffect(() => {
-    if (!block.closed || block.text.length > MAX_HIGHLIGHT_CHARS) return;
+    if (!done || !block.closed || block.text.length > MAX_HIGHLIGHT_CHARS) return;
     let idleId: number | null = null;
     const timer = setTimeout(() => {
-      if (typeof requestIdleCallback === 'function') {
-        idleId = requestIdleCallback(() => {
-          React.startTransition(() => setHighlighted(true));
-        });
-      } else {
-        React.startTransition(() => setHighlighted(true));
-      }
+      const go = () => React.startTransition(() => setHighlighted(true));
+      if (typeof requestIdleCallback === 'function') idleId = requestIdleCallback(go);
+      else go();
     }, 200);
     return () => {
       clearTimeout(timer);
-      if (idleId !== null && typeof cancelIdleCallback === 'function') {
-        cancelIdleCallback(idleId);
-      }
+      if (idleId !== null && typeof cancelIdleCallback === 'function') cancelIdleCallback(idleId);
     };
-  }, [block.closed, block.text.length]);
+  }, [done, block.closed, block.text.length]);
 
   const lines = React.useMemo(() => {
     if (!highlighted) return null;
@@ -357,8 +320,8 @@ const ListItemView = React.memo(function ListItemView({
       style={
         item.depth > 0 || item.checked !== undefined
           ? {
-              ...(item.depth > 0 ? { marginLeft: item.depth * 12 } : {}),
-              ...(item.checked !== undefined ? { listStyleType: 'none' } : {}),
+              marginLeft: item.depth > 0 ? item.depth * 12 : undefined,
+              listStyleType: item.checked !== undefined ? 'none' : undefined,
             }
           : undefined
       }
@@ -404,9 +367,11 @@ const CustomTagView = React.memo(function CustomTagView({
  */
 const MarkdownBlockView = React.memo(function MarkdownBlockView({
   block,
+  done,
   customTagRenderers,
 }: {
   block: MarkdownBlock;
+  done: boolean;
   customTagRenderers?: Record<string, CustomTagRenderer>;
 }) {
   switch (block.kind) {
@@ -415,7 +380,7 @@ const MarkdownBlockView = React.memo(function MarkdownBlockView({
       return <Tag className={`agul-md-h${block.level}`}>{renderInlineText(block.text, `h-${block.id}`)}</Tag>;
     }
     case 'code':
-      return <CodeBlockView block={block} />;
+      return <CodeBlockView block={block} done={done} />;
     case 'list': {
       const Tag = block.ordered ? 'ol' : 'ul';
       return (
@@ -492,33 +457,13 @@ interface FrozenTail {
  */
 function isFastPlainText(text: string): boolean {
   const len = text.length;
-  if (len === 0 || len > MAX_VISIBLE_PARAGRAPH_CHARS) return false;
-  const first = text.charCodeAt(0);
-  const last = text.charCodeAt(len - 1);
-  if (first <= 32 || last <= 32) return false;
-  // Exclude leading ordered-list digits or '+' unordered-list marker
-  if (first === 43 /* + */ || (first >= 48 && first <= 57)) return false;
-  for (let i = 0; i < len; i += 1) {
-    const c = text.charCodeAt(i);
-    if (
-      c === 10 /* \n */ ||
-      c === 13 /* \r */ ||
-      c === 35 /* # */ ||
-      c === 42 /* * */ ||
-      c === 45 /* - */ ||
-      c === 60 /* < */ ||
-      c === 62 /* > */ ||
-      c === 91 /* [ */ ||
-      c === 92 /* \ */ ||
-      c === 95 /* _ */ ||
-      c === 96 /* ` */ ||
-      c === 124 /* | */ ||
-      c === 126 /* ~ */
-    ) {
-      return false;
-    }
-  }
-  return true;
+  return (
+    len > 0 &&
+    len <= MAX_VISIBLE_PARAGRAPH_CHARS &&
+    text.charCodeAt(0) > 32 &&
+    text.charCodeAt(len - 1) > 32 &&
+    !FAST_PLAIN_DISALLOWED_RE.test(text)
+  );
 }
 
 /**
@@ -539,15 +484,19 @@ export const MarkdownContent = React.memo(function MarkdownContent({
   const [catchupTick, setCatchupTick] = React.useState(0);
   const [expandedAll, setExpandedAll] = React.useState(false);
 
+  const resetParser = (parser: IncrementalMarkdownParser | null) => {
+    parser?.reset();
+    parsedLenRef.current = 0;
+    endedRef.current = false;
+  };
+
   // Inject shared stylesheet once per document & release parser buffers cleanly on unmount
   React.useEffect(() => {
     ensureMarkdownStyles();
     return () => {
-      parserRef.current?.reset();
+      resetParser(parserRef.current);
       parserRef.current = null;
       frozenRef.current = null;
-      parsedLenRef.current = 0;
-      endedRef.current = false;
     };
   }, []);
 
@@ -574,23 +523,15 @@ export const MarkdownContent = React.memo(function MarkdownContent({
         ? [...new Set([...DEFAULT_ALLOWED_CUSTOM_TAGS, ...Object.keys(customTagRenderers)])]
         : undefined;
       parserRef.current = new IncrementalMarkdownParser({ backend: 'auto', allowedCustomTags });
-      parsedLenRef.current = 0;
-      endedRef.current = false;
+      resetParser(null);
     }
     const parser = parserRef.current;
 
     // Fast O(delta) feed with per-frame byte budget so hostile 5 MB bursts stay under 16.7ms/frame
-    if (text.length < parsedLenRef.current) {
-      parser.reset();
-      parsedLenRef.current = 0;
-      endedRef.current = false;
+    if (text.length < parsedLenRef.current || (text.length > parsedLenRef.current && endedRef.current)) {
+      resetParser(parser);
     }
     if (text.length > parsedLenRef.current) {
-      if (endedRef.current) {
-        parser.reset();
-        parsedLenRef.current = 0;
-        endedRef.current = false;
-      }
       const remaining = text.length - parsedLenRef.current;
       if (remaining > MAX_PARSE_BYTES_PER_FRAME && typeof requestAnimationFrame === 'function') {
         const nextEnd = parsedLenRef.current + MAX_PARSE_BYTES_PER_FRAME;
@@ -618,10 +559,8 @@ export const MarkdownContent = React.memo(function MarkdownContent({
         visibleBlocks,
         totalBlocks: allBlocks.length,
       };
-      parser.reset();
+      resetParser(parser);
       parserRef.current = null;
-      parsedLenRef.current = 0;
-      endedRef.current = false;
     }
   }
 
@@ -653,7 +592,7 @@ export const MarkdownContent = React.memo(function MarkdownContent({
         </button>
       )}
       {visibleBlocks.map((block) => (
-        <MarkdownBlockView key={block.id} block={block} customTagRenderers={customTagRenderers} />
+        <MarkdownBlockView key={block.id} block={block} done={done} customTagRenderers={customTagRenderers} />
       ))}
     </div>
   );

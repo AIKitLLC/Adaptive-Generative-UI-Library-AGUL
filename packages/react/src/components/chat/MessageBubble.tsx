@@ -52,12 +52,9 @@ const PART_CHIP_STYLE: React.CSSProperties = {
   overflowWrap: 'anywhere',
 };
 
-function renderFilePart(part: FilePart, index: number): ReactNode {
-  const safeHref = part.url ? sanitizeUrl(part.url) : '';
-  const label = part.name || part.mediaType || 'Attachment';
-  const meta = part.name && part.mediaType ? ` (${part.mediaType})` : '';
+function renderPartChip(key: string, testId: string, safeHref: string | null, label: string, meta?: string): ReactNode {
   return (
-    <div key={`f-${part.id}-${index}`} data-testid="agul-chat-file" style={PART_CHIP_STYLE}>
+    <div key={key} data-testid={testId} style={PART_CHIP_STYLE}>
       {safeHref ? (
         <a href={safeHref} target="_blank" rel="noopener noreferrer">
           {label}
@@ -70,20 +67,24 @@ function renderFilePart(part: FilePart, index: number): ReactNode {
   );
 }
 
+function renderFilePart(part: FilePart, index: number): ReactNode {
+  return renderPartChip(
+    `f-${part.id}-${index}`,
+    'agul-chat-file',
+    part.url ? sanitizeUrl(part.url) : '',
+    part.name || part.mediaType || 'Attachment',
+    part.name && part.mediaType ? ` (${part.mediaType})` : undefined,
+  );
+}
+
 function renderSourcePart(part: SourcePart, index: number): ReactNode {
   const safeHref = part.url ? sanitizeUrl(part.url) : '';
-  const label = part.title || safeHref || part.id;
-  return (
-    <div key={`s-${part.id}-${index}`} data-testid="agul-chat-source" style={PART_CHIP_STYLE}>
-      {safeHref ? (
-        <a href={safeHref} target="_blank" rel="noopener noreferrer">
-          {label}
-        </a>
-      ) : (
-        <span>{label}</span>
-      )}
-      {part.mediaType && <span style={{ opacity: 0.7 }}>({part.mediaType})</span>}
-    </div>
+  return renderPartChip(
+    `s-${part.id}-${index}`,
+    'agul-chat-source',
+    safeHref,
+    part.title || safeHref || part.id,
+    part.mediaType ? `(${part.mediaType})` : undefined,
   );
 }
 
@@ -166,8 +167,15 @@ export interface BubbleProps {
   busy?: boolean;
 }
 
-function BubbleFrame({ role, children, busy, background }: BubbleProps & { background: string }) {
+function BubbleFrame({
+  role,
+  children,
+  busy,
+  error,
+  bubble,
+}: BubbleProps & { bubble: ReturnType<typeof useChatColors>['bubble'] }) {
   const mine = role === 'user';
+  const background = bubble[error ? 'error' : mine ? 'mine' : 'theirs'];
   const bubbleStyle = React.useMemo(() => ({ ...BUBBLE_BASE_STYLE, background }), [background]);
   return (
     <div
@@ -182,19 +190,13 @@ function BubbleFrame({ role, children, busy, background }: BubbleProps & { backg
 }
 
 function StandaloneBubble(props: BubbleProps) {
-  const { bubble } = useChatColors();
-  const mine = props.role === 'user';
-  return <BubbleFrame {...props} background={bubble[props.error ? 'error' : mine ? 'mine' : 'theirs']} />;
+  return <BubbleFrame {...props} bubble={useChatColors().bubble} />;
 }
 
 /** The row and bubble every message sits in. The test ids are the ones ChatView always had. */
 export const Bubble = React.memo(function Bubble(props: BubbleProps) {
   const ctx = React.useContext(ChatColorsContext);
-  if (ctx) {
-    const mine = props.role === 'user';
-    return <BubbleFrame {...props} background={ctx.bubble[props.error ? 'error' : mine ? 'mine' : 'theirs']} />;
-  }
-  return <StandaloneBubble {...props} />;
+  return ctx ? <BubbleFrame {...props} bubble={ctx.bubble} /> : <StandaloneBubble {...props} />;
 });
 
 /** The failure of a run with its way out, so a failed send is one press from trying again. */
@@ -335,23 +337,18 @@ export const MessageBubble = React.memo(function MessageBubble({
       hidden = Math.max(0, totalTools - tailCount - pendingBeforeTail);
     }
 
-    const out: ReactNode[] = new Array(kept.length);
-    for (let i = 0; i < kept.length; i += 1) {
-      const item = kept[i]!;
-      if (item.kind === 'node') {
-        out[i] = item.node;
-      } else {
-        const tool = item.tool!;
-        const custom = toolRenderers?.[tool.toolName];
-        out[i] = custom ? (
-          <MessageErrorBoundary key={tool.toolCallId} onError={onRenderError}>
-            <CustomToolView tool={tool} renderer={custom} onAnswer={onAnswer} />
-          </MessageErrorBoundary>
-        ) : (
-          <ToolCallCard key={tool.toolCallId} tool={tool} onAnswer={onAnswer} compact={compactTools} />
-        );
-      }
-    }
+    const out = kept.map((item) => {
+      if (item.kind === 'node') return item.node;
+      const tool = item.tool!;
+      const custom = toolRenderers?.[tool.toolName];
+      return custom ? (
+        <MessageErrorBoundary key={tool.toolCallId} onError={onRenderError}>
+          <CustomToolView tool={tool} renderer={custom} onAnswer={onAnswer} />
+        </MessageErrorBoundary>
+      ) : (
+        <ToolCallCard key={tool.toolCallId} tool={tool} onAnswer={onAnswer} compact={compactTools} />
+      );
+    });
     return { renderedParts: out, hiddenToolCount: hidden, copyText: textChunks.join('\n\n') };
   }, [message.parts, onAnswer, showAllTools, toolRenderers, customTagRenderers, streaming, onRenderError]);
 

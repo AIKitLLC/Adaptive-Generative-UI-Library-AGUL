@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'vite-plus/test';
-import { dequeueSharedFrame, enqueueSharedFrame } from './frame-scheduler.js';
+import { dequeueSharedFrame, enqueueSharedFrame, isMultiStreamActive, trackActiveStream } from './frame-scheduler.js';
 
 function installManualRaf() {
   const origRaf = globalThis.requestAnimationFrame;
@@ -157,6 +157,35 @@ describe('shared frame scheduler', () => {
     } finally {
       globalThis.requestAnimationFrame = origRaf;
       globalThis.cancelAnimationFrame = origCancel;
+    }
+  });
+
+  it('paces to 1 task per frame under multi-stream concurrency (>=6 active streams) and clamps on decrement', () => {
+    const raf = installManualRaf();
+    try {
+      expect(isMultiStreamActive()).toBe(false);
+      for (let i = 0; i < 6; i += 1) trackActiveStream(1);
+      expect(isMultiStreamActive()).toBe(true);
+
+      const seen: number[] = [];
+      const fns = Array.from({ length: 3 }, (_, i) => {
+        const fn = () => seen.push(i);
+        cleanup.push(fn);
+        return fn;
+      });
+      for (const fn of fns) enqueueSharedFrame(fn);
+
+      raf.runFrame();
+      expect(seen).toEqual([0]);
+      raf.runFrame();
+      expect(seen).toEqual([0, 1]);
+      raf.runFrame();
+      expect(seen).toEqual([0, 1, 2]);
+      expect(raf.pendingFrames).toBe(0);
+    } finally {
+      for (let i = 0; i < 8; i += 1) trackActiveStream(-1);
+      expect(isMultiStreamActive()).toBe(false);
+      raf.restore();
     }
   });
 });

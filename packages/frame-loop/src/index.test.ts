@@ -148,6 +148,27 @@ describe('@aikitstudio/agul-frame-loop', () => {
     expect(order).toEqual(['1', '2', '3', '4', 'late']);
   });
 
+  it('supports dynamic maxTasksPerFrame functions for adaptive concurrency pacing', () => {
+    const mock = createMockScheduler();
+    let limit = 1;
+    const loop = createFrameLoop({
+      maxTasksPerFrame: () => limit,
+      requestFrame: mock.requestFrame,
+      cancelFrame: mock.cancelFrame,
+    });
+    const ran: string[] = [];
+    loop.enqueue(() => ran.push('a'));
+    loop.enqueue(() => ran.push('b'));
+    loop.enqueue(() => ran.push('c'));
+
+    mock.flushNext();
+    expect(ran).toEqual(['a']);
+
+    limit = 2;
+    mock.flushNext();
+    expect(ran).toEqual(['a', 'b', 'c']);
+  });
+
   it('recovers cleanly when a callback throws without deadlocking subsequent frames', () => {
     const mock = createMockScheduler();
     const loop = createFrameLoop({ requestFrame: mock.requestFrame, cancelFrame: mock.cancelFrame });

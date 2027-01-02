@@ -1,5 +1,5 @@
 import React from 'react';
-import { Button, Space, Tag, Typography } from 'antd';
+import { Button, Space, Tag } from 'antd';
 import { CheckOutlined, CloseOutlined } from '@ant-design/icons';
 import type { ToolPart } from '@aikitstudio/agul-chat';
 import { ErrorLine } from './ErrorLine.js';
@@ -33,7 +33,7 @@ export const ApprovalCard = React.memo(function ApprovalCard({ tool, onAnswer }:
   }
   return (
     <div data-testid="agul-chat-approval" style={APPROVAL_WRAP_STYLE}>
-      <Typography.Text strong>{approval.requestReason ?? 'This action needs your approval'}</Typography.Text>
+      <strong>{approval.requestReason ?? 'This action needs your approval'}</strong>
       {/* an interrupt can name a call the stream never showed; say so rather than let the user approve blind */}
       {!tool.toolName && tool.input === undefined && !tool.inputText && (
         <ErrorLine tone="warning" testId="agul-chat-approval-unknown">
