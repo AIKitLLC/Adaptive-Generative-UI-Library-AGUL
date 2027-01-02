@@ -38,7 +38,11 @@ const DESC_STYLE: React.CSSProperties = {
   marginTop: 4,
 };
 
-/** Zero-`antd` one-tap answer cards styled via `--agul-*` CSS variables and host class names. */
+/**
+ * Zero-`antd` one-tap answer cards styled via `--agul-*` CSS variables and host class names.
+ * Uses `role="radiogroup"`/`role="radio"` with roving arrow-key navigation when `multiple` is false,
+ * and `role="group"`/`aria-pressed` with arrow-key focus movement when `multiple` is true.
+ */
 export function ChoiceCards({
   choices,
   multiple = false,
@@ -51,6 +55,9 @@ export function ChoiceCards({
   style,
 }: ChoiceCardsProps) {
   const selected = new Set<ChoiceValue>(Array.isArray(value) ? value : value === undefined ? [] : [value]);
+  const btnRefs = React.useRef<Array<HTMLButtonElement | null>>([]);
+  const activeIdx = choices.findIndex((c) => selected.has(c.value));
+  const rovingIdx = activeIdx >= 0 ? activeIdx : 0;
 
   const toggle = (choice: ChoiceValue) => {
     if (disabled) return;
@@ -62,26 +69,53 @@ export function ChoiceCards({
     onChange?.(next);
   };
 
+  const handleKeyDown = (index: number, event: React.KeyboardEvent<HTMLButtonElement>) => {
+    if (disabled || choices.length === 0) return;
+    let nextIdx: number | null = null;
+    if (event.key === 'ArrowRight' || event.key === 'ArrowDown') {
+      nextIdx = (index + 1) % choices.length;
+    } else if (event.key === 'ArrowLeft' || event.key === 'ArrowUp') {
+      nextIdx = (index - 1 + choices.length) % choices.length;
+    } else if (event.key === 'Home') {
+      nextIdx = 0;
+    } else if (event.key === 'End') {
+      nextIdx = choices.length - 1;
+    }
+    if (nextIdx === null) return;
+    event.preventDefault();
+    btnRefs.current[nextIdx]?.focus();
+    if (!multiple) {
+      onChange?.(choices[nextIdx]!.value);
+    }
+  };
+
   return (
     <div
-      role="group"
+      role={multiple ? 'group' : 'radiogroup'}
       aria-label={ariaLabel}
       className={className}
       style={style ? { ...GRID_STYLE, ...style } : GRID_STYLE}
     >
-      {choices.map((choice) => {
+      {choices.map((choice, index) => {
         const active = selected.has(choice.value);
         const cardClass = [classNames?.card, active ? classNames?.cardActive : undefined].filter(Boolean).join(' ') || undefined;
         return (
           <button
             key={String(choice.value)}
+            ref={(el) => {
+              btnRefs.current[index] = el;
+            }}
             type="button"
-            aria-pressed={active}
+            role={multiple ? undefined : 'radio'}
+            aria-checked={multiple ? undefined : active}
+            aria-pressed={multiple ? active : undefined}
+            tabIndex={multiple ? 0 : index === rovingIdx ? 0 : -1}
             disabled={disabled}
             data-testid={`agul-choice-${choice.value}`}
             data-selected={active || undefined}
             className={cardClass}
             onClick={() => toggle(choice.value)}
+            onKeyDown={(e) => handleKeyDown(index, e)}
             style={{
               textAlign: 'left',
               cursor: disabled ? 'not-allowed' : 'pointer',

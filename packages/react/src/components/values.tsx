@@ -8,6 +8,61 @@ export interface RenderValueOptions {
   compact?: boolean;
 }
 
+const MAX_JSON_PREVIEW_CHARS = 16_384;
+const EMAIL_RE = /^[^\s@/?#]+@[^\s@/?#]+\.[^\s@/?#]+$/;
+
+/**
+ * Allows `http://`, `https://`, or safe single-slash relative image paths (`/img.png`).
+ * Blocks `javascript:`, `data:image/svg+xml`, `file://`, `blob:`, protocol-relative `//`, and control chars.
+ */
+export function isSafeImageSrc(value: unknown): value is string {
+  if (typeof value !== 'string') return false;
+  const trimmed = value.trim();
+  if (!trimmed) return false;
+  for (let i = 0; i < trimmed.length; i += 1) {
+    const c = trimmed.charCodeAt(i);
+    if (c <= 0x1f || c === 0x7f) return false;
+  }
+  if (/^https?:\/\//i.test(trimmed)) return true;
+  if (trimmed.startsWith('/') && !trimmed.startsWith('//') && !trimmed.startsWith('/\\')) return true;
+  return false;
+}
+
+/** Rejects newlines, query/header injection (`?subject=...`), whitespace, and oversized addresses. */
+export function isSafeEmail(value: unknown): value is string {
+  if (typeof value !== 'string') return false;
+  const trimmed = value.trim();
+  if (trimmed.length === 0 || trimmed.length > 254) return false;
+  for (let i = 0; i < trimmed.length; i += 1) {
+    const c = trimmed.charCodeAt(i);
+    if (c <= 0x1f || c === 0x7f) return false;
+  }
+  return EMAIL_RE.test(trimmed);
+}
+
+/** Cycle-safe, bounded JSON stringifier that never throws or hangs on huge/circular objects. */
+export function safeJsonPreview(value: unknown, maxChars = MAX_JSON_PREVIEW_CHARS): string {
+  const seen = new WeakSet<object>();
+  try {
+    const text =
+      JSON.stringify(
+        value,
+        (_key, val: unknown) => {
+          if (typeof val === 'bigint') return val.toString();
+          if (val !== null && typeof val === 'object') {
+            if (seen.has(val)) return '[Circular]';
+            seen.add(val);
+          }
+          return val;
+        },
+        2,
+      ) ?? String(value);
+    return text.length > maxChars ? `${text.slice(0, maxChars)}\n… (truncated)` : text;
+  } catch {
+    return '[Unserializable value]';
+  }
+}
+
 /** Read-only rendering of one field, formatted by its schema, name and value (see `resolveDisplay`). */
 export function renderValue(value: unknown, key: string, schema?: SchemaObject, options: RenderValueOptions = {}): React.ReactNode {
   if (value === null || value === undefined || value === '') {
@@ -19,9 +74,9 @@ export function renderValue(value: unknown, key: string, schema?: SchemaObject, 
     case 'status':
       return <Tag color={toneColor(statusTone(value))}>{String(value)}</Tag>;
     case 'image':
-      return typeof value === 'string' ? (
+      return isSafeImageSrc(value) ? (
         <img
-          src={value}
+          src={value.trim()}
           alt={key}
           loading="lazy"
           style={options.compact ? { width: 40, height: 40, objectFit: 'cover', borderRadius: 4 } : { maxWidth: 200, maxHeight: 200, borderRadius: 4 }}
@@ -30,19 +85,19 @@ export function renderValue(value: unknown, key: string, schema?: SchemaObject, 
         String(value)
       );
     case 'url':
-      return typeof value === 'string' && /^https?:\/\//i.test(value) ? (
-        <a href={value} target="_blank" rel="noopener noreferrer">
+      return typeof value === 'string' && /^https?:\/\//i.test(value.trim()) ? (
+        <a href={value.trim()} target="_blank" rel="noopener noreferrer">
           {value}
         </a>
       ) : (
         String(value)
       );
     case 'email':
-      return <a href={`mailto:${String(value)}`}>{String(value)}</a>;
+      return isSafeEmail(value) ? <a href={`mailto:${value.trim()}`}>{value.trim()}</a> : String(value);
     case 'tags':
       return Array.isArray(value) ? value.map((item, index) => <Tag key={index}>{String(item)}</Tag>) : String(value);
     case 'json':
-      return <pre style={{ margin: 0, fontSize: 12 }}>{JSON.stringify(value, null, 2)}</pre>;
+      return <pre style={{ margin: 0, fontSize: 12 }}>{safeJsonPreview(value)}</pre>;
     case 'currency':
     case 'percent':
     case 'number':

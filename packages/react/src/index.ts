@@ -24,6 +24,18 @@ export { ChoiceCards } from './components/widgets/ChoiceCards.js';
 export { ScoreMeter } from './components/widgets/ScoreMeter.js';
 export { ProgressXp } from './components/widgets/ProgressXp.js';
 export { InfoCard, type InfoCardProps, type InfoCardClassNames } from './primitives/InfoCard.js';
+export { AGUL_TOKEN_DEFAULTS, type AgulTokenName } from './primitives/tokens.js';
+export {
+  AGUL_DARK_TOKENS,
+  AGUL_HIGH_CONTRAST_TOKENS,
+  createAgulThemeVars,
+  type AgulThemePreset,
+} from './primitives/themes.js';
+export { PromptChips, type PromptChipsProps, type PromptSuggestion } from './primitives/PromptChips.js';
+export { ThoughtChain, type ThoughtChainProps, type ThoughtStep, type ThoughtStepStatus } from './primitives/ThoughtChain.js';
+export { MessageActions, type MessageActionsProps, type MessageFeedback } from './primitives/MessageActions.js';
+export { Callout, type CalloutProps, type CalloutTone } from './primitives/Callout.js';
+export { MarkdownContent, type MarkdownContentProps, type CustomTagRenderer } from './components/chat/MarkdownContent.js';
 export { readSchemaExtension, readSchemaWidget, readWizardConfig } from './plugins/schema-extensions.js';
 export type {
   AgulFieldPlugin,
@@ -46,6 +58,8 @@ export { ActionView } from './components/ActionView.js';
 export type { ActionViewProps } from './components/ActionView.js';
 export type { ActionAppearance, ActionOutcome } from './components/ActionResult.js';
 export { ChatView } from './components/ChatView.js';
+export type { ChatViewProps, ChatAttachment, ChatObservabilityHooks } from './components/ChatView.js';
+export type { ToolCallRenderer } from './components/chat/MessageBubble.js';
 export { ResultView } from './components/ResultView.js';
 export { readStream, extractChunkText } from './http/stream.js';
 export { clearSpecCache } from './http/spec-cache.js';

@@ -1,6 +1,7 @@
 import { Card, Col, Row, Space, Tag, Typography } from 'antd';
 import { formatDisplayValue, statusTone, type PresentPlan } from '@aikitstudio/agul-core';
 import { formatLabel } from '../format.js';
+import { isSafeImageSrc } from '../values.js';
 import { toneColor } from './tone.js';
 
 type Row = Record<string, unknown>;
@@ -21,21 +22,41 @@ export function CardGrid({ rows, plan, onOpen, rowKey = (_, index) => String(ind
         const image = plan.image ? row[plan.image] : undefined;
         const title = plan.title ? row[plan.title] : undefined;
         const status = plan.status ? row[plan.status] : undefined;
+        const safeImage = isSafeImageSrc(image) ? image.trim() : undefined;
+        const cardTitle = String(title ?? '-');
         return (
           <Col key={rowKey(row, index)} xs={24} sm={12} lg={8} xl={6}>
             <Card
               hoverable={!!onOpen}
+              role={onOpen ? 'button' : undefined}
+              tabIndex={onOpen ? 0 : undefined}
+              aria-label={onOpen ? `Open ${cardTitle}` : undefined}
               onClick={onOpen ? () => onOpen(row) : undefined}
+              onKeyDown={
+                onOpen
+                  ? (event) => {
+                      if (event.key === 'Enter' || event.key === ' ') {
+                        event.preventDefault();
+                        onOpen(row);
+                      }
+                    }
+                  : undefined
+              }
               data-testid="agul-card"
               cover={
-                typeof image === 'string' && image ? (
-                  <img src={image} alt={String(title ?? '')} loading="lazy" style={{ aspectRatio: '4 / 3', objectFit: 'cover' }} />
+                safeImage ? (
+                  <img
+                    src={safeImage}
+                    alt={title ? String(title) : 'Item preview'}
+                    loading="lazy"
+                    style={{ aspectRatio: '4 / 3', objectFit: 'cover' }}
+                  />
                 ) : undefined
               }
             >
               <Space orientation="vertical" size={4} style={{ width: '100%' }}>
                 <Space wrap>
-                  <Typography.Text strong>{String(title ?? '-')}</Typography.Text>
+                  <Typography.Text strong>{cardTitle}</Typography.Text>
                   {status !== undefined && status !== null && status !== '' && (
                     <Tag color={toneColor(statusTone(status))}>{String(status)}</Tag>
                   )}

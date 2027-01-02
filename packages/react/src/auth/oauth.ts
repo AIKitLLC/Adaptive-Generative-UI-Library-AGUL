@@ -1,6 +1,7 @@
 import type { AgulCredential } from './session.js';
 
 const PENDING_KEY = 'agul:oauth:pending';
+const MAX_DISCOVERY_CACHE = 64;
 
 export interface OidcConfiguration {
   authorization_endpoint?: string;
@@ -9,19 +10,53 @@ export interface OidcConfiguration {
   scopes_supported?: string[];
 }
 
+/**
+ * Validates that a redirect or endpoint URL resolves to an `http:` or `https:` scheme.
+ * Blocks open redirects to `javascript:`, `data:`, `vbscript:`, `file:`, etc.
+ */
+export function toSafeHttpUrl(rawUrl: string, base: string): URL | null {
+  try {
+    const resolved = new URL(rawUrl, base);
+    if (resolved.protocol !== 'http:' && resolved.protocol !== 'https:') return null;
+    return resolved;
+  } catch {
+    return null;
+  }
+}
+
+/** Validates an in-app `returnTo` path (single leading `/`, no protocol-relative `//` or control chars). */
+export function isSafeReturnTo(path: unknown): path is string {
+  if (typeof path !== 'string' || !path.startsWith('/') || path.startsWith('//') || path.startsWith('/\\')) {
+    return false;
+  }
+  for (let i = 0; i < path.length; i += 1) {
+    const c = path.charCodeAt(i);
+    if (c <= 0x1f || c === 0x7f) return false;
+  }
+  return true;
+}
+
 const discoveryCache = new Map<string, Promise<OidcConfiguration>>();
 
 export function discoverOidc(url: string, doFetch: typeof fetch = fetch): Promise<OidcConfiguration> {
-  let cached = discoveryCache.get(url);
-  if (!cached) {
-    cached = doFetch(url).then((response) => {
-      if (!response.ok) throw new Error(`OpenID discovery failed: ${response.status}`);
-      return response.json() as Promise<OidcConfiguration>;
-    });
-    cached.catch(() => discoveryCache.delete(url));
+  const cached = discoveryCache.get(url);
+  if (cached) {
+    // Refresh LRU recency
+    discoveryCache.delete(url);
     discoveryCache.set(url, cached);
+    return cached;
   }
-  return cached;
+  if (discoveryCache.size >= MAX_DISCOVERY_CACHE) {
+    const oldest = discoveryCache.keys().next().value;
+    if (oldest !== undefined) discoveryCache.delete(oldest);
+  }
+  const pending = doFetch(url).then((response) => {
+    if (!response.ok) throw new Error(`OpenID discovery failed: ${response.status}`);
+    return response.json() as Promise<OidcConfiguration>;
+  });
+  pending.catch(() => discoveryCache.delete(url));
+  discoveryCache.set(url, pending);
+  return pending;
 }
 
 function randomString(bytes = 32): string {
@@ -73,6 +108,10 @@ export interface AuthorizeOptions {
 
 /** Starts an authorization code (+PKCE) or implicit flow by redirecting the browser to the provider. */
 export async function startAuthorization(options: AuthorizeOptions): Promise<void> {
+  const url = toSafeHttpUrl(options.authorizationUrl, window.location.href);
+  if (!url) {
+    throw new Error('Authorization URL must use http:// or https://');
+  }
   const responseType = options.responseType ?? 'code';
   const state = randomString(16);
   const verifier = responseType === 'code' ? randomString(48) : undefined;
@@ -90,7 +129,6 @@ export async function startAuthorization(options: AuthorizeOptions): Promise<voi
   };
   sessionStorage.setItem(PENDING_KEY, JSON.stringify(pending));
 
-  const url = new URL(options.authorizationUrl, window.location.href);
   url.searchParams.set('response_type', responseType);
   url.searchParams.set('client_id', options.clientId);
   url.searchParams.set('redirect_uri', redirectUri);
@@ -172,7 +210,17 @@ export async function completeAuthorization(
   if (typeof window === 'undefined') return undefined;
   const raw = sessionStorage.getItem(PENDING_KEY);
   if (!raw) return undefined;
-  const pending = JSON.parse(raw) as PendingAuthorization;
+  let pending: PendingAuthorization;
+  try {
+    pending = JSON.parse(raw) as PendingAuthorization;
+    if (!pending || typeof pending !== 'object') {
+      sessionStorage.removeItem(PENDING_KEY);
+      return undefined;
+    }
+  } catch {
+    sessionStorage.removeItem(PENDING_KEY);
+    return undefined;
+  }
 
   const query = new URLSearchParams(window.location.search);
   const fragment = new URLSearchParams(window.location.hash.replace(/^#/, ''));

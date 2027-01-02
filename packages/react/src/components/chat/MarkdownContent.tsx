@@ -1,8 +1,10 @@
 import React from 'react';
 import { dequeueSharedFrame, enqueueSharedFrame } from '@aikitstudio/agul-frame-loop';
 import {
+  DEFAULT_ALLOWED_CUSTOM_TAGS,
   IncrementalMarkdownParser,
   parseInline,
+  sanitizeUrl,
   type CodeBlock,
   type CustomTagBlock,
   type InlineNode,
@@ -31,38 +33,30 @@ const KEYWORDS = new Set([
  * (`<td>`, `<th>`, `<code>`, `<pre>`, `<li>`, `<p>`, highlight `<span>`s) never allocate per-element
  * inline `CSSStyleDeclaration` / `MutableCSSPropertyValueSet` objects in Blink.
  */
-const MARKDOWN_CSS = [
-  '.agul-md{display:flex;flex-direction:column;gap:2px}',
-  '.agul-md-p{margin:2px 0}',
-  '.agul-md-pt{margin:2px 0;overflow-wrap:anywhere}',
-  '.agul-md-ic{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.9em;background:rgba(0,0,0,.06);padding:1px 4px;border-radius:4px}',
-  '.agul-md-pre{margin:4px 0;padding:8px 10px;border-radius:6px;background:rgba(0,0,0,.05);font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px;overflow-x:auto;max-height:360px;white-space:pre}',
-  '.agul-md-ln{display:block}',
-  '.agul-md-da{display:block;background:rgba(46,160,67,.14)}',
-  '.agul-md-dd{display:block;background:rgba(248,81,73,.14)}',
-  '.agul-md-dh{display:block;color:#0969da}',
-  '.agul-md-cm{color:#6e7781}',
-  '.agul-md-kw{color:#cf222e}',
-  '.agul-md-tw{overflow-x:auto;margin:4px 0}',
-  '.agul-md-tbl{border-collapse:collapse;font-size:12px;width:100%}',
-  '.agul-md-tbl th{border-bottom:1px solid rgba(0,0,0,.15);padding:4px 8px;text-align:left}',
-  '.agul-md-tbl td{border-bottom:1px solid rgba(0,0,0,.06);padding:3px 8px;text-align:left}',
-  '.agul-md-tbl .agul-md-ac{text-align:center}',
-  '.agul-md-tbl .agul-md-ar{text-align:right}',
-  '.agul-md-tm{font-size:11px;opacity:.65;padding:2px 4px}',
-  '.agul-md-ct{border-left:2px solid rgba(0,0,0,.2);padding-left:8px;margin:4px 0;font-size:12px;opacity:.85}',
-  '.agul-md-ctl{font-weight:600;text-transform:capitalize;font-size:11px}',
-  '.agul-md-ls{margin:4px 0;padding-left:20px}',
-  '.agul-md-hr{border:0;border-top:1px solid rgba(0,0,0,.15);margin:8px 0}',
-  '.agul-md-bq{margin:4px 0;border-left:3px solid rgba(0,0,0,.2);opacity:.85}',
-  '.agul-md-btn{border:none;background:rgba(0,0,0,.06);border-radius:4px;padding:1px 6px;font-size:11px;cursor:pointer}',
-  '.agul-md-ebtn{align-self:flex-start;border:none;background:rgba(0,0,0,.06);border-radius:4px;padding:2px 8px;font-size:11px;cursor:pointer}',
-  '.agul-md-h1{margin:6px 0 2px;font-size:1.27em}',
-  '.agul-md-h2{margin:6px 0 2px;font-size:1.19em}',
-  '.agul-md-h3{margin:6px 0 2px;font-size:1.11em}',
-  '.agul-md-h4{margin:6px 0 2px;font-size:1.03em}',
-  '.agul-md-h5,.agul-md-h6{margin:6px 0 2px;font-size:1em}',
-].join('');
+const MARKDOWN_CSS =
+  '.agul-md{display:flex;flex-direction:column;gap:2px}' +
+  '.agul-md-p,.agul-md-pt{margin:2px 0}.agul-md-pt{overflow-wrap:anywhere}' +
+  '.agul-md-ic,.agul-md-pre{font-family:ui-monospace,SFMono-Regular,Menlo,monospace}' +
+  '.agul-md-ic{font-size:.9em;background:var(--agul-md-code-bg,rgba(127,127,127,.12));padding:1px 4px;border-radius:4px}' +
+  '.agul-md-cb{margin:4px 0;border-radius:6px;background:var(--agul-md-code-bg,#f1f5f9);overflow:hidden;border:1px solid var(--agul-md-border,rgba(127,127,127,.22))}' +
+  '.agul-md-ch{display:flex;align-items:center;justify-content:space-between;padding:4px 10px;border-bottom:1px solid var(--agul-md-border,rgba(127,127,127,.18));font-size:11px}' +
+  '.agul-md-ch,.agul-md-tm,.agul-md-ctl,.agul-md-bq{color:var(--agul-md-muted,#475569)}' +
+  '.agul-md-pre{margin:0;padding:8px 10px;font-size:12px;overflow-x:auto;max-height:360px;white-space:pre}' +
+  '.agul-md-ln,.agul-md-da,.agul-md-dd,.agul-md-dh{display:block}' +
+  '.agul-md-da{background:var(--agul-md-diff-add,rgba(22,163,74,.16))}' +
+  '.agul-md-dd{background:var(--agul-md-diff-del,rgba(220,38,38,.16))}' +
+  '.agul-md-dh{color:var(--agul-md-diff-hunk,#0550ae)}' +
+  '.agul-md-cm{color:var(--agul-md-comment,#475569)}.agul-md-kw{color:var(--agul-md-keyword,#b91c1c)}' +
+  '.agul-md-tw{overflow-x:auto;margin:4px 0}.agul-md-tbl{border-collapse:collapse;font-size:12px;width:100%}' +
+  '.agul-md-tbl th,.agul-md-tbl td{border-bottom:1px solid var(--agul-md-border,rgba(127,127,127,.18));padding:3px 8px;text-align:left}' +
+  '.agul-md-tbl .agul-md-ac{text-align:center}.agul-md-tbl .agul-md-ar{text-align:right}' +
+  '.agul-md-tm,.agul-md-ctl{font-size:11px}.agul-md-tm{padding:2px 4px}.agul-md-ctl{font-weight:600;text-transform:capitalize}' +
+  '.agul-md-ct,.agul-md-bq{margin:4px 0;border-left:2px solid var(--agul-md-border,rgba(127,127,127,.4))}.agul-md-ct{padding-left:8px;font-size:12px}' +
+  '.agul-md-ls{margin:4px 0;padding-left:20px}.agul-md-hr{border:0;border-top:1px solid var(--agul-md-border,rgba(127,127,127,.28));margin:8px 0}' +
+  '.agul-md-btn,.agul-md-ebtn{border:0;background:var(--agul-md-btn-bg,rgba(127,127,127,.14));color:var(--agul-md-btn-text,inherit);border-radius:4px;padding:1px 6px;font-size:11px;cursor:pointer}' +
+  '.agul-md-ebtn{align-self:flex-start;padding:2px 8px}' +
+  '.agul-md-h1{margin:6px 0 2px;font-size:1.27em}.agul-md-h2{margin:6px 0 2px;font-size:1.19em}' +
+  '.agul-md-h3{margin:6px 0 2px;font-size:1.11em}.agul-md-h4{margin:6px 0 2px;font-size:1.03em}.agul-md-h5,.agul-md-h6{margin:6px 0 2px;font-size:1em}';
 
 function ensureMarkdownStyles(): void {
   if (typeof document === 'undefined' || !document.head) return;
@@ -79,17 +73,9 @@ function alignClass(align: TableAlign | undefined): string | undefined {
   return undefined;
 }
 
-/** Defense-in-depth URL scheme guard in case a pre-parsed InlineNode is ever passed directly. */
-function isSafeHref(href: string): boolean {
-  const trimmed = href.trim();
-  if (!trimmed || trimmed.startsWith('//') || trimmed.startsWith('/\\') || trimmed.startsWith('\\\\')) return false;
-  for (let i = 0; i < trimmed.length; i += 1) {
-    const c = trimmed.charCodeAt(i);
-    if (c <= 0x1f || c === 0x7f) return false;
-  }
-  const lower = trimmed.toLowerCase();
-  if (lower.startsWith('javascript:') || lower.startsWith('data:') || lower.startsWith('vbscript:')) return false;
-  return true;
+/** Defense-in-depth strict allowlist URL guard delegating to `@aikitstudio/agul-markdown`'s `sanitizeUrl`. */
+function safeHref(href: string): string | null {
+  return sanitizeUrl(href);
 }
 
 /** Fast O(N) scan returning plain string directly when no inline markdown syntax chars are present (0 allocs). */
@@ -121,15 +107,17 @@ function renderInlineNodes(nodes: readonly InlineNode[], keyPrefix: string): Rea
         return <em key={key}>{renderInlineNodes(node.children, key)}</em>;
       case 'strike':
         return <del key={key}>{renderInlineNodes(node.children, key)}</del>;
-      case 'link':
-        if (!isSafeHref(node.href)) {
+      case 'link': {
+        const cleanHref = safeHref(node.href);
+        if (!cleanHref) {
           return <React.Fragment key={key}>{renderInlineNodes(node.children, key)}</React.Fragment>;
         }
         return (
-          <a key={key} href={node.href} target="_blank" rel="noopener noreferrer">
+          <a key={key} href={cleanHref} target="_blank" rel="noopener noreferrer">
             {renderInlineNodes(node.children, key)}
           </a>
         );
+      }
     }
   });
 }
@@ -186,6 +174,15 @@ function highlightCodeLine(line: string, lineKey: string): React.ReactNode {
 
 const CodeBlockView = React.memo(function CodeBlockView({ block }: { block: CodeBlock }) {
   const [highlighted, setHighlighted] = React.useState(false);
+  const [copied, setCopied] = React.useState(false);
+  const copyTimerRef = React.useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  React.useEffect(
+    () => () => {
+      if (copyTimerRef.current) clearTimeout(copyTimerRef.current);
+    },
+    [],
+  );
 
   // Debounce + defer syntax highlighting so code blocks that scroll off-screen during fast streaming
   // never trigger wasted React commits, while resting code blocks highlight cleanly in idle time.
@@ -214,10 +211,37 @@ const CodeBlockView = React.memo(function CodeBlockView({ block }: { block: Code
     return block.text.split('\n');
   }, [highlighted, block.text]);
 
+  const handleCopy = React.useCallback(() => {
+    try {
+      void navigator.clipboard?.writeText(block.text)?.catch?.(() => {});
+    } catch {
+      // clipboard unavailable
+    }
+    setCopied(true);
+    if (copyTimerRef.current) clearTimeout(copyTimerRef.current);
+    copyTimerRef.current = setTimeout(() => setCopied(false), 1800);
+  }, [block.text]);
+
   return (
-    <pre data-lang={block.lang || undefined} className="agul-md-pre">
-      <code>{lines ? lines.map((line, i) => highlightCodeLine(line, `l-${i}`)) : block.text}</code>
-    </pre>
+    <div className="agul-md-cb" data-testid="agul-md-codeblock">
+      {block.closed && (
+        <div className="agul-md-ch">
+          <span>{block.lang || 'code'}</span>
+          <button
+            type="button"
+            className="agul-md-btn"
+            aria-label={copied ? 'Copied code' : 'Copy code'}
+            data-testid="agul-md-code-copy"
+            onClick={handleCopy}
+          >
+            {copied ? 'Copied' : 'Copy'}
+          </button>
+        </div>
+      )}
+      <pre data-lang={block.lang || undefined} className="agul-md-pre">
+        <code>{lines ? lines.map((line, i) => highlightCodeLine(line, `l-${i}`)) : block.text}</code>
+      </pre>
+    </div>
   );
 });
 
@@ -291,7 +315,18 @@ const ListItemView = React.memo(function ListItemView({
   );
 });
 
-const CustomTagView = React.memo(function CustomTagView({ block }: { block: CustomTagBlock }) {
+export type CustomTagRenderer = (block: CustomTagBlock) => React.ReactNode;
+
+const CustomTagView = React.memo(function CustomTagView({
+  block,
+  renderer,
+}: {
+  block: CustomTagBlock;
+  renderer?: CustomTagRenderer;
+}) {
+  if (renderer) {
+    return <div data-custom-tag={block.tag}>{renderer(block)}</div>;
+  }
   return (
     <div data-custom-tag={block.tag} className="agul-md-ct">
       <div className="agul-md-ctl">{block.tag}</div>
@@ -305,7 +340,13 @@ const CustomTagView = React.memo(function CustomTagView({ block }: { block: Cust
  * Completed blocks (`block.closed === true`) keep immutable references in `@aikitstudio/agul-markdown`,
  * so React never re-renders or re-parses finished blocks while new tokens stream at the tail.
  */
-const MarkdownBlockView = React.memo(function MarkdownBlockView({ block }: { block: MarkdownBlock }) {
+const MarkdownBlockView = React.memo(function MarkdownBlockView({
+  block,
+  customTagRenderers,
+}: {
+  block: MarkdownBlock;
+  customTagRenderers?: Record<string, CustomTagRenderer>;
+}) {
   switch (block.kind) {
     case 'heading': {
       const Tag = `h${block.level}` as 'h1' | 'h2' | 'h3' | 'h4' | 'h5' | 'h6';
@@ -334,7 +375,7 @@ const MarkdownBlockView = React.memo(function MarkdownBlockView({ block }: { blo
     case 'thematic-break':
       return <hr className="agul-md-hr" />;
     case 'custom-tag':
-      return <CustomTagView block={block} />;
+      return <CustomTagView block={block} renderer={customTagRenderers?.[block.tag]} />;
     case 'paragraph':
       return <ParagraphBlockView block={block} />;
   }
@@ -360,6 +401,8 @@ const ParagraphBlockView = React.memo(function ParagraphBlockView({ block }: { b
 export interface MarkdownContentProps {
   text: string;
   done: boolean;
+  /** Optional registry of custom tag renderers (e.g. `{ card: (block) => <InfoCard .../> }`). */
+  customTagRenderers?: Record<string, CustomTagRenderer>;
 }
 
 interface FrozenTail {
@@ -409,7 +452,11 @@ function isFastPlainText(text: string): boolean {
  * and releases completed parsers immediately so DOM node count and heap stay O(viewport) across
  * 1,000,000-token streams and 10M-token marathons.
  */
-export const MarkdownContent = React.memo(function MarkdownContent({ text, done }: MarkdownContentProps) {
+export const MarkdownContent = React.memo(function MarkdownContent({
+  text,
+  done,
+  customTagRenderers,
+}: MarkdownContentProps) {
   const parserRef = React.useRef<IncrementalMarkdownParser | null>(null);
   const parsedLenRef = React.useRef(0);
   const endedRef = React.useRef(false);
@@ -448,7 +495,10 @@ export const MarkdownContent = React.memo(function MarkdownContent({ text, done 
       frozenRef.current = null;
     }
     if (!parserRef.current) {
-      parserRef.current = new IncrementalMarkdownParser({ backend: 'auto' });
+      const allowedCustomTags = customTagRenderers
+        ? [...new Set([...DEFAULT_ALLOWED_CUSTOM_TAGS, ...Object.keys(customTagRenderers)])]
+        : undefined;
+      parserRef.current = new IncrementalMarkdownParser({ backend: 'auto', allowedCustomTags });
       parsedLenRef.current = 0;
       endedRef.current = false;
     }
@@ -528,7 +578,7 @@ export const MarkdownContent = React.memo(function MarkdownContent({ text, done 
         </button>
       )}
       {visibleBlocks.map((block) => (
-        <MarkdownBlockView key={block.id} block={block} />
+        <MarkdownBlockView key={block.id} block={block} customTagRenderers={customTagRenderers} />
       ))}
     </div>
   );

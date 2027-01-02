@@ -96,9 +96,10 @@ describe('@aikitstudio/agul-react/primitives (Issues #163 & #164)', () => {
 
       const fast = host!.querySelector('[data-testid="agul-choice-fast"]') as HTMLButtonElement;
       const ultra = host!.querySelector('[data-testid="agul-choice-ultra"]') as HTMLButtonElement;
-      expect(fast.getAttribute('aria-pressed')).toBe('true');
+      expect(fast.getAttribute('role')).toBe('radio');
+      expect(fast.getAttribute('aria-checked')).toBe('true');
       expect(fast.className).toContain('tw-active');
-      expect(ultra.getAttribute('aria-pressed')).toBe('false');
+      expect(ultra.getAttribute('aria-checked')).toBe('false');
 
       act(() => ultra.click());
       expect(onChange).toHaveBeenCalledWith('ultra');

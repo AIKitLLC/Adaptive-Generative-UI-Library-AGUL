@@ -2,7 +2,10 @@ import React, { type ReactNode } from 'react';
 import { Button, Empty } from 'antd';
 import { ArrowDownOutlined } from '@ant-design/icons';
 import type { ChatError, ChatMessage, ChatStatus } from '@aikitstudio/agul-chat';
-import { Bubble, MessageBubble, RunError } from './MessageBubble.js';
+import { PromptChips, type PromptSuggestion } from '../../primitives/PromptChips.js';
+import type { MessageFeedback } from '../../primitives/MessageActions.js';
+import type { CustomTagRenderer } from './MarkdownContent.js';
+import { Bubble, MessageBubble, RunError, TypingIndicator, type ToolCallRenderer } from './MessageBubble.js';
 import { Muted } from './Muted.js';
 import { runAnnouncement } from './run-announcement.js';
 import { useStickToBottom } from './use-stick-to-bottom.js';
@@ -40,6 +43,15 @@ export interface MessageListProps {
   hasEarlier?: boolean;
   /** Lazily hydrates older archived turns when the reader scrolls to the top or presses "Show earlier messages". */
   onLoadEarlier?: () => void | Promise<void>;
+  toolRenderers?: Record<string, ToolCallRenderer>;
+  customTagRenderers?: Record<string, CustomTagRenderer>;
+  suggestions?: readonly PromptSuggestion[];
+  onSelectSuggestion?: (prompt: string) => void;
+  showMessageActions?: boolean;
+  onCopy?: (messageId: string, text: string) => void;
+  onFeedback?: (messageId: string, feedback: MessageFeedback) => void;
+  onRegenerate?: (messageId: string) => void;
+  onRenderError?: (error: Error) => void;
 }
 
 /** Announces a run once it ends, derived synchronously in the same commit to avoid a post-paint double render. */
@@ -66,6 +78,15 @@ export const MessageList = React.memo(function MessageList({
   onRetry,
   hasEarlier,
   onLoadEarlier,
+  toolRenderers,
+  customTagRenderers,
+  suggestions,
+  onSelectSuggestion,
+  showMessageActions = true,
+  onCopy,
+  onFeedback,
+  onRegenerate,
+  onRenderError,
 }: MessageListProps) {
   const busy = status === 'submitted' || status === 'streaming';
   const firstId = messages[0]?.id;
@@ -174,7 +195,16 @@ export const MessageList = React.memo(function MessageList({
         style={SCROLL_BOX_STYLE}
       >
         {messages.length === 0 && !failed ? (
-          <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description={emptyText} />
+          <div>
+            <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description={emptyText} />
+            {suggestions && suggestions.length > 0 && onSelectSuggestion && (
+              <PromptChips
+                suggestions={suggestions}
+                onSelect={onSelectSuggestion}
+                style={{ alignItems: 'center', marginTop: 8 }}
+              />
+            )}
+          </div>
         ) : (
           <>
             {(hiddenCount > 0 || canLoadExternal) && (
@@ -188,15 +218,26 @@ export const MessageList = React.memo(function MessageList({
                 message={message}
                 errorText={ownedError && message.id === failed!.messageId ? failed!.message : undefined}
                 streaming={busy && message === last && message.role === 'assistant'}
+                isLastAssistant={message === last && message.role === 'assistant'}
+                showActions={showMessageActions}
+                toolRenderers={toolRenderers}
+                customTagRenderers={customTagRenderers}
                 onAnswer={onAnswer}
                 onRetry={onRetry}
+                onCopy={onCopy}
+                onFeedback={onFeedback}
+                onRegenerate={onRegenerate}
+                onRenderError={onRenderError}
               />
             ))}
+            {!busy && suggestions && suggestions.length > 0 && onSelectSuggestion && (
+              <PromptChips suggestions={suggestions} onSelect={onSelectSuggestion} style={{ marginTop: 4 }} />
+            )}
           </>
         )}
         {busy && last?.role !== 'assistant' && (
           <Bubble role="assistant" busy>
-            <Muted>…</Muted>
+            <TypingIndicator />
           </Bubble>
         )}
         {!busy && !failed && last?.role === 'user' && (
