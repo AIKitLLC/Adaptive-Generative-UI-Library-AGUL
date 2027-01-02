@@ -229,6 +229,8 @@ export class IncrementalMarkdownParser {
   private lastUpdateSource: string | null = null;
   private blockEndOffsets: number[] | null = null;
   private updateCursorOffset = 0;
+  private trackBlockOffsets = false;
+  private windowCharOffset = 0;
 
   private readonly consumeRecords = (
     records: Int32Array,
@@ -241,6 +243,9 @@ export class IncrementalMarkdownParser {
   ): void => {
     const ops = this.activeOps;
     const emitPreview = this.activePreview;
+    const trackOffsets = this.trackBlockOffsets && ascii;
+    const offsets = trackOffsets ? this.blockEndOffsets : null;
+    const winOff = this.windowCharOffset;
     let p = baseI32;
     for (let i = 0; i < count; i += 1) {
       const flagsStrip = records[p]!;
@@ -262,11 +267,16 @@ export class IncrementalMarkdownParser {
             this.blocks.push(preview);
             this.hasProvisionalTail = true;
             ops.push({ type: 'replace-last-block', block: preview });
+            if (offsets !== null) {
+              while (offsets.length < this.blocks.length) offsets.push(winOff + end);
+              offsets[this.blocks.length - 1] = winOff + end;
+            }
           }
         }
         continue;
       }
 
+      const prevLen = offsets !== null ? this.blocks.length : 0;
       const kind = (km & 255) as LineKind;
       if (
         this.openCustomTag === null &&
@@ -274,13 +284,24 @@ export class IncrementalMarkdownParser {
         (kind === LineKind.Blank || kind === LineKind.ThematicBreak || kind === LineKind.FenceClose)
       ) {
         this.commitLine(kind, km >> 8, '', false, ops);
-        continue;
+      } else {
+        const stripOff = this.openCustomTag === null && !this.openMath ? flagsStrip >>> 8 : 0;
+        const cs = start + stripOff;
+        const lineText = cs >= end ? '' : ascii ? text.slice(cs, end) : decoder.decode(bytes.subarray(cs, end));
+        this.commitLine(kind, km >> 8, lineText, flags === 2, ops);
       }
 
-      const stripOff = this.openCustomTag === null && !this.openMath ? flagsStrip >>> 8 : 0;
-      const cs = start + stripOff;
-      const lineText = cs >= end ? '' : ascii ? text.slice(cs, end) : decoder.decode(bytes.subarray(cs, end));
-      this.commitLine(kind, km >> 8, lineText, flags === 2, ops);
+      if (offsets !== null) {
+        let relEnd = end;
+        if (flags === 1) {
+          if (text.charCodeAt(relEnd) === 13) relEnd += 1;
+          if (text.charCodeAt(relEnd) === 10) relEnd += 1;
+        }
+        const lineEnd = winOff + relEnd;
+        const blen = this.blocks.length;
+        if (blen === prevLen && blen > 0) offsets[blen - 1] = lineEnd;
+        else while (offsets.length < blen) offsets.push(lineEnd);
+      }
     }
   };
 
@@ -339,6 +360,8 @@ export class IncrementalMarkdownParser {
     this.lastUpdateSource = null;
     this.blockEndOffsets = null;
     this.updateCursorOffset = 0;
+    this.trackBlockOffsets = false;
+    this.windowCharOffset = 0;
   }
 
   private emitAppend(block: MarkdownBlock, ops: BlockOp[], allowBatchMutate = false): void {
@@ -737,14 +760,23 @@ export class IncrementalMarkdownParser {
     // Remove provisional tail preview before re-evaluating the carried incomplete line
     if (this.hasProvisionalTail) {
       this.blocks.pop();
+      if (this.trackBlockOffsets && this.blockEndOffsets !== null && this.blockEndOffsets.length > this.blocks.length) {
+        this.blockEndOffsets.length = this.blocks.length;
+      }
       this.hasProvisionalTail = false;
     }
 
     const totalChars = this.pendingLine.length + delta.length;
     if (totalChars <= SINGLE_SHOT_MAX_CHARS) {
+      if (this.trackBlockOffsets) {
+        this.windowCharOffset = this.updateCursorOffset - this.pendingLine.length;
+      }
       const combined = this.pendingLine ? this.pendingLine + delta : delta;
       this.pendingLine = '';
       this.processWindow(combined, ops, true);
+      if (this.trackBlockOffsets) {
+        this.updateCursorOffset += delta.length;
+      }
       this.batchMutableIdx = -1;
       return ops;
     }
@@ -761,9 +793,15 @@ export class IncrementalMarkdownParser {
         if (lastCode >= 0xd800 && lastCode <= 0xdbff) end -= 1; // never split UTF-16 surrogate pair
       }
       const chunk = delta.slice(pos, end);
+      if (this.trackBlockOffsets) {
+        this.windowCharOffset = this.updateCursorOffset - this.pendingLine.length;
+      }
       const piece = this.pendingLine ? this.pendingLine + chunk : chunk;
       this.pendingLine = '';
       this.processWindow(piece, ops, end >= len);
+      if (this.trackBlockOffsets) {
+        this.updateCursorOffset += chunk.length;
+      }
       pos = end;
     }
 
@@ -802,12 +840,12 @@ export class IncrementalMarkdownParser {
 
     // Fast append path: fullText strictly extends the previous snapshot
     if (this.lastUpdateSource !== null && fullText.startsWith(this.lastUpdateSource)) {
-      const prevClosed = this.blocks.reduce((acc, b) => acc + (b.closed ? 1 : 0), 0);
+      let prevClosed = this.blocks.length;
+      while (prevClosed > 0 && !this.blocks[prevClosed - 1]!.closed) prevClosed -= 1;
       this.statPrefixReused += prevClosed;
       const delta = fullText.slice(this.lastUpdateSource.length);
       this.lastUpdateSource = fullText;
-      const ops = this.pushWithOffsets(delta);
-      return ops;
+      return this.pushWithOffsets(delta);
     }
 
     // Mid-document edit: find first differing offset and keep all closed blocks ending strictly before it
@@ -817,33 +855,39 @@ export class IncrementalMarkdownParser {
       const prev = this.lastUpdateSource;
       const minLen = Math.min(prev.length, fullText.length);
       let diffIdx = 0;
+      while (diffIdx + 128 <= minLen && prev.slice(diffIdx, diffIdx + 128) === fullText.slice(diffIdx, diffIdx + 128)) {
+        diffIdx += 128;
+      }
       while (diffIdx < minLen && prev.charCodeAt(diffIdx) === fullText.charCodeAt(diffIdx)) diffIdx += 1;
 
       const offsets = this.blockEndOffsets;
-      const usable = Math.min(this.blocks.length, offsets.length);
-      for (let i = 0; i < usable; i += 1) {
-        const b = this.blocks[i]!;
-        const endOff = offsets[i]!;
-        if (b.closed && endOff <= diffIdx) {
-          keepCount = i + 1;
-          keepOffset = endOff;
-        } else {
-          break;
-        }
+      let lo = 0;
+      let hi = Math.min(this.blocks.length, offsets.length);
+      while (lo < hi) {
+        const mid = (lo + hi) >>> 1;
+        if (offsets[mid]! <= diffIdx) lo = mid + 1;
+        else hi = mid;
+      }
+      while (lo > 0 && !this.blocks[lo - 1]!.closed) lo -= 1;
+      if (lo > 0) {
+        keepCount = lo;
+        keepOffset = offsets[lo - 1]!;
       }
     }
 
     this.statPrefixReused += keepCount;
     this.blocks.length = keepCount;
-    if (this.blockEndOffsets === null) this.blockEndOffsets = [];
-    this.blockEndOffsets.length = keepCount;
+    const offsets = (this.blockEndOffsets ??= []);
+    offsets.length = keepCount;
 
-    // Recompute footnote count from retained prefix
-    let fnCount = 0;
-    for (let i = 0; i < keepCount; i += 1) {
-      if (this.blocks[i]!.kind === 'footnote-def') fnCount += 1;
+    // Recompute footnote count from retained prefix only if footnotes were present
+    if (this.footnoteCount > 0) {
+      let fnCount = 0;
+      for (let i = 0; i < keepCount; i += 1) {
+        if (this.blocks[i]!.kind === 'footnote-def') fnCount += 1;
+      }
+      this.footnoteCount = fnCount;
     }
-    this.footnoteCount = fnCount;
 
     // Reset open-tail parser state while preserving immutable retained prefix blocks
     this.scanner.reset();
@@ -862,33 +906,32 @@ export class IncrementalMarkdownParser {
   private pushWithOffsets(delta: string): BlockOp[] {
     if (!delta) return [];
     const offsets = (this.blockEndOffsets ??= []);
+    const isAsciiStr = (s: string): boolean => {
+      for (let i = 0; i < s.length; i += 1) if (s.charCodeAt(i) > 127) return false;
+      return true;
+    };
+
+    // Fast path for ASCII chunks with scanWindow: single bulk push with inline offset recording
+    if (this.scanner.scanWindow && isAsciiStr(delta) && isAsciiStr(this.pendingLine)) {
+      this.trackBlockOffsets = true;
+      try {
+        return this.push(delta);
+      } finally {
+        this.trackBlockOffsets = false;
+      }
+    }
+
     const ops: BlockOp[] = [];
-    // Feed line-by-line during snapshot `update()` so each closed block records its exact `\n` end offset.
-    let pos = 0;
-    const len = delta.length;
-    while (pos < len) {
+    for (let pos = 0; pos < delta.length; ) {
       const nl = delta.indexOf('\n', pos);
-      const nextPos = nl === -1 ? len : nl + 1;
+      const nextPos = nl === -1 ? delta.length : nl + 1;
+      const prevLen = this.blocks.length;
       const lineOps = this.push(delta.slice(pos, nextPos));
       this.updateCursorOffset += nextPos - pos;
       for (let i = 0; i < lineOps.length; i += 1) ops.push(lineOps[i]!);
-      while (offsets.length < this.blocks.length) offsets.push(this.updateCursorOffset);
-      for (let i = offsets.length - 1; i >= 0; i -= 1) {
-        if (!this.blocks[i]!.closed) offsets[i] = this.updateCursorOffset;
-        else break;
-      }
-      // Record exact offset for any block just closed by this line
-      for (let i = 0; i < lineOps.length; i += 1) {
-        const op = lineOps[i]!;
-        if (op.type === 'close-block') {
-          for (let b = this.blocks.length - 1; b >= 0; b -= 1) {
-            if (this.blocks[b]!.id === op.id) {
-              offsets[b] = this.updateCursorOffset;
-              break;
-            }
-          }
-        }
-      }
+      const blen = this.blocks.length;
+      if (blen === prevLen && blen > 0) offsets[blen - 1] = this.updateCursorOffset;
+      else while (offsets.length < blen) offsets.push(this.updateCursorOffset);
       pos = nextPos;
     }
     return ops;

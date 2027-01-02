@@ -39,8 +39,21 @@ export interface Fields {
 }
 
 export function buildFields(doc: Document, fields: readonly Field[], onChange: (values: Values) => void): Fields {
-  const controls = new Map(fields.map((f) => [f.key, control(doc, f)] as const));
-  const values = () => Object.fromEntries(fields.map((f) => [f.key, read(f, controls.get(f.key)!)]));
+  const controls = new Map<string, Control>();
+  const fieldsByKey = new Map<string, Field>();
+  for (let i = 0; i < fields.length; i += 1) {
+    const f = fields[i]!;
+    controls.set(f.key, control(doc, f));
+    fieldsByKey.set(f.key, f);
+  }
+  const values = (): Values => {
+    const out: Record<string, FieldValue> = {};
+    for (let i = 0; i < fields.length; i += 1) {
+      const f = fields[i]!;
+      out[f.key] = read(f, controls.get(f.key)!);
+    }
+    return out;
+  };
   const el = h(doc, 'div', { class: 'agul-prod-form', onchange: () => onChange(values()) }, ...fields.map((f) => {
     const input = controls.get(f.key)!;
     const hint = f.hint ? h(doc, 'span', { class: 'agul-prod-note' }, f.hint) : null;
@@ -49,7 +62,7 @@ export function buildFields(doc: Document, fields: readonly Field[], onChange: (
   return {
     el, values,
     set(key, value) {
-      const f = fields.find((x) => x.key === key);
+      const f = fieldsByKey.get(key);
       const input = controls.get(key);
       if (!f || !input) return;
       if (f.type === 'checkbox') (input as HTMLInputElement).checked = value === true;
@@ -127,5 +140,5 @@ export function createForm(host: HTMLElement, options: FormOptions): { destroy()
       if (fields.check()) void send(); else note.textContent = w.required;
     },
   }, h(doc, 'h3', {}, options.title), fields.el, note, h(doc, 'div', { class: 'agul-prod-bar' }, save)));
-  return { destroy: () => end(host) };
+  return { destroy() { fields.el.removeEventListener('input', edited); fields.el.replaceChildren(); end(host); } };
 }

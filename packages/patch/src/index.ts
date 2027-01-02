@@ -52,10 +52,26 @@ export const DEFAULT_MAX_PATCH_DEPTH = 32;
 export const DEFAULT_MAX_POINTER_LENGTH = 4096;
 
 const FORBIDDEN_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
-const ARRAY_INDEX_RE = /^(?:0|[1-9]\d*)$/;
 
 function isPlainRecord(value: unknown): value is Record<string, unknown> {
   return value !== null && typeof value === 'object' && !Array.isArray(value);
+}
+
+function isCanonicalArrayIndex(token: string): boolean {
+  const len = token.length;
+  if (len === 0) return false;
+  const c0 = token.charCodeAt(0);
+  if (c0 === 48 /* 0 */) return len === 1;
+  if (c0 < 49 || c0 > 57) return false;
+  for (let i = 1; i < len; i += 1) {
+    const c = token.charCodeAt(i);
+    if (c < 48 || c > 57) return false;
+  }
+  return true;
+}
+
+function cloneRecord(node: Record<string, unknown>): Record<string, unknown> {
+  return Object.assign({}, node);
 }
 
 /** Escapes a single RFC 6901 JSON Pointer reference token (`~` -> `~0`, `/` -> `~1`). */
@@ -201,7 +217,7 @@ function parseArrayIndex(token: string, len: number, allowAppend: boolean, opInd
     if (allowAppend) return len;
     throw new JsonPatchError('INVALID_INDEX', `Array "-" token not allowed at ${path}`, opIndex, path);
   }
-  if (!ARRAY_INDEX_RE.test(token)) {
+  if (!isCanonicalArrayIndex(token)) {
     throw new JsonPatchError('INVALID_INDEX', `Invalid array index "${token}" at ${path}`, opIndex, path);
   }
   const idx = Number(token);
@@ -223,7 +239,7 @@ export function getByPointer(doc: unknown, pointer: string, options: JsonPatchOp
   for (let i = 0; i < tokens.length; i += 1) {
     const token = tokens[i]!;
     if (Array.isArray(cur)) {
-      if (!ARRAY_INDEX_RE.test(token)) return undefined;
+      if (!isCanonicalArrayIndex(token)) return undefined;
       const idx = Number(token);
       if (idx < 0 || idx >= cur.length) return undefined;
       cur = cur[idx];
@@ -242,7 +258,7 @@ function resolveForRead(doc: unknown, tokens: readonly string[]): { found: boole
   for (let i = 0; i < tokens.length; i += 1) {
     const token = tokens[i]!;
     if (Array.isArray(cur)) {
-      if (!ARRAY_INDEX_RE.test(token)) return { found: false, value: undefined };
+      if (!isCanonicalArrayIndex(token)) return { found: false, value: undefined };
       const idx = Number(token);
       if (idx < 0 || idx >= cur.length) return { found: false, value: undefined };
       cur = cur[idx];
@@ -256,6 +272,20 @@ function resolveForRead(doc: unknown, tokens: readonly string[]): { found: boole
   return { found: true, value: cur };
 }
 
+function ensureOwnedArray(node: unknown[], owned: Set<object> | null): unknown[] {
+  if (owned !== null && owned.has(node)) return node;
+  const next = node.slice();
+  if (owned !== null) owned.add(next);
+  return next;
+}
+
+function ensureOwnedRecord(node: Record<string, unknown>, owned: Set<object> | null): Record<string, unknown> {
+  if (owned !== null && owned.has(node)) return node;
+  const next = cloneRecord(node);
+  if (owned !== null) owned.add(next);
+  return next;
+}
+
 function setAtTokens(
   node: unknown,
   tokens: readonly string[],
@@ -264,6 +294,7 @@ function setAtTokens(
   value: unknown,
   opIndex: number,
   path: string,
+  owned: Set<object> | null,
 ): unknown {
   const token = tokens[depth]!;
   const isLeaf = depth === tokens.length - 1;
@@ -272,19 +303,20 @@ function setAtTokens(
     if (isLeaf) {
       if (mode === 'add') {
         const idx = parseArrayIndex(token, node.length, true, opIndex, path);
-        const next = node.slice();
+        const next = ensureOwnedArray(node, owned);
         if (idx === next.length) next.push(value);
         else next.splice(idx, 0, value);
         return next;
       }
       const idx = parseArrayIndex(token, node.length, false, opIndex, path);
-      const next = node.slice();
+      const next = ensureOwnedArray(node, owned);
       next[idx] = value;
       return next;
     }
     const idx = parseArrayIndex(token, node.length, false, opIndex, path);
-    const child = setAtTokens(node[idx], tokens, depth + 1, mode, value, opIndex, path);
-    const next = node.slice();
+    const child = setAtTokens(node[idx], tokens, depth + 1, mode, value, opIndex, path, owned);
+    if (child === node[idx] && owned !== null && owned.has(node)) return node;
+    const next = ensureOwnedArray(node, owned);
     next[idx] = child;
     return next;
   }
@@ -294,13 +326,18 @@ function setAtTokens(
       if (mode === 'replace' && !Object.hasOwn(node, token)) {
         throw new JsonPatchError('PATH_NOT_FOUND', `Cannot replace non-existent key "${token}" at ${path}`, opIndex, path);
       }
-      return { ...node, [token]: value };
+      const next = ensureOwnedRecord(node, owned);
+      next[token] = value;
+      return next;
     }
     if (!Object.hasOwn(node, token)) {
       throw new JsonPatchError('PATH_NOT_FOUND', `Parent segment "${token}" not found for ${path}`, opIndex, path);
     }
-    const child = setAtTokens(node[token], tokens, depth + 1, mode, value, opIndex, path);
-    return { ...node, [token]: child };
+    const child = setAtTokens(node[token], tokens, depth + 1, mode, value, opIndex, path, owned);
+    if (child === node[token] && owned !== null && owned.has(node)) return node;
+    const next = ensureOwnedRecord(node, owned);
+    next[token] = child;
+    return next;
   }
 
   throw new JsonPatchError('PATH_NOT_FOUND', `Cannot traverse non-container at segment "${token}" for ${path}`, opIndex, path);
@@ -312,6 +349,7 @@ function removeAtTokens(
   depth: number,
   opIndex: number,
   path: string,
+  owned: Set<object> | null,
 ): { next: unknown; removed: unknown } {
   const token = tokens[depth]!;
   const isLeaf = depth === tokens.length - 1;
@@ -319,12 +357,12 @@ function removeAtTokens(
   if (Array.isArray(node)) {
     const idx = parseArrayIndex(token, node.length, false, opIndex, path);
     if (isLeaf) {
-      const next = node.slice();
+      const next = ensureOwnedArray(node, owned);
       const [removed] = next.splice(idx, 1);
       return { next, removed };
     }
-    const sub = removeAtTokens(node[idx], tokens, depth + 1, opIndex, path);
-    const next = node.slice();
+    const sub = removeAtTokens(node[idx], tokens, depth + 1, opIndex, path, owned);
+    const next = ensureOwnedArray(node, owned);
     next[idx] = sub.next;
     return { next, removed: sub.removed };
   }
@@ -335,16 +373,19 @@ function removeAtTokens(
     }
     if (isLeaf) {
       const removed = node[token];
-      const next: Record<string, unknown> = {};
-      const keys = Object.keys(node);
-      for (let i = 0; i < keys.length; i += 1) {
-        const k = keys[i]!;
-        if (k !== token) next[k] = node[k];
+      if (owned !== null && owned.has(node)) {
+        delete node[token];
+        return { next: node, removed };
       }
+      const next = cloneRecord(node);
+      delete next[token];
+      if (owned !== null) owned.add(next);
       return { next, removed };
     }
-    const sub = removeAtTokens(node[token], tokens, depth + 1, opIndex, path);
-    return { next: { ...node, [token]: sub.next }, removed: sub.removed };
+    const sub = removeAtTokens(node[token], tokens, depth + 1, opIndex, path, owned);
+    const next = ensureOwnedRecord(node, owned);
+    next[token] = sub.next;
+    return { next, removed: sub.removed };
   }
 
   throw new JsonPatchError('PATH_NOT_FOUND', `Cannot traverse non-container at segment "${token}" for ${path}`, opIndex, path);
@@ -428,6 +469,9 @@ export function applyJsonPatch<T>(doc: T, ops: readonly JsonPatchOp[], options: 
   }
   if (ops.length === 0) return doc;
 
+  // Per-call copy-on-write ownership set: when applying multiple ops in one call, each touched container
+  // is shallow-cloned at most once while input `doc` remains 100% immutable (preserving atomic rollback).
+  const owned: Set<object> | null = ops.length > 1 ? new Set<object>() : null;
   let cur: unknown = doc;
   for (let i = 0; i < ops.length; i += 1) {
     const op = ops[i];
@@ -442,7 +486,7 @@ export function applyJsonPatch<T>(doc: T, ops: readonly JsonPatchOp[], options: 
           throw new JsonPatchError('INVALID_PATCH', 'Missing "value" for add op', i, op.path);
         }
         const safeVal = cloneSafeValue(op.value, maxDepth, i);
-        cur = tokens.length === 0 ? safeVal : setAtTokens(cur, tokens, 0, 'add', safeVal, i, op.path);
+        cur = tokens.length === 0 ? safeVal : setAtTokens(cur, tokens, 0, 'add', safeVal, i, op.path, owned);
         break;
       }
       case 'replace': {
@@ -450,14 +494,14 @@ export function applyJsonPatch<T>(doc: T, ops: readonly JsonPatchOp[], options: 
           throw new JsonPatchError('INVALID_PATCH', 'Missing "value" for replace op', i, op.path);
         }
         const safeVal = cloneSafeValue(op.value, maxDepth, i);
-        cur = tokens.length === 0 ? safeVal : setAtTokens(cur, tokens, 0, 'replace', safeVal, i, op.path);
+        cur = tokens.length === 0 ? safeVal : setAtTokens(cur, tokens, 0, 'replace', safeVal, i, op.path, owned);
         break;
       }
       case 'remove': {
         if (tokens.length === 0) {
           throw new JsonPatchError('INVALID_POINTER', 'Cannot remove document root ""', i, op.path);
         }
-        cur = removeAtTokens(cur, tokens, 0, i, op.path).next;
+        cur = removeAtTokens(cur, tokens, 0, i, op.path, owned).next;
         break;
       }
       case 'move': {
@@ -478,8 +522,8 @@ export function applyJsonPatch<T>(doc: T, ops: readonly JsonPatchOp[], options: 
         if (fromTokens.length === 0) {
           throw new JsonPatchError('INVALID_MOVE', 'Cannot move root "" into a subpath', i, op.path);
         }
-        const { next: afterRemove, removed } = removeAtTokens(cur, fromTokens, 0, i, op.from);
-        cur = tokens.length === 0 ? removed : setAtTokens(afterRemove, tokens, 0, 'add', removed, i, op.path);
+        const { next: afterRemove, removed } = removeAtTokens(cur, fromTokens, 0, i, op.from, owned);
+        cur = tokens.length === 0 ? removed : setAtTokens(afterRemove, tokens, 0, 'add', removed, i, op.path, owned);
         break;
       }
       case 'copy': {
@@ -492,7 +536,7 @@ export function applyJsonPatch<T>(doc: T, ops: readonly JsonPatchOp[], options: 
           throw new JsonPatchError('PATH_NOT_FOUND', `Source "${op.from}" not found for copy`, i, op.from);
         }
         const copied = cloneSafeValue(res.value, maxDepth, i);
-        cur = tokens.length === 0 ? copied : setAtTokens(cur, tokens, 0, 'add', copied, i, op.path);
+        cur = tokens.length === 0 ? copied : setAtTokens(cur, tokens, 0, 'add', copied, i, op.path, owned);
         break;
       }
       case 'test': {
