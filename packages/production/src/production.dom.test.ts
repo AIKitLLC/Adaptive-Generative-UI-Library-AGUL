@@ -301,3 +301,59 @@ test('a secret typed again while the first is saved stays', async () => {
   await new Promise((done) => setTimeout(done));
   expect(input.value).toBe('new');
 });
+
+test('createTaskList O(N) sibling-cursor reorder & destroy() idempotence plus review/form/cast cleanup (#183)', () => {
+  // 1. TaskList: reverse, interleave, remove, re-insert while preserving existing row nodes, then double destroy()
+  const list = tasks();
+  const initial = [task('t1', 'running'), task('t2', 'queued'), task('t3', 'failed'), task('t4', 'completed')];
+  list.setTasks(initial);
+  const row1 = host.querySelector('[data-id=t1]');
+  const row3 = host.querySelector('[data-id=t3]');
+
+  // Reverse order
+  list.setTasks([initial[3]!, initial[2]!, initial[1]!, initial[0]!]);
+  expect([...host.querySelectorAll('li')].map((el) => el.dataset['id'])).toEqual(['t4', 't3', 't2', 't1']);
+  expect(host.querySelector('[data-id=t1]')).toBe(row1);
+  expect(host.querySelector('[data-id=t3]')).toBe(row3);
+
+  // Interleave new row + remove middle rows
+  list.setTasks([task('t0', 'queued'), initial[2]!, task('t5', 'running'), initial[0]!]);
+  expect([...host.querySelectorAll('li')].map((el) => el.dataset['id'])).toEqual(['t0', 't3', 't5', 't1']);
+  expect(host.querySelector('[data-id=t1]')).toBe(row1);
+  expect(host.querySelector('[data-id=t3]')).toBe(row3);
+
+  // Idempotent destroy cleans up DOM completely
+  list.destroy();
+  expect(host.childElementCount).toBe(0);
+  expect(() => list.destroy()).not.toThrow();
+
+  // 2. createReview destroy cleanup & idempotence
+  const r = review({ fields: [{ key: 'n', label: 'N', type: 'number', value: 1 }], onChange: note('change') });
+  r.setQuote(quote());
+  expect(host.childElementCount).toBeGreaterThan(0);
+  r.destroy();
+  expect(host.childElementCount).toBe(0);
+  expect(() => r.destroy()).not.toThrow();
+
+  // 3. createForm destroy cleanup & idempotence
+  const f = createForm(host, {
+    title: 'Config',
+    fields: [{ key: 'name', label: 'Name', type: 'text', value: 'demo' }],
+    onSubmit: note('submit'),
+  });
+  expect(host.childElementCount).toBeGreaterThan(0);
+  f.destroy();
+  expect(host.childElementCount).toBe(0);
+  expect(() => f.destroy()).not.toThrow();
+
+  // 4. createCast destroy cleanup & idempotence
+  const c = createCast(host, {
+    voices: [{ id: 'v1', name: 'Voice 1', language: 'en-US' }],
+    onChange: note('cast'),
+  });
+  c.setRows([{ speaker: 'Narrator', voiceId: 'v1', rate: 1, language: 'en-US' }]);
+  expect(host.childElementCount).toBeGreaterThan(0);
+  c.destroy();
+  expect(host.childElementCount).toBe(0);
+  expect(() => c.destroy()).not.toThrow();
+});

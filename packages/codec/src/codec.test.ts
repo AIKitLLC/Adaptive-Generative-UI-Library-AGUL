@@ -207,4 +207,61 @@ describe('@aikitstudio/agul-codec', () => {
     const tile = compressTile(specials);
     expect(decodeTile(tile.codec, tile.data, tile.len).length).toBe(specials.length);
   });
+
+  it('Gorilla fast-path (#183) is bit-exact on NaN, -0, ±Infinity, subnormals, custom quiet NaN, 1-row, empty, and 1.00x slab', () => {
+    const customQuietNan1 = fromBits(0x7ff8_0000_0000_0001n);
+    const customQuietNan2 = fromBits(0xfff8_0000_0000_1234n);
+    const customPayloadNan = fromBits(0x7ff8_abcd_ef01_2345n);
+    const subnormalPos = fromBits(0x0000_0000_0000_0001n); // Number.MIN_VALUE
+    const subnormalNeg = fromBits(0x8000_0000_0000_0001n); // -Number.MIN_VALUE
+    const largestSubnormal = fromBits(0x000f_ffff_ffff_ffffn);
+
+    const edgeValues = new Float64Array([
+      0.0,
+      -0.0,
+      Number.NaN,
+      customQuietNan1,
+      customQuietNan2,
+      customPayloadNan,
+      Number.POSITIVE_INFINITY,
+      Number.NEGATIVE_INFINITY,
+      subnormalPos,
+      subnormalNeg,
+      largestSubnormal,
+      Number.MAX_VALUE,
+      -Number.MAX_VALUE,
+      1.0,
+      1.0, // identical value -> single 0-bit fast path
+      1.0000000000000002, // narrow XOR window
+      Math.PI,
+      -Math.E,
+    ]);
+
+    const encoded = encodeTileWith(CodecId.Gorilla, edgeValues)!;
+    expect(encoded).not.toBeNull();
+    // Exact 1.00x backing slab invariant (zero over-allocated tail buffer retained)
+    expect(encoded.byteOffset).toBe(0);
+    expect(encoded.buffer.byteLength).toBe(encoded.byteLength);
+
+    const decoded = decodeTile(CodecId.Gorilla, encoded, edgeValues.length);
+    expect(decoded.length).toBe(edgeValues.length);
+    for (let i = 0; i < edgeValues.length; i += 1) {
+      expect(bitsOf(decoded[i]!)).toBe(bitsOf(edgeValues[i]!));
+    }
+
+    // 1-row tile
+    const single = new Float64Array([-0.0]);
+    const encSingle = encodeTileWith(CodecId.Gorilla, single)!;
+    expect(encSingle.buffer.byteLength).toBe(encSingle.byteLength);
+    const decSingle = decodeTile(CodecId.Gorilla, encSingle, 1);
+    expect(bitsOf(decSingle[0]!)).toBe(bitsOf(-0.0));
+
+    // Empty 0-row tile
+    const empty = new Float64Array(0);
+    const encEmpty = encodeTileWith(CodecId.Gorilla, empty)!;
+    expect(encEmpty.byteLength).toBe(0);
+    expect(encEmpty.buffer.byteLength).toBe(0);
+    const decEmpty = decodeTile(CodecId.Gorilla, encEmpty, 0);
+    expect(decEmpty.length).toBe(0);
+  });
 });

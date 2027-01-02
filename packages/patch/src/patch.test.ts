@@ -103,4 +103,63 @@ describe('@aikitstudio/agul-patch (RFC 6902 / RFC 6901)', () => {
     expect(deepEqual({ a: [1, { b: 2 }] }, { a: [1, { b: 2 }] })).toBe(true);
     expect(deepEqual({ a: [1, { b: 2 }] }, { a: [1, { b: 3 }] })).toBe(false);
   });
+
+  it('CoW batching (#183) prevents single-clone aliasing, rolls back cleanly, handles copy/move & wide 10k-key objects', () => {
+    // 1. Copy followed by mutating copied subtree must never alias source or original doc
+    const orig = {
+      src: { nested: { count: 1, list: [10, 20] } },
+      keep: { untouched: true },
+    };
+    const next = applyJsonPatch(orig, [
+      { op: 'copy', from: '/src', path: '/dup' },
+      { op: 'replace', path: '/dup/nested/count', value: 99 },
+      { op: 'add', path: '/dup/nested/list/-', value: 30 },
+      { op: 'move', from: '/src/nested/list/0', path: '/dup/moved' },
+    ]) as typeof orig & { dup: { nested: { count: number; list: number[] }; moved: number } };
+
+    expect(next.dup.nested.count).toBe(99);
+    expect(next.dup.nested.list).toEqual([10, 20, 30]);
+    expect(next.dup.moved).toBe(10);
+    expect(next.src.nested.count).toBe(1);
+    expect(next.src.nested.list).toEqual([20]);
+    expect(next.keep).toBe(orig.keep);
+    // Original document untouched
+    expect(orig.src.nested.count).toBe(1);
+    expect(orig.src.nested.list).toEqual([10, 20]);
+
+    // 2. Atomic rollback after multiple CoW mutations on the same container
+    const base = { a: { x: 1, y: 2 }, arr: [1, 2, 3] };
+    expect(() =>
+      applyJsonPatch(base, [
+        { op: 'replace', path: '/a/x', value: 10 },
+        { op: 'replace', path: '/a/y', value: 20 },
+        { op: 'add', path: '/arr/-', value: 4 },
+        { op: 'test', path: '/a/x', value: 999 }, // forces rollback
+      ]),
+    ).toThrow(JsonPatchError);
+    expect(base).toEqual({ a: { x: 1, y: 2 }, arr: [1, 2, 3] });
+
+    // 3. Nested __proto__ inside copy/replace value is rejected
+    expect(() =>
+      applyJsonPatch({ a: {} }, [
+        { op: 'replace', path: '/a', value: JSON.parse('{"ok":1,"nested":{"__proto__":{"pwn":1}}}') },
+      ]),
+    ).toThrow(JsonPatchError);
+    expect(({} as Record<string, unknown>).pwn).toBeUndefined();
+
+    // 4. Wide 10,000-key object: single-clone CoW batch applies 100 ops without mutating source
+    const wide: Record<string, number> = {};
+    for (let i = 0; i < 10_000; i += 1) wide[`k${i}`] = i;
+    const batchOps: JsonPatchOp[] = [];
+    for (let i = 0; i < 100; i += 1) {
+      batchOps.push({ op: 'replace', path: `/k${i * 100}`, value: -i - 1 });
+    }
+    const patchedWide = applyJsonPatch(wide, batchOps) as Record<string, number>;
+    expect(patchedWide).not.toBe(wide);
+    expect(patchedWide.k0).toBe(-1);
+    expect(patchedWide.k9900).toBe(-100);
+    expect(patchedWide.k1).toBe(1);
+    expect(wide.k0).toBe(0);
+    expect(wide.k9900).toBe(9900);
+  });
 });
