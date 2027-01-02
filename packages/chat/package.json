@@ -28,6 +28,10 @@
     "./tree": {
       "types": "./dist/tree.d.ts",
       "import": "./dist/tree.js"
+    },
+    "./object": {
+      "types": "./dist/object.d.ts",
+      "import": "./dist/object.js"
     }
   },
   "files": [
