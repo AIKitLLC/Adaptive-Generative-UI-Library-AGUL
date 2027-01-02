@@ -73,6 +73,18 @@ describe('RT-2 GFM, Math, Footnotes, Autolinks, Images, Remend, Update & BiDi', 
     expect(cjkLinks).toEqual([
       { type: 'link', href: 'https://aikit.studio/ja', children: [{ type: 'text', value: 'https://aikit.studio/ja' }] },
     ]);
+
+    // Strictly O(N) against adversarial trailing closing-paren DoS payload
+    const hostileAutolink = 'https://a.com/' + ')'.repeat(8100);
+    const t0 = performance.now();
+    const hostileNodes = parseInline(hostileAutolink);
+    const elapsedMs = performance.now() - t0;
+    expect(elapsedMs).toBeLessThan(25);
+    expect(hostileNodes[0]).toEqual({
+      type: 'link',
+      href: 'https://a.com/',
+      children: [{ type: 'text', value: 'https://a.com/' }],
+    });
   });
 
   it('parses footnote references & bounded footnote definitions (DoS-capped)', () => {

@@ -78,11 +78,27 @@ function safeHref(href: string): string | null {
   return sanitizeUrl(href);
 }
 
+function safeImageSrc(src: string): string | null {
+  const clean = sanitizeUrl(src);
+  if (!clean || /^mailto:/i.test(clean)) return null;
+  return clean;
+}
+
 /** Fast O(N) scan returning plain string directly when no inline markdown syntax chars are present (0 allocs). */
 function renderInlineText(text: string, keyPrefix: string): React.ReactNode {
   for (let i = 0; i < text.length; i += 1) {
     const c = text.charCodeAt(i);
-    if (c === 96 /* ` */ || c === 42 /* * */ || c === 95 /* _ */ || c === 126 /* ~ */ || c === 91 /* [ */ || c === 92 /* \ */) {
+    if (
+      c === 96 /* ` */ ||
+      c === 42 /* * */ ||
+      c === 95 /* _ */ ||
+      c === 126 /* ~ */ ||
+      c === 91 /* [ */ ||
+      c === 92 /* \ */ ||
+      c === 33 /* ! */ ||
+      c === 36 /* $ */ ||
+      (c === 58 /* : */ && text.charCodeAt(i + 1) === 47 && text.charCodeAt(i + 2) === 47)
+    ) {
       return renderInlineNodes(parseInline(text), keyPrefix);
     }
   }
@@ -118,6 +134,34 @@ function renderInlineNodes(nodes: readonly InlineNode[], keyPrefix: string): Rea
           </a>
         );
       }
+      case 'image': {
+        const cleanSrc = safeImageSrc(node.src);
+        if (!cleanSrc) {
+          return <React.Fragment key={key}>{node.alt}</React.Fragment>;
+        }
+        return (
+          <img
+            key={key}
+            src={cleanSrc}
+            alt={node.alt}
+            className="agul-md-img"
+            loading="lazy"
+            style={{ maxWidth: '100%', height: 'auto' }}
+          />
+        );
+      }
+      case 'math':
+        return (
+          <code key={key} className="agul-md-ic agul-md-math" data-math={node.display ? 'display' : 'inline'}>
+            {node.value}
+          </code>
+        );
+      case 'footnote-ref':
+        return (
+          <sup key={key} className="agul-md-fnref" data-footnote-ref={node.label}>
+            [{node.label}]
+          </sup>
+        );
     }
   });
 }
@@ -309,7 +353,25 @@ const ListItemView = React.memo(function ListItemView({
   idx: number;
 }) {
   return (
-    <li style={item.depth > 0 ? { marginLeft: item.depth * 12 } : undefined}>
+    <li
+      style={
+        item.depth > 0 || item.checked !== undefined
+          ? {
+              ...(item.depth > 0 ? { marginLeft: item.depth * 12 } : {}),
+              ...(item.checked !== undefined ? { listStyleType: 'none' } : {}),
+            }
+          : undefined
+      }
+    >
+      {item.checked !== undefined && (
+        <input
+          type="checkbox"
+          checked={item.checked}
+          readOnly
+          aria-label={item.checked ? 'Completed task' : 'Incomplete task'}
+          style={{ marginRight: 6, verticalAlign: 'middle' }}
+        />
+      )}
       {renderInlineText(item.text, `li-${blockId}-${idx}`)}
     </li>
   );
@@ -376,6 +438,19 @@ const MarkdownBlockView = React.memo(function MarkdownBlockView({
       return <hr className="agul-md-hr" />;
     case 'custom-tag':
       return <CustomTagView block={block} renderer={customTagRenderers?.[block.tag]} />;
+    case 'math':
+      return (
+        <pre className="agul-md-pre agul-md-math-block" data-math="display">
+          <code>{block.text}</code>
+        </pre>
+      );
+    case 'footnote-def':
+      return (
+        <div className="agul-md-p agul-md-fndef" data-footnote-def={block.label}>
+          <strong style={{ marginRight: 6 }}>[{block.label}]</strong>
+          {renderInlineText(block.text, `fn-${block.id}`)}
+        </div>
+      );
     case 'paragraph':
       return <ParagraphBlockView block={block} />;
   }

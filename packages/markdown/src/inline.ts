@@ -121,32 +121,36 @@ function isAutolinkBoundaryBefore(code: number): boolean {
 function scanAutolinkEnd(text: string, start: number, cjkBoundary: boolean): number {
   const n = text.length;
   let end = start;
+  let parenOpens = 0;
+  let parenCloses = 0;
+  let bracketOpens = 0;
+  let bracketCloses = 0;
   while (end < n) {
     const c = text.charCodeAt(end);
     if (c <= 32 || c === 60 || c === 62 || c === 34 || c === 39 || c === 96) break;
     if (cjkBoundary && isCjkOrFullWidth(c)) break;
+    if (c === 40) parenOpens += 1;
+    else if (c === 41) parenCloses += 1;
+    else if (c === 91) bracketOpens += 1;
+    else if (c === 93) bracketCloses += 1;
     end += 1;
   }
-  // Trim trailing sentence punctuation and unbalanced closing parens/brackets
+  // O(N) trim of trailing sentence punctuation and unbalanced closing parens/brackets
   while (end > start) {
     const last = text.charCodeAt(end - 1);
     if (last === 46 || last === 44 || last === 59 || last === 58 || last === 33 || last === 63) {
       end -= 1;
       continue;
     }
-    if (last === 41 /* ) */ || last === 93 /* ] */) {
-      const openCh = last === 41 ? 40 : 91;
-      let opens = 0;
-      let closes = 0;
-      for (let k = start; k < end; k += 1) {
-        const kc = text.charCodeAt(k);
-        if (kc === openCh) opens += 1;
-        else if (kc === last) closes += 1;
-      }
-      if (closes > opens) {
-        end -= 1;
-        continue;
-      }
+    if (last === 41 /* ) */ && parenCloses > parenOpens) {
+      parenCloses -= 1;
+      end -= 1;
+      continue;
+    }
+    if (last === 93 /* ] */ && bracketCloses > bracketOpens) {
+      bracketCloses -= 1;
+      end -= 1;
+      continue;
     }
     break;
   }
