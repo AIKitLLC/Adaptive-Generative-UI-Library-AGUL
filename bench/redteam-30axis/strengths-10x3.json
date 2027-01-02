@@ -1,0 +1,285 @@
+{
+  "schemaVersion": "1.0.0",
+  "ref": "https://github.com/AIKitLLC/lumilink-be/issues/8033",
+  "formula": "Priority Score = Impact (1-5) * Confidence (1-5) / Effort (1-5)",
+  "summary": {
+    "competitors": 10,
+    "strengthsPerCompetitor": 3,
+    "totalStrengths": 30,
+    "shipped": 24,
+    "partial": 2,
+    "roadmap": 4
+  },
+  "rows": [
+    {
+      "id": "S01",
+      "competitor": "@assistant-ui/react",
+      "feature": "Branching + Inline Edit & Message Action Bar",
+      "impact": 5, "confidence": 5, "effort": 2, "score": 12.5,
+      "status": "SHIPPED",
+      "prs": ["#177", "#179"],
+      "evidence": "packages/chat/src/tree.ts, packages/react/src/primitives/MessageActions.tsx, packages/react/src/components/ChatView.tsx"
+    },
+    {
+      "id": "S02",
+      "competitor": "@assistant-ui/react",
+      "feature": "Multi-Modal Composer Attachments (FilePart + drag/drop/paste)",
+      "impact": 5, "confidence": 4, "effort": 2, "score": 10.0,
+      "status": "PARTIAL",
+      "prs": ["#179"],
+      "evidence": "packages/chat/src/model.ts (FilePart), packages/chat/src/client/bodies.ts, packages/react/src/components/chat/MessageBubble.tsx (composer drag-drop/paste UI on ROADMAP)"
+    },
+    {
+      "id": "S03",
+      "competitor": "@assistant-ui/react",
+      "feature": "Composable Zero-UI-Kit Primitives (0 B antd)",
+      "impact": 5, "confidence": 4, "effort": 3, "score": 6.7,
+      "status": "SHIPPED",
+      "prs": ["#177", "#178"],
+      "evidence": "packages/react/src/primitives/index.ts (MarkdownContent + 8 widgets, primitives.no-antd.test.ts PASS)"
+    },
+    {
+      "id": "S04",
+      "competitor": "@copilotkit/react-ui",
+      "feature": "Custom Tool UI Registry & Interrupt Renderers",
+      "impact": 5, "confidence": 5, "effort": 1.5, "score": 16.7,
+      "status": "SHIPPED",
+      "prs": ["#177"],
+      "evidence": "packages/react/src/components/ChatView.tsx (toolRenderers, customTagRenderers, HITL approval cards)"
+    },
+    {
+      "id": "S05",
+      "competitor": "@copilotkit/react-ui",
+      "feature": "Typed Chat Observability & Lifecycle Hooks",
+      "impact": 4, "confidence": 5, "effort": 1, "score": 20.0,
+      "status": "SHIPPED",
+      "prs": ["#177"],
+      "evidence": "packages/react/src/components/ChatView.tsx (observability: onMessageSent, onCopy, onFeedback, onRegenerate, onEdit, onError)"
+    },
+    {
+      "id": "S06",
+      "competitor": "@copilotkit/react-ui",
+      "feature": "Streaming / Context-Aware Prompt Suggestions",
+      "impact": 4, "confidence": 5, "effort": 1.5, "score": 13.3,
+      "status": "SHIPPED",
+      "prs": ["#177"],
+      "evidence": "packages/react/src/primitives/PromptChips.tsx, packages/react/src/components/ChatView.tsx"
+    },
+    {
+      "id": "S07",
+      "competitor": "@ant-design/x",
+      "feature": "ThoughtChain Live Reasoning Timeline & Grounded Sources",
+      "impact": 5, "confidence": 5, "effort": 2, "score": 12.5,
+      "status": "SHIPPED",
+      "prs": ["#177", "#179"],
+      "evidence": "packages/react/src/primitives/ThoughtChain.tsx, packages/chat/src/model.ts (SourcePart), packages/react/src/components/chat/MessageBubble.tsx"
+    },
+    {
+      "id": "S08",
+      "competitor": "@ant-design/x",
+      "feature": "Per-Message Actions (Copy / Retry / Feedback) + Prompts",
+      "impact": 5, "confidence": 5, "effort": 1.5, "score": 16.7,
+      "status": "SHIPPED",
+      "prs": ["#177"],
+      "evidence": "packages/react/src/primitives/MessageActions.tsx, packages/react/src/primitives/PromptChips.tsx"
+    },
+    {
+      "id": "S09",
+      "competitor": "@ant-design/x",
+      "feature": "CodeHighlighter Header + 1-Click Copy & Slash-Command Popover",
+      "impact": 4, "confidence": 5, "effort": 1.5, "score": 13.3,
+      "status": "PARTIAL",
+      "prs": ["#177", "#179"],
+      "evidence": "packages/react/src/components/chat/MarkdownContent.tsx (code header + copy), packages/highlight/src/index.ts (slash-command popover on ROADMAP)"
+    },
+    {
+      "id": "S10",
+      "competitor": "@nlux/react",
+      "feature": "Typed Slot Overrides & Conversation Starters",
+      "impact": 5, "confidence": 5, "effort": 1.5, "score": 16.7,
+      "status": "SHIPPED",
+      "prs": ["#177"],
+      "evidence": "packages/react/src/components/ChatView.tsx (suggestions, toolRenderers, customTagRenderers, observability)"
+    },
+    {
+      "id": "S11",
+      "competitor": "@nlux/react",
+      "feature": "Zero-CSS-in-JS Dark/Light CSS Variable Theming",
+      "impact": 4, "confidence": 5, "effort": 1.5, "score": 13.3,
+      "status": "SHIPPED",
+      "prs": ["#177"],
+      "evidence": "packages/react/src/primitives/themes.ts, packages/react/src/components/chat/MarkdownContent.tsx (--agul-md-* vars, 45/45 WCAG AA/AAA)"
+    },
+    {
+      "id": "S12",
+      "competitor": "@nlux/react",
+      "feature": "Imperative Chat Ref Handle & Pluggable Syntax Highlighter",
+      "impact": 4, "confidence": 4, "effort": 2, "score": 8.0,
+      "status": "SHIPPED",
+      "prs": ["#177", "#179"],
+      "evidence": "packages/react/src/components/ChatView.tsx, packages/highlight/src/index.ts"
+    },
+    {
+      "id": "S13",
+      "competitor": "@crayonai/react-ui",
+      "feature": "Built-In Dark / High-Contrast WCAG AA/AAA Theme Presets",
+      "impact": 4, "confidence": 5, "effort": 1, "score": 20.0,
+      "status": "SHIPPED",
+      "prs": ["#177"],
+      "evidence": "packages/react/src/primitives/themes.ts (AGUL_DARK_TOKENS, AGUL_HIGH_CONTRAST_TOKENS, createAgulThemeVars)"
+    },
+    {
+      "id": "S14",
+      "competitor": "@crayonai/react-ui",
+      "feature": "Streaming-Safe Generative UI Primitives (Callout, ThoughtChain, PromptChips)",
+      "impact": 4, "confidence": 4, "effort": 2, "score": 8.0,
+      "status": "SHIPPED",
+      "prs": ["#177"],
+      "evidence": "packages/react/src/primitives/Callout.tsx, ThoughtChain.tsx, PromptChips.tsx, MessageActions.tsx"
+    },
+    {
+      "id": "S15",
+      "competitor": "@crayonai/react-ui",
+      "feature": "CodeBlock Copy/Lang Header + prefers-reduced-motion Streaming Indicator",
+      "impact": 3, "confidence": 5, "effort": 1.5, "score": 10.0,
+      "status": "SHIPPED",
+      "prs": ["#177"],
+      "evidence": "packages/react/src/components/chat/MarkdownContent.tsx, packages/react/src/components/chat/MessageBubble.tsx"
+    },
+    {
+      "id": "S16",
+      "competitor": "deltadown",
+      "feature": "Incremental update(fullText) Prefix-Reuse & LexerStats Telemetry",
+      "impact": 4, "confidence": 5, "effort": 2, "score": 10.0,
+      "status": "SHIPPED",
+      "prs": ["#178"],
+      "evidence": "packages/markdown/src/parser.ts (update() === identity reuse, getStats())"
+    },
+    {
+      "id": "S17",
+      "competitor": "deltadown",
+      "feature": "LaTeX Math, Bounded Footnotes, GFM Task Lists, Safe Images & CJK Autolinks",
+      "impact": 5, "confidence": 5, "effort": 2, "score": 12.5,
+      "status": "SHIPPED",
+      "prs": ["#178"],
+      "evidence": "packages/markdown/src/inline.ts, packages/markdown/src/parser.ts, packages/react/src/components/chat/MarkdownContent.tsx"
+    },
+    {
+      "id": "S18",
+      "competitor": "deltadown",
+      "feature": "Streaming Incomplete Custom-Tag Masking",
+      "impact": 4, "confidence": 5, "effort": 1.5, "score": 13.3,
+      "status": "SHIPPED",
+      "prs": ["#178"],
+      "evidence": "packages/markdown/src/helpers.ts (maskIncompleteCustomTag), packages/markdown/src/parser.ts"
+    },
+    {
+      "id": "S19",
+      "competitor": "streamdown",
+      "feature": "Streaming Incomplete-Syntax Repair (remend)",
+      "impact": 5, "confidence": 5, "effort": 1.5, "score": 16.7,
+      "status": "SHIPPED",
+      "prs": ["#178"],
+      "evidence": "packages/markdown/src/helpers.ts (remendStreamingMarkdown)"
+    },
+    {
+      "id": "S20",
+      "competitor": "streamdown",
+      "feature": "Per-Block Auto BiDi & Formula-Injection-Safe Table CSV/TSV/MD Export",
+      "impact": 4, "confidence": 5, "effort": 1, "score": 20.0,
+      "status": "SHIPPED",
+      "prs": ["#178"],
+      "evidence": "packages/markdown/src/helpers.ts (detectTextDirection, tableToCSV, tableToTSV, tableToMarkdown)"
+    },
+    {
+      "id": "S21",
+      "competitor": "streamdown",
+      "feature": "Decoupled Zero-Dep Syntax-Highlighter Leaf & Link-Safety Policy",
+      "impact": 5, "confidence": 4, "effort": 2, "score": 10.0,
+      "status": "SHIPPED",
+      "prs": ["#178", "#179"],
+      "evidence": "packages/highlight/src/index.ts (2.41 KB gz, 10 langs, O(N) zero-ReDoS), packages/markdown/src/inline.ts (sanitizeUrl)"
+    },
+    {
+      "id": "S22",
+      "competitor": "@ag-ui/client",
+      "feature": "RFC 6902 JSON Patch Shared Agent State (STATE_SNAPSHOT / STATE_DELTA / ACTIVITY_DELTA)",
+      "impact": 5, "confidence": 5, "effort": 2, "score": 12.5,
+      "status": "SHIPPED",
+      "prs": ["#179"],
+      "evidence": "packages/patch/src/index.ts (2.83 KB gz, 573k ops/s), packages/chat/src/protocols/ag-ui.ts"
+    },
+    {
+      "id": "S23",
+      "competitor": "@ag-ui/client",
+      "feature": "Composable Event Middleware, FilterToolCallsMiddleware & compactEvents",
+      "impact": 4, "confidence": 5, "effort": 1.5, "score": 13.3,
+      "status": "SHIPPED",
+      "prs": ["#179"],
+      "evidence": "packages/chat/src/middleware.ts (bounded 4096 FIFO cap, compactEvents)"
+    },
+    {
+      "id": "S24",
+      "competitor": "@ag-ui/client",
+      "feature": "Hardened Run Guardrails, SSE DoS Caps & Lazy threadId for Cloudflare workerd",
+      "impact": 4, "confidence": 5, "effort": 1, "score": 20.0,
+      "status": "SHIPPED",
+      "prs": ["#176"],
+      "evidence": "packages/chat/src/client/client.ts, packages/chat/src/transports/read-stream.ts (1 MiB/4 MiB caps + Last-Event-ID), packages/mcp/src/transport/"
+    },
+    {
+      "id": "S25",
+      "competitor": "@ai-sdk/react",
+      "feature": "Branch/Edit/Regenerate Tree, SSE Resume & Streaming queuedMessages",
+      "impact": 5, "confidence": 5, "effort": 2, "score": 12.5,
+      "status": "SHIPPED",
+      "prs": ["#176", "#179"],
+      "evidence": "packages/chat/src/tree.ts (0.46 ms/2k msgs), packages/chat/src/client/client.ts (queuedMessages), packages/chat/src/transports/read-stream.ts"
+    },
+    {
+      "id": "S26",
+      "competitor": "@ai-sdk/react",
+      "feature": "Rich Typed FilePart / SourcePart & O(N) Streaming parsePartialJson",
+      "impact": 5, "confidence": 5, "effort": 2, "score": 12.5,
+      "status": "SHIPPED",
+      "prs": ["#179"],
+      "evidence": "packages/chat/src/model.ts, packages/chat/src/tools.ts (parsePartialJson), packages/react/src/components/chat/MessageBubble.tsx"
+    },
+    {
+      "id": "S27",
+      "competitor": "@ai-sdk/react",
+      "feature": "Streaming Schema-Typed Partial Object Stream (useObject / DeepPartial<T>)",
+      "impact": 4, "confidence": 4, "effort": 2, "score": 8.0,
+      "status": "ROADMAP",
+      "prs": [],
+      "evidence": "Planned @aikitstudio/agul-chat/object zero-dep subpath"
+    },
+    {
+      "id": "S28",
+      "competitor": "@refinedev/core",
+      "feature": "Undoable / Optimistic Mutations Queue (IUndoableQueue)",
+      "impact": 4, "confidence": 5, "effort": 1.5, "score": 13.3,
+      "status": "ROADMAP",
+      "prs": [],
+      "evidence": "Planned zero-dep helper in packages/core or packages/production"
+    },
+    {
+      "id": "S29",
+      "competitor": "@refinedev/core",
+      "feature": "Declarative AccessControlProvider (can()) & AuditLogProvider (log())",
+      "impact": 4, "confidence": 5, "effort": 1.5, "score": 13.3,
+      "status": "ROADMAP",
+      "prs": [],
+      "evidence": "Planned RBAC & audit contracts in packages/core/src/security.ts"
+    },
+    {
+      "id": "S30",
+      "competitor": "@refinedev/core",
+      "feature": "URL-Synced Table Query Round-Trip & LiveProvider Pub/Sub Invalidation",
+      "impact": 4, "confidence": 4, "effort": 2, "score": 8.0,
+      "status": "ROADMAP",
+      "prs": [],
+      "evidence": "Planned URL query codec + realtime cache invalidation in packages/core/src/list-query.ts"
+    }
+  ]
+}
