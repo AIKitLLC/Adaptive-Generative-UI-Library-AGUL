@@ -23,6 +23,7 @@ export { choiceCardsPlugin, gameWidgetPlugins, progressXpPlugin, scoreMeterPlugi
 export { ChoiceCards } from './components/widgets/ChoiceCards.js';
 export { ScoreMeter } from './components/widgets/ScoreMeter.js';
 export { ProgressXp } from './components/widgets/ProgressXp.js';
+export { InfoCard, type InfoCardProps, type InfoCardClassNames } from './primitives/InfoCard.js';
 export { readSchemaExtension, readSchemaWidget, readWizardConfig } from './plugins/schema-extensions.js';
 export type {
   AgulFieldPlugin,
@@ -106,9 +107,12 @@ export {
   decodeJwt,
   isPublicOperation,
   requiredRoles,
+  readInfoCard,
 } from '@aikitstudio/agul-core';
 
 export type {
+  AgulInfoCard,
+  AgulInfoItem,
   ParsedAPI,
   ParsedEndpoint,
   RouteConfig,

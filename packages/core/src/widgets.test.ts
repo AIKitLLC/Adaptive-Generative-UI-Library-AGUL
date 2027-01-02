@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vite-plus/test';
-import { isMultiChoice, readChoices, readScore, readXp } from './widgets.js';
+import { isMultiChoice, readChoices, readInfoCard, readScore, readXp } from './widgets.js';
 
 describe('readChoices', () => {
   it('uses declared choices with labels, descriptions and icons', () => {
@@ -87,5 +87,68 @@ describe('readXp', () => {
   it('works without levels and clamps', () => {
     expect(readXp({}, 140)).toEqual({ percent: 100 });
     expect(readXp({}, 'x')).toBeNull();
+  });
+});
+
+describe('readInfoCard (Issue #163)', () => {
+  it('reads direct { title, items } payloads and trims text', () => {
+    expect(
+      readInfoCard({
+        title: '  Getting started  ',
+        items: [
+          { title: ' What this can do ', body: ' Renders OpenAPI specs live. ' },
+          { title: 'Limits', body: 'Read-only preview.' },
+        ],
+      }),
+    ).toEqual({
+      title: 'Getting started',
+      items: [
+        { title: 'What this can do', body: 'Renders OpenAPI specs live.' },
+        { title: 'Limits', body: 'Read-only preview.' },
+      ],
+    });
+  });
+
+  it('reads x-agul-info from a schema and falls back to schema.title', () => {
+    const schema = {
+      type: 'object',
+      title: 'Workspace overview',
+      'x-agul-info': {
+        items: [{ title: 'How to start', body: 'Connect an OpenAPI URL.' }],
+      },
+    };
+    expect(readInfoCard(schema)).toEqual({
+      title: 'Workspace overview',
+      items: [{ title: 'How to start', body: 'Connect an OpenAPI URL.' }],
+    });
+  });
+
+  it('omits missing or blank bodies and drops unusable rows', () => {
+    expect(
+      readInfoCard({
+        title: 'Notes',
+        items: [
+          null,
+          42,
+          {},
+          { title: '   ', body: 'ignored' },
+          { title: 123, body: 'ignored' },
+          { title: 'Title only' },
+          { title: 'Blank body', body: '   ' },
+          { title: 'Non-string body', body: 99 },
+        ],
+      }),
+    ).toEqual({
+      title: 'Notes',
+      items: [{ title: 'Title only' }, { title: 'Blank body' }, { title: 'Non-string body' }],
+    });
+  });
+
+  it('returns null for empty, null, primitive, or all-invalid inputs', () => {
+    expect(readInfoCard(null)).toBeNull();
+    expect(readInfoCard(undefined)).toBeNull();
+    expect(readInfoCard('text')).toBeNull();
+    expect(readInfoCard({})).toBeNull();
+    expect(readInfoCard({ title: '   ', items: [{ title: '' }, null] })).toBeNull();
   });
 });
