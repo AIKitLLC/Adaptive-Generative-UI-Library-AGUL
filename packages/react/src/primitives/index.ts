@@ -29,6 +29,31 @@ export {
 } from './MessageActions.js';
 export { Callout, type CalloutProps, type CalloutClassNames, type CalloutTone } from './Callout.js';
 export {
+  ComposerAttachments,
+  type ComposerAttachmentsClassNames,
+  type ComposerAttachmentsProps,
+} from './ComposerAttachments.js';
+export {
+  DEFAULT_ALLOWED_MIME_TYPES,
+  isAllowedMimeType,
+  sanitizeAttachmentName,
+  validateAttachmentFiles,
+  type AttachmentRejectReason,
+  type AttachmentValidationOptions,
+  type ComposerAttachmentItem,
+  type ComposerAttachmentRejection,
+} from './attachment-utils.js';
+export {
+  SlashCommandMenu,
+  type SlashCommandMenuClassNames,
+  type SlashCommandMenuProps,
+} from './SlashCommandMenu.js';
+export {
+  filterSlashCommands,
+  nextEnabledSlashIndex,
+  type SlashCommandItem,
+} from './slash-utils.js';
+export {
   MarkdownContent,
   type MarkdownContentProps,
   type CustomTagRenderer,

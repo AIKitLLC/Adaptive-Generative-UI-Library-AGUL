@@ -6,7 +6,7 @@ export default defineConfig({
     environment: 'node',
   },
   pack: {
-    entry: ['src/index.ts'],
+    entry: ['src/index.ts', 'src/live-query.ts'],
     format: ['esm'],
     fixedExtension: false,
     dts: false,

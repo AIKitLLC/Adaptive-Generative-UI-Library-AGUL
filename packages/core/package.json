@@ -12,6 +12,10 @@
     ".": {
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js"
+    },
+    "./live-query": {
+      "types": "./dist/live-query.d.ts",
+      "import": "./dist/live-query.js"
     }
   },
   "files": [
