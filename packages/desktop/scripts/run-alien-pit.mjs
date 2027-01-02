@@ -10,7 +10,15 @@ import { homedir, tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const PURE_MODS = ['desktop_ir', 'protocol_router', 'rpc_runtime', 'surface_planner', 'component_ir', 'design_tokens'];
+const PURE_MODS = [
+  'desktop_ir',
+  'protocol_router',
+  'rpc_runtime',
+  'surface_planner',
+  'component_ir',
+  'design_tokens',
+  'dynamic_emitter',
+];
 
 const here = dirname(fileURLToPath(import.meta.url));
 const pkgRoot = resolve(here, '..');

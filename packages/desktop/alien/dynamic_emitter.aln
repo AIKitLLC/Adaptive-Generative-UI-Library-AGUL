@@ -1,0 +1,248 @@
+;;; packages/desktop/alien/dynamic_emitter.aln -- Pure-Alien (--strict-types --caps none)
+;;; Dynamic AlienTouch (AM_PROFILE_UI_V1) emitter for DesktopAppSpec v2 + ComponentNode IR.
+
+(module dynamic_emitter
+  (export
+    safe-module-ident escape-aln-str fallback-kind-for
+    emit-alientouch-dynamic-app)
+
+  (import desktop_ir :as dir)
+  (import surface_planner :as sp)
+  (import component_ir :as cir)
+
+  ;; Sanitize identifier bytes into lowercase [a-z0-9_] for valid Alien module names.
+  (def- safe-mod-loop ((s str) (i i64) (n i64) (sb !strbuf)) -> str
+    (if (fx>= i n)
+      (strbuf-to-str sb)
+      (let ((b (byte s i)))
+        (cond
+          ((and (fx>= b 65) (fx<= b 90))
+           (safe-mod-loop s (fx+ i 1) n (strbuf-push-byte! sb (fx+ b 32))))
+          ((or (and (fx>= b 97) (fx<= b 122))
+               (and (fx>= b 48) (fx<= b 57))
+               (fx= b 95))
+           (safe-mod-loop s (fx+ i 1) n (strbuf-push-byte! sb b)))
+          (t
+           (safe-mod-loop s (fx+ i 1) n (strbuf-push-byte! sb 95)))))))
+
+  ;; Strip leading and trailing '_' characters from sanitized module identifier.
+  (def- trim-underscores ((s str)) -> str
+    (let* ((n (len s))
+           (lo (trim-left-u s 0 n))
+           (hi (trim-right-u s lo n)))
+      (sub s lo hi)))
+
+  (def- trim-left-u ((s str) (i i64) (n i64)) -> i64
+    (if (and (fx< i n) (fx= (byte s i) 95))
+      (trim-left-u s (fx+ i 1) n)
+      i))
+
+  (def- trim-right-u ((s str) (lo i64) (hi i64)) -> i64
+    (if (and (fx> hi lo) (fx= (byte s (fx- hi 1)) 95))
+      (trim-right-u s lo (fx- hi 1))
+      hi))
+
+  ;; Return safe lowercase Alien module suffix, defaulting to "agul_desktop_app".
+  (def safe-module-ident ((raw str)) -> str
+    (let ((trimmed (trim-underscores (safe-mod-loop raw 0 (len raw) (strbuf-new (len raw))))))
+      (if (fx> (len trimmed) 0) trimmed "agul_desktop_app")))
+
+  ;; Escape printable 7-bit ASCII string literal bytes for emitted .aln source.
+  (def- esc-loop ((s str) (i i64) (n i64) (sb !strbuf)) -> str
+    (if (fx>= i n)
+      (strbuf-to-str sb)
+      (let ((b (byte s i)))
+        (cond
+          ((or (fx= b 92) (fx= b 34))
+           (esc-loop s (fx+ i 1) n (strbuf-push-byte! (strbuf-push-byte! sb 92) b)))
+          ((or (fx< b 32) (fx> b 126)) ; pit:ignore[boundary] equivalent: b==32 pushes 32 (space) in both branches
+           (esc-loop s (fx+ i 1) n (strbuf-push-byte! sb 32)))
+          (t
+           (esc-loop s (fx+ i 1) n (strbuf-push-byte! sb b)))))))
+
+  ;; Return 7-bit ASCII escaped string literal content.
+  (def escape-aln-str ((s str)) -> str
+    (esc-loop s 0 (len s) (strbuf-new (len s))))
+
+  ;; Return kind itself if in 23-kind allowlist, otherwise safe fallback "callout".
+  (def fallback-kind-for ((kind str)) -> str
+    (if (cir/allowed-node-kind-p kind) kind "callout"))
+
+  (def- list-len-panes ((xs (list sp/DesktopPane)) (acc i64)) -> i64
+    (if (null xs) acc (list-len-panes (cdr xs) (fx+ acc 1))))
+
+  (def- list-len-binds ((xs (list dir/KeyBind)) (acc i64)) -> i64
+    (if (null xs) acc (list-len-binds (cdr xs) (fx+ acc 1))))
+
+  (def- list-len-nodes ((xs (list cir/ComponentNode)) (acc i64)) -> i64
+    (if (null xs) acc (list-len-nodes (cdr xs) (fx+ acc 1))))
+
+  (def- emit-pane-titles ((panes (list sp/DesktopPane)) (idx i64) (sb !strbuf)) -> str
+    (if (null panes)
+      (strbuf-to-str sb)
+      (let ((line (cat "      ((fx= idx " (str idx) ") \""
+                       (escape-aln-str (sp/desktoppane-title (car panes))) "\")\n")))
+        (emit-pane-titles (cdr panes) (fx+ idx 1) (strbuf-push-str! sb line)))))
+
+  (def- emit-pane-regions ((panes (list sp/DesktopPane)) (idx i64) (sb !strbuf)) -> str
+    (if (null panes)
+      (strbuf-to-str sb)
+      (let ((line (cat "      ((fx= idx " (str idx) ") "
+                       (str (sp/desktoppane-region (car panes))) ")\n")))
+        (emit-pane-regions (cdr panes) (fx+ idx 1) (strbuf-push-str! sb line)))))
+
+  (def- emit-pane-kinds ((panes (list sp/DesktopPane)) (idx i64) (sb !strbuf)) -> str
+    (if (null panes)
+      (strbuf-to-str sb)
+      (let ((line (cat "      ((fx= idx " (str idx) ") '"
+                       (str (sp/desktoppane-kind (car panes))) ")\n")))
+        (emit-pane-kinds (cdr panes) (fx+ idx 1) (strbuf-push-str! sb line)))))
+
+  (def- emit-node-ids ((nodes (list cir/ComponentNode)) (idx i64) (sb !strbuf)) -> str
+    (if (null nodes)
+      (strbuf-to-str sb)
+      (let ((line (cat "      ((fx= idx " (str idx) ") \""
+                       (escape-aln-str (cir/componentnode-id (car nodes))) "\")\n")))
+        (emit-node-ids (cdr nodes) (fx+ idx 1) (strbuf-push-str! sb line)))))
+
+  (def- emit-node-kinds ((nodes (list cir/ComponentNode)) (idx i64) (sb !strbuf)) -> str
+    (if (null nodes)
+      (strbuf-to-str sb)
+      (let ((line (cat "      ((fx= idx " (str idx) ") \""
+                       (escape-aln-str (cir/componentnode-kind (car nodes))) "\")\n")))
+        (emit-node-kinds (cdr nodes) (fx+ idx 1) (strbuf-push-str! sb line)))))
+
+  (def- emit-node-cats ((nodes (list cir/ComponentNode)) (idx i64) (sb !strbuf)) -> str
+    (if (null nodes)
+      (strbuf-to-str sb)
+      (let ((line (cat "      ((fx= idx " (str idx) ") '"
+                       (str (cir/classify-node-kind (cir/componentnode-kind (car nodes)))) ")\n")))
+        (emit-node-cats (cdr nodes) (fx+ idx 1) (strbuf-push-str! sb line)))))
+
+  (def- emit-node-parents ((nodes (list cir/ComponentNode)) (idx i64) (sb !strbuf)) -> str
+    (if (null nodes)
+      (strbuf-to-str sb)
+      (let ((line (cat "      ((fx= idx " (str idx) ") "
+                       (str (cir/componentnode-parent-idx (car nodes))) ")\n")))
+        (emit-node-parents (cdr nodes) (fx+ idx 1) (strbuf-push-str! sb line)))))
+
+  (def- emit-node-depths ((nodes (list cir/ComponentNode)) (idx i64) (sb !strbuf)) -> str
+    (if (null nodes)
+      (strbuf-to-str sb)
+      (let ((line (cat "      ((fx= idx " (str idx) ") "
+                       (str (cir/componentnode-depth (car nodes))) ")\n")))
+        (emit-node-depths (cdr nodes) (fx+ idx 1) (strbuf-push-str! sb line)))))
+
+  (def- emit-node-bindings ((nodes (list cir/ComponentNode)) (idx i64) (sb !strbuf)) -> str
+    (if (null nodes)
+      (strbuf-to-str sb)
+      (let ((line (cat "      ((fx= idx " (str idx) ") \""
+                       (escape-aln-str (cir/componentnode-state-binding (car nodes))) "\")\n")))
+        (emit-node-bindings (cdr nodes) (fx+ idx 1) (strbuf-push-str! sb line)))))
+
+  (def- emit-node-actions ((nodes (list cir/ComponentNode)) (idx i64) (sb !strbuf)) -> str
+    (if (null nodes)
+      (strbuf-to-str sb)
+      (let ((line (cat "      ((fx= idx " (str idx) ") \""
+                       (escape-aln-str (cir/componentnode-action-id (car nodes))) "\")\n")))
+        (emit-node-actions (cdr nodes) (fx+ idx 1) (strbuf-push-str! sb line)))))
+
+  (def- emit-keybinds ((binds (list dir/KeyBind)) (sb !strbuf)) -> str
+    (if (null binds)
+      (strbuf-to-str sb)
+      (let* ((b (car binds))
+             (line (cat "      ((equal chord \""
+                        (escape-aln-str (dir/normalize-chord (dir/keybind-chord b)))
+                        "\") \""
+                        (escape-aln-str (dir/keybind-action b)) "\")\n")))
+        (emit-keybinds (cdr binds) (strbuf-push-str! sb line)))))
+
+  ;; Emit a directly importable AM_PROFILE_UI_V1 Pure-Alien module with explicit (export ...).
+  ;; Returns "" fail-closed if desktop spec or component tree validation fails.
+  (def emit-alientouch-dynamic-app ((app-id str) (title str) (target str) (transport-cmd str)
+                                    (panes (list sp/DesktopPane)) (binds (list dir/KeyBind))
+                                    (nodes (list cir/ComponentNode))
+                                    (allowed-actions (list str))) -> str
+    (let ((spec-err (sp/validate-desktop-spec title transport-cmd panes binds))
+          (tree-res (cir/validate-component-tree nodes allowed-actions 16 1024)))
+      (if (or (fx> (len spec-err) 0)
+              (not (cir/validationresult-valid tree-res)))
+        ""
+        (let* ((mod (safe-module-ident app-id))
+               (pc (list-len-panes panes 0))
+               (kc (list-len-binds binds 0))
+               (nc (list-len-nodes nodes 0)))
+          (cat ";;; Generated by @aikitstudio/agul-desktop (AM_PROFILE_UI_V1, macOS>=14)\n"
+               ";;; Pure-Alien (--strict-types --caps none) dynamic desktop app descriptor.\n\n"
+               "(module agul_dynamic_" mod "\n"
+               "  (export\n"
+               "    app-title app-target transport-command spec-version\n"
+               "    pane-count keybind-count node-count\n"
+               "    pane-title-by-idx pane-region-by-idx pane-kind-by-idx\n"
+               "    node-id-by-idx node-kind-by-idx node-category-by-idx\n"
+               "    node-parent-by-idx node-depth-by-idx node-binding-by-idx\n"
+               "    node-action-by-idx resolve-keybind-action fallback-kind-for)\n\n"
+               "  (def app-title () -> str \"" (escape-aln-str title) "\")\n"
+               "  (def app-target () -> str \"" (escape-aln-str target) "\")\n"
+               "  (def transport-command () -> str \"" (escape-aln-str transport-cmd) "\")\n"
+               "  (def spec-version () -> i64 2)\n"
+               "  (def pane-count () -> i64 " (str pc) ")\n"
+               "  (def keybind-count () -> i64 " (str kc) ")\n"
+               "  (def node-count () -> i64 " (str nc) ")\n\n"
+               "  (def pane-title-by-idx ((idx i64)) -> str\n"
+               "    (cond\n"
+               (emit-pane-titles panes 0 (strbuf-new 128))
+               "      (t \"\")))\n\n"
+               "  (def pane-region-by-idx ((idx i64)) -> i64\n"
+               "    (cond\n"
+               (emit-pane-regions panes 0 (strbuf-new 128))
+               "      (t -1)))\n\n"
+               "  (def pane-kind-by-idx ((idx i64)) -> sym\n"
+               "    (cond\n"
+               (emit-pane-kinds panes 0 (strbuf-new 128))
+               "      (t 'unknown)))\n\n"
+               "  (def node-id-by-idx ((idx i64)) -> str\n"
+               "    (cond\n"
+               (emit-node-ids nodes 0 (strbuf-new 128))
+               "      (t \"\")))\n\n"
+               "  (def node-kind-by-idx ((idx i64)) -> str\n"
+               "    (cond\n"
+               (emit-node-kinds nodes 0 (strbuf-new 128))
+               "      (t \"callout\")))\n\n"
+               "  (def node-category-by-idx ((idx i64)) -> sym\n"
+               "    (cond\n"
+               (emit-node-cats nodes 0 (strbuf-new 128))
+               "      (t 'data)))\n\n"
+               "  (def node-parent-by-idx ((idx i64)) -> i64\n"
+               "    (cond\n"
+               (emit-node-parents nodes 0 (strbuf-new 128))
+               "      (t -1)))\n\n"
+               "  (def node-depth-by-idx ((idx i64)) -> i64\n"
+               "    (cond\n"
+               (emit-node-depths nodes 0 (strbuf-new 128))
+               "      (t 0)))\n\n"
+               "  (def node-binding-by-idx ((idx i64)) -> str\n"
+               "    (cond\n"
+               (emit-node-bindings nodes 0 (strbuf-new 128))
+               "      (t \"\")))\n\n"
+               "  (def node-action-by-idx ((idx i64)) -> str\n"
+               "    (cond\n"
+               (emit-node-actions nodes 0 (strbuf-new 128))
+               "      (t \"\")))\n\n"
+               "  (def resolve-keybind-action ((chord str)) -> str\n"
+               "    (cond\n"
+               (emit-keybinds binds (strbuf-new 128))
+               "      (t \"\")))\n\n"
+               "  (def fallback-kind-for ((kind str)) -> str\n"
+               "    (if (or (equal kind \"stack\") (equal kind \"split\") (equal kind \"tabs\")\n"
+               "            (equal kind \"scroll\") (equal kind \"virtual-list\")\n"
+               "            (equal kind \"markdown\") (equal kind \"code-diff\")\n"
+               "            (equal kind \"tool-call-card\") (equal kind \"approval-card\")\n"
+               "            (equal kind \"thought-chain\") (equal kind \"action-card\")\n"
+               "            (equal kind \"deliverable-list\") (equal kind \"terminal-view\")\n"
+               "            (equal kind \"file-tree\") (equal kind \"codegraph-view\")\n"
+               "            (equal kind \"table\") (equal kind \"form\") (equal kind \"field\")\n"
+               "            (equal kind \"callout\") (equal kind \"badge\") (equal kind \"button\")\n"
+               "            (equal kind \"prompt-chips\") (equal kind \"status-bar\"))\n"
+               "      kind\n"
+               "      \"callout\")))\n"))))))

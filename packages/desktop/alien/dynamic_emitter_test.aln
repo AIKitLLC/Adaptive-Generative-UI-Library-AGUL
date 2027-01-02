@@ -1,0 +1,87 @@
+;;; packages/desktop/alien/dynamic_emitter_test.aln -- Unit, boundary, fail-closed & GC tests
+
+(import desktop_ir :as dir)
+(import surface_planner :as sp)
+(import component_ir :as cir)
+(import dynamic_emitter :as de)
+
+(def- assert-true ((ok bool) (label str)) -> bool !io
+  (if ok t (progn (print (cat "[FAIL] " label)) nil)))
+
+;; Return t iff needle occurs inside haystack starting at or after offset i.
+(def- contains-loop ((hay str) (ndl str) (i i64) (limit i64) (nlen i64)) -> bool
+  (cond
+    ((fx> i limit) nil)
+    ((equal (sub hay i (fx+ i nlen)) ndl) t)
+    (t (contains-loop hay ndl (fx+ i 1) limit nlen))))
+
+(def- str-contains-p ((hay str) (ndl str)) -> bool
+  (let ((hlen (len hay))
+        (nlen (len ndl)))
+    (if (fx> nlen hlen) nil (contains-loop hay ndl 0 (fx- hlen nlen) nlen))))
+
+(def- test-helpers () -> bool !io
+  (let ((ctrl (cat (strbuf-to-str (strbuf-push-byte! (strbuf-new 2) 31))
+                   (strbuf-to-str (strbuf-push-byte! (strbuf-new 2) 127))))
+        (edge-ok (cat (strbuf-to-str (strbuf-push-byte! (strbuf-new 2) 32))
+                      (strbuf-to-str (strbuf-push-byte! (strbuf-new 2) 126)))))
+    (and
+      ;; safe-module-ident ASCII bounds: A(65) Z(90) a(97) z(122) 0(48) 9(57) _(95)
+      (assert-true (equal (de/safe-module-ident "__My-ADE_09AZaz__") "my_ade_09azaz") "mod-norm")
+      (assert-true (equal (de/safe-module-ident "___") "agul_desktop_app") "mod-only-under")
+      (assert-true (equal (de/safe-module-ident "") "agul_desktop_app") "mod-empty")
+      (assert-true (equal (de/safe-module-ident "@[/{`:a") "a") "mod-non-alnum-bounds")
+      ;; escape-aln-str bounds: <32, 32, 34("), 92(\), 126(~), >126
+      (assert-true (equal (de/escape-aln-str "a\"b\\c") "a\\\"b\\\\c") "esc-quote-bs")
+      (assert-true (equal (de/escape-aln-str ctrl) "  ") "esc-ctrl-hi")
+      (assert-true (equal (de/escape-aln-str edge-ok) " ~") "esc-printable-bounds")
+      ;; fallback-kind-for
+      (assert-true (equal (de/fallback-kind-for "markdown") "markdown") "fb-valid")
+      (assert-true (equal (de/fallback-kind-for "webview") "callout") "fb-invalid"))))
+
+(def- test-emit-dynamic-app () -> bool !io
+  (let* ((p0 (sp/make-desktoppane "files" "Files" 'file-tree 0 220 120))
+         (p1 (sp/make-desktoppane "chat" "Chat \"Main\"" 'chat-thread 1 360 180))
+         (panes (list p0 p1))
+         (binds (list (dir/make-keybind 'global "Mod+K" "palette.toggle")
+                      (dir/make-keybind 'modal "Escape" "modal.dismiss")))
+         (n0 (cir/make-componentnode "root" "split" -1 1 "" "" "" "" nil 0 0))
+         (n1 (cir/make-componentnode "chat-md" "markdown" 0 2 "/session/md" "" "" "" nil 0 0))
+         (n2 (cir/make-componentnode "send-btn" "button" 0 2 "/composer/text" "chat.send" "not-empty" "/composer/text" nil 0 0))
+         (nodes (list n0 n1 n2))
+         (acts (list "chat.send" "palette.toggle"))
+         (out (de/emit-alientouch-dynamic-app "Alien-ADE" "Alien ADE" "alien-touch-macos"
+                "alien-harness" panes binds nodes acts))
+         (bad-spec (de/emit-alientouch-dynamic-app "Alien-ADE" "" "alien-touch-macos"
+                     "alien-harness" panes binds nodes acts))
+         (bad-tree (de/emit-alientouch-dynamic-app "Alien-ADE" "Alien ADE" "alien-touch-macos"
+                     "alien-harness" panes binds
+                     (list (cir/make-componentnode "bad" "script" -1 1 "" "" "" "" nil 0 0))
+                     acts)))
+    (and
+      (assert-true (equal bad-spec "") "fail-closed-bad-spec")
+      (assert-true (equal bad-tree "") "fail-closed-bad-tree")
+      (assert-true (str-contains-p out "(module agul_dynamic_alien_ade") "has-module")
+      (assert-true (str-contains-p out "(export\n    app-title app-target") "has-export")
+      (assert-true (str-contains-p out "(def spec-version () -> i64 2)") "has-v2")
+      (assert-true (str-contains-p out "(def pane-count () -> i64 2)") "has-pane-count")
+      (assert-true (str-contains-p out "(def keybind-count () -> i64 2)") "has-kb-count")
+      (assert-true (str-contains-p out "(def node-count () -> i64 3)") "has-node-count")
+      (assert-true (str-contains-p out "((fx= idx 1) \"Chat \\\"Main\\\"\")") "has-pane-title")
+      (assert-true (str-contains-p out "((fx= idx 0) 0)") "has-pane-reg")
+      (assert-true (str-contains-p out "((fx= idx 1) 1)") "has-pane-reg-1")
+      (assert-true (str-contains-p out "((fx= idx 1) 'chat-thread)") "has-pane-kind")
+      (assert-true (str-contains-p out "((fx= idx 2) \"send-btn\")") "has-node-id")
+      (assert-true (str-contains-p out "((fx= idx 1) \"markdown\")") "has-node-kind")
+      (assert-true (str-contains-p out "((fx= idx 1) 'agentic)") "has-node-cat")
+      (assert-true (str-contains-p out "((fx= idx 2) 0)") "has-node-parent")
+      (assert-true (str-contains-p out "((fx= idx 2) 2)") "has-node-depth")
+      (assert-true (str-contains-p out "((fx= idx 1) \"/session/md\")") "has-node-binding")
+      (assert-true (str-contains-p out "((fx= idx 2) \"chat.send\")") "has-node-action")
+      (assert-true (str-contains-p out "((equal chord \"mod+k\") \"palette.toggle\")") "has-kb")
+      (assert-true (str-contains-p out "(def fallback-kind-for ((kind str)) -> str") "has-fallback"))))
+
+(def xa-cli-main () -> i64 !io
+  (if (and (test-helpers) (test-emit-dynamic-app))
+    (progn (print "[PASS] dynamic_emitter_test: all assertions passed") 0)
+    (progn (print "[FAIL] dynamic_emitter_test") 1)))
