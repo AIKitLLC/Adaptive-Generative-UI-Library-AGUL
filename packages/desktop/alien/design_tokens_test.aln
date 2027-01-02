@@ -1,0 +1,295 @@
+;;; packages/desktop/alien/design_tokens_test.aln -- Unit, WCAG, boundary, and GC tests
+
+(import design_tokens :as dt)
+
+(def- assert-true ((ok bool) (label str)) -> bool !io
+  (if ok t (progn (print (cat "[FAIL] " label)) nil)))
+
+;; Test sRGB channel fixed-point linearization boundaries and midpoints.
+(def- test-luminance () -> bool !io
+  (let* ((black (dt/make-rgb 0 0 0))
+         (white (dt/make-rgb 255 255 255))
+         (c10 (dt/srgb-channel-lin-100k 10))
+         (c11 (dt/srgb-channel-lin-100k 11))
+         (c128 (dt/srgb-channel-lin-100k 128))
+         (c200 (dt/srgb-channel-lin-100k 200))
+         (l-red (dt/rgb-luminance-100k (dt/make-rgb 255 0 0)))
+         (l-grn (dt/rgb-luminance-100k (dt/make-rgb 0 255 0)))
+         (l-blu (dt/rgb-luminance-100k (dt/make-rgb 0 0 255)))
+         (l-mid (dt/rgb-luminance-100k (dt/make-rgb 100 150 200))))
+    (and (assert-true (fx= (dt/srgb-channel-lin-100k -5) 0) "lin-neg-clamp")
+         (assert-true (fx= (dt/srgb-channel-lin-100k 0) 0) "lin-0")
+         (assert-true (fx= (dt/srgb-channel-lin-100k 1) 30) "lin-1")
+         (assert-true (fx= c10 304) "lin-10-exact")
+         (assert-true (fx= c11 454) "lin-11-exact")
+         (assert-true (fx= c128 21623) "lin-128-exact")
+         (assert-true (fx= c200 57720) "lin-200-exact")
+         (assert-true (fx= (dt/srgb-channel-lin-100k 255) 100000) "lin-255")
+         (assert-true (fx= (dt/srgb-channel-lin-100k 300) 100000) "lin-hi-clamp")
+         (assert-true (fx= (dt/rgb-luminance-100k black) 0) "lum-black")
+         (assert-true (fx= (dt/rgb-luminance-100k white) 100000) "lum-white")
+         (assert-true (fx= l-red 21260) "lum-red")
+         (assert-true (fx= l-grn 71520) "lum-green")
+         (assert-true (fx= l-blu 7220) "lum-blue")
+         (assert-true (fx= l-mid 28711) "lum-mid-exact"))))
+
+;; Test WCAG 2.2 contrast ratios and exact AA / AAA thresholds.
+(def- test-contrast () -> bool !io
+  (let* ((black (dt/make-rgb 0 0 0))
+         (white (dt/make-rgb 255 255 255))
+         (gray-hi (dt/make-rgb 16 133 120)) ; exact 450
+         (gray-lo (dt/make-rgb 120 120 120))
+         (ui-pass (dt/make-rgb 19 169 120)) ; exact 300
+         (ui-fail (dt/make-rgb 150 150 150))
+         (aaa-pass (dt/make-rgb 89 89 89)) ; exact 700
+         (aaa-fail (dt/make-rgb 91 91 91)))
+    (and (assert-true (fx= (dt/contrast-ratio-x100 black white) 2100) "cr-bw-2100")
+         (assert-true (fx= (dt/contrast-ratio-x100 white black) 2100) "cr-wb-sym")
+         (assert-true (fx= (dt/contrast-ratio-x100 white white) 100) "cr-same-100")
+         (assert-true (fx= (dt/contrast-ratio-x100 gray-hi white) 450) "cr-exact-450")
+         (assert-true (fx= (dt/contrast-ratio-x100 ui-pass white) 300) "cr-exact-300")
+         (assert-true (dt/wcag-aa-text-p gray-hi white) "aa-text-pass")
+         (assert-true (not (dt/wcag-aa-text-p gray-lo white)) "aa-text-fail")
+         (assert-true (dt/wcag-aa-ui-p ui-pass white) "aa-ui-pass")
+         (assert-true (not (dt/wcag-aa-ui-p ui-fail white)) "aa-ui-fail")
+         (assert-true (dt/wcag-aaa-text-p aaa-pass white) "aaa-text-pass")
+         (assert-true (not (dt/wcag-aaa-text-p aaa-fail white)) "aaa-text-fail"))))
+
+;; Test all 3 canonical palettes pass 60/60 WCAG pairs and bad palettes fail every slot.
+(def- test-palettes () -> bool !io
+  (let* ((pl (dt/palette-for-mode 'light))
+         (pd (dt/palette-for-mode 'dark))
+         (ph (dt/palette-for-mode 'high-contrast))
+         (bad (dt/make-rgb 128 128 128))
+         (all-bad (dt/make-tokenpalette bad bad bad bad bad bad bad bad bad bad bad bad bad)))
+    (and (assert-true (fx= (dt/verify-palette-wcag pl) 0) "light-20-20")
+         (assert-true (fx= (dt/verify-palette-wcag pd) 0) "dark-20-20")
+         (assert-true (fx= (dt/verify-palette-wcag ph) 0) "hc-20-20")
+         (assert-true (fx= (dt/verify-all-modes-wcag) 0) "all-60-60")
+         (assert-true (fx= (dt/verify-palette-wcag all-bad) 20) "all-bad-20-fails")
+         (assert-true (fx= (dt/verify-palettes-wcag all-bad all-bad all-bad) 60) "all-bad-60-fails")
+         ;; Exact 300 boundary on border vs white kills pair-fail >= -> > mutant
+         (assert-true (fx= (dt/verify-palette-wcag
+                             (dt/make-tokenpalette
+                               (dt/tokenpalette-bg pl)
+                               (dt/tokenpalette-surface pl)
+                               (dt/tokenpalette-surface-elevated pl)
+                               (dt/make-rgb 19 169 120) ; exact 300 vs #ffffff bg, <300 vs #f8fafc surface -> 1 fail
+                               (dt/tokenpalette-divider pl)
+                               (dt/tokenpalette-fg pl)
+                               (dt/tokenpalette-fg-muted pl)
+                               (dt/tokenpalette-accent pl)
+                               (dt/tokenpalette-accent-soft pl)
+                               (dt/tokenpalette-danger pl)
+                               (dt/tokenpalette-warning pl)
+                               (dt/tokenpalette-success pl)
+                               (dt/tokenpalette-info pl))) 1) "exact-300-border-1-fail")
+         ;; Verify each individual role failure increments failure count (kills mutant drops)
+         (assert-true (fx= (dt/verify-palette-wcag
+                             (dt/make-tokenpalette
+                               (dt/tokenpalette-bg pl)
+                               (dt/tokenpalette-surface pl)
+                               (dt/tokenpalette-surface-elevated pl)
+                               (dt/tokenpalette-bg pl) ; bad border
+                               (dt/tokenpalette-divider pl)
+                               (dt/tokenpalette-fg pl)
+                               (dt/tokenpalette-fg-muted pl)
+                               (dt/tokenpalette-accent pl)
+                               (dt/tokenpalette-accent-soft pl)
+                               (dt/tokenpalette-danger pl)
+                               (dt/tokenpalette-warning pl)
+                               (dt/tokenpalette-success pl)
+                               (dt/tokenpalette-info pl))) 2) "bad-border-2-fails")
+         (assert-true (fx= (dt/verify-palette-wcag
+                             (dt/make-tokenpalette
+                               (dt/tokenpalette-bg pl)
+                               (dt/tokenpalette-surface pl)
+                               (dt/tokenpalette-surface-elevated pl)
+                               (dt/tokenpalette-border pl)
+                               (dt/tokenpalette-bg pl) ; bad divider
+                               (dt/tokenpalette-fg pl)
+                               (dt/tokenpalette-fg-muted pl)
+                               (dt/tokenpalette-accent pl)
+                               (dt/tokenpalette-accent-soft pl)
+                               (dt/tokenpalette-danger pl)
+                               (dt/tokenpalette-warning pl)
+                               (dt/tokenpalette-success pl)
+                               (dt/tokenpalette-info pl))) 2) "bad-divider-2-fails")
+         (assert-true (fx= (dt/verify-palette-wcag
+                             (dt/make-tokenpalette
+                               (dt/tokenpalette-bg pl)
+                               (dt/tokenpalette-surface pl)
+                               (dt/tokenpalette-surface-elevated pl)
+                               (dt/tokenpalette-border pl)
+                               (dt/tokenpalette-divider pl)
+                               (dt/tokenpalette-fg pl)
+                               (dt/tokenpalette-fg-muted pl)
+                               (dt/tokenpalette-accent pl)
+                               (dt/tokenpalette-accent-soft pl)
+                               (dt/tokenpalette-bg pl) ; bad danger
+                               (dt/tokenpalette-bg pl) ; bad warning
+                               (dt/tokenpalette-bg pl) ; bad success
+                               (dt/tokenpalette-bg pl))) 6) "bad-status-6-fails")
+         ;; High-contrast text pairs must also satisfy WCAG AAA (>= 7.00:1)
+         (assert-true (dt/wcag-aaa-text-p (dt/tokenpalette-fg ph) (dt/tokenpalette-bg ph)) "hc-aaa-fg-bg")
+         (assert-true (dt/wcag-aaa-text-p (dt/tokenpalette-accent ph) (dt/tokenpalette-bg ph)) "hc-aaa-acc-bg"))))
+
+;; Test motion scale + prefers-reduced-motion collapse to 0ms.
+(def- test-motion () -> bool !io
+  (let ((sc (dt/default-motion-scale)))
+    (and (assert-true (fx= (dt/resolve-motion-ms sc 'fast nil) 120) "motion-fast")
+         (assert-true (fx= (dt/resolve-motion-ms sc 'normal nil) 200) "motion-normal")
+         (assert-true (fx= (dt/resolve-motion-ms sc 'slow nil) 320) "motion-slow")
+         (assert-true (fx= (dt/resolve-motion-ms sc 'fast t) 0) "motion-reduced-fast")
+         (assert-true (fx= (dt/resolve-motion-ms sc 'slow t) 0) "motion-reduced-slow"))))
+
+;; Test hex formatting and exact deterministic AlienTouch / Web CSS emitter outputs.
+(def- test-emitters () -> bool !io
+  (let* ((h0 (dt/rgb-to-hex (dt/make-rgb 0 10 15)))
+         (h1 (dt/rgb-to-hex (dt/make-rgb 16 154 255)))
+         (h2 (dt/rgb-to-hex (dt/make-rgb -1 9 256)))
+         (aln-l (dt/emit-alientouch-tokens 'light))
+         (aln-d (dt/emit-alientouch-tokens 'dark))
+         (aln-h (dt/emit-alientouch-tokens 'high-contrast))
+         (css-l (dt/emit-css-vars 'light))
+         (css-d (dt/emit-css-vars 'dark))
+         (css-h (dt/emit-css-vars 'high-contrast))
+         (exp-aln-l
+           (cat ";;; ui_tokens.aln -- AM_PROFILE_UI_V1 (light)\n"
+                "(module ui_tokens\n"
+                "  (export\n"
+                "    color-bg color-surface color-surface-elevated color-border color-divider\n"
+                "    color-fg color-fg-muted color-accent color-accent-soft\n"
+                "    color-danger color-warning color-success color-info)\n"
+                "  (def color-bg () -> str \"#ffffff\")\n"
+                "  (def color-surface () -> str \"#f8fafc\")\n"
+                "  (def color-surface-elevated () -> str \"#f1f5f9\")\n"
+                "  (def color-border () -> str \"#64748b\")\n"
+                "  (def color-divider () -> str \"#718096\")\n"
+                "  (def color-fg () -> str \"#0f172a\")\n"
+                "  (def color-fg-muted () -> str \"#475569\")\n"
+                "  (def color-accent () -> str \"#1668dc\")\n"
+                "  (def color-accent-soft () -> str \"#e8f0fe\")\n"
+                "  (def color-danger () -> str \"#b91c1c\")\n"
+                "  (def color-warning () -> str \"#92400e\")\n"
+                "  (def color-success () -> str \"#15803d\")\n"
+                "  (def color-info () -> str \"#1d4ed8\")\n"
+                ")\n"))
+         (exp-aln-d
+           (cat ";;; ui_tokens.aln -- AM_PROFILE_UI_V1 (dark)\n"
+                "(module ui_tokens\n"
+                "  (export\n"
+                "    color-bg color-surface color-surface-elevated color-border color-divider\n"
+                "    color-fg color-fg-muted color-accent color-accent-soft\n"
+                "    color-danger color-warning color-success color-info)\n"
+                "  (def color-bg () -> str \"#0f172a\")\n"
+                "  (def color-surface () -> str \"#1e293b\")\n"
+                "  (def color-surface-elevated () -> str \"#273449\")\n"
+                "  (def color-border () -> str \"#94a3b8\")\n"
+                "  (def color-divider () -> str \"#8496ad\")\n"
+                "  (def color-fg () -> str \"#f8fafc\")\n"
+                "  (def color-fg-muted () -> str \"#cbd5e1\")\n"
+                "  (def color-accent () -> str \"#60a5fa\")\n"
+                "  (def color-accent-soft () -> str \"#1e3a5f\")\n"
+                "  (def color-danger () -> str \"#fca5a5\")\n"
+                "  (def color-warning () -> str \"#fcd34d\")\n"
+                "  (def color-success () -> str \"#4ade80\")\n"
+                "  (def color-info () -> str \"#93c5fd\")\n"
+                ")\n"))
+         (exp-aln-h
+           (cat ";;; ui_tokens.aln -- AM_PROFILE_UI_V1 (high-contrast)\n"
+                "(module ui_tokens\n"
+                "  (export\n"
+                "    color-bg color-surface color-surface-elevated color-border color-divider\n"
+                "    color-fg color-fg-muted color-accent color-accent-soft\n"
+                "    color-danger color-warning color-success color-info)\n"
+                "  (def color-bg () -> str \"#000000\")\n"
+                "  (def color-surface () -> str \"#111111\")\n"
+                "  (def color-surface-elevated () -> str \"#1a1a1a\")\n"
+                "  (def color-border () -> str \"#ffffff\")\n"
+                "  (def color-divider () -> str \"#d1d5db\")\n"
+                "  (def color-fg () -> str \"#ffffff\")\n"
+                "  (def color-fg-muted () -> str \"#e5e7eb\")\n"
+                "  (def color-accent () -> str \"#7dd3fc\")\n"
+                "  (def color-accent-soft () -> str \"#082f49\")\n"
+                "  (def color-danger () -> str \"#fecaca\")\n"
+                "  (def color-warning () -> str \"#fde047\")\n"
+                "  (def color-success () -> str \"#86efac\")\n"
+                "  (def color-info () -> str \"#93c5fd\")\n"
+                ")\n"))
+         (exp-css-l
+           (cat "[data-agul-theme=\"light\"] {\n"
+                "  --agul-bg: #ffffff;\n"
+                "  --agul-surface: #f8fafc;\n"
+                "  --agul-surface-elevated: #f1f5f9;\n"
+                "  --agul-border: #64748b;\n"
+                "  --agul-divider: #718096;\n"
+                "  --agul-text: #0f172a;\n"
+                "  --agul-text-muted: #475569;\n"
+                "  --agul-accent: #1668dc;\n"
+                "  --agul-accent-soft: #e8f0fe;\n"
+                "  --agul-danger: #b91c1c;\n"
+                "  --agul-attention: #92400e;\n"
+                "  --agul-positive: #15803d;\n"
+                "  --agul-neutral: #1d4ed8;\n"
+                "}\n"))
+         (exp-css-d
+           (cat "[data-agul-theme=\"dark\"] {\n"
+                "  --agul-bg: #0f172a;\n"
+                "  --agul-surface: #1e293b;\n"
+                "  --agul-surface-elevated: #273449;\n"
+                "  --agul-border: #94a3b8;\n"
+                "  --agul-divider: #8496ad;\n"
+                "  --agul-text: #f8fafc;\n"
+                "  --agul-text-muted: #cbd5e1;\n"
+                "  --agul-accent: #60a5fa;\n"
+                "  --agul-accent-soft: #1e3a5f;\n"
+                "  --agul-danger: #fca5a5;\n"
+                "  --agul-attention: #fcd34d;\n"
+                "  --agul-positive: #4ade80;\n"
+                "  --agul-neutral: #93c5fd;\n"
+                "}\n"))
+         (exp-css-h
+           (cat "[data-agul-theme=\"high-contrast\"] {\n"
+                "  --agul-bg: #000000;\n"
+                "  --agul-surface: #111111;\n"
+                "  --agul-surface-elevated: #1a1a1a;\n"
+                "  --agul-border: #ffffff;\n"
+                "  --agul-divider: #d1d5db;\n"
+                "  --agul-text: #ffffff;\n"
+                "  --agul-text-muted: #e5e7eb;\n"
+                "  --agul-accent: #7dd3fc;\n"
+                "  --agul-accent-soft: #082f49;\n"
+                "  --agul-danger: #fecaca;\n"
+                "  --agul-attention: #fde047;\n"
+                "  --agul-positive: #86efac;\n"
+                "  --agul-neutral: #93c5fd;\n"
+                "}\n")))
+    (and (assert-true (equal h0 "#000a0f") "hex-low-nibbles")
+         (assert-true (equal h1 "#109aff") "hex-hi-nibbles")
+         (assert-true (equal h2 "#0009ff") "hex-clamp-bounds")
+         (assert-true (equal aln-l exp-aln-l) "aln-light-exact")
+         (assert-true (equal aln-d exp-aln-d) "aln-dark-exact")
+         (assert-true (equal aln-h exp-aln-h) "aln-hc-exact")
+         (assert-true (equal css-l exp-css-l) "css-light-exact")
+         (assert-true (equal css-d exp-css-d) "css-dark-exact")
+         (assert-true (equal css-h exp-css-h) "css-hc-exact"))))
+
+;; GC stress loop (200 iterations) to verify zero retention under --gc-size 65536.
+(def- gc-stress-loop ((n i64)) -> bool
+  (if (fx<= n 0)
+    t
+    (let ((_ (dt/emit-css-vars 'dark)))
+      (and (fx= (dt/verify-all-modes-wcag) 0)
+           (gc-stress-loop (fx- n 1))))))
+
+(def xa-cli-main () -> i64 !io
+  (let ((ok (and (test-luminance)
+                 (test-contrast)
+                 (test-palettes)
+                 (test-motion)
+                 (test-emitters)
+                 (assert-true (gc-stress-loop 200) "gc-stress-200"))))
+    (if ok
+      (progn (print "[PASS] design_tokens_test") 0)
+      1)))

@@ -1,0 +1,292 @@
+;;; packages/desktop/alien/design_tokens.aln -- Pure-Alien (--caps none) unified design tokens
+;;; Single semantic SSOT for light, dark, and high-contrast palettes with deterministic
+;;; integer fixed-point WCAG 2.2 contrast verification and AlienTouch / CSS emitters.
+
+(module design_tokens
+  (export
+    Rgb make-rgb rgb-r rgb-g rgb-b
+    TokenPalette make-tokenpalette
+    tokenpalette-bg tokenpalette-surface tokenpalette-surface-elevated
+    tokenpalette-border tokenpalette-divider
+    tokenpalette-fg tokenpalette-fg-muted
+    tokenpalette-accent tokenpalette-accent-soft
+    tokenpalette-danger tokenpalette-warning tokenpalette-success tokenpalette-info
+    MotionScale make-motionscale
+    motionscale-fast-ms motionscale-normal-ms motionscale-slow-ms
+    default-motion-scale resolve-motion-ms
+    srgb-channel-lin-100k rgb-luminance-100k contrast-ratio-x100
+    wcag-aa-text-p wcag-aa-ui-p wcag-aaa-text-p
+    palette-for-mode verify-palette-wcag verify-palettes-wcag verify-all-modes-wcag
+    rgb-to-hex emit-alientouch-tokens emit-css-vars)
+
+  ;; 8-bit sRGB color triplet (r, g, b in 0..255).
+  (struct Rgb
+    (r i64)
+    (g i64)
+    (b i64))
+
+  ;; Semantic design token palette shared across AlienTouch, SwiftUI, and Web CSS.
+  (struct TokenPalette
+    (bg Rgb)
+    (surface Rgb)
+    (surface-elevated Rgb)
+    (border Rgb)
+    (divider Rgb)
+    (fg Rgb)
+    (fg-muted Rgb)
+    (accent Rgb)
+    (accent-soft Rgb)
+    (danger Rgb)
+    (warning Rgb)
+    (success Rgb)
+    (info Rgb))
+
+  ;; Motion duration scale in milliseconds (honors prefers-reduced-motion).
+  (struct MotionScale
+    (fast-ms i64)
+    (normal-ms i64)
+    (slow-ms i64))
+
+  ;; Clamp integer v into inclusive range [lo, hi].
+  (def- clamp-i64 ((v i64) (lo i64) (hi i64)) -> i64
+    (cond ((fx< v lo) lo) ((fx> v hi) hi) (t v))) ; pit:ignore[boundary] equivalent: clamp idiom (v==lo/hi yields identical bound)
+
+  ;; Default motion durations in ms (fast=120, normal=200, slow=320).
+  (def default-motion-scale () -> MotionScale
+    (make-motionscale 120 200 320))
+
+  ;; Resolve motion duration in ms, collapsing to 0 when reduced-motion is enabled.
+  (def resolve-motion-ms ((scale MotionScale) (tier sym) (reduced-motion bool)) -> i64
+    (cond
+      (reduced-motion 0)
+      ((eq tier 'fast) (motionscale-fast-ms scale))
+      ((eq tier 'slow) (motionscale-slow-ms scale))
+      (t (motionscale-normal-ms scale))))
+
+  ;; Deterministic integer fixed-point sRGB channel (0..255) -> linear luminance (0..100000).
+  ;; Zero floating-point drift across x86_64, arm64, Wasm32, and JS runtimes.
+  (def srgb-channel-lin-100k ((c i64)) -> i64
+    (let ((x (clamp-i64 c 0 255)))
+      (cond
+        ((fx= x 0) 0)
+        ((fx= x 255) 100000)
+        ((fx<= x 10) (fx/ (fx+ (fx* x 30352) 500) 1000))
+        (t
+         (let* ((p1 (fx+ (fx* 1726 x) 1110228))
+                (p2 (fx- (fx* p1 x) 4310683))
+                (p3 (fx+ (fx* p2 x) 365472189)))
+           (clamp-i64 (fx/ p3 1000000) 0 100000))))))
+
+  ;; Deterministic WCAG 2.2 relative luminance scaled by 100000 (0..100000).
+  (def rgb-luminance-100k ((col Rgb)) -> i64
+    (let ((lr (srgb-channel-lin-100k (rgb-r col)))
+          (lg (srgb-channel-lin-100k (rgb-g col)))
+          (lb (srgb-channel-lin-100k (rgb-b col))))
+      (fx/ (fx+ (fx+ (fx* 2126 lr) (fx* 7152 lg)) (fx+ (fx* 722 lb) 5000)) 10000)))
+
+  ;; Deterministic WCAG 2.2 contrast ratio scaled by 100 (100 = 1.00:1, 450 = 4.50:1, 2100 = 21.00:1).
+  (def contrast-ratio-x100 ((a Rgb) (b Rgb)) -> i64
+    (let* ((la (rgb-luminance-100k a))
+           (lb (rgb-luminance-100k b))
+           (hi (fx+ (if (fx>= la lb) la lb) 5000)) ; pit:ignore[boundary] equivalent: max(la,lb)
+           (lo (fx+ (if (fx<= la lb) la lb) 5000))) ; pit:ignore[boundary] equivalent: min(la,lb)
+      (fx/ (fx* hi 100) lo)))
+
+  ;; True when contrast ratio meets WCAG 2.2 AA normal body text (>= 4.50:1).
+  (def wcag-aa-text-p ((fg Rgb) (bg Rgb)) -> bool
+    (fx>= (contrast-ratio-x100 fg bg) 450))
+
+  ;; True when contrast ratio meets WCAG 2.2 AA UI component/chrome (>= 3.00:1).
+  (def wcag-aa-ui-p ((fg Rgb) (bg Rgb)) -> bool
+    (fx>= (contrast-ratio-x100 fg bg) 300))
+
+  ;; True when contrast ratio meets WCAG 2.2 AAA enhanced text (>= 7.00:1).
+  (def wcag-aaa-text-p ((fg Rgb) (bg Rgb)) -> bool
+    (fx>= (contrast-ratio-x100 fg bg) 700))
+
+  ;; Return the canonical semantic palette for 'light, 'dark, or 'high-contrast.
+  (def palette-for-mode ((mode sym)) -> TokenPalette
+    (cond
+      ((eq mode 'dark)
+       (make-tokenpalette
+         (make-rgb 15 23 42)
+         (make-rgb 30 41 59)
+         (make-rgb 39 52 73)
+         (make-rgb 148 163 184)
+         (make-rgb 132 150 173)
+         (make-rgb 248 250 252)
+         (make-rgb 203 213 225)
+         (make-rgb 96 165 250)
+         (make-rgb 30 58 95)
+         (make-rgb 252 165 165)
+         (make-rgb 252 211 77)
+         (make-rgb 74 222 128)
+         (make-rgb 147 197 253)))
+      ((eq mode 'high-contrast)
+       (make-tokenpalette
+         (make-rgb 0 0 0)
+         (make-rgb 17 17 17)
+         (make-rgb 26 26 26)
+         (make-rgb 255 255 255)
+         (make-rgb 209 213 219)
+         (make-rgb 255 255 255)
+         (make-rgb 229 231 235)
+         (make-rgb 125 211 252)
+         (make-rgb 8 47 73)
+         (make-rgb 254 202 202)
+         (make-rgb 253 224 71)
+         (make-rgb 134 239 172)
+         (make-rgb 147 197 253)))
+      (t
+       (make-tokenpalette
+         (make-rgb 255 255 255)
+         (make-rgb 248 250 252)
+         (make-rgb 241 245 249)
+         (make-rgb 100 116 139)
+         (make-rgb 113 128 150)
+         (make-rgb 15 23 42)
+         (make-rgb 71 85 105)
+         (make-rgb 22 104 220)
+         (make-rgb 232 240 254)
+         (make-rgb 185 28 28)
+         (make-rgb 146 64 14)
+         (make-rgb 21 128 61)
+         (make-rgb 29 78 216)))))
+
+  ;; Return 0 when pair meets min-ratio-x100, else 1.
+  (def- pair-fail ((a Rgb) (b Rgb) (min-ratio i64)) -> i64
+    (if (fx>= (contrast-ratio-x100 a b) min-ratio) 0 1))
+
+  ;; Verify all 20 semantic pairs on a palette (16 text pairs >= 4.50:1, 4 UI chrome pairs >= 3.00:1).
+  ;; Returns count of failing pairs (0 means 20/20 PASS).
+  (def verify-palette-wcag ((p TokenPalette)) -> i64
+    (let ((bg (tokenpalette-bg p))
+          (sf (tokenpalette-surface p))
+          (se (tokenpalette-surface-elevated p))
+          (bd (tokenpalette-border p))
+          (dv (tokenpalette-divider p))
+          (fg (tokenpalette-fg p))
+          (fm (tokenpalette-fg-muted p))
+          (ac (tokenpalette-accent p))
+          (as (tokenpalette-accent-soft p))
+          (dn (tokenpalette-danger p))
+          (wn (tokenpalette-warning p))
+          (sc (tokenpalette-success p))
+          (nf (tokenpalette-info p)))
+      (fx+
+        (fx+
+          (fx+ (pair-fail fg bg 450) (pair-fail fg sf 450))
+          (fx+ (pair-fail fg se 450) (pair-fail fm bg 450)))
+        (fx+
+          (fx+
+            (fx+ (pair-fail fm sf 450) (pair-fail fm se 450))
+            (fx+ (pair-fail ac bg 450) (pair-fail ac sf 450)))
+          (fx+
+            (fx+
+              (fx+ (pair-fail ac as 450) (pair-fail fg as 450))
+              (fx+ (pair-fail dn bg 450) (pair-fail dn sf 450)))
+            (fx+
+              (fx+
+                (fx+ (pair-fail wn bg 450) (pair-fail wn sf 450))
+                (fx+ (pair-fail sc bg 450) (pair-fail nf bg 450)))
+              (fx+
+                (fx+ (pair-fail bd bg 300) (pair-fail bd sf 300))
+                (fx+ (pair-fail dv bg 300) (pair-fail dv sf 300)))))))))
+
+  ;; Verify 3 explicit palettes (light, dark, high-contrast) across 60 semantic pairs.
+  (def verify-palettes-wcag ((pl TokenPalette) (pd TokenPalette) (ph TokenPalette)) -> i64
+    (fx+ (verify-palette-wcag pl)
+         (fx+ (verify-palette-wcag pd)
+              (verify-palette-wcag ph))))
+
+  ;; Verify all 3 canonical modes (light, dark, high-contrast) across 60 semantic pairs.
+  ;; Returns total failing pairs (0 means 60/60 PASS).
+  (def verify-all-modes-wcag () -> i64
+    (verify-palettes-wcag
+      (palette-for-mode 'light)
+      (palette-for-mode 'dark)
+      (palette-for-mode 'high-contrast)))
+
+  ;; Convert 4-bit nibble (0..15) to lowercase ASCII hex byte.
+  (def- hex-nibble ((n i64)) -> i64
+    (if (fx< n 10) (fx+ 48 n) (fx+ 87 n)))
+
+  ;; Push a byte (0..255) as two lowercase hex chars into sb.
+  (def- push-hex-byte! ((sb !strbuf) (v i64)) -> !strbuf
+    (let* ((c (clamp-i64 v 0 255))
+           (hi (fx/ c 16))
+           (lo (fx- c (fx* hi 16))))
+      (strbuf-push-byte! (strbuf-push-byte! sb (hex-nibble hi)) (hex-nibble lo))))
+
+  ;; Format Rgb as lowercase #rrggbb string.
+  (def rgb-to-hex ((col Rgb)) -> str
+    (strbuf-to-str
+      (push-hex-byte!
+        (push-hex-byte!
+          (push-hex-byte!
+            (strbuf-push-byte! (strbuf-new 7) 35)
+            (rgb-r col))
+          (rgb-g col))
+        (rgb-b col))))
+
+  ;; Format mode symbol into canonical lowercase string.
+  (def- mode-name ((mode sym)) -> str
+    (cond
+      ((eq mode 'dark) "dark")
+      ((eq mode 'high-contrast) "high-contrast")
+      (t "light")))
+
+  ;; Append a single AlienTouch color binding line.
+  (def- aln-line ((name str) (col Rgb)) -> str
+    (cat "  (def " name " () -> str \"" (rgb-to-hex col) "\")\n"))
+
+  ;; Emit Pure-Alien AlienTouch ui_tokens.aln module (AM_PROFILE_UI_V1) for the given mode.
+  (def emit-alientouch-tokens ((mode sym)) -> str
+    (let ((p (palette-for-mode mode))
+          (m (mode-name mode)))
+      (cat
+        ";;; ui_tokens.aln -- AM_PROFILE_UI_V1 (" m ")\n"
+        "(module ui_tokens\n"
+        "  (export\n"
+        "    color-bg color-surface color-surface-elevated color-border color-divider\n"
+        "    color-fg color-fg-muted color-accent color-accent-soft\n"
+        "    color-danger color-warning color-success color-info)\n"
+        (aln-line "color-bg" (tokenpalette-bg p))
+        (aln-line "color-surface" (tokenpalette-surface p))
+        (aln-line "color-surface-elevated" (tokenpalette-surface-elevated p))
+        (aln-line "color-border" (tokenpalette-border p))
+        (aln-line "color-divider" (tokenpalette-divider p))
+        (aln-line "color-fg" (tokenpalette-fg p))
+        (aln-line "color-fg-muted" (tokenpalette-fg-muted p))
+        (aln-line "color-accent" (tokenpalette-accent p))
+        (aln-line "color-accent-soft" (tokenpalette-accent-soft p))
+        (aln-line "color-danger" (tokenpalette-danger p))
+        (aln-line "color-warning" (tokenpalette-warning p))
+        (aln-line "color-success" (tokenpalette-success p))
+        (aln-line "color-info" (tokenpalette-info p))
+        ")\n")))
+
+  ;; Append a CSS custom property declaration line.
+  (def- css-line ((name str) (col Rgb)) -> str
+    (cat "  " name ": " (rgb-to-hex col) ";\n"))
+
+  ;; Emit deterministic Web CSS custom properties matching @aikitstudio/agul-react/primitives.
+  (def emit-css-vars ((mode sym)) -> str
+    (let ((p (palette-for-mode mode))
+          (m (mode-name mode)))
+      (cat
+        "[data-agul-theme=\"" m "\"] {\n"
+        (css-line "--agul-bg" (tokenpalette-bg p))
+        (css-line "--agul-surface" (tokenpalette-surface p))
+        (css-line "--agul-surface-elevated" (tokenpalette-surface-elevated p))
+        (css-line "--agul-border" (tokenpalette-border p))
+        (css-line "--agul-divider" (tokenpalette-divider p))
+        (css-line "--agul-text" (tokenpalette-fg p))
+        (css-line "--agul-text-muted" (tokenpalette-fg-muted p))
+        (css-line "--agul-accent" (tokenpalette-accent p))
+        (css-line "--agul-accent-soft" (tokenpalette-accent-soft p))
+        (css-line "--agul-danger" (tokenpalette-danger p))
+        (css-line "--agul-attention" (tokenpalette-warning p))
+        (css-line "--agul-positive" (tokenpalette-success p))
+        (css-line "--agul-neutral" (tokenpalette-info p))
+        "}\n"))))

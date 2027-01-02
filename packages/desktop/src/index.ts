@@ -73,3 +73,34 @@ export {
   type WhenPresenceOp,
   type WhenScalarOp,
 } from './component-ir';
+
+export type {
+  DesignTokenMode,
+  DesignTokenScales,
+  RgbColor,
+  SemanticColorPalette,
+  SemanticColorRole,
+  WcagAuditResult,
+  WcagPairResult,
+  WcagPairSpec,
+} from './design-tokens';
+
+export {
+  contrastRatioX100,
+  DESIGN_TOKEN_MODES,
+  DESIGN_TOKEN_PALETTES,
+  DESIGN_TOKEN_SCALES,
+  emitAlienTouchTokens,
+  emitCssThemeBlock,
+  emitSwiftUiTokens,
+  emitWebCssTokens,
+  getAgulCssVarMap,
+  parseHexRgb,
+  relativeLuminance100k,
+  resolveMotionMs,
+  rgbToHex,
+  srgbChannelLinear100k,
+  verifyAllPalettesWcag,
+  verifyPaletteWcag,
+  WCAG_SEMANTIC_PAIRS,
+} from './design-tokens';
