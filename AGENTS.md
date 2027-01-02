@@ -148,6 +148,8 @@ Avoid two agents editing the same package in one PR.
 
 ## Review doctrine
 
+Org doctrine: [red-team doctrine](https://github.com/AIKitLLC/.github/blob/main/doctrine/redteam.md) for every PR (each claim maps to a test, artifact field or SHA) and [UI/UX guidance](https://github.com/AIKitLLC/.github/blob/main/doctrine/ui-ux.md) for UI changes. This repository's rules win on conflict, including the merge gate above.
+
 Pull-request review follows the public ArcadeAttest review loop (https://github.com/arcade-red-team/arcade-attest, MIT License, Copyright (c) 2026 Tony Nguyen), pinned at commit `1ee3049faa6b3b6dfc5f5cf1cab5ad0d32006964`. The analyzer is arcade-agent (https://github.com/arcade-agent/arcade-agent, MIT License, Copyright (c) 2026 Duc Le), run by hand (commits carry `[skip ci]`) as the Action pinned at release v0.4.1 (`2fde72bcf6cd1f861b8f25b09c0a1d7bc83b820d`) in `.github/workflows/architecture.yml`.
 
 The verdict is `pass`, `warn`, or `block`. Every claim must map to evidence: a test name, an artifact field, or a commit SHA. No LLM judge: an agent's review is input, and the verdict stands only on the evidence it cites. Agents merge only at the merge gate above; release and publish stay with the owner. This repository does not run a blocking doctrine workflow and does not use ArcadeAttest's on-chain or EAS features.
