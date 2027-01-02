@@ -47,32 +47,35 @@ interface RenderOptions {
 
 function constraintRules(schema: SchemaObject, label: string): NonNullable<FormItemProps['rules']> {
   const rules: NonNullable<FormItemProps['rules']> = [];
-  if (schema.type === 'string' || (!schema.type && (schema.minLength !== undefined || schema.maxLength !== undefined))) {
-    if (schema.minLength !== undefined) rules.push({ min: schema.minLength, message: `${label} needs at least ${schema.minLength} characters` });
-    if (schema.maxLength !== undefined) rules.push({ max: schema.maxLength, message: `${label} can have at most ${schema.maxLength} characters` });
+  const { type: t, minLength, maxLength, minimum, maximum, minItems, maxItems, format } = schema;
+  if (t === 'string' || (!t && (minLength !== undefined || maxLength !== undefined))) {
+    if (minLength !== undefined) rules.push({ min: minLength, message: `${label} needs at least ${minLength} characters` });
+    if (maxLength !== undefined) rules.push({ max: maxLength, message: `${label} can have at most ${maxLength} characters` });
   }
-  if (schema.type === 'integer' || schema.type === 'number') {
-    if (schema.minimum !== undefined) rules.push({ type: 'number', min: schema.minimum, message: `${label} must be at least ${schema.minimum}` });
-    if (schema.maximum !== undefined) rules.push({ type: 'number', max: schema.maximum, message: `${label} must be at most ${schema.maximum}` });
+  if (t === 'integer' || t === 'number') {
+    if (minimum !== undefined) rules.push({ type: 'number', min: minimum, message: `${label} must be at least ${minimum}` });
+    if (maximum !== undefined) rules.push({ type: 'number', max: maximum, message: `${label} must be at most ${maximum}` });
   }
-  if (schema.type === 'array') {
-    if (schema.minItems !== undefined) rules.push({ type: 'array', min: schema.minItems, message: `Pick at least ${schema.minItems}` });
-    if (schema.maxItems !== undefined) rules.push({ type: 'array', max: schema.maxItems, message: `Pick at most ${schema.maxItems}` });
+  if (t === 'array') {
+    if (minItems !== undefined) rules.push({ type: 'array', min: minItems, message: `Pick at least ${minItems}` });
+    if (maxItems !== undefined) rules.push({ type: 'array', max: maxItems, message: `Pick at most ${maxItems}` });
   }
-  if (schema.format === 'email') rules.push({ type: 'email', message: 'Please enter a valid email' });
-  if (schema.format === 'uri' || schema.format === 'url') rules.push({ type: 'url', message: 'Please enter a valid URL' });
+  if (format === 'email') rules.push({ type: 'email', message: 'Please enter a valid email' });
+  if (format === 'uri' || format === 'url') rules.push({ type: 'url', message: 'Please enter a valid URL' });
   return rules;
 }
 
 function renderControl(schema: SchemaObject, name: string, label: string): React.ReactNode {
   const enumOptions = (values: unknown[]) => values.map((value) => ({ label: String(value), value }));
+  const enter = `Enter ${label}`;
+  const select = `Select ${label}`;
   switch (schema.type) {
     case 'integer':
     case 'number':
       return (
         <InputNumber
           style={FULL_WIDTH_STYLE}
-          placeholder={`Enter ${label}`}
+          placeholder={enter}
           precision={schema.type === 'integer' ? 0 : undefined}
           min={schema.minimum}
           max={schema.maximum}
@@ -82,17 +85,17 @@ function renderControl(schema: SchemaObject, name: string, label: string): React
       return <Switch aria-label={label} />;
     case 'array':
       return schema.items?.enum ? (
-        <Select mode="multiple" placeholder={`Select ${label}`} options={enumOptions(schema.items.enum)} />
+        <Select mode="multiple" placeholder={select} options={enumOptions(schema.items.enum)} />
       ) : (
-        <Select mode="tags" placeholder={`Enter ${label}`} open={false} />
+        <Select mode="tags" placeholder={enter} open={false} />
       );
   }
-  if (schema.enum) return <Select placeholder={`Select ${label}`} options={enumOptions(schema.enum)} />;
+  if (schema.enum) return <Select placeholder={select} options={enumOptions(schema.enum)} />;
   if (/description|comment|notes?|bio|body|content/i.test(name)) {
-    return <Input.TextArea rows={4} placeholder={`Enter ${label}`} />;
+    return <Input.TextArea rows={4} placeholder={enter} />;
   }
-  if (schema.format === 'password' || schema.writeOnly) return <Input.Password placeholder={`Enter ${label}`} autoComplete="new-password" />;
-  return <Input placeholder={`Enter ${label}`} maxLength={schema.maxLength} showCount={!!schema.maxLength && schema.maxLength <= 500} />;
+  if (schema.format === 'password' || schema.writeOnly) return <Input.Password placeholder={enter} autoComplete="new-password" />;
+  return <Input placeholder={enter} maxLength={schema.maxLength} showCount={!!schema.maxLength && schema.maxLength <= 500} />;
 }
 
 function renderField(namePath: NamePath, schema: SchemaObject, required: boolean, options: RenderOptions): React.ReactNode {

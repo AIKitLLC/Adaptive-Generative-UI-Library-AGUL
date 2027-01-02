@@ -88,19 +88,16 @@ const VirtualizedPre = React.memo(function VirtualizedPre({ value, testId }: { v
     const s = lineStarts[l]!;
     let e = lineStarts[l + 1]! - 1;
     if (e > s && value.charCodeAt(e - 1) === 13) e -= 1;
-    const len = e - s;
-    let style = DIFF_PLAIN_STYLE;
-    if (len > 0) {
-      const c0 = value.charCodeAt(s);
-      if (c0 === 43 /* + */ && !(len >= 3 && value.charCodeAt(s + 1) === 43 && value.charCodeAt(s + 2) === 43)) {
-        style = DIFF_ADD_STYLE;
-      } else if (c0 === 45 /* - */ && !(len >= 3 && value.charCodeAt(s + 1) === 45 && value.charCodeAt(s + 2) === 45)) {
-        style = DIFF_DEL_STYLE;
-      }
-    }
+    const line = e > s ? value.slice(s, e) : '';
+    const style =
+      line.startsWith('+') && !line.startsWith('+++')
+        ? DIFF_ADD_STYLE
+        : line.startsWith('-') && !line.startsWith('---')
+          ? DIFF_DEL_STYLE
+          : DIFF_PLAIN_STYLE;
     visibleNodes.push(
       <div key={l} style={style}>
-        {len > 0 ? value.slice(s, e) : ' '}
+        {line || ' '}
       </div>,
     );
   }
@@ -133,47 +130,31 @@ export const ToolCallCard = React.memo(function ToolCallCard({
   const inputIsLarge = compact || tool.inputText.length > LARGE_PAYLOAD_THRESHOLD;
   const inputExpanded = openKeys.includes('input');
   const outputExpanded = openKeys.includes('output');
-
   const hasInput = tool.input !== undefined || tool.inputText.length > 0;
   const hasOutput = (tool.state === 'output-available' || tool.state === 'output-denied') && tool.output !== undefined;
 
-  const argsText = React.useMemo(() => {
-    if (!hasInput) return '';
-    if (inputIsLarge && !inputExpanded) return '';
-    return tool.input !== undefined ? json(tool.input) : tool.inputText;
-  }, [hasInput, inputIsLarge, inputExpanded, tool.input, tool.inputText]);
-
-  const outputText = React.useMemo(() => {
-    if (!hasOutput) return '';
-    if (compact && !outputExpanded) return '';
-    return json(tool.output);
-  }, [hasOutput, compact, outputExpanded, tool.output]);
-
-  const details = React.useMemo(
-    () => [
-      ...(hasInput
-        ? [
-            {
-              key: 'input',
-              label: ARGUMENTS_LABEL,
-              forceRender: !inputIsLarge,
-              children: argsText ? <VirtualizedPre value={argsText} testId="agul-chat-tool-input" /> : null,
-            },
-          ]
-        : []),
-      ...(hasOutput
-        ? [
-            {
-              key: 'output',
-              label: RESULT_LABEL,
-              forceRender: !compact,
-              children: outputText ? <VirtualizedPre value={outputText} testId="agul-chat-tool-output" /> : null,
-            },
-          ]
-        : []),
-    ],
-    [hasInput, hasOutput, inputIsLarge, compact, argsText, outputText],
-  );
+  const details = React.useMemo(() => {
+    const items = [];
+    if (hasInput) {
+      const text = inputIsLarge && !inputExpanded ? '' : tool.input !== undefined ? json(tool.input) : tool.inputText;
+      items.push({
+        key: 'input',
+        label: ARGUMENTS_LABEL,
+        forceRender: !inputIsLarge,
+        children: text ? <VirtualizedPre value={text} testId="agul-chat-tool-input" /> : null,
+      });
+    }
+    if (hasOutput) {
+      const text = compact && !outputExpanded ? '' : json(tool.output);
+      items.push({
+        key: 'output',
+        label: RESULT_LABEL,
+        forceRender: !compact,
+        children: text ? <VirtualizedPre value={text} testId="agul-chat-tool-output" /> : null,
+      });
+    }
+    return items;
+  }, [hasInput, hasOutput, inputIsLarge, inputExpanded, compact, outputExpanded, tool.input, tool.inputText, tool.output]);
 
   const handleAnswer = React.useCallback(
     (approved: boolean) => {

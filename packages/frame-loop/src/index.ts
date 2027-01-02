@@ -16,7 +16,7 @@ export interface FrameLoopOptions {
   /** Soft wall-clock budget per frame in ms (default: `Infinity` — unbounded). */
   readonly budgetMs?: number;
   /** Maximum tasks executed per frame before yielding to the next frame (default: `Infinity`). */
-  readonly maxTasksPerFrame?: number;
+  readonly maxTasksPerFrame?: number | (() => number);
   /** Fallback timer delay in ms when `requestAnimationFrame` is unavailable (default: `16`). */
   readonly fallbackDelayMs?: number;
   /** Custom monotonic clock in ms (defaults to `performance.now()`). */
@@ -57,7 +57,6 @@ export function createFrameLoop(options: FrameLoopOptions = {}): FrameLoop {
   const customRequest = options.requestFrame;
   const customCancel = options.cancelFrame;
   const hasTimeBudget = Number.isFinite(budgetMs);
-  const hasCountBudget = Number.isFinite(maxTasksPerFrame);
 
   const activeSet = new Set<FrameTask>();
   const pendingSet = new Set<FrameTask>();
@@ -105,6 +104,7 @@ export function createFrameLoop(options: FrameLoopOptions = {}): FrameLoop {
 
     ticking = true;
     const start = hasTimeBudget ? now() : 0;
+    const taskLimit = typeof maxTasksPerFrame === 'function' ? maxTasksPerFrame() : maxTasksPerFrame;
     let processed = 0;
     try {
       for (const fn of activeSet) {
@@ -113,7 +113,7 @@ export function createFrameLoop(options: FrameLoopOptions = {}): FrameLoop {
         processed += 1;
         if (
           activeSet.size > 0 &&
-          ((hasCountBudget && processed >= maxTasksPerFrame) ||
+          (processed >= taskLimit ||
             (hasTimeBudget && now() - start >= budgetMs))
         ) {
           return;

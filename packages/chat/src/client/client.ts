@@ -9,7 +9,12 @@ import { turnStart } from '../run-end.js';
 import { defaultBody, type ApprovalAnswer, type ChatTurn } from './bodies.js';
 import { readReply } from './decode.js';
 import { httpError } from './errors.js';
-import { dequeueSharedFrame, enqueueSharedFrame } from './frame-scheduler.js';
+import {
+  dequeueSharedFrame,
+  enqueueSharedFrame,
+  isMultiStreamActive,
+  trackActiveStream,
+} from './frame-scheduler.js';
 import { settleLoadedHistory, type HistoryStore } from './history.js';
 import { acceptHeader, protocolOf, type ChatProtocol } from './protocol.js';
 
@@ -221,15 +226,25 @@ export function createChatClient(options: ChatClientOptions): ChatClient {
 
   const save = () => void options.history?.save(state.messages);
 
+  const isActive = (s: ChatState['status']) => s === 'streaming' || s === 'submitted';
+
+  const commit = (next: ChatState, shouldNotify: boolean) => {
+    if (next === state) return;
+    state = next;
+    if (!isActive(state.status)) save();
+    if (shouldNotify) notify();
+  };
+
   const flushQueue = (shouldNotify: boolean) => {
     dequeueSharedFrame(onSharedFrame);
     if (pendingQueue.length === 0) return;
     const batch = pendingQueue;
     pendingQueue = [];
-    const next = reduceChatBatch(state, batch);
-    if (next === state) return;
-    state = next;
-    if (shouldNotify) notify();
+    let next = reduceChatBatch(state, batch);
+    if (options.compactHistory && batch.some((a) => a.type === 'run-finish')) {
+      next = compactChatHistory(next, options.compactHistory);
+    }
+    commit(next, shouldNotify);
   };
 
   const onSharedFrame = () => {
@@ -245,12 +260,13 @@ export function createChatClient(options: ChatClientOptions): ChatClient {
   };
 
   const dispatchOne = (action: ChatAction, suppressNotify = false) => {
-    // Coalesce high-frequency streaming deltas into one commit per animation frame once already streaming,
-    // and defer empty `message-start` while submitted so it merges with the first content delta.
+    const st = state.status;
     if (
       useFrameCoalescing &&
-      ((state.status === 'streaming' && BATCHABLE_STREAM_ACTIONS.has(action.type)) ||
-        (state.status === 'submitted' && action.type === 'message-start'))
+      isActive(st) &&
+      ((st === 'streaming' && BATCHABLE_STREAM_ACTIONS.has(action.type)) ||
+        (st === 'submitted' && action.type === 'message-start') ||
+        (isMultiStreamActive() && (BATCHABLE_STREAM_ACTIONS.has(action.type) || action.type === 'run-finish')))
     ) {
       pendingQueue.push(action);
       scheduleFrame();
@@ -264,10 +280,7 @@ export function createChatClient(options: ChatClientOptions): ChatClient {
     if (options.compactHistory && (action.type === 'run-finish' || action.type === 'user-message')) {
       next = compactChatHistory(next, options.compactHistory);
     }
-    if (next === state) return;
-    state = next;
-    if (state.status !== 'streaming' && state.status !== 'submitted') save();
-    if (!suppressNotify) notify();
+    commit(next, !suppressNotify);
   };
 
   const dispatch = (action: ChatAction, suppressNotify = false) => {
@@ -306,6 +319,7 @@ export function createChatClient(options: ChatClientOptions): ChatClient {
     const retryStatuses = retryCfg?.retryableStatuses ?? DEFAULT_RETRY_STATUSES;
     const allowReconnect = retryCfg ? (retryCfg.reconnectOnDisconnect ?? true) : false;
 
+    trackActiveStream(1);
     try {
       for (let attempt = 0; attempt < maxAttempts; attempt += 1) {
         if (current.signal.aborted || controller !== current) return;
@@ -380,6 +394,7 @@ export function createChatClient(options: ChatClientOptions): ChatClient {
       if (current.signal.aborted || controller !== current) return;
       dispatch({ type: 'run-error', message: error instanceof Error ? error.message : String(error), ...(reached ? {} : { notSent: true }) });
     } finally {
+      trackActiveStream(-1);
       if (controller === current) controller = undefined;
     }
     // answers given while this reply was streaming go as soon as it ends
