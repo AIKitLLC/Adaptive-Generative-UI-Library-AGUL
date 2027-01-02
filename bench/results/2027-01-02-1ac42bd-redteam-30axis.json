@@ -1,0 +1,5018 @@
+{
+  "meta": {
+    "schemaVersion": "2.0.0",
+    "doctrineCompliance": [
+      "V1-work-physical-separation",
+      "P11-V8-zero-counter-provenance",
+      "anti-home-field-3-view",
+      "multi-sample-gte-3"
+    ],
+    "ref": "https://github.com/AIKitLLC/lumilink-be/issues/8033",
+    "date": "2027-01-02",
+    "shortSha": "1ac42bd",
+    "fullSha": "1ac42bde237b264423a8472c16ea9ff199bbe293",
+    "nodeVersion": "v26.15.1",
+    "totalWeightBps": 10000,
+    "neutralWeightBps": 10000,
+    "buyerStressWeightBps": 10000,
+    "auditedCells": 330,
+    "beforeRank": 3,
+    "afterRank": 1,
+    "deltaWeighted": 14.31,
+    "deltaVsWave1": 1.77,
+    "telemetrySource": "bench/redteam-30axis/telemetry-snapshot.json",
+    "strengthsSource": "bench/redteam-30axis/strengths-10x3.json"
+  },
+  "homeFieldBias": {
+    "tiltedMinusNeutral": 4.79,
+    "tiltedMinusBuyerStress": 11.22,
+    "neutralMinusBuyerStress": 6.43
+  },
+  "views": {
+    "redteam30": {
+      "rubric": [
+        {
+          "id": "L1",
+          "name": "Ecosystem, Adoption & Portability",
+          "weightBps": 1600,
+          "axes": [
+            {
+              "id": "R1.1",
+              "name": "GitHub Stars & Community Signal"
+            },
+            {
+              "id": "R1.2",
+              "name": "npm Weekly Downloads"
+            },
+            {
+              "id": "R1.3",
+              "name": "Multi-Framework Portability"
+            },
+            {
+              "id": "R1.4",
+              "name": "SSR / Edge / workerd Portability"
+            },
+            {
+              "id": "R1.5",
+              "name": "Zero-Dep & Subpath Architecture"
+            }
+          ]
+        },
+        {
+          "id": "L2",
+          "name": "Streaming Speed & TRUE Full-Stack Footprint",
+          "weightBps": 1800,
+          "axes": [
+            {
+              "id": "R2.1",
+              "name": "100K / 1M / 10M O(delta) Streaming Parse"
+            },
+            {
+              "id": "R2.2",
+              "name": "10k-Tool Storm & State Batching Throughput"
+            },
+            {
+              "id": "R2.3",
+              "name": "TRUE Full-Stack Bundle (WITH UI-Kit / antd)"
+            },
+            {
+              "id": "R2.4",
+              "name": "Headless / Zero-UI-Kit Leaf Footprint"
+            },
+            {
+              "id": "R2.5",
+              "name": "Cold-Start / TTFR & Scanner Instantiation"
+            }
+          ]
+        },
+        {
+          "id": "L3",
+          "name": "Memory, Compression & Offline Resilience",
+          "weightBps": 1400,
+          "axes": [
+            {
+              "id": "R3.1",
+              "name": "Bounded Marathon Memory (10M Tokens)"
+            },
+            {
+              "id": "R3.2",
+              "name": "Leak Resistance & Post-GC Retention"
+            },
+            {
+              "id": "R3.3",
+              "name": "Built-In Compression & Persistence"
+            },
+            {
+              "id": "R3.4",
+              "name": "Network Resilience (Last-Event-ID / Queue / Retry)"
+            },
+            {
+              "id": "R3.5",
+              "name": "GC & Allocation Discipline"
+            }
+          ]
+        },
+        {
+          "id": "L4",
+          "name": "Rich Chat UX, Markdown Completeness & A11y",
+          "weightBps": 2000,
+          "axes": [
+            {
+              "id": "R4.1",
+              "name": "Rich Markdown Completeness & Syntax Highlighting"
+            },
+            {
+              "id": "R4.2",
+              "name": "Conversational Thread UX (Branch / Edit / Actions / Prompts)"
+            },
+            {
+              "id": "R4.3",
+              "name": "Multi-Modal Input, Attachments & Grounded Citations"
+            },
+            {
+              "id": "R4.4",
+              "name": "Streaming Polish, Slash Commands & Zero-UI-Kit Theming"
+            },
+            {
+              "id": "R4.5",
+              "name": "60Hz Smoothness, 4x Mobile & WCAG A11y"
+            }
+          ]
+        },
+        {
+          "id": "L5",
+          "name": "Security, Robustness & Formal/Supply-Chain",
+          "weightBps": 1600,
+          "axes": [
+            {
+              "id": "R5.1",
+              "name": "Zero Unsafe DOM Sinks (innerHTML / XSS)"
+            },
+            {
+              "id": "R5.2",
+              "name": "Hostile Input, Protocol & DoS Hardening"
+            },
+            {
+              "id": "R5.3",
+              "name": "npm Release Completeness & Cadence"
+            },
+            {
+              "id": "R5.4",
+              "name": "Wire Integrity, Zip-Bomb & Proto-Pollution Guards"
+            },
+            {
+              "id": "R5.5",
+              "name": "Formal Proof, Zero-Import WASM & Effective Mutation Score"
+            }
+          ]
+        },
+        {
+          "id": "L6",
+          "name": "Agentic DX, Protocols, CRUD & Production Readiness",
+          "weightBps": 1600,
+          "axes": [
+            {
+              "id": "R6.1",
+              "name": "Multi-Protocol, RFC 6902 Shared State & Partial Object Streams"
+            },
+            {
+              "id": "R6.2",
+              "name": "Multi-Provider LLM Adapters / BYO Transport"
+            },
+            {
+              "id": "R6.3",
+              "name": "GenUI Tool Registry, OpenAPI/CRUD, Undo & Live Query"
+            },
+            {
+              "id": "R6.4",
+              "name": "HITL Approvals, RBAC/Audit Controls & Pre-Flight Safety"
+            },
+            {
+              "id": "R6.5",
+              "name": "Production DX (Observability, Error Isolation, MCP, SSOT Docs)"
+            }
+          ]
+        }
+      ],
+      "agulRank": 1,
+      "agul": {
+        "name": "AGUL (AFTER main@1ac42bd)",
+        "weighted": 81.7,
+        "grade": "A-",
+        "raw": 2448,
+        "maxRaw": 3000,
+        "levelMeans": {
+          "L1": 52.4,
+          "L2": 85.4,
+          "L3": 94.2,
+          "L4": 88.6,
+          "L5": 85.4,
+          "L6": 83.6
+        },
+        "axes": {
+          "L1": [
+            0,
+            33,
+            64,
+            65,
+            100
+          ],
+          "L2": [
+            99,
+            100,
+            32,
+            99,
+            97
+          ],
+          "L3": [
+            97,
+            98,
+            100,
+            78,
+            98
+          ],
+          "L4": [
+            84,
+            82,
+            84,
+            94,
+            99
+          ],
+          "L5": [
+            100,
+            100,
+            29,
+            100,
+            98
+          ],
+          "L6": [
+            98,
+            42,
+            96,
+            96,
+            86
+          ]
+        },
+        "sha": "1ac42bd"
+      },
+      "leaderboard": [
+        {
+          "name": "AGUL (AFTER main@1ac42bd)",
+          "weighted": 81.7,
+          "grade": "A-",
+          "raw": 2448,
+          "maxRaw": 3000,
+          "levelMeans": {
+            "L1": 52.4,
+            "L2": 85.4,
+            "L3": 94.2,
+            "L4": 88.6,
+            "L5": 85.4,
+            "L6": 83.6
+          },
+          "axes": {
+            "L1": [
+              0,
+              33,
+              64,
+              65,
+              100
+            ],
+            "L2": [
+              99,
+              100,
+              32,
+              99,
+              97
+            ],
+            "L3": [
+              97,
+              98,
+              100,
+              78,
+              98
+            ],
+            "L4": [
+              84,
+              82,
+              84,
+              94,
+              99
+            ],
+            "L5": [
+              100,
+              100,
+              29,
+              100,
+              98
+            ],
+            "L6": [
+              98,
+              42,
+              96,
+              96,
+              86
+            ]
+          },
+          "sha": "1ac42bd"
+        },
+        {
+          "name": "@ai-sdk/react",
+          "weighted": 71.66,
+          "grade": "B",
+          "raw": 2156,
+          "maxRaw": 3000,
+          "levelMeans": {
+            "L1": 90.6,
+            "L2": 59.4,
+            "L3": 59,
+            "L4": 66.6,
+            "L5": 68.2,
+            "L6": 87.4
+          },
+          "axes": {
+            "L1": [
+              93,
+              100,
+              95,
+              100,
+              65
+            ],
+            "L2": [
+              50,
+              35,
+              74,
+              66,
+              72
+            ],
+            "L3": [
+              50,
+              65,
+              35,
+              80,
+              65
+            ],
+            "L4": [
+              40,
+              68,
+              85,
+              70,
+              70
+            ],
+            "L5": [
+              100,
+              50,
+              96,
+              70,
+              25
+            ],
+            "L6": [
+              88,
+              100,
+              72,
+              85,
+              92
+            ]
+          }
+        },
+        {
+          "name": "@assistant-ui/react",
+          "weighted": 71.04,
+          "grade": "B",
+          "raw": 2114,
+          "maxRaw": 3000,
+          "levelMeans": {
+            "L1": 73.4,
+            "L2": 55.4,
+            "L3": 61,
+            "L4": 87.6,
+            "L5": 58.2,
+            "L6": 87.2
+          },
+          "axes": {
+            "L1": [
+              77,
+              92,
+              55,
+              85,
+              58
+            ],
+            "L2": [
+              60,
+              82,
+              42,
+              48,
+              45
+            ],
+            "L3": [
+              55,
+              65,
+              55,
+              70,
+              60
+            ],
+            "L4": [
+              75,
+              98,
+              95,
+              92,
+              78
+            ],
+            "L5": [
+              60,
+              50,
+              96,
+              65,
+              20
+            ],
+            "L6": [
+              85,
+              90,
+              88,
+              85,
+              88
+            ]
+          }
+        },
+        {
+          "name": "@copilotkit/react-ui",
+          "weighted": 60.48,
+          "grade": "C",
+          "raw": 1811,
+          "maxRaw": 3000,
+          "levelMeans": {
+            "L1": 66,
+            "L2": 24.4,
+            "L3": 50,
+            "L4": 76,
+            "L5": 56.4,
+            "L6": 89.4
+          },
+          "axes": {
+            "L1": [
+              100,
+              78,
+              50,
+              80,
+              22
+            ],
+            "L2": [
+              40,
+              45,
+              5,
+              12,
+              20
+            ],
+            "L3": [
+              40,
+              50,
+              45,
+              70,
+              45
+            ],
+            "L4": [
+              85,
+              82,
+              75,
+              78,
+              60
+            ],
+            "L5": [
+              65,
+              55,
+              92,
+              55,
+              15
+            ],
+            "L6": [
+              90,
+              88,
+              88,
+              95,
+              86
+            ]
+          }
+        },
+        {
+          "name": "@refinedev/core",
+          "weighted": 58.78,
+          "grade": "D",
+          "raw": 1792,
+          "maxRaw": 3000,
+          "levelMeans": {
+            "L1": 76.6,
+            "L2": 54,
+            "L3": 65,
+            "L4": 41.4,
+            "L5": 64,
+            "L6": 57.4
+          },
+          "axes": {
+            "L1": [
+              98,
+              80,
+              60,
+              85,
+              60
+            ],
+            "L2": [
+              30,
+              40,
+              70,
+              62,
+              68
+            ],
+            "L3": [
+              55,
+              80,
+              40,
+              90,
+              60
+            ],
+            "L4": [
+              15,
+              20,
+              35,
+              65,
+              72
+            ],
+            "L5": [
+              100,
+              50,
+              90,
+              55,
+              25
+            ],
+            "L6": [
+              35,
+              25,
+              92,
+              40,
+              95
+            ]
+          }
+        },
+        {
+          "name": "@ag-ui/client",
+          "weighted": 57.24,
+          "grade": "D",
+          "raw": 1750,
+          "maxRaw": 3000,
+          "levelMeans": {
+            "L1": 81.8,
+            "L2": 51.8,
+            "L3": 46,
+            "L4": 28,
+            "L5": 67,
+            "L6": 75.4
+          },
+          "axes": {
+            "L1": [
+              89,
+              90,
+              85,
+              75,
+              70
+            ],
+            "L2": [
+              30,
+              15,
+              76,
+              68,
+              70
+            ],
+            "L3": [
+              45,
+              55,
+              20,
+              75,
+              35
+            ],
+            "L4": [
+              10,
+              20,
+              30,
+              30,
+              50
+            ],
+            "L5": [
+              100,
+              50,
+              95,
+              70,
+              20
+            ],
+            "L6": [
+              92,
+              82,
+              50,
+              85,
+              68
+            ]
+          }
+        },
+        {
+          "name": "@nlux/react",
+          "weighted": 54.28,
+          "grade": "D",
+          "raw": 1602,
+          "maxRaw": 3000,
+          "levelMeans": {
+            "L1": 55,
+            "L2": 57.2,
+            "L3": 45,
+            "L4": 69.2,
+            "L5": 37,
+            "L6": 57
+          },
+          "axes": {
+            "L1": [
+              44,
+              54,
+              70,
+              55,
+              52
+            ],
+            "L2": [
+              50,
+              40,
+              68,
+              60,
+              68
+            ],
+            "L3": [
+              50,
+              55,
+              15,
+              50,
+              55
+            ],
+            "L4": [
+              72,
+              72,
+              55,
+              85,
+              62
+            ],
+            "L5": [
+              45,
+              45,
+              45,
+              40,
+              10
+            ],
+            "L6": [
+              45,
+              80,
+              55,
+              45,
+              60
+            ]
+          }
+        },
+        {
+          "name": "@ant-design/x",
+          "weighted": 53.7,
+          "grade": "D",
+          "raw": 1576,
+          "maxRaw": 3000,
+          "levelMeans": {
+            "L1": 56.2,
+            "L2": 35,
+            "L3": 42,
+            "L4": 85.2,
+            "L5": 34.4,
+            "L6": 62.4
+          },
+          "axes": {
+            "L1": [
+              62,
+              72,
+              40,
+              65,
+              42
+            ],
+            "L2": [
+              45,
+              40,
+              22,
+              30,
+              38
+            ],
+            "L3": [
+              45,
+              50,
+              15,
+              55,
+              45
+            ],
+            "L4": [
+              88,
+              90,
+              92,
+              88,
+              68
+            ],
+            "L5": [
+              0,
+              35,
+              82,
+              40,
+              15
+            ],
+            "L6": [
+              50,
+              72,
+              60,
+              55,
+              75
+            ]
+          }
+        },
+        {
+          "name": "@crayonai/react-ui",
+          "weighted": 53.7,
+          "grade": "D",
+          "raw": 1590,
+          "maxRaw": 3000,
+          "levelMeans": {
+            "L1": 57,
+            "L2": 33.2,
+            "L3": 41,
+            "L4": 74.4,
+            "L5": 48.4,
+            "L6": 64
+          },
+          "axes": {
+            "L1": [
+              93,
+              62,
+              40,
+              65,
+              25
+            ],
+            "L2": [
+              35,
+              35,
+              26,
+              32,
+              38
+            ],
+            "L3": [
+              45,
+              50,
+              20,
+              45,
+              45
+            ],
+            "L4": [
+              85,
+              78,
+              65,
+              82,
+              62
+            ],
+            "L5": [
+              70,
+              45,
+              72,
+              45,
+              10
+            ],
+            "L6": [
+              45,
+              65,
+              85,
+              55,
+              70
+            ]
+          }
+        },
+        {
+          "name": "streamdown",
+          "weighted": 44.96,
+          "grade": "F",
+          "raw": 1332,
+          "maxRaw": 3000,
+          "levelMeans": {
+            "L1": 67.4,
+            "L2": 35.8,
+            "L3": 31,
+            "L4": 56,
+            "L5": 45.8,
+            "L6": 30.4
+          },
+          "axes": {
+            "L1": [
+              65,
+              99,
+              45,
+              90,
+              38
+            ],
+            "L2": [
+              15,
+              10,
+              50,
+              52,
+              52
+            ],
+            "L3": [
+              35,
+              50,
+              10,
+              20,
+              40
+            ],
+            "L4": [
+              95,
+              25,
+              15,
+              85,
+              60
+            ],
+            "L5": [
+              35,
+              40,
+              94,
+              45,
+              15
+            ],
+            "L6": [
+              20,
+              20,
+              35,
+              15,
+              62
+            ]
+          }
+        },
+        {
+          "name": "deltadown",
+          "weighted": 42.98,
+          "grade": "F",
+          "raw": 1281,
+          "maxRaw": 3000,
+          "levelMeans": {
+            "L1": 57.6,
+            "L2": 56.6,
+            "L3": 33,
+            "L4": 38,
+            "L5": 53,
+            "L6": 18
+          },
+          "axes": {
+            "L1": [
+              16,
+              42,
+              80,
+              70,
+              80
+            ],
+            "L2": [
+              55,
+              10,
+              82,
+              74,
+              62
+            ],
+            "L3": [
+              35,
+              55,
+              10,
+              10,
+              55
+            ],
+            "L4": [
+              70,
+              10,
+              10,
+              45,
+              55
+            ],
+            "L5": [
+              100,
+              25,
+              85,
+              40,
+              15
+            ],
+            "L6": [
+              10,
+              10,
+              15,
+              10,
+              45
+            ]
+          }
+        }
+      ]
+    },
+    "neutral30": {
+      "rubric": [
+        {
+          "id": "N1",
+          "name": "Adoption, Community & Release Maturity",
+          "weightBps": 2000,
+          "buyerStressWeightBps": 3200,
+          "axes": [
+            {
+              "id": "N1.1",
+              "name": "Community Adoption (GitHub Stars & Ecosystem)"
+            },
+            {
+              "id": "N1.2",
+              "name": "Package Demand (npm Weekly Downloads)"
+            },
+            {
+              "id": "N1.3",
+              "name": "Release Completeness & Package Registry Maturity"
+            },
+            {
+              "id": "N1.4",
+              "name": "Multi-Framework / Host Portability"
+            },
+            {
+              "id": "N1.5",
+              "name": "Documentation, Templates & Real-World Production Proof"
+            }
+          ]
+        },
+        {
+          "id": "N2",
+          "name": "Runtime Performance & Bundle Efficiency",
+          "weightBps": 1600,
+          "buyerStressWeightBps": 800,
+          "axes": [
+            {
+              "id": "N2.1",
+              "name": "Large-Stream Parsing Throughput"
+            },
+            {
+              "id": "N2.2",
+              "name": "High-Frequency State & Tool-Event Latency"
+            },
+            {
+              "id": "N2.3",
+              "name": "Default Full-Stack Bundle Size (All Required Deps Included)"
+            },
+            {
+              "id": "N2.4",
+              "name": "Modular / Tree-Shaken Minimal Footprint"
+            },
+            {
+              "id": "N2.5",
+              "name": "Memory Stability & Allocation Efficiency"
+            }
+          ]
+        },
+        {
+          "id": "N3",
+          "name": "Security, Safety & Engineering Assurance",
+          "weightBps": 1600,
+          "buyerStressWeightBps": 800,
+          "axes": [
+            {
+              "id": "N3.1",
+              "name": "XSS & Unsafe DOM Sink Hygiene"
+            },
+            {
+              "id": "N3.2",
+              "name": "Adversarial Input & DoS Resilience (incl. Fuzz/CI)"
+            },
+            {
+              "id": "N3.3",
+              "name": "Dependency & Supply-Chain Hygiene"
+            },
+            {
+              "id": "N3.4",
+              "name": "Automated Verification Depth (Types, Tests, Mutation/Formal)"
+            },
+            {
+              "id": "N3.5",
+              "name": "Access Control, Audit Logging & Data Redaction"
+            }
+          ]
+        },
+        {
+          "id": "N4",
+          "name": "Chat, Markdown & End-User Interface UX",
+          "weightBps": 1600,
+          "buyerStressWeightBps": 1200,
+          "axes": [
+            {
+              "id": "N4.1",
+              "name": "Rich Markdown, Diagrams/Math & Code Presentation"
+            },
+            {
+              "id": "N4.2",
+              "name": "Conversation Threading, Editing & Message Actions"
+            },
+            {
+              "id": "N4.3",
+              "name": "Attachments, Grounded Citations & Multimodal Inputs"
+            },
+            {
+              "id": "N4.4",
+              "name": "Theming, Slash Commands & WCAG Accessibility"
+            },
+            {
+              "id": "N4.5",
+              "name": "60Hz Frame Smoothness & Mobile Responsiveness"
+            }
+          ]
+        },
+        {
+          "id": "N5",
+          "name": "State, Wire Protocols & Backend Ecosystem",
+          "weightBps": 1600,
+          "buyerStressWeightBps": 2200,
+          "axes": [
+            {
+              "id": "N5.1",
+              "name": "Streaming Wire Protocol Support (SSE / AI SDK / AG-UI)"
+            },
+            {
+              "id": "N5.2",
+              "name": "Turnkey Server LLM Provider SDK Ecosystem"
+            },
+            {
+              "id": "N5.3",
+              "name": "Structured Output & Partial Object Streaming"
+            },
+            {
+              "id": "N5.4",
+              "name": "Persistence, Compression, Offline & Optimistic Undo"
+            },
+            {
+              "id": "N5.5",
+              "name": "CRUD, Data-Provider & Live Query Synchronization"
+            }
+          ]
+        },
+        {
+          "id": "N6",
+          "name": "Developer Experience & Operations",
+          "weightBps": 1600,
+          "buyerStressWeightBps": 1800,
+          "axes": [
+            {
+              "id": "N6.1",
+              "name": "TypeScript API Ergonomics & Time-to-First-Screen"
+            },
+            {
+              "id": "N6.2",
+              "name": "Custom Tool / Generative UI Slot Extensibility"
+            },
+            {
+              "id": "N6.3",
+              "name": "Observability, Browser DevTools & Cloud Telemetry"
+            },
+            {
+              "id": "N6.4",
+              "name": "SSR, Edge Workers & React Server Components (RSC)"
+            },
+            {
+              "id": "N6.5",
+              "name": "MCP & Agentic Tooling Integration"
+            }
+          ]
+        }
+      ],
+      "agulRank": 2,
+      "agul": {
+        "name": "AGUL (AFTER main@1ac42bd)",
+        "weighted": 76.91,
+        "grade": "B+",
+        "raw": 2353,
+        "maxRaw": 3000,
+        "levelMeans": {
+          "N1": 40.4,
+          "N2": 83.6,
+          "N3": 96,
+          "N4": 86.4,
+          "N5": 81.6,
+          "N6": 82.6
+        },
+        "axes": {
+          "N1": [
+            0,
+            33,
+            29,
+            64,
+            76
+          ],
+          "N2": [
+            98,
+            99,
+            30,
+            96,
+            95
+          ],
+          "N3": [
+            100,
+            96,
+            96,
+            96,
+            92
+          ],
+          "N4": [
+            78,
+            82,
+            82,
+            92,
+            98
+          ],
+          "N5": [
+            94,
+            40,
+            90,
+            94,
+            90
+          ],
+          "N6": [
+            86,
+            94,
+            72,
+            65,
+            96
+          ]
+        },
+        "sha": "1ac42bd"
+      },
+      "leaderboard": [
+        {
+          "name": "@ai-sdk/react",
+          "weighted": 79.47,
+          "grade": "B+",
+          "raw": 2364,
+          "maxRaw": 3000,
+          "levelMeans": {
+            "N1": 95.6,
+            "N2": 63.2,
+            "N3": 76.8,
+            "N4": 70,
+            "N5": 76.4,
+            "N6": 90.8
+          },
+          "axes": {
+            "N1": [
+              94,
+              100,
+              96,
+              92,
+              96
+            ],
+            "N2": [
+              58,
+              42,
+              76,
+              70,
+              70
+            ],
+            "N3": [
+              95,
+              76,
+              74,
+              84,
+              55
+            ],
+            "N4": [
+              48,
+              70,
+              86,
+              72,
+              74
+            ],
+            "N5": [
+              90,
+              100,
+              98,
+              52,
+              42
+            ],
+            "N6": [
+              96,
+              80,
+              88,
+              98,
+              92
+            ]
+          }
+        },
+        {
+          "name": "AGUL (AFTER main@1ac42bd)",
+          "weighted": 76.91,
+          "grade": "B+",
+          "raw": 2353,
+          "maxRaw": 3000,
+          "levelMeans": {
+            "N1": 40.4,
+            "N2": 83.6,
+            "N3": 96,
+            "N4": 86.4,
+            "N5": 81.6,
+            "N6": 82.6
+          },
+          "axes": {
+            "N1": [
+              0,
+              33,
+              29,
+              64,
+              76
+            ],
+            "N2": [
+              98,
+              99,
+              30,
+              96,
+              95
+            ],
+            "N3": [
+              100,
+              96,
+              96,
+              96,
+              92
+            ],
+            "N4": [
+              78,
+              82,
+              82,
+              92,
+              98
+            ],
+            "N5": [
+              94,
+              40,
+              90,
+              94,
+              90
+            ],
+            "N6": [
+              86,
+              94,
+              72,
+              65,
+              96
+            ]
+          },
+          "sha": "1ac42bd"
+        },
+        {
+          "name": "@assistant-ui/react",
+          "weighted": 76.9,
+          "grade": "B+",
+          "raw": 2300,
+          "maxRaw": 3000,
+          "levelMeans": {
+            "N1": 82.4,
+            "N2": 62,
+            "N3": 65.6,
+            "N4": 89.6,
+            "N5": 73.6,
+            "N6": 86.8
+          },
+          "axes": {
+            "N1": [
+              80,
+              92,
+              94,
+              58,
+              88
+            ],
+            "N2": [
+              64,
+              82,
+              44,
+              54,
+              66
+            ],
+            "N3": [
+              65,
+              68,
+              62,
+              78,
+              55
+            ],
+            "N4": [
+              82,
+              98,
+              96,
+              92,
+              80
+            ],
+            "N5": [
+              88,
+              90,
+              78,
+              64,
+              48
+            ],
+            "N6": [
+              90,
+              92,
+              88,
+              82,
+              82
+            ]
+          }
+        },
+        {
+          "name": "@copilotkit/react-ui",
+          "weighted": 69.98,
+          "grade": "C",
+          "raw": 2084,
+          "maxRaw": 3000,
+          "levelMeans": {
+            "N1": 82.4,
+            "N2": 33.4,
+            "N3": 63.2,
+            "N4": 77.6,
+            "N5": 73.8,
+            "N6": 86.4
+          },
+          "axes": {
+            "N1": [
+              100,
+              80,
+              92,
+              54,
+              86
+            ],
+            "N2": [
+              45,
+              48,
+              8,
+              18,
+              48
+            ],
+            "N3": [
+              68,
+              68,
+              42,
+              76,
+              62
+            ],
+            "N4": [
+              86,
+              82,
+              78,
+              78,
+              64
+            ],
+            "N5": [
+              92,
+              90,
+              74,
+              58,
+              55
+            ],
+            "N6": [
+              86,
+              92,
+              90,
+              78,
+              86
+            ]
+          }
+        },
+        {
+          "name": "@refinedev/core",
+          "weighted": 68.25,
+          "grade": "C",
+          "raw": 2025,
+          "maxRaw": 3000,
+          "levelMeans": {
+            "N1": 86.2,
+            "N2": 58.4,
+            "N3": 82.6,
+            "N4": 44.4,
+            "N5": 53.6,
+            "N6": 79.8
+          },
+          "axes": {
+            "N1": [
+              98,
+              82,
+              92,
+              65,
+              94
+            ],
+            "N2": [
+              35,
+              45,
+              72,
+              66,
+              74
+            ],
+            "N3": [
+              95,
+              72,
+              70,
+              84,
+              92
+            ],
+            "N4": [
+              20,
+              25,
+              35,
+              68,
+              74
+            ],
+            "N5": [
+              40,
+              25,
+              20,
+              85,
+              98
+            ],
+            "N6": [
+              92,
+              88,
+              94,
+              80,
+              45
+            ]
+          }
+        },
+        {
+          "name": "@ag-ui/client",
+          "weighted": 64.85,
+          "grade": "C",
+          "raw": 1918,
+          "maxRaw": 3000,
+          "levelMeans": {
+            "N1": 86.8,
+            "N2": 52.2,
+            "N3": 73.4,
+            "N4": 32,
+            "N5": 67.6,
+            "N6": 71.6
+          },
+          "axes": {
+            "N1": [
+              89,
+              90,
+              94,
+              85,
+              76
+            ],
+            "N2": [
+              35,
+              20,
+              78,
+              72,
+              56
+            ],
+            "N3": [
+              95,
+              70,
+              76,
+              76,
+              50
+            ],
+            "N4": [
+              15,
+              25,
+              30,
+              35,
+              55
+            ],
+            "N5": [
+              96,
+              84,
+              72,
+              48,
+              38
+            ],
+            "N6": [
+              78,
+              62,
+              68,
+              72,
+              78
+            ]
+          }
+        },
+        {
+          "name": "@crayonai/react-ui",
+          "weighted": 59.89,
+          "grade": "D",
+          "raw": 1785,
+          "maxRaw": 3000,
+          "levelMeans": {
+            "N1": 69.2,
+            "N2": 38.8,
+            "N3": 55.4,
+            "N4": 76,
+            "N5": 50.6,
+            "N6": 67
+          },
+          "axes": {
+            "N1": [
+              92,
+              64,
+              76,
+              42,
+              72
+            ],
+            "N2": [
+              40,
+              40,
+              28,
+              36,
+              50
+            ],
+            "N3": [
+              72,
+              55,
+              48,
+              62,
+              40
+            ],
+            "N4": [
+              86,
+              78,
+              68,
+              84,
+              64
+            ],
+            "N5": [
+              52,
+              68,
+              62,
+              36,
+              35
+            ],
+            "N6": [
+              78,
+              84,
+              66,
+              62,
+              45
+            ]
+          }
+        },
+        {
+          "name": "@ant-design/x",
+          "weighted": 59.23,
+          "grade": "D",
+          "raw": 1765,
+          "maxRaw": 3000,
+          "levelMeans": {
+            "N1": 68.8,
+            "N2": 40.6,
+            "N3": 45.8,
+            "N4": 86.4,
+            "N5": 47.4,
+            "N6": 64
+          },
+          "axes": {
+            "N1": [
+              64,
+              72,
+              84,
+              42,
+              82
+            ],
+            "N2": [
+              48,
+              45,
+              24,
+              34,
+              52
+            ],
+            "N3": [
+              15,
+              50,
+              56,
+              68,
+              40
+            ],
+            "N4": [
+              90,
+              90,
+              92,
+              90,
+              70
+            ],
+            "N5": [
+              55,
+              74,
+              40,
+              38,
+              30
+            ],
+            "N6": [
+              82,
+              72,
+              64,
+              62,
+              40
+            ]
+          }
+        },
+        {
+          "name": "@nlux/react",
+          "weighted": 57.7,
+          "grade": "D",
+          "raw": 1730,
+          "maxRaw": 3000,
+          "levelMeans": {
+            "N1": 58.6,
+            "N2": 57,
+            "N3": 55.2,
+            "N4": 70.4,
+            "N5": 46,
+            "N6": 58.8
+          },
+          "axes": {
+            "N1": [
+              46,
+              54,
+              55,
+              70,
+              68
+            ],
+            "N2": [
+              52,
+              45,
+              68,
+              62,
+              58
+            ],
+            "N3": [
+              48,
+              55,
+              78,
+              60,
+              35
+            ],
+            "N4": [
+              76,
+              72,
+              55,
+              84,
+              65
+            ],
+            "N5": [
+              55,
+              80,
+              35,
+              35,
+              25
+            ],
+            "N6": [
+              78,
+              70,
+              58,
+              58,
+              30
+            ]
+          }
+        },
+        {
+          "name": "streamdown",
+          "weighted": 50.64,
+          "grade": "D",
+          "raw": 1487,
+          "maxRaw": 3000,
+          "levelMeans": {
+            "N1": 76.4,
+            "N2": 38.2,
+            "N3": 48.6,
+            "N4": 58.8,
+            "N5": 19,
+            "N6": 56.4
+          },
+          "axes": {
+            "N1": [
+              66,
+              98,
+              94,
+              48,
+              76
+            ],
+            "N2": [
+              20,
+              15,
+              52,
+              56,
+              48
+            ],
+            "N3": [
+              42,
+              55,
+              54,
+              72,
+              20
+            ],
+            "N4": [
+              96,
+              30,
+              20,
+              86,
+              62
+            ],
+            "N5": [
+              25,
+              25,
+              15,
+              20,
+              10
+            ],
+            "N6": [
+              84,
+              52,
+              40,
+              86,
+              20
+            ]
+          }
+        },
+        {
+          "name": "deltadown",
+          "weighted": 44.54,
+          "grade": "F",
+          "raw": 1323,
+          "maxRaw": 3000,
+          "levelMeans": {
+            "N1": 55.2,
+            "N2": 57,
+            "N3": 57.8,
+            "N4": 40.6,
+            "N5": 12,
+            "N6": 42
+          },
+          "axes": {
+            "N1": [
+              18,
+              42,
+              84,
+              80,
+              52
+            ],
+            "N2": [
+              58,
+              15,
+              84,
+              76,
+              52
+            ],
+            "N3": [
+              95,
+              35,
+              84,
+              60,
+              15
+            ],
+            "N4": [
+              74,
+              15,
+              10,
+              48,
+              56
+            ],
+            "N5": [
+              15,
+              10,
+              10,
+              15,
+              10
+            ],
+            "N6": [
+              72,
+              35,
+              25,
+              68,
+              10
+            ]
+          }
+        }
+      ]
+    },
+    "buyerStress": {
+      "rubric": [
+        {
+          "id": "N1",
+          "name": "Adoption, Community & Release Maturity",
+          "weightBps": 2000,
+          "buyerStressWeightBps": 3200,
+          "axes": [
+            {
+              "id": "N1.1",
+              "name": "Community Adoption (GitHub Stars & Ecosystem)"
+            },
+            {
+              "id": "N1.2",
+              "name": "Package Demand (npm Weekly Downloads)"
+            },
+            {
+              "id": "N1.3",
+              "name": "Release Completeness & Package Registry Maturity"
+            },
+            {
+              "id": "N1.4",
+              "name": "Multi-Framework / Host Portability"
+            },
+            {
+              "id": "N1.5",
+              "name": "Documentation, Templates & Real-World Production Proof"
+            }
+          ]
+        },
+        {
+          "id": "N2",
+          "name": "Runtime Performance & Bundle Efficiency",
+          "weightBps": 1600,
+          "buyerStressWeightBps": 800,
+          "axes": [
+            {
+              "id": "N2.1",
+              "name": "Large-Stream Parsing Throughput"
+            },
+            {
+              "id": "N2.2",
+              "name": "High-Frequency State & Tool-Event Latency"
+            },
+            {
+              "id": "N2.3",
+              "name": "Default Full-Stack Bundle Size (All Required Deps Included)"
+            },
+            {
+              "id": "N2.4",
+              "name": "Modular / Tree-Shaken Minimal Footprint"
+            },
+            {
+              "id": "N2.5",
+              "name": "Memory Stability & Allocation Efficiency"
+            }
+          ]
+        },
+        {
+          "id": "N3",
+          "name": "Security, Safety & Engineering Assurance",
+          "weightBps": 1600,
+          "buyerStressWeightBps": 800,
+          "axes": [
+            {
+              "id": "N3.1",
+              "name": "XSS & Unsafe DOM Sink Hygiene"
+            },
+            {
+              "id": "N3.2",
+              "name": "Adversarial Input & DoS Resilience (incl. Fuzz/CI)"
+            },
+            {
+              "id": "N3.3",
+              "name": "Dependency & Supply-Chain Hygiene"
+            },
+            {
+              "id": "N3.4",
+              "name": "Automated Verification Depth (Types, Tests, Mutation/Formal)"
+            },
+            {
+              "id": "N3.5",
+              "name": "Access Control, Audit Logging & Data Redaction"
+            }
+          ]
+        },
+        {
+          "id": "N4",
+          "name": "Chat, Markdown & End-User Interface UX",
+          "weightBps": 1600,
+          "buyerStressWeightBps": 1200,
+          "axes": [
+            {
+              "id": "N4.1",
+              "name": "Rich Markdown, Diagrams/Math & Code Presentation"
+            },
+            {
+              "id": "N4.2",
+              "name": "Conversation Threading, Editing & Message Actions"
+            },
+            {
+              "id": "N4.3",
+              "name": "Attachments, Grounded Citations & Multimodal Inputs"
+            },
+            {
+              "id": "N4.4",
+              "name": "Theming, Slash Commands & WCAG Accessibility"
+            },
+            {
+              "id": "N4.5",
+              "name": "60Hz Frame Smoothness & Mobile Responsiveness"
+            }
+          ]
+        },
+        {
+          "id": "N5",
+          "name": "State, Wire Protocols & Backend Ecosystem",
+          "weightBps": 1600,
+          "buyerStressWeightBps": 2200,
+          "axes": [
+            {
+              "id": "N5.1",
+              "name": "Streaming Wire Protocol Support (SSE / AI SDK / AG-UI)"
+            },
+            {
+              "id": "N5.2",
+              "name": "Turnkey Server LLM Provider SDK Ecosystem"
+            },
+            {
+              "id": "N5.3",
+              "name": "Structured Output & Partial Object Streaming"
+            },
+            {
+              "id": "N5.4",
+              "name": "Persistence, Compression, Offline & Optimistic Undo"
+            },
+            {
+              "id": "N5.5",
+              "name": "CRUD, Data-Provider & Live Query Synchronization"
+            }
+          ]
+        },
+        {
+          "id": "N6",
+          "name": "Developer Experience & Operations",
+          "weightBps": 1600,
+          "buyerStressWeightBps": 1800,
+          "axes": [
+            {
+              "id": "N6.1",
+              "name": "TypeScript API Ergonomics & Time-to-First-Screen"
+            },
+            {
+              "id": "N6.2",
+              "name": "Custom Tool / Generative UI Slot Extensibility"
+            },
+            {
+              "id": "N6.3",
+              "name": "Observability, Browser DevTools & Cloud Telemetry"
+            },
+            {
+              "id": "N6.4",
+              "name": "SSR, Edge Workers & React Server Components (RSC)"
+            },
+            {
+              "id": "N6.5",
+              "name": "MCP & Agentic Tooling Integration"
+            }
+          ]
+        }
+      ],
+      "agulRank": 4,
+      "agul": {
+        "name": "AGUL (AFTER main@1ac42bd)",
+        "weighted": 70.48,
+        "grade": "B",
+        "raw": 2353,
+        "maxRaw": 3000,
+        "levelMeans": {
+          "N1": 40.4,
+          "N2": 83.6,
+          "N3": 96,
+          "N4": 86.4,
+          "N5": 81.6,
+          "N6": 82.6
+        },
+        "axes": {
+          "N1": [
+            0,
+            33,
+            29,
+            64,
+            76
+          ],
+          "N2": [
+            98,
+            99,
+            30,
+            96,
+            95
+          ],
+          "N3": [
+            100,
+            96,
+            96,
+            96,
+            92
+          ],
+          "N4": [
+            78,
+            82,
+            82,
+            92,
+            98
+          ],
+          "N5": [
+            94,
+            40,
+            90,
+            94,
+            90
+          ],
+          "N6": [
+            86,
+            94,
+            72,
+            65,
+            96
+          ]
+        },
+        "sha": "1ac42bd"
+      },
+      "leaderboard": [
+        {
+          "name": "@ai-sdk/react",
+          "weighted": 83.34,
+          "grade": "A-",
+          "raw": 2364,
+          "maxRaw": 3000,
+          "levelMeans": {
+            "N1": 95.6,
+            "N2": 63.2,
+            "N3": 76.8,
+            "N4": 70,
+            "N5": 76.4,
+            "N6": 90.8
+          },
+          "axes": {
+            "N1": [
+              94,
+              100,
+              96,
+              92,
+              96
+            ],
+            "N2": [
+              58,
+              42,
+              76,
+              70,
+              70
+            ],
+            "N3": [
+              95,
+              76,
+              74,
+              84,
+              55
+            ],
+            "N4": [
+              48,
+              70,
+              86,
+              72,
+              74
+            ],
+            "N5": [
+              90,
+              100,
+              98,
+              52,
+              42
+            ],
+            "N6": [
+              96,
+              80,
+              88,
+              98,
+              92
+            ]
+          }
+        },
+        {
+          "name": "@assistant-ui/react",
+          "weighted": 79.14,
+          "grade": "B+",
+          "raw": 2300,
+          "maxRaw": 3000,
+          "levelMeans": {
+            "N1": 82.4,
+            "N2": 62,
+            "N3": 65.6,
+            "N4": 89.6,
+            "N5": 73.6,
+            "N6": 86.8
+          },
+          "axes": {
+            "N1": [
+              80,
+              92,
+              94,
+              58,
+              88
+            ],
+            "N2": [
+              64,
+              82,
+              44,
+              54,
+              66
+            ],
+            "N3": [
+              65,
+              68,
+              62,
+              78,
+              55
+            ],
+            "N4": [
+              82,
+              98,
+              96,
+              92,
+              80
+            ],
+            "N5": [
+              88,
+              90,
+              78,
+              64,
+              48
+            ],
+            "N6": [
+              90,
+              92,
+              88,
+              82,
+              82
+            ]
+          }
+        },
+        {
+          "name": "@copilotkit/react-ui",
+          "weighted": 75.2,
+          "grade": "B+",
+          "raw": 2084,
+          "maxRaw": 3000,
+          "levelMeans": {
+            "N1": 82.4,
+            "N2": 33.4,
+            "N3": 63.2,
+            "N4": 77.6,
+            "N5": 73.8,
+            "N6": 86.4
+          },
+          "axes": {
+            "N1": [
+              100,
+              80,
+              92,
+              54,
+              86
+            ],
+            "N2": [
+              45,
+              48,
+              8,
+              18,
+              48
+            ],
+            "N3": [
+              68,
+              68,
+              42,
+              76,
+              62
+            ],
+            "N4": [
+              86,
+              82,
+              78,
+              78,
+              64
+            ],
+            "N5": [
+              92,
+              90,
+              74,
+              58,
+              55
+            ],
+            "N6": [
+              86,
+              92,
+              90,
+              78,
+              86
+            ]
+          }
+        },
+        {
+          "name": "AGUL (AFTER main@1ac42bd)",
+          "weighted": 70.48,
+          "grade": "B",
+          "raw": 2353,
+          "maxRaw": 3000,
+          "levelMeans": {
+            "N1": 40.4,
+            "N2": 83.6,
+            "N3": 96,
+            "N4": 86.4,
+            "N5": 81.6,
+            "N6": 82.6
+          },
+          "axes": {
+            "N1": [
+              0,
+              33,
+              29,
+              64,
+              76
+            ],
+            "N2": [
+              98,
+              99,
+              30,
+              96,
+              95
+            ],
+            "N3": [
+              100,
+              96,
+              96,
+              96,
+              92
+            ],
+            "N4": [
+              78,
+              82,
+              82,
+              92,
+              98
+            ],
+            "N5": [
+              94,
+              40,
+              90,
+              94,
+              90
+            ],
+            "N6": [
+              86,
+              94,
+              72,
+              65,
+              96
+            ]
+          },
+          "sha": "1ac42bd"
+        },
+        {
+          "name": "@refinedev/core",
+          "weighted": 70.35,
+          "grade": "B",
+          "raw": 2025,
+          "maxRaw": 3000,
+          "levelMeans": {
+            "N1": 86.2,
+            "N2": 58.4,
+            "N3": 82.6,
+            "N4": 44.4,
+            "N5": 53.6,
+            "N6": 79.8
+          },
+          "axes": {
+            "N1": [
+              98,
+              82,
+              92,
+              65,
+              94
+            ],
+            "N2": [
+              35,
+              45,
+              72,
+              66,
+              74
+            ],
+            "N3": [
+              95,
+              72,
+              70,
+              84,
+              92
+            ],
+            "N4": [
+              20,
+              25,
+              35,
+              68,
+              74
+            ],
+            "N5": [
+              40,
+              25,
+              20,
+              85,
+              98
+            ],
+            "N6": [
+              92,
+              88,
+              94,
+              80,
+              45
+            ]
+          }
+        },
+        {
+          "name": "@ag-ui/client",
+          "weighted": 69.42,
+          "grade": "C",
+          "raw": 1918,
+          "maxRaw": 3000,
+          "levelMeans": {
+            "N1": 86.8,
+            "N2": 52.2,
+            "N3": 73.4,
+            "N4": 32,
+            "N5": 67.6,
+            "N6": 71.6
+          },
+          "axes": {
+            "N1": [
+              89,
+              90,
+              94,
+              85,
+              76
+            ],
+            "N2": [
+              35,
+              20,
+              78,
+              72,
+              56
+            ],
+            "N3": [
+              95,
+              70,
+              76,
+              76,
+              50
+            ],
+            "N4": [
+              15,
+              25,
+              30,
+              35,
+              55
+            ],
+            "N5": [
+              96,
+              84,
+              72,
+              48,
+              38
+            ],
+            "N6": [
+              78,
+              62,
+              68,
+              72,
+              78
+            ]
+          }
+        },
+        {
+          "name": "@crayonai/react-ui",
+          "weighted": 61.99,
+          "grade": "C",
+          "raw": 1785,
+          "maxRaw": 3000,
+          "levelMeans": {
+            "N1": 69.2,
+            "N2": 38.8,
+            "N3": 55.4,
+            "N4": 76,
+            "N5": 50.6,
+            "N6": 67
+          },
+          "axes": {
+            "N1": [
+              92,
+              64,
+              76,
+              42,
+              72
+            ],
+            "N2": [
+              40,
+              40,
+              28,
+              36,
+              50
+            ],
+            "N3": [
+              72,
+              55,
+              48,
+              62,
+              40
+            ],
+            "N4": [
+              86,
+              78,
+              68,
+              84,
+              64
+            ],
+            "N5": [
+              52,
+              68,
+              62,
+              36,
+              35
+            ],
+            "N6": [
+              78,
+              84,
+              66,
+              62,
+              45
+            ]
+          }
+        },
+        {
+          "name": "@ant-design/x",
+          "weighted": 61.24,
+          "grade": "C",
+          "raw": 1765,
+          "maxRaw": 3000,
+          "levelMeans": {
+            "N1": 68.8,
+            "N2": 40.6,
+            "N3": 45.8,
+            "N4": 86.4,
+            "N5": 47.4,
+            "N6": 64
+          },
+          "axes": {
+            "N1": [
+              64,
+              72,
+              84,
+              42,
+              82
+            ],
+            "N2": [
+              48,
+              45,
+              24,
+              34,
+              52
+            ],
+            "N3": [
+              15,
+              50,
+              56,
+              68,
+              40
+            ],
+            "N4": [
+              90,
+              90,
+              92,
+              90,
+              70
+            ],
+            "N5": [
+              55,
+              74,
+              40,
+              38,
+              30
+            ],
+            "N6": [
+              82,
+              72,
+              64,
+              62,
+              40
+            ]
+          }
+        },
+        {
+          "name": "@nlux/react",
+          "weighted": 56.88,
+          "grade": "D",
+          "raw": 1730,
+          "maxRaw": 3000,
+          "levelMeans": {
+            "N1": 58.6,
+            "N2": 57,
+            "N3": 55.2,
+            "N4": 70.4,
+            "N5": 46,
+            "N6": 58.8
+          },
+          "axes": {
+            "N1": [
+              46,
+              54,
+              55,
+              70,
+              68
+            ],
+            "N2": [
+              52,
+              45,
+              68,
+              62,
+              58
+            ],
+            "N3": [
+              48,
+              55,
+              78,
+              60,
+              35
+            ],
+            "N4": [
+              76,
+              72,
+              55,
+              84,
+              65
+            ],
+            "N5": [
+              55,
+              80,
+              35,
+              35,
+              25
+            ],
+            "N6": [
+              78,
+              70,
+              58,
+              58,
+              30
+            ]
+          }
+        },
+        {
+          "name": "streamdown",
+          "weighted": 52.78,
+          "grade": "D",
+          "raw": 1487,
+          "maxRaw": 3000,
+          "levelMeans": {
+            "N1": 76.4,
+            "N2": 38.2,
+            "N3": 48.6,
+            "N4": 58.8,
+            "N5": 19,
+            "N6": 56.4
+          },
+          "axes": {
+            "N1": [
+              66,
+              98,
+              94,
+              48,
+              76
+            ],
+            "N2": [
+              20,
+              15,
+              52,
+              56,
+              48
+            ],
+            "N3": [
+              42,
+              55,
+              54,
+              72,
+              20
+            ],
+            "N4": [
+              96,
+              30,
+              20,
+              86,
+              62
+            ],
+            "N5": [
+              25,
+              25,
+              15,
+              20,
+              10
+            ],
+            "N6": [
+              84,
+              52,
+              40,
+              86,
+              20
+            ]
+          }
+        },
+        {
+          "name": "deltadown",
+          "weighted": 41.92,
+          "grade": "F",
+          "raw": 1323,
+          "maxRaw": 3000,
+          "levelMeans": {
+            "N1": 55.2,
+            "N2": 57,
+            "N3": 57.8,
+            "N4": 40.6,
+            "N5": 12,
+            "N6": 42
+          },
+          "axes": {
+            "N1": [
+              18,
+              42,
+              84,
+              80,
+              52
+            ],
+            "N2": [
+              58,
+              15,
+              84,
+              76,
+              52
+            ],
+            "N3": [
+              95,
+              35,
+              84,
+              60,
+              15
+            ],
+            "N4": [
+              74,
+              15,
+              10,
+              48,
+              56
+            ],
+            "N5": [
+              15,
+              10,
+              10,
+              15,
+              10
+            ],
+            "N6": [
+              72,
+              35,
+              25,
+              68,
+              10
+            ]
+          }
+        }
+      ]
+    }
+  },
+  "work": {
+    "schemaNote": "Exact integer work, defect & mutation counters strictly separated from wall-clock/memory/bundle physical telemetry (Red-Team Doctrine V1).",
+    "packages": {
+      "totalPublishable": 14,
+      "zeroExternalDepCount": 12,
+      "npmPublishedCount": 4
+    },
+    "strengths10x3": {
+      "competitors": 10,
+      "strengthsPerCompetitor": 3,
+      "totalStrengths": 30,
+      "shipped": 30,
+      "partial": 0,
+      "roadmap": 0
+    },
+    "security": {
+      "unsafeDomSinks": 0,
+      "wasmImportsCount": 0,
+      "leanTheorems": 6,
+      "leanSorryCount": 0,
+      "leanAxiomCount": 0
+    },
+    "wave2Work": {
+      "undo100k": {
+        "samples": 3,
+        "opsPerIter": 100000
+      },
+      "access500kCan": {
+        "samples": 3,
+        "opsPerIter": 500000
+      },
+      "access100kLog": {
+        "samples": 3,
+        "opsPerIter": 100000
+      },
+      "chatObject50k": {
+        "samples": 3,
+        "opsPerIter": 50000
+      },
+      "liveQuery100k": {
+        "samples": 3,
+        "opsPerIter": 100000
+      }
+    },
+    "mutationSuites": {
+      "undo": {
+        "pkg": "@aikitstudio/agul-undo",
+        "provenance": "measured",
+        "source": "live-run (undo-pit-1ac42bd.json)",
+        "pitIgnoreLines": 0,
+        "killed": 41,
+        "timeout": 0,
+        "effectiveKilled": 41,
+        "survived": 0,
+        "total": 41,
+        "suppressed": 0,
+        "unviable": 0,
+        "nominalBps": 10000,
+        "nominalPct": 100,
+        "effectivePct": 100,
+        "modulesCount": 1
+      },
+      "access": {
+        "pkg": "@aikitstudio/agul-access",
+        "provenance": "measured",
+        "source": "live-run (access-pit-1ac42bd.json)",
+        "pitIgnoreLines": 0,
+        "killed": 48,
+        "timeout": 2,
+        "effectiveKilled": 50,
+        "survived": 0,
+        "total": 50,
+        "suppressed": 0,
+        "unviable": 0,
+        "nominalBps": 10000,
+        "nominalPct": 100,
+        "effectivePct": 100,
+        "modulesCount": 1
+      },
+      "desktop": {
+        "pkg": "@aikitstudio/agul-desktop",
+        "provenance": "measured",
+        "source": "live-run (desktop-pit-1ac42bd.json)",
+        "pitIgnoreLines": 14,
+        "killed": 466,
+        "timeout": 10,
+        "effectiveKilled": 476,
+        "survived": 0,
+        "total": 476,
+        "suppressed": 17,
+        "unviable": 0,
+        "nominalBps": 10000,
+        "nominalPct": 100,
+        "effectivePct": 96.55,
+        "modulesCount": 7
+      },
+      "markdown": {
+        "pkg": "@aikitstudio/agul-markdown",
+        "provenance": "measured",
+        "source": "bench/results/2027-01-02-rt2-alien-pit-markdown-standard.json",
+        "pitIgnoreLines": 22,
+        "killed": 272,
+        "timeout": 5,
+        "effectiveKilled": 277,
+        "survived": 1,
+        "total": 278,
+        "suppressed": 56,
+        "unviable": 0,
+        "nominalBps": 9964,
+        "nominalPct": 99.64,
+        "effectivePct": 82.93,
+        "modulesCount": 1
+      }
+    },
+    "totalPitIgnoreLines": 36
+  },
+  "physical": {
+    "schemaNote": "Physical runtime telemetry (ms, ops/s, MB, KB gz) strictly separated from integer work counters (Red-Team Doctrine V1).",
+    "wave2": {
+      "undo100k": {
+        "samples": 3,
+        "minMs": 92.267,
+        "p50Ms": 108.728,
+        "p95Ms": 119.029,
+        "p99Ms": 119.029,
+        "maxMs": 119.029,
+        "opsPerIter": 100000,
+        "opsPerSec": 919726,
+        "peakHeapMB": 9.54,
+        "retainedDeltaMB": 0.025
+      },
+      "access500kCan": {
+        "samples": 3,
+        "minMs": 53.763,
+        "p50Ms": 184.625,
+        "p95Ms": 253.231,
+        "p99Ms": 253.231,
+        "maxMs": 253.231,
+        "opsPerIter": 500000,
+        "opsPerSec": 2708192,
+        "peakHeapMB": 7.69,
+        "retainedDeltaMB": 0.023
+      },
+      "access100kLog": {
+        "samples": 3,
+        "minMs": 52.217,
+        "p50Ms": 373.954,
+        "p95Ms": 506.636,
+        "p99Ms": 506.636,
+        "maxMs": 506.636,
+        "opsPerIter": 100000,
+        "opsPerSec": 267413,
+        "peakHeapMB": 44.39,
+        "retainedDeltaMB": 0.018
+      },
+      "chatObject50k": {
+        "samples": 3,
+        "minMs": 210.247,
+        "p50Ms": 401.567,
+        "p95Ms": 566.029,
+        "p99Ms": 566.029,
+        "maxMs": 566.029,
+        "opsPerIter": 50000,
+        "opsPerSec": 124512,
+        "peakHeapMB": 15.76,
+        "retainedDeltaMB": 0.008
+      },
+      "liveQuery100k": {
+        "samples": 3,
+        "minMs": 1812.066,
+        "p50Ms": 2858.118,
+        "p95Ms": 4026.868,
+        "p99Ms": 4026.868,
+        "maxMs": 4026.868,
+        "opsPerIter": 100000,
+        "opsPerSec": 34988,
+        "peakHeapMB": 36.75,
+        "retainedDeltaMB": 0.023
+      }
+    },
+    "markdown": {
+      "parse100kWasmMedianMs": 1.962,
+      "parse1MWasmMs": 94.03,
+      "lateEarlyRatio": 1.08,
+      "parse1MPeakHeapMB": 38.35,
+      "hostile5MB10kMs": 42.75,
+      "autolink8KBDosMs": 0.095
+    },
+    "patch": {
+      "ops50kMs": 81.18,
+      "opsPerSec": 615915,
+      "protoBlocked": true,
+      "maxOpsBlocked": true,
+      "maxDepthBlocked": true,
+      "atomicRollbackOk": true
+    },
+    "highlight": {
+      "languagesVerified": 10,
+      "hostile5MBDefaultMs": 0.006
+    },
+    "chat": {
+      "tool10kBatchMs": 11.419,
+      "tool10kRetainedDeltaMB": -0.01,
+      "createTree2kWarmMs": 0.198
+    },
+    "bundles": {
+      "agulRendererWithAntd": {
+        "rawBytes": 1589889,
+        "gzBytes": 533838,
+        "gzKB": 521.33,
+        "hasAntd": true
+      },
+      "chatViewWithAntd": {
+        "rawBytes": 714108,
+        "gzBytes": 243833,
+        "gzKB": 238.12,
+        "hasAntd": true
+      },
+      "chatViewAntdExternal": {
+        "rawBytes": 141431,
+        "gzBytes": 49077,
+        "gzKB": 47.93,
+        "hasAntd": true
+      },
+      "standaloneMarkdownContent": {
+        "rawBytes": 48685,
+        "gzBytes": 17260,
+        "gzKB": 16.86,
+        "hasAntd": false
+      },
+      "composerAttachments": {
+        "rawBytes": 7394,
+        "gzBytes": 3050,
+        "gzKB": 2.98,
+        "hasAntd": false
+      },
+      "slashCommandMenu": {
+        "rawBytes": 6236,
+        "gzBytes": 2588,
+        "gzKB": 2.53,
+        "hasAntd": false
+      },
+      "primitivesFull": {
+        "rawBytes": 76898,
+        "gzBytes": 26665,
+        "gzKB": 26.04,
+        "hasAntd": false
+      },
+      "undo": {
+        "rawBytes": 4141,
+        "gzBytes": 1815,
+        "gzKB": 1.77,
+        "hasAntd": false
+      },
+      "access": {
+        "rawBytes": 4683,
+        "gzBytes": 2001,
+        "gzKB": 1.95,
+        "hasAntd": false
+      },
+      "desktop": {
+        "rawBytes": 30655,
+        "gzBytes": 10140,
+        "gzKB": 9.9,
+        "hasAntd": false
+      },
+      "desktopDynamicRenderer": {
+        "rawBytes": 38076,
+        "gzBytes": 10411,
+        "gzKB": 10.17,
+        "hasAntd": false
+      },
+      "markdown": {
+        "rawBytes": 42341,
+        "gzBytes": 15510,
+        "gzKB": 15.15,
+        "hasAntd": false
+      },
+      "chat": {
+        "rawBytes": 53457,
+        "gzBytes": 17415,
+        "gzKB": 17.01,
+        "hasAntd": false
+      },
+      "chatTree": {
+        "rawBytes": 2509,
+        "gzBytes": 1001,
+        "gzKB": 0.98,
+        "hasAntd": false
+      },
+      "chatObject": {
+        "rawBytes": 4586,
+        "gzBytes": 1913,
+        "gzKB": 1.87,
+        "hasAntd": false
+      },
+      "core": {
+        "rawBytes": 55347,
+        "gzBytes": 19817,
+        "gzKB": 19.35,
+        "hasAntd": false
+      },
+      "coreLiveQuery": {
+        "rawBytes": 5715,
+        "gzBytes": 2210,
+        "gzKB": 2.16,
+        "hasAntd": false
+      },
+      "patch": {
+        "rawBytes": 8906,
+        "gzBytes": 3023,
+        "gzKB": 2.95,
+        "hasAntd": false
+      },
+      "highlight": {
+        "rawBytes": 6687,
+        "gzBytes": 2659,
+        "gzKB": 2.6,
+        "hasAntd": false
+      },
+      "frameLoop": {
+        "rawBytes": 1312,
+        "gzBytes": 683,
+        "gzKB": 0.67,
+        "hasAntd": false
+      },
+      "codec": {
+        "rawBytes": 36131,
+        "gzBytes": 11984,
+        "gzKB": 11.7,
+        "hasAntd": false
+      },
+      "canvas": {
+        "rawBytes": 16181,
+        "gzBytes": 6394,
+        "gzKB": 6.24,
+        "hasAntd": false
+      },
+      "production": {
+        "rawBytes": 18798,
+        "gzBytes": 7323,
+        "gzKB": 7.15,
+        "hasAntd": false
+      }
+    }
+  },
+  "zeroCounterProvenance": {
+    "schemaNote": "Explicit provenance audit for every zero-valued counter (Red-Team Doctrine P11 / V8).",
+    "summaryCounts": {
+      "measured": 18,
+      "unsupported": 0,
+      "notRun": 0
+    },
+    "entries": [
+      {
+        "path": "work.security.unsafeDomSinks",
+        "value": 0,
+        "provenance": "measured",
+        "evidence": "AST/regex scan across all 14 packages/*/src returned 0 hits"
+      },
+      {
+        "path": "work.security.wasmImportsCount",
+        "value": 0,
+        "provenance": "measured",
+        "evidence": "WebAssembly.Module.imports(compiled).length === 0"
+      },
+      {
+        "path": "work.security.leanSorryCount",
+        "value": 0,
+        "provenance": "measured",
+        "evidence": "Comment-stripped regex scan of IncrementalEquiv.lean found 0 sorry"
+      },
+      {
+        "path": "work.security.leanAxiomCount",
+        "value": 0,
+        "provenance": "measured",
+        "evidence": "Comment-stripped regex scan of IncrementalEquiv.lean found 0 axiom"
+      },
+      {
+        "path": "work.strengths10x3.partial",
+        "value": 0,
+        "provenance": "measured",
+        "evidence": "All 30/30 strengths verified SHIPPED in strengths-10x3.json"
+      },
+      {
+        "path": "work.strengths10x3.roadmap",
+        "value": 0,
+        "provenance": "measured",
+        "evidence": "All 30/30 strengths verified SHIPPED in strengths-10x3.json"
+      },
+      {
+        "path": "telemetry.agul.stars",
+        "value": 0,
+        "provenance": "measured",
+        "evidence": "Live GitHub REST API snapshot captured 2027-01-02 (0 stars)"
+      },
+      {
+        "path": "work.mutationSuites.undo.pitIgnoreLines",
+        "value": 0,
+        "provenance": "measured",
+        "evidence": "Source scan of packages/undo/alien/*.aln found 0 pit:ignore lines"
+      },
+      {
+        "path": "work.mutationSuites.undo.survived",
+        "value": 0,
+        "provenance": "measured",
+        "evidence": "alien-pit --kinds standard reported survived=0 (live-run (undo-pit-1ac42bd.json))"
+      },
+      {
+        "path": "work.mutationSuites.undo.suppressed",
+        "value": 0,
+        "provenance": "measured",
+        "evidence": "alien-pit --kinds standard reported suppressed=0 (live-run (undo-pit-1ac42bd.json))"
+      },
+      {
+        "path": "work.mutationSuites.undo.unviable",
+        "value": 0,
+        "provenance": "measured",
+        "evidence": "alien-pit --kinds standard reported unviable=0 (live-run (undo-pit-1ac42bd.json))"
+      },
+      {
+        "path": "work.mutationSuites.access.pitIgnoreLines",
+        "value": 0,
+        "provenance": "measured",
+        "evidence": "Source scan of packages/access/alien/*.aln found 0 pit:ignore lines"
+      },
+      {
+        "path": "work.mutationSuites.access.survived",
+        "value": 0,
+        "provenance": "measured",
+        "evidence": "alien-pit --kinds standard reported survived=0 (live-run (access-pit-1ac42bd.json))"
+      },
+      {
+        "path": "work.mutationSuites.access.suppressed",
+        "value": 0,
+        "provenance": "measured",
+        "evidence": "alien-pit --kinds standard reported suppressed=0 (live-run (access-pit-1ac42bd.json))"
+      },
+      {
+        "path": "work.mutationSuites.access.unviable",
+        "value": 0,
+        "provenance": "measured",
+        "evidence": "alien-pit --kinds standard reported unviable=0 (live-run (access-pit-1ac42bd.json))"
+      },
+      {
+        "path": "work.mutationSuites.desktop.survived",
+        "value": 0,
+        "provenance": "measured",
+        "evidence": "alien-pit --kinds standard reported survived=0 (live-run (desktop-pit-1ac42bd.json))"
+      },
+      {
+        "path": "work.mutationSuites.desktop.unviable",
+        "value": 0,
+        "provenance": "measured",
+        "evidence": "alien-pit --kinds standard reported unviable=0 (live-run (desktop-pit-1ac42bd.json))"
+      },
+      {
+        "path": "work.mutationSuites.markdown.unviable",
+        "value": 0,
+        "provenance": "measured",
+        "evidence": "alien-pit --kinds standard reported unviable=0 (bench/results/2027-01-02-rt2-alien-pit-markdown-standard.json)"
+      }
+    ]
+  },
+  "rubric": [
+    {
+      "id": "L1",
+      "name": "Ecosystem, Adoption & Portability",
+      "weightBps": 1600,
+      "axes": [
+        {
+          "id": "R1.1",
+          "name": "GitHub Stars & Community Signal"
+        },
+        {
+          "id": "R1.2",
+          "name": "npm Weekly Downloads"
+        },
+        {
+          "id": "R1.3",
+          "name": "Multi-Framework Portability"
+        },
+        {
+          "id": "R1.4",
+          "name": "SSR / Edge / workerd Portability"
+        },
+        {
+          "id": "R1.5",
+          "name": "Zero-Dep & Subpath Architecture"
+        }
+      ]
+    },
+    {
+      "id": "L2",
+      "name": "Streaming Speed & TRUE Full-Stack Footprint",
+      "weightBps": 1800,
+      "axes": [
+        {
+          "id": "R2.1",
+          "name": "100K / 1M / 10M O(delta) Streaming Parse"
+        },
+        {
+          "id": "R2.2",
+          "name": "10k-Tool Storm & State Batching Throughput"
+        },
+        {
+          "id": "R2.3",
+          "name": "TRUE Full-Stack Bundle (WITH UI-Kit / antd)"
+        },
+        {
+          "id": "R2.4",
+          "name": "Headless / Zero-UI-Kit Leaf Footprint"
+        },
+        {
+          "id": "R2.5",
+          "name": "Cold-Start / TTFR & Scanner Instantiation"
+        }
+      ]
+    },
+    {
+      "id": "L3",
+      "name": "Memory, Compression & Offline Resilience",
+      "weightBps": 1400,
+      "axes": [
+        {
+          "id": "R3.1",
+          "name": "Bounded Marathon Memory (10M Tokens)"
+        },
+        {
+          "id": "R3.2",
+          "name": "Leak Resistance & Post-GC Retention"
+        },
+        {
+          "id": "R3.3",
+          "name": "Built-In Compression & Persistence"
+        },
+        {
+          "id": "R3.4",
+          "name": "Network Resilience (Last-Event-ID / Queue / Retry)"
+        },
+        {
+          "id": "R3.5",
+          "name": "GC & Allocation Discipline"
+        }
+      ]
+    },
+    {
+      "id": "L4",
+      "name": "Rich Chat UX, Markdown Completeness & A11y",
+      "weightBps": 2000,
+      "axes": [
+        {
+          "id": "R4.1",
+          "name": "Rich Markdown Completeness & Syntax Highlighting"
+        },
+        {
+          "id": "R4.2",
+          "name": "Conversational Thread UX (Branch / Edit / Actions / Prompts)"
+        },
+        {
+          "id": "R4.3",
+          "name": "Multi-Modal Input, Attachments & Grounded Citations"
+        },
+        {
+          "id": "R4.4",
+          "name": "Streaming Polish, Slash Commands & Zero-UI-Kit Theming"
+        },
+        {
+          "id": "R4.5",
+          "name": "60Hz Smoothness, 4x Mobile & WCAG A11y"
+        }
+      ]
+    },
+    {
+      "id": "L5",
+      "name": "Security, Robustness & Formal/Supply-Chain",
+      "weightBps": 1600,
+      "axes": [
+        {
+          "id": "R5.1",
+          "name": "Zero Unsafe DOM Sinks (innerHTML / XSS)"
+        },
+        {
+          "id": "R5.2",
+          "name": "Hostile Input, Protocol & DoS Hardening"
+        },
+        {
+          "id": "R5.3",
+          "name": "npm Release Completeness & Cadence"
+        },
+        {
+          "id": "R5.4",
+          "name": "Wire Integrity, Zip-Bomb & Proto-Pollution Guards"
+        },
+        {
+          "id": "R5.5",
+          "name": "Formal Proof, Zero-Import WASM & Effective Mutation Score"
+        }
+      ]
+    },
+    {
+      "id": "L6",
+      "name": "Agentic DX, Protocols, CRUD & Production Readiness",
+      "weightBps": 1600,
+      "axes": [
+        {
+          "id": "R6.1",
+          "name": "Multi-Protocol, RFC 6902 Shared State & Partial Object Streams"
+        },
+        {
+          "id": "R6.2",
+          "name": "Multi-Provider LLM Adapters / BYO Transport"
+        },
+        {
+          "id": "R6.3",
+          "name": "GenUI Tool Registry, OpenAPI/CRUD, Undo & Live Query"
+        },
+        {
+          "id": "R6.4",
+          "name": "HITL Approvals, RBAC/Audit Controls & Pre-Flight Safety"
+        },
+        {
+          "id": "R6.5",
+          "name": "Production DX (Observability, Error Isolation, MCP, SSOT Docs)"
+        }
+      ]
+    }
+  ],
+  "agulBefore": {
+    "name": "AGUL (BEFORE main@e066de1)",
+    "weighted": 67.39,
+    "grade": "C",
+    "raw": 2055,
+    "maxRaw": 3000,
+    "levelMeans": {
+      "L1": 48.6,
+      "L2": 83.2,
+      "L3": 85.4,
+      "L4": 41.8,
+      "L5": 86.8,
+      "L6": 65.2
+    },
+    "axes": {
+      "L1": [
+        0,
+        33,
+        55,
+        55,
+        100
+      ],
+      "L2": [
+        98,
+        98,
+        32,
+        92,
+        96
+      ],
+      "L3": [
+        96,
+        94,
+        100,
+        45,
+        92
+      ],
+      "L4": [
+        35,
+        20,
+        10,
+        48,
+        96
+      ],
+      "L5": [
+        100,
+        100,
+        35,
+        100,
+        99
+      ],
+      "L6": [
+        85,
+        35,
+        78,
+        80,
+        48
+      ]
+    },
+    "sha": "e066de1"
+  },
+  "agulAfter": {
+    "name": "AGUL (AFTER main@1ac42bd)",
+    "weighted": 81.7,
+    "grade": "A-",
+    "raw": 2448,
+    "maxRaw": 3000,
+    "levelMeans": {
+      "L1": 52.4,
+      "L2": 85.4,
+      "L3": 94.2,
+      "L4": 88.6,
+      "L5": 85.4,
+      "L6": 83.6
+    },
+    "axes": {
+      "L1": [
+        0,
+        33,
+        64,
+        65,
+        100
+      ],
+      "L2": [
+        99,
+        100,
+        32,
+        99,
+        97
+      ],
+      "L3": [
+        97,
+        98,
+        100,
+        78,
+        98
+      ],
+      "L4": [
+        84,
+        82,
+        84,
+        94,
+        99
+      ],
+      "L5": [
+        100,
+        100,
+        29,
+        100,
+        98
+      ],
+      "L6": [
+        98,
+        42,
+        96,
+        96,
+        86
+      ]
+    },
+    "sha": "1ac42bd"
+  },
+  "leaderboard": [
+    {
+      "name": "AGUL (AFTER main@1ac42bd)",
+      "weighted": 81.7,
+      "grade": "A-",
+      "raw": 2448,
+      "maxRaw": 3000,
+      "levelMeans": {
+        "L1": 52.4,
+        "L2": 85.4,
+        "L3": 94.2,
+        "L4": 88.6,
+        "L5": 85.4,
+        "L6": 83.6
+      },
+      "axes": {
+        "L1": [
+          0,
+          33,
+          64,
+          65,
+          100
+        ],
+        "L2": [
+          99,
+          100,
+          32,
+          99,
+          97
+        ],
+        "L3": [
+          97,
+          98,
+          100,
+          78,
+          98
+        ],
+        "L4": [
+          84,
+          82,
+          84,
+          94,
+          99
+        ],
+        "L5": [
+          100,
+          100,
+          29,
+          100,
+          98
+        ],
+        "L6": [
+          98,
+          42,
+          96,
+          96,
+          86
+        ]
+      },
+      "sha": "1ac42bd"
+    },
+    {
+      "name": "@ai-sdk/react",
+      "weighted": 71.66,
+      "grade": "B",
+      "raw": 2156,
+      "maxRaw": 3000,
+      "levelMeans": {
+        "L1": 90.6,
+        "L2": 59.4,
+        "L3": 59,
+        "L4": 66.6,
+        "L5": 68.2,
+        "L6": 87.4
+      },
+      "axes": {
+        "L1": [
+          93,
+          100,
+          95,
+          100,
+          65
+        ],
+        "L2": [
+          50,
+          35,
+          74,
+          66,
+          72
+        ],
+        "L3": [
+          50,
+          65,
+          35,
+          80,
+          65
+        ],
+        "L4": [
+          40,
+          68,
+          85,
+          70,
+          70
+        ],
+        "L5": [
+          100,
+          50,
+          96,
+          70,
+          25
+        ],
+        "L6": [
+          88,
+          100,
+          72,
+          85,
+          92
+        ]
+      }
+    },
+    {
+      "name": "@assistant-ui/react",
+      "weighted": 71.04,
+      "grade": "B",
+      "raw": 2114,
+      "maxRaw": 3000,
+      "levelMeans": {
+        "L1": 73.4,
+        "L2": 55.4,
+        "L3": 61,
+        "L4": 87.6,
+        "L5": 58.2,
+        "L6": 87.2
+      },
+      "axes": {
+        "L1": [
+          77,
+          92,
+          55,
+          85,
+          58
+        ],
+        "L2": [
+          60,
+          82,
+          42,
+          48,
+          45
+        ],
+        "L3": [
+          55,
+          65,
+          55,
+          70,
+          60
+        ],
+        "L4": [
+          75,
+          98,
+          95,
+          92,
+          78
+        ],
+        "L5": [
+          60,
+          50,
+          96,
+          65,
+          20
+        ],
+        "L6": [
+          85,
+          90,
+          88,
+          85,
+          88
+        ]
+      }
+    },
+    {
+      "name": "@copilotkit/react-ui",
+      "weighted": 60.48,
+      "grade": "C",
+      "raw": 1811,
+      "maxRaw": 3000,
+      "levelMeans": {
+        "L1": 66,
+        "L2": 24.4,
+        "L3": 50,
+        "L4": 76,
+        "L5": 56.4,
+        "L6": 89.4
+      },
+      "axes": {
+        "L1": [
+          100,
+          78,
+          50,
+          80,
+          22
+        ],
+        "L2": [
+          40,
+          45,
+          5,
+          12,
+          20
+        ],
+        "L3": [
+          40,
+          50,
+          45,
+          70,
+          45
+        ],
+        "L4": [
+          85,
+          82,
+          75,
+          78,
+          60
+        ],
+        "L5": [
+          65,
+          55,
+          92,
+          55,
+          15
+        ],
+        "L6": [
+          90,
+          88,
+          88,
+          95,
+          86
+        ]
+      }
+    },
+    {
+      "name": "@refinedev/core",
+      "weighted": 58.78,
+      "grade": "D",
+      "raw": 1792,
+      "maxRaw": 3000,
+      "levelMeans": {
+        "L1": 76.6,
+        "L2": 54,
+        "L3": 65,
+        "L4": 41.4,
+        "L5": 64,
+        "L6": 57.4
+      },
+      "axes": {
+        "L1": [
+          98,
+          80,
+          60,
+          85,
+          60
+        ],
+        "L2": [
+          30,
+          40,
+          70,
+          62,
+          68
+        ],
+        "L3": [
+          55,
+          80,
+          40,
+          90,
+          60
+        ],
+        "L4": [
+          15,
+          20,
+          35,
+          65,
+          72
+        ],
+        "L5": [
+          100,
+          50,
+          90,
+          55,
+          25
+        ],
+        "L6": [
+          35,
+          25,
+          92,
+          40,
+          95
+        ]
+      }
+    },
+    {
+      "name": "@ag-ui/client",
+      "weighted": 57.24,
+      "grade": "D",
+      "raw": 1750,
+      "maxRaw": 3000,
+      "levelMeans": {
+        "L1": 81.8,
+        "L2": 51.8,
+        "L3": 46,
+        "L4": 28,
+        "L5": 67,
+        "L6": 75.4
+      },
+      "axes": {
+        "L1": [
+          89,
+          90,
+          85,
+          75,
+          70
+        ],
+        "L2": [
+          30,
+          15,
+          76,
+          68,
+          70
+        ],
+        "L3": [
+          45,
+          55,
+          20,
+          75,
+          35
+        ],
+        "L4": [
+          10,
+          20,
+          30,
+          30,
+          50
+        ],
+        "L5": [
+          100,
+          50,
+          95,
+          70,
+          20
+        ],
+        "L6": [
+          92,
+          82,
+          50,
+          85,
+          68
+        ]
+      }
+    },
+    {
+      "name": "@nlux/react",
+      "weighted": 54.28,
+      "grade": "D",
+      "raw": 1602,
+      "maxRaw": 3000,
+      "levelMeans": {
+        "L1": 55,
+        "L2": 57.2,
+        "L3": 45,
+        "L4": 69.2,
+        "L5": 37,
+        "L6": 57
+      },
+      "axes": {
+        "L1": [
+          44,
+          54,
+          70,
+          55,
+          52
+        ],
+        "L2": [
+          50,
+          40,
+          68,
+          60,
+          68
+        ],
+        "L3": [
+          50,
+          55,
+          15,
+          50,
+          55
+        ],
+        "L4": [
+          72,
+          72,
+          55,
+          85,
+          62
+        ],
+        "L5": [
+          45,
+          45,
+          45,
+          40,
+          10
+        ],
+        "L6": [
+          45,
+          80,
+          55,
+          45,
+          60
+        ]
+      }
+    },
+    {
+      "name": "@ant-design/x",
+      "weighted": 53.7,
+      "grade": "D",
+      "raw": 1576,
+      "maxRaw": 3000,
+      "levelMeans": {
+        "L1": 56.2,
+        "L2": 35,
+        "L3": 42,
+        "L4": 85.2,
+        "L5": 34.4,
+        "L6": 62.4
+      },
+      "axes": {
+        "L1": [
+          62,
+          72,
+          40,
+          65,
+          42
+        ],
+        "L2": [
+          45,
+          40,
+          22,
+          30,
+          38
+        ],
+        "L3": [
+          45,
+          50,
+          15,
+          55,
+          45
+        ],
+        "L4": [
+          88,
+          90,
+          92,
+          88,
+          68
+        ],
+        "L5": [
+          0,
+          35,
+          82,
+          40,
+          15
+        ],
+        "L6": [
+          50,
+          72,
+          60,
+          55,
+          75
+        ]
+      }
+    },
+    {
+      "name": "@crayonai/react-ui",
+      "weighted": 53.7,
+      "grade": "D",
+      "raw": 1590,
+      "maxRaw": 3000,
+      "levelMeans": {
+        "L1": 57,
+        "L2": 33.2,
+        "L3": 41,
+        "L4": 74.4,
+        "L5": 48.4,
+        "L6": 64
+      },
+      "axes": {
+        "L1": [
+          93,
+          62,
+          40,
+          65,
+          25
+        ],
+        "L2": [
+          35,
+          35,
+          26,
+          32,
+          38
+        ],
+        "L3": [
+          45,
+          50,
+          20,
+          45,
+          45
+        ],
+        "L4": [
+          85,
+          78,
+          65,
+          82,
+          62
+        ],
+        "L5": [
+          70,
+          45,
+          72,
+          45,
+          10
+        ],
+        "L6": [
+          45,
+          65,
+          85,
+          55,
+          70
+        ]
+      }
+    },
+    {
+      "name": "streamdown",
+      "weighted": 44.96,
+      "grade": "F",
+      "raw": 1332,
+      "maxRaw": 3000,
+      "levelMeans": {
+        "L1": 67.4,
+        "L2": 35.8,
+        "L3": 31,
+        "L4": 56,
+        "L5": 45.8,
+        "L6": 30.4
+      },
+      "axes": {
+        "L1": [
+          65,
+          99,
+          45,
+          90,
+          38
+        ],
+        "L2": [
+          15,
+          10,
+          50,
+          52,
+          52
+        ],
+        "L3": [
+          35,
+          50,
+          10,
+          20,
+          40
+        ],
+        "L4": [
+          95,
+          25,
+          15,
+          85,
+          60
+        ],
+        "L5": [
+          35,
+          40,
+          94,
+          45,
+          15
+        ],
+        "L6": [
+          20,
+          20,
+          35,
+          15,
+          62
+        ]
+      }
+    },
+    {
+      "name": "deltadown",
+      "weighted": 42.98,
+      "grade": "F",
+      "raw": 1281,
+      "maxRaw": 3000,
+      "levelMeans": {
+        "L1": 57.6,
+        "L2": 56.6,
+        "L3": 33,
+        "L4": 38,
+        "L5": 53,
+        "L6": 18
+      },
+      "axes": {
+        "L1": [
+          16,
+          42,
+          80,
+          70,
+          80
+        ],
+        "L2": [
+          55,
+          10,
+          82,
+          74,
+          62
+        ],
+        "L3": [
+          35,
+          55,
+          10,
+          10,
+          55
+        ],
+        "L4": [
+          70,
+          10,
+          10,
+          45,
+          55
+        ],
+        "L5": [
+          100,
+          25,
+          85,
+          40,
+          15
+        ],
+        "L6": [
+          10,
+          10,
+          15,
+          10,
+          45
+        ]
+      }
+    }
+  ],
+  "probes": {
+    "packages": {
+      "totalPublishable": 14,
+      "zeroExternalDepCount": 12,
+      "packages": [
+        {
+          "dir": "access",
+          "name": "@aikitstudio/agul-access",
+          "version": "0.2.0",
+          "dependencies": [],
+          "externalDeps": [],
+          "zeroExternalDeps": true
+        },
+        {
+          "dir": "canvas",
+          "name": "@aikitstudio/agul-canvas",
+          "version": "0.2.0",
+          "dependencies": [
+            "@aikitstudio/agul-frame-loop"
+          ],
+          "externalDeps": [],
+          "zeroExternalDeps": true
+        },
+        {
+          "dir": "chat",
+          "name": "@aikitstudio/agul-chat",
+          "version": "0.2.0",
+          "dependencies": [],
+          "externalDeps": [],
+          "zeroExternalDeps": true
+        },
+        {
+          "dir": "codec",
+          "name": "@aikitstudio/agul-codec",
+          "version": "0.2.0",
+          "dependencies": [],
+          "externalDeps": [],
+          "zeroExternalDeps": true
+        },
+        {
+          "dir": "core",
+          "name": "@aikitstudio/agul-core",
+          "version": "0.2.0",
+          "dependencies": [],
+          "externalDeps": [],
+          "zeroExternalDeps": true
+        },
+        {
+          "dir": "desktop",
+          "name": "@aikitstudio/agul-desktop",
+          "version": "0.2.0",
+          "dependencies": [],
+          "externalDeps": [],
+          "zeroExternalDeps": true
+        },
+        {
+          "dir": "frame-loop",
+          "name": "@aikitstudio/agul-frame-loop",
+          "version": "0.2.0",
+          "dependencies": [],
+          "externalDeps": [],
+          "zeroExternalDeps": true
+        },
+        {
+          "dir": "highlight",
+          "name": "@aikitstudio/agul-highlight",
+          "version": "0.2.0",
+          "dependencies": [],
+          "externalDeps": [],
+          "zeroExternalDeps": true
+        },
+        {
+          "dir": "markdown",
+          "name": "@aikitstudio/agul-markdown",
+          "version": "0.2.0",
+          "dependencies": [],
+          "externalDeps": [],
+          "zeroExternalDeps": true
+        },
+        {
+          "dir": "mcp",
+          "name": "@aikitstudio/agul-mcp",
+          "version": "0.2.0",
+          "dependencies": [
+            "@aikitstudio/agul-core",
+            "@modelcontextprotocol/client",
+            "@modelcontextprotocol/ext-apps",
+            "@modelcontextprotocol/node",
+            "@modelcontextprotocol/server",
+            "zod"
+          ],
+          "externalDeps": [
+            "@modelcontextprotocol/client",
+            "@modelcontextprotocol/ext-apps",
+            "@modelcontextprotocol/node",
+            "@modelcontextprotocol/server",
+            "zod"
+          ],
+          "zeroExternalDeps": false
+        },
+        {
+          "dir": "patch",
+          "name": "@aikitstudio/agul-patch",
+          "version": "0.2.0",
+          "dependencies": [],
+          "externalDeps": [],
+          "zeroExternalDeps": true
+        },
+        {
+          "dir": "production",
+          "name": "@aikitstudio/agul-production",
+          "version": "0.2.0",
+          "dependencies": [],
+          "externalDeps": [],
+          "zeroExternalDeps": true
+        },
+        {
+          "dir": "react",
+          "name": "@aikitstudio/agul-react",
+          "version": "0.2.0",
+          "dependencies": [
+            "@aikitstudio/agul-chat",
+            "@aikitstudio/agul-codec",
+            "@aikitstudio/agul-core",
+            "@aikitstudio/agul-frame-loop",
+            "@aikitstudio/agul-markdown",
+            "js-yaml"
+          ],
+          "externalDeps": [
+            "js-yaml"
+          ],
+          "zeroExternalDeps": false
+        },
+        {
+          "dir": "undo",
+          "name": "@aikitstudio/agul-undo",
+          "version": "0.2.0",
+          "dependencies": [],
+          "externalDeps": [],
+          "zeroExternalDeps": true
+        }
+      ]
+    },
+    "wasm": {
+      "file": "packages/markdown/wasm/agul_markdown.wasm",
+      "bytes": 6641,
+      "gzBytes": 2952,
+      "importsCount": 0,
+      "under192KiB": true,
+      "sha256Match": true,
+      "sha256Prefix": "999100e3d5dabf99"
+    },
+    "formal": {
+      "leanFile": "packages/markdown/proofs/IncrementalEquiv.lean",
+      "leanTheorems": 6,
+      "leanSorryCount": 0,
+      "leanAxiomCount": 0,
+      "suites": {
+        "undo": {
+          "pkg": "@aikitstudio/agul-undo",
+          "provenance": "measured",
+          "source": "live-run (undo-pit-1ac42bd.json)",
+          "pitIgnoreLines": 0,
+          "killed": 41,
+          "timeout": 0,
+          "effectiveKilled": 41,
+          "survived": 0,
+          "total": 41,
+          "suppressed": 0,
+          "unviable": 0,
+          "nominalBps": 10000,
+          "nominalPct": 100,
+          "effectivePct": 100,
+          "modulesCount": 1
+        },
+        "access": {
+          "pkg": "@aikitstudio/agul-access",
+          "provenance": "measured",
+          "source": "live-run (access-pit-1ac42bd.json)",
+          "pitIgnoreLines": 0,
+          "killed": 48,
+          "timeout": 2,
+          "effectiveKilled": 50,
+          "survived": 0,
+          "total": 50,
+          "suppressed": 0,
+          "unviable": 0,
+          "nominalBps": 10000,
+          "nominalPct": 100,
+          "effectivePct": 100,
+          "modulesCount": 1
+        },
+        "desktop": {
+          "pkg": "@aikitstudio/agul-desktop",
+          "provenance": "measured",
+          "source": "live-run (desktop-pit-1ac42bd.json)",
+          "pitIgnoreLines": 14,
+          "killed": 466,
+          "timeout": 10,
+          "effectiveKilled": 476,
+          "survived": 0,
+          "total": 476,
+          "suppressed": 17,
+          "unviable": 0,
+          "nominalBps": 10000,
+          "nominalPct": 100,
+          "effectivePct": 96.55,
+          "modulesCount": 7
+        },
+        "markdown": {
+          "pkg": "@aikitstudio/agul-markdown",
+          "provenance": "measured",
+          "source": "bench/results/2027-01-02-rt2-alien-pit-markdown-standard.json",
+          "pitIgnoreLines": 22,
+          "killed": 272,
+          "timeout": 5,
+          "effectiveKilled": 277,
+          "survived": 1,
+          "total": 278,
+          "suppressed": 56,
+          "unviable": 0,
+          "nominalBps": 9964,
+          "nominalPct": 99.64,
+          "effectivePct": 82.93,
+          "modulesCount": 1
+        }
+      },
+      "totalPitIgnoreLines": 36,
+      "markdownPitStandardBps": 9964,
+      "desktopPitStandardBps": 10000,
+      "undoPitStandardBps": 10000,
+      "accessPitStandardBps": 10000
+    },
+    "security": {
+      "unsafeDomSinks": 0,
+      "unsafeDomSinkFiles": []
+    },
+    "bundles": {
+      "agulRendererWithAntd": {
+        "rawBytes": 1589889,
+        "gzBytes": 533838,
+        "gzKB": 521.33,
+        "hasAntd": true
+      },
+      "chatViewWithAntd": {
+        "rawBytes": 714108,
+        "gzBytes": 243833,
+        "gzKB": 238.12,
+        "hasAntd": true
+      },
+      "chatViewAntdExternal": {
+        "rawBytes": 141431,
+        "gzBytes": 49077,
+        "gzKB": 47.93,
+        "hasAntd": true
+      },
+      "standaloneMarkdownContent": {
+        "rawBytes": 48685,
+        "gzBytes": 17260,
+        "gzKB": 16.86,
+        "hasAntd": false
+      },
+      "composerAttachments": {
+        "rawBytes": 7394,
+        "gzBytes": 3050,
+        "gzKB": 2.98,
+        "hasAntd": false
+      },
+      "slashCommandMenu": {
+        "rawBytes": 6236,
+        "gzBytes": 2588,
+        "gzKB": 2.53,
+        "hasAntd": false
+      },
+      "primitivesFull": {
+        "rawBytes": 76898,
+        "gzBytes": 26665,
+        "gzKB": 26.04,
+        "hasAntd": false
+      },
+      "undo": {
+        "rawBytes": 4141,
+        "gzBytes": 1815,
+        "gzKB": 1.77,
+        "hasAntd": false
+      },
+      "access": {
+        "rawBytes": 4683,
+        "gzBytes": 2001,
+        "gzKB": 1.95,
+        "hasAntd": false
+      },
+      "desktop": {
+        "rawBytes": 30655,
+        "gzBytes": 10140,
+        "gzKB": 9.9,
+        "hasAntd": false
+      },
+      "desktopDynamicRenderer": {
+        "rawBytes": 38076,
+        "gzBytes": 10411,
+        "gzKB": 10.17,
+        "hasAntd": false
+      },
+      "markdown": {
+        "rawBytes": 42341,
+        "gzBytes": 15510,
+        "gzKB": 15.15,
+        "hasAntd": false
+      },
+      "chat": {
+        "rawBytes": 53457,
+        "gzBytes": 17415,
+        "gzKB": 17.01,
+        "hasAntd": false
+      },
+      "chatTree": {
+        "rawBytes": 2509,
+        "gzBytes": 1001,
+        "gzKB": 0.98,
+        "hasAntd": false
+      },
+      "chatObject": {
+        "rawBytes": 4586,
+        "gzBytes": 1913,
+        "gzKB": 1.87,
+        "hasAntd": false
+      },
+      "core": {
+        "rawBytes": 55347,
+        "gzBytes": 19817,
+        "gzKB": 19.35,
+        "hasAntd": false
+      },
+      "coreLiveQuery": {
+        "rawBytes": 5715,
+        "gzBytes": 2210,
+        "gzKB": 2.16,
+        "hasAntd": false
+      },
+      "patch": {
+        "rawBytes": 8906,
+        "gzBytes": 3023,
+        "gzKB": 2.95,
+        "hasAntd": false
+      },
+      "highlight": {
+        "rawBytes": 6687,
+        "gzBytes": 2659,
+        "gzKB": 2.6,
+        "hasAntd": false
+      },
+      "frameLoop": {
+        "rawBytes": 1312,
+        "gzBytes": 683,
+        "gzKB": 0.67,
+        "hasAntd": false
+      },
+      "codec": {
+        "rawBytes": 36131,
+        "gzBytes": 11984,
+        "gzKB": 11.7,
+        "hasAntd": false
+      },
+      "canvas": {
+        "rawBytes": 16181,
+        "gzBytes": 6394,
+        "gzKB": 6.24,
+        "hasAntd": false
+      },
+      "production": {
+        "rawBytes": 18798,
+        "gzBytes": 7323,
+        "gzKB": 7.15,
+        "hasAntd": false
+      }
+    },
+    "wave2": {
+      "undo100k": {
+        "samples": 3,
+        "minMs": 92.267,
+        "p50Ms": 108.728,
+        "p95Ms": 119.029,
+        "p99Ms": 119.029,
+        "maxMs": 119.029,
+        "opsPerIter": 100000,
+        "opsPerSec": 919726,
+        "peakHeapMB": 9.54,
+        "retainedDeltaMB": 0.025
+      },
+      "access500kCan": {
+        "samples": 3,
+        "minMs": 53.763,
+        "p50Ms": 184.625,
+        "p95Ms": 253.231,
+        "p99Ms": 253.231,
+        "maxMs": 253.231,
+        "opsPerIter": 500000,
+        "opsPerSec": 2708192,
+        "peakHeapMB": 7.69,
+        "retainedDeltaMB": 0.023
+      },
+      "access100kLog": {
+        "samples": 3,
+        "minMs": 52.217,
+        "p50Ms": 373.954,
+        "p95Ms": 506.636,
+        "p99Ms": 506.636,
+        "maxMs": 506.636,
+        "opsPerIter": 100000,
+        "opsPerSec": 267413,
+        "peakHeapMB": 44.39,
+        "retainedDeltaMB": 0.018
+      },
+      "chatObject50k": {
+        "samples": 3,
+        "minMs": 210.247,
+        "p50Ms": 401.567,
+        "p95Ms": 566.029,
+        "p99Ms": 566.029,
+        "maxMs": 566.029,
+        "opsPerIter": 50000,
+        "opsPerSec": 124512,
+        "peakHeapMB": 15.76,
+        "retainedDeltaMB": 0.008
+      },
+      "liveQuery100k": {
+        "samples": 3,
+        "minMs": 1812.066,
+        "p50Ms": 2858.118,
+        "p95Ms": 4026.868,
+        "p99Ms": 4026.868,
+        "maxMs": 4026.868,
+        "opsPerIter": 100000,
+        "opsPerSec": 34988,
+        "peakHeapMB": 36.75,
+        "retainedDeltaMB": 0.023
+      }
+    },
+    "markdown": {
+      "parse100kWasmMedianMs": 1.962,
+      "parse1MWasmMs": 94.03,
+      "lateEarlyRatio": 1.08,
+      "parse1MPeakHeapMB": 38.35,
+      "hostile5MB10kMs": 42.75,
+      "autolink8KBDosMs": 0.095
+    },
+    "patch": {
+      "ops50kMs": 81.18,
+      "opsPerSec": 615915,
+      "protoBlocked": true,
+      "maxOpsBlocked": true,
+      "maxDepthBlocked": true,
+      "atomicRollbackOk": true
+    },
+    "highlight": {
+      "languagesVerified": 10,
+      "hostile5MBDefaultMs": 0.006
+    },
+    "chat": {
+      "tool10kBatchMs": 11.419,
+      "tool10kRetainedDeltaMB": -0.01,
+      "createTree2kWarmMs": 0.198
+    },
+    "capabilities": {
+      "markdownGfmTasks": true,
+      "markdownMathAndFootnotes": true,
+      "markdownRemendAndMask": true,
+      "markdownBidiAndCsv": true,
+      "markdownUpdatePrefixReuse": true,
+      "reactPrimitivesV2": true,
+      "composerAttachments": true,
+      "slashCommandMenu": true,
+      "darkAndHcThemes": true,
+      "chatViewAgenticProps": true,
+      "chatTreeBranching": true,
+      "treeProtoKeySafe": true,
+      "fileAndSourceParts": true,
+      "agUiStateDelta": true,
+      "partialJsonTruncatedRecovery": true,
+      "partialObjectStream": true,
+      "undoableQueue": true,
+      "accessControlAndAudit": true,
+      "liveQueryAndChannel": true,
+      "chatMiddleware": true,
+      "middlewareBoundedCap": true,
+      "compactEvents": true,
+      "queuedMessages": true,
+      "sseLastEventIdAndCaps": true,
+      "lazyThreadIdWorkerdSafe": true
+    }
+  },
+  "strengths": {
+    "schemaVersion": "1.0.0",
+    "ref": "https://github.com/AIKitLLC/lumilink-be/issues/8033",
+    "formula": "Priority Score = Impact (1-5) * Confidence (1-5) / Effort (1-5)",
+    "summary": {
+      "competitors": 10,
+      "strengthsPerCompetitor": 3,
+      "totalStrengths": 30,
+      "shipped": 30,
+      "partial": 0,
+      "roadmap": 0
+    },
+    "rows": [
+      {
+        "id": "S01",
+        "competitor": "@assistant-ui/react",
+        "feature": "Branching + Inline Edit & Message Action Bar",
+        "impact": 5,
+        "confidence": 5,
+        "effort": 2,
+        "score": 12.5,
+        "status": "SHIPPED",
+        "prs": [
+          "#177",
+          "#179"
+        ],
+        "evidence": "packages/chat/src/tree.ts, packages/react/src/primitives/MessageActions.tsx, packages/react/src/components/ChatView.tsx"
+      },
+      {
+        "id": "S02",
+        "competitor": "@assistant-ui/react",
+        "feature": "Multi-Modal Composer Attachments (FilePart + drag/drop/paste)",
+        "impact": 5,
+        "confidence": 4,
+        "effort": 2,
+        "score": 10,
+        "status": "SHIPPED",
+        "prs": [
+          "#179",
+          "#202"
+        ],
+        "evidence": "packages/chat/src/model.ts (FilePart), packages/react/src/primitives/ComposerAttachments.tsx (0 B antd, strict MIME allowlist + unconditional SVG/HTML/JS/XML deny-list, drag/drop/paste/picker)"
+      },
+      {
+        "id": "S03",
+        "competitor": "@assistant-ui/react",
+        "feature": "Composable Zero-UI-Kit Primitives (0 B antd)",
+        "impact": 5,
+        "confidence": 4,
+        "effort": 3,
+        "score": 6.7,
+        "status": "SHIPPED",
+        "prs": [
+          "#177",
+          "#178"
+        ],
+        "evidence": "packages/react/src/primitives/index.ts (MarkdownContent + 8 widgets, primitives.no-antd.test.ts PASS)"
+      },
+      {
+        "id": "S04",
+        "competitor": "@copilotkit/react-ui",
+        "feature": "Custom Tool UI Registry & Interrupt Renderers",
+        "impact": 5,
+        "confidence": 5,
+        "effort": 1.5,
+        "score": 16.7,
+        "status": "SHIPPED",
+        "prs": [
+          "#177"
+        ],
+        "evidence": "packages/react/src/components/ChatView.tsx (toolRenderers, customTagRenderers, HITL approval cards)"
+      },
+      {
+        "id": "S05",
+        "competitor": "@copilotkit/react-ui",
+        "feature": "Typed Chat Observability & Lifecycle Hooks",
+        "impact": 4,
+        "confidence": 5,
+        "effort": 1,
+        "score": 20,
+        "status": "SHIPPED",
+        "prs": [
+          "#177"
+        ],
+        "evidence": "packages/react/src/components/ChatView.tsx (observability: onMessageSent, onCopy, onFeedback, onRegenerate, onEdit, onError)"
+      },
+      {
+        "id": "S06",
+        "competitor": "@copilotkit/react-ui",
+        "feature": "Streaming / Context-Aware Prompt Suggestions",
+        "impact": 4,
+        "confidence": 5,
+        "effort": 1.5,
+        "score": 13.3,
+        "status": "SHIPPED",
+        "prs": [
+          "#177"
+        ],
+        "evidence": "packages/react/src/primitives/PromptChips.tsx, packages/react/src/components/ChatView.tsx"
+      },
+      {
+        "id": "S07",
+        "competitor": "@ant-design/x",
+        "feature": "ThoughtChain Live Reasoning Timeline & Grounded Sources",
+        "impact": 5,
+        "confidence": 5,
+        "effort": 2,
+        "score": 12.5,
+        "status": "SHIPPED",
+        "prs": [
+          "#177",
+          "#179"
+        ],
+        "evidence": "packages/react/src/primitives/ThoughtChain.tsx, packages/chat/src/model.ts (SourcePart), packages/react/src/components/chat/MessageBubble.tsx"
+      },
+      {
+        "id": "S08",
+        "competitor": "@ant-design/x",
+        "feature": "Per-Message Actions (Copy / Retry / Feedback) + Prompts",
+        "impact": 5,
+        "confidence": 5,
+        "effort": 1.5,
+        "score": 16.7,
+        "status": "SHIPPED",
+        "prs": [
+          "#177"
+        ],
+        "evidence": "packages/react/src/primitives/MessageActions.tsx, packages/react/src/primitives/PromptChips.tsx"
+      },
+      {
+        "id": "S09",
+        "competitor": "@ant-design/x",
+        "feature": "CodeHighlighter Header + 1-Click Copy & Slash-Command Popover",
+        "impact": 4,
+        "confidence": 5,
+        "effort": 1.5,
+        "score": 13.3,
+        "status": "SHIPPED",
+        "prs": [
+          "#177",
+          "#179",
+          "#202"
+        ],
+        "evidence": "packages/react/src/components/chat/MarkdownContent.tsx (code header + copy), packages/highlight/src/index.ts, packages/react/src/primitives/SlashCommandMenu.tsx (0 B antd, zero-ReDoS filter, WCAG listbox/activedescendant)"
+      },
+      {
+        "id": "S10",
+        "competitor": "@nlux/react",
+        "feature": "Typed Slot Overrides & Conversation Starters",
+        "impact": 5,
+        "confidence": 5,
+        "effort": 1.5,
+        "score": 16.7,
+        "status": "SHIPPED",
+        "prs": [
+          "#177"
+        ],
+        "evidence": "packages/react/src/components/ChatView.tsx (suggestions, toolRenderers, customTagRenderers, observability)"
+      },
+      {
+        "id": "S11",
+        "competitor": "@nlux/react",
+        "feature": "Zero-CSS-in-JS Dark/Light CSS Variable Theming",
+        "impact": 4,
+        "confidence": 5,
+        "effort": 1.5,
+        "score": 13.3,
+        "status": "SHIPPED",
+        "prs": [
+          "#177"
+        ],
+        "evidence": "packages/react/src/primitives/themes.ts, packages/react/src/components/chat/MarkdownContent.tsx (--agul-md-* vars, 45/45 WCAG AA/AAA)"
+      },
+      {
+        "id": "S12",
+        "competitor": "@nlux/react",
+        "feature": "Imperative Chat Ref Handle & Pluggable Syntax Highlighter",
+        "impact": 4,
+        "confidence": 4,
+        "effort": 2,
+        "score": 8,
+        "status": "SHIPPED",
+        "prs": [
+          "#177",
+          "#179"
+        ],
+        "evidence": "packages/react/src/components/ChatView.tsx, packages/highlight/src/index.ts"
+      },
+      {
+        "id": "S13",
+        "competitor": "@crayonai/react-ui",
+        "feature": "Built-In Dark / High-Contrast WCAG AA/AAA Theme Presets",
+        "impact": 4,
+        "confidence": 5,
+        "effort": 1,
+        "score": 20,
+        "status": "SHIPPED",
+        "prs": [
+          "#177"
+        ],
+        "evidence": "packages/react/src/primitives/themes.ts (AGUL_DARK_TOKENS, AGUL_HIGH_CONTRAST_TOKENS, createAgulThemeVars)"
+      },
+      {
+        "id": "S14",
+        "competitor": "@crayonai/react-ui",
+        "feature": "Streaming-Safe Generative UI Primitives (Callout, ThoughtChain, PromptChips)",
+        "impact": 4,
+        "confidence": 4,
+        "effort": 2,
+        "score": 8,
+        "status": "SHIPPED",
+        "prs": [
+          "#177"
+        ],
+        "evidence": "packages/react/src/primitives/Callout.tsx, ThoughtChain.tsx, PromptChips.tsx, MessageActions.tsx"
+      },
+      {
+        "id": "S15",
+        "competitor": "@crayonai/react-ui",
+        "feature": "CodeBlock Copy/Lang Header + prefers-reduced-motion Streaming Indicator",
+        "impact": 3,
+        "confidence": 5,
+        "effort": 1.5,
+        "score": 10,
+        "status": "SHIPPED",
+        "prs": [
+          "#177"
+        ],
+        "evidence": "packages/react/src/components/chat/MarkdownContent.tsx, packages/react/src/components/chat/MessageBubble.tsx"
+      },
+      {
+        "id": "S16",
+        "competitor": "deltadown",
+        "feature": "Incremental update(fullText) Prefix-Reuse & LexerStats Telemetry",
+        "impact": 4,
+        "confidence": 5,
+        "effort": 2,
+        "score": 10,
+        "status": "SHIPPED",
+        "prs": [
+          "#178"
+        ],
+        "evidence": "packages/markdown/src/parser.ts (update() === identity reuse, getStats())"
+      },
+      {
+        "id": "S17",
+        "competitor": "deltadown",
+        "feature": "LaTeX Math, Bounded Footnotes, GFM Task Lists, Safe Images & CJK Autolinks",
+        "impact": 5,
+        "confidence": 5,
+        "effort": 2,
+        "score": 12.5,
+        "status": "SHIPPED",
+        "prs": [
+          "#178"
+        ],
+        "evidence": "packages/markdown/src/inline.ts, packages/markdown/src/parser.ts, packages/react/src/components/chat/MarkdownContent.tsx"
+      },
+      {
+        "id": "S18",
+        "competitor": "deltadown",
+        "feature": "Streaming Incomplete Custom-Tag Masking",
+        "impact": 4,
+        "confidence": 5,
+        "effort": 1.5,
+        "score": 13.3,
+        "status": "SHIPPED",
+        "prs": [
+          "#178"
+        ],
+        "evidence": "packages/markdown/src/helpers.ts (maskIncompleteCustomTag), packages/markdown/src/parser.ts"
+      },
+      {
+        "id": "S19",
+        "competitor": "streamdown",
+        "feature": "Streaming Incomplete-Syntax Repair (remend)",
+        "impact": 5,
+        "confidence": 5,
+        "effort": 1.5,
+        "score": 16.7,
+        "status": "SHIPPED",
+        "prs": [
+          "#178"
+        ],
+        "evidence": "packages/markdown/src/helpers.ts (remendStreamingMarkdown)"
+      },
+      {
+        "id": "S20",
+        "competitor": "streamdown",
+        "feature": "Per-Block Auto BiDi & Formula-Injection-Safe Table CSV/TSV/MD Export",
+        "impact": 4,
+        "confidence": 5,
+        "effort": 1,
+        "score": 20,
+        "status": "SHIPPED",
+        "prs": [
+          "#178"
+        ],
+        "evidence": "packages/markdown/src/helpers.ts (detectTextDirection, tableToCSV, tableToTSV, tableToMarkdown)"
+      },
+      {
+        "id": "S21",
+        "competitor": "streamdown",
+        "feature": "Decoupled Zero-Dep Syntax-Highlighter Leaf & Link-Safety Policy",
+        "impact": 5,
+        "confidence": 4,
+        "effort": 2,
+        "score": 10,
+        "status": "SHIPPED",
+        "prs": [
+          "#178",
+          "#179"
+        ],
+        "evidence": "packages/highlight/src/index.ts (2.41 KB gz, 10 langs, O(N) zero-ReDoS), packages/markdown/src/inline.ts (sanitizeUrl)"
+      },
+      {
+        "id": "S22",
+        "competitor": "@ag-ui/client",
+        "feature": "RFC 6902 JSON Patch Shared Agent State (STATE_SNAPSHOT / STATE_DELTA / ACTIVITY_DELTA)",
+        "impact": 5,
+        "confidence": 5,
+        "effort": 2,
+        "score": 12.5,
+        "status": "SHIPPED",
+        "prs": [
+          "#179"
+        ],
+        "evidence": "packages/patch/src/index.ts (2.83 KB gz, 573k ops/s), packages/chat/src/protocols/ag-ui.ts"
+      },
+      {
+        "id": "S23",
+        "competitor": "@ag-ui/client",
+        "feature": "Composable Event Middleware, FilterToolCallsMiddleware & compactEvents",
+        "impact": 4,
+        "confidence": 5,
+        "effort": 1.5,
+        "score": 13.3,
+        "status": "SHIPPED",
+        "prs": [
+          "#179"
+        ],
+        "evidence": "packages/chat/src/middleware.ts (bounded 4096 FIFO cap, compactEvents)"
+      },
+      {
+        "id": "S24",
+        "competitor": "@ag-ui/client",
+        "feature": "Hardened Run Guardrails, SSE DoS Caps & Lazy threadId for Cloudflare workerd",
+        "impact": 4,
+        "confidence": 5,
+        "effort": 1,
+        "score": 20,
+        "status": "SHIPPED",
+        "prs": [
+          "#176"
+        ],
+        "evidence": "packages/chat/src/client/client.ts, packages/chat/src/transports/read-stream.ts (1 MiB/4 MiB caps + Last-Event-ID), packages/mcp/src/transport/"
+      },
+      {
+        "id": "S25",
+        "competitor": "@ai-sdk/react",
+        "feature": "Branch/Edit/Regenerate Tree, SSE Resume & Streaming queuedMessages",
+        "impact": 5,
+        "confidence": 5,
+        "effort": 2,
+        "score": 12.5,
+        "status": "SHIPPED",
+        "prs": [
+          "#176",
+          "#179"
+        ],
+        "evidence": "packages/chat/src/tree.ts (0.46 ms/2k msgs), packages/chat/src/client/client.ts (queuedMessages), packages/chat/src/transports/read-stream.ts"
+      },
+      {
+        "id": "S26",
+        "competitor": "@ai-sdk/react",
+        "feature": "Rich Typed FilePart / SourcePart & O(N) Streaming parsePartialJson",
+        "impact": 5,
+        "confidence": 5,
+        "effort": 2,
+        "score": 12.5,
+        "status": "SHIPPED",
+        "prs": [
+          "#179"
+        ],
+        "evidence": "packages/chat/src/model.ts, packages/chat/src/tools.ts (parsePartialJson), packages/react/src/components/chat/MessageBubble.tsx"
+      },
+      {
+        "id": "S27",
+        "competitor": "@ai-sdk/react",
+        "feature": "Streaming Schema-Typed Partial Object Stream (useObject / DeepPartial<T>)",
+        "impact": 4,
+        "confidence": 4,
+        "effort": 2,
+        "score": 8,
+        "status": "SHIPPED",
+        "prs": [
+          "#202"
+        ],
+        "evidence": "packages/chat/src/object.ts (@aikitstudio/agul-chat/object: createPartialObjectStream, DeepPartial<T>, strict allowlist, UTF-8/depth caps, leak-free dispose())"
+      },
+      {
+        "id": "S28",
+        "competitor": "@refinedev/core",
+        "feature": "Undoable / Optimistic Mutations Queue (IUndoableQueue)",
+        "impact": 4,
+        "confidence": 5,
+        "effort": 1.5,
+        "score": 13.3,
+        "status": "SHIPPED",
+        "prs": [
+          "#203"
+        ],
+        "evidence": "packages/undo/src/index.ts (@aikitstudio/agul-undo: createUndoableQueue, Pure-Alien alien/undo_ring.aln 41/41 100.00% alien-pit 0 pit:ignore, logical clock, atomic batch rollback)"
+      },
+      {
+        "id": "S29",
+        "competitor": "@refinedev/core",
+        "feature": "Declarative AccessControlProvider (can()) & AuditLogProvider (log())",
+        "impact": 4,
+        "confidence": 5,
+        "effort": 1.5,
+        "score": 13.3,
+        "status": "SHIPPED",
+        "prs": [
+          "#203"
+        ],
+        "evidence": "packages/access/src/index.ts (@aikitstudio/agul-access: createAccessControl + createAuditLog, Pure-Alien alien/access_policy.aln 50/50 100.00% alien-pit 0 pit:ignore, secret auto-redaction)"
+      },
+      {
+        "id": "S30",
+        "competitor": "@refinedev/core",
+        "feature": "URL-Synced Table Query Round-Trip & LiveProvider Pub/Sub Invalidation",
+        "impact": 4,
+        "confidence": 4,
+        "effort": 2,
+        "score": 8,
+        "status": "SHIPPED",
+        "prs": [
+          "#202"
+        ],
+        "evidence": "packages/core/src/live-query.ts (@aikitstudio/agul-core/live-query: encodeTableQuery / decodeTableQuery + createLiveChannel pub/sub with bounded subscribers & dispose())"
+      }
+    ]
+  }
+}

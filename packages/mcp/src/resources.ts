@@ -56,9 +56,9 @@ const FALLBACK_QUICKSTART_MD = [
   `{ "mcpServers": { "agul": { "command": "npx", "args": ["-y", "@aikitstudio/agul-mcp@${AGUL_SERVER_VERSION}"] } } }`,
   '```',
   '',
-  '## 2. Zero-Antd Tokenized Primitives (`0 B antd`: `16.86 KB gz` standalone `MarkdownContent`, `23.02 KB gz` full `./primitives`)',
+  '## 2. Zero-Antd Tokenized Primitives (`0 B antd`: `16.86 KB gz` standalone `MarkdownContent`, `2.98 KB` `ComposerAttachments`, `2.53 KB` `SlashCommandMenu`, `26.04 KB gz` full `./primitives`)',
   '```tsx',
-  "import { ChoiceCards, InfoCard, ScoreMeter, ProgressXp, MarkdownContent } from '@aikitstudio/agul-react/primitives';",
+  "import { ChoiceCards, InfoCard, ScoreMeter, ProgressXp, MarkdownContent, ComposerAttachments, SlashCommandMenu } from '@aikitstudio/agul-react/primitives';",
   '```',
   '',
   '## 3. Full OpenAPI Admin UI',
@@ -134,8 +134,8 @@ export function registerAgulResources(server: McpServer): void {
     'agul-benchmarks-30-axis',
     'agul://benchmarks/30-axis',
     {
-      title: 'AGUL Neutral Red-Team 30-Axis Benchmark (JSON)',
-      description: 'Verified 11-library x 30-axis Brutal Red-Team benchmark telemetry (79.93/100 B+, zero vanity inflation).',
+      title: 'AGUL 3-View Neutral Red-Team 30-Axis Benchmark (JSON)',
+      description: 'Verified 11-library x 30-axis 3-view benchmark telemetry (Red-Team 81.70 A-, Neutral 76.91 B+, Buyer Stress 70.48 B, 30/30 strengths shipped).',
       mimeType: 'application/json',
     },
     async (uri) => ({
@@ -145,7 +145,7 @@ export function registerAgulResources(server: McpServer): void {
           mimeType: 'application/json',
           text: await readSsotFile(
             'redteam-30axis.json',
-            'bench/results/2027-01-02-6ab11fd-redteam-30axis.json',
+            'bench/results/2027-01-02-1ac42bd-redteam-30axis.json',
             JSON.stringify(AGUL_VERIFIED_METRICS, null, 2),
           ),
         },

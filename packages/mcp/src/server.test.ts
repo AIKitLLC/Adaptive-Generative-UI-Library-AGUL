@@ -101,7 +101,7 @@ describe('AGUL MCP server v2 over a real MCP client', () => {
       arguments: { filter: 'zero-dep', fields: ['name', 'gzipKb'], limit: 3 },
     })) as ToolResult;
     expect(res.isError).toBeFalsy();
-    expect(res.structuredContent?.total).toBe(10);
+    expect(res.structuredContent?.total).toBe(12);
     expect(res.structuredContent?.returned).toBe(3);
     const pkgs = res.structuredContent?.packages as Array<Record<string, unknown>>;
     expect(pkgs).toHaveLength(3);
@@ -115,7 +115,10 @@ describe('AGUL MCP server v2 over a real MCP client', () => {
     })) as ToolResult;
     expect(benchTool.isError).toBeFalsy();
     const benchText = benchTool.content[0]?.text ?? '';
-    expect(benchText).toContain('79.93');
+    expect(benchText).toContain('81.7');
+    expect(benchText).toContain('76.91');
+    expect(benchText).toContain('70.48');
+    expect(benchText).toContain('30/30');
     expect(benchText).toContain('6641');
     expect(benchText).not.toContain('98.31');
     expect(benchText).not.toContain('6659');
@@ -123,12 +126,14 @@ describe('AGUL MCP server v2 over a real MCP client', () => {
 
     const benchRes = await client.readResource({ uri: 'agul://benchmarks/30-axis' });
     const parsedBench = JSON.parse((benchRes.contents[0] as { text?: string })?.text ?? '{}') as Record<string, unknown>;
-    expect(parsedBench.leaderboard).toBeDefined();
-    expect(JSON.stringify(parsedBench)).toContain('79.93');
+    expect(parsedBench.views).toBeDefined();
+    expect(parsedBench.homeFieldBias).toBeDefined();
+    expect(JSON.stringify(parsedBench)).toContain('81.7');
 
     const llms = await client.readResource({ uri: 'agul://llms.txt' });
     const llmsText = (llms.contents[0] as { text?: string })?.text ?? '';
-    expect(llmsText).toContain('79.93');
+    expect(llmsText).toContain('81.70');
+    expect(llmsText).toContain('30/30 SHIPPED');
     expect(llmsText).toContain('6,641 B');
 
     const installTool = (await client.callTool({

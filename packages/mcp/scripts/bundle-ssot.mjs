@@ -13,7 +13,7 @@ const outDir = resolve(pkgRoot, 'dist/ssot');
 const SSOT_FILES = [
   { src: 'site/llms.txt', dst: 'llms.txt', json: false },
   { src: 'site/llms-full.txt', dst: 'llms-full.txt', json: false },
-  { src: 'bench/results/2027-01-02-6ab11fd-redteam-30axis.json', dst: 'redteam-30axis.json', json: true },
+  { src: 'bench/results/2027-01-02-1ac42bd-redteam-30axis.json', dst: 'redteam-30axis.json', json: true },
 ];
 
 const HOST_PATH_RE = new RegExp(['(?:/', 'Users|/', 'home)/|[A-Za-z]:\\\\', 'Users\\\\'].join(''), 'i');

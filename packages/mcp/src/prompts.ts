@@ -29,7 +29,7 @@ export function registerAgulPrompts(server: McpServer): void {
               '3. Review heuristic classifications and re-invoke `generate_ui_from_openapi` with explicit `decisions` for any action/chat/hidden overrides.',
               baseUrl ? `4. Override API baseUrl with "${baseUrl}".` : '4. Confirm baseUrl from the OpenAPI servers array.',
               preferZeroAntd === 'true'
-                ? '5. For standalone cards/widgets outside full CRUD, use `@aikitstudio/agul-react/primitives` (0 B antd; 16.86 KB gz standalone MarkdownContent, 23.02 KB gz full suite).'
+                ? '5. For standalone cards/widgets outside full CRUD, use `@aikitstudio/agul-react/primitives` (0 B antd; 16.86 KB gz standalone MarkdownContent, 2.98 KB ComposerAttachments, 2.53 KB SlashCommandMenu, 26.04 KB gz full suite).'
                 : '5. Emit the verified `<AGULRenderer />` React embed snippet and verify zero unsafe DOM sinks.',
             ].join('\n'),
           },
@@ -86,7 +86,7 @@ export function registerAgulPrompts(server: McpServer): void {
               `Run AGUL reproducible Before (${baselineRef}) vs After verification:`,
               '1. Read `agul://benchmarks/30-axis` for canonical Brutal Red-Team 30-axis baseline targets.',
               '2. Verify zero-import WASM pin: `npm --workspace=@aikitstudio/agul-markdown run verify:wasm` (6,641 B raw / 2,952 B gz, 0 imports, <= 192 KiB linear memory).',
-              '3. Run `alien-pit` mutation gates: `npm --workspace=@aikitstudio/agul-markdown run test:mutation` (>= 95% standard, disclose suppressed count) and `npm --workspace=@aikitstudio/agul-desktop run test:mutation` (>= 95% standard, disclose suppressed count).',
+              '3. Run `alien-pit` mutation gates (`--kinds standard >= 95%`, disclosing suppressed counts) on `undo` (0 sup), `access` (0 sup), `desktop` (7 mods), and `markdown`.',
               '4. Measure multi-sample (n >= 3) Before vs After speed, heap delta, and esbuild min+gz bundle sizes; separate Work vs Physical counters and fail closed on any regression.',
             ].join('\n'),
           },

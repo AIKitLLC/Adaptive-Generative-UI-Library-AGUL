@@ -2,9 +2,11 @@
   "capturedAt": "2027-01-02T04:58:50.723Z",
   "source": "Live npm registry (registry.npmjs.org), npm downloads API (api.npmjs.org/downloads/point/last-week), and GitHub REST API (api.github.com/repos) captured 2027-01-02",
   "agulNpmPublishedCount": 4,
-  "agulNpmTotalPublishable": 12,
+  "agulNpmTotalPublishable": 14,
   "agulNpmStatus": [
     { "pkg": "@aikitstudio/agul-frame-loop", "published": false, "latest": null, "weeklyDownloads": 0 },
+    { "pkg": "@aikitstudio/agul-undo", "published": false, "latest": null, "weeklyDownloads": 0 },
+    { "pkg": "@aikitstudio/agul-access", "published": false, "latest": null, "weeklyDownloads": 0 },
     { "pkg": "@aikitstudio/agul-codec", "published": false, "latest": null, "weeklyDownloads": 0 },
     { "pkg": "@aikitstudio/agul-core", "published": true, "latest": "0.2.0", "modified": "2026-12-15T05:38:17.144Z", "weeklyDownloads": 53 },
     { "pkg": "@aikitstudio/agul-markdown", "published": false, "latest": null, "weeklyDownloads": 0 },
